@@ -201,6 +201,10 @@ function fitBonus(g: Game, s: any, tid: number, st: string, ids: number[]) {
 // ── One team's judgement of a trade ────────────────────────────────────────────────────
 export const REQ_DISC = 0.8;
 let AI_M = 0.06; // the margin each side needs (smaller between two AI teams)
+const tradePlayerWorth = (g: Game, s: any, tid: number, strategy: string, id: number, giving: boolean) =>
+  g.tradeP(g.db.P[id], strategy, tid, giving) *
+  (giving && g.db.P[id]?.aiReq?.tid === tid && g.db.P[id].aiReq.season === g.Y ? REQ_DISC : 1);
+const netTradeGain = (receive: number, give: number, margin: number) => receive - give - Math.max(1, Math.abs(give) * margin);
 const usedPick = (g: Game, s: any, a: any) =>
   a.yr === g.Y && (s.picks || []).some((x: any) => x.orig === a.orig && (x.rd || 1) === a.rd && x.pid) && !g.draftRights(a, s);
 export const tradablePicks = (g: Game, s: any, tid: number) =>
@@ -215,14 +219,13 @@ export function teamGain(g: Game, s: any, tid: number, getP: number[], giveP: nu
     T = s.teams,
     asset = (id: string) => (s.assets || []).find((a: any) => a.id === id);
   // A star who asked out (tradeRequests.ts aiStarRequests) is worth less to the team that has him: it's losing him anyway.
-  const pv = (id: number, giving: boolean) =>
-    g.tradeP(P[id], st, tid, giving) * (giving && P[id]?.aiReq?.tid === tid && P[id].aiReq.season === g.Y ? REQ_DISC : 1);
+  const pv = (id: number, giving: boolean) => tradePlayerWorth(g, s, tid, st, id, giving);
   const recv =
     getP.reduce((a, id) => a + pv(id, false), 0) +
     fitBonus(g, s, tid, st, getP) +
     getK.reduce((a, id) => a + g.kVal(asset(id), st, false, T), 0);
   const give = giveP.reduce((a, id) => a + pv(id, true), 0) + giveK.reduce((a, id) => a + g.kVal(asset(id), st, true, T), 0);
-  return recv - give - Math.max(1, Math.abs(give) * margin);
+  return netTradeGain(recv, give, margin);
 }
 // Subsets of up to `k` items (small lists only).
 function subsets(xs: any[], k: number): any[][] {
@@ -259,9 +262,30 @@ function buildPackage(
   keep: number,
   why: string,
   rnd: () => number,
+  wideRequest = false,
 ): TradeIdea | null {
   const P = g.db.P,
     gd = { ...s, god: false },
+    requestStrategy = wideRequest ? (g.strategies(s.teams, s) as Record<number, string>) : null,
+    requestValues = requestStrategy
+      ? (() => {
+          const players = new Map<string, number>(),
+            picks = new Map<string, number>(),
+            assets = new Map<string, any>((s.assets || []).map((a: any) => [a.id, a]));
+          return {
+            player(tid: number, id: number, giving: boolean) {
+              const key = tid + ':' + id + ':' + giving;
+              if (!players.has(key)) players.set(key, tradePlayerWorth(g, s, tid, requestStrategy[tid] || 'middle', id, giving));
+              return players.get(key)!;
+            },
+            pick(tid: number, id: string, giving: boolean) {
+              const key = tid + ':' + id + ':' + giving;
+              if (!picks.has(key)) picks.set(key, g.kVal(assets.get(id), requestStrategy[tid] || 'middle', giving, s.teams));
+              return picks.get(key)!;
+            },
+          };
+        })()
+      : null,
     top = (s.rosters[buyer] || [])
       .slice()
       .sort((a: number, b: number) => P[b].ovr - P[a].ovr)
@@ -270,22 +294,76 @@ function buildPackage(
     .filter((id: number) => !top.includes(id) && !want.includes(id))
     .sort((a: number, b: number) => P[b].amt - P[a].amt)
     .slice(0, 6);
+  if (wideRequest) {
+    // Salary alone misses inexpensive young assets. Keep the same protected
+    // core, adding at most two non-core players the seller actually values.
+    const extra = (s.rosters[buyer] || [])
+      .filter((id: number) => !top.includes(id) && !want.includes(id) && !outP.includes(id))
+      .sort((a: number, b: number) => requestValues!.player(seller, b, false) - requestValues!.player(seller, a, false))
+      .slice(0, 2);
+    outP.push(...extra);
+  }
   const outK = tradablePicks(g, s, buyer)
-    .sort(() => rnd() - 0.5)
+    .sort(
+      wideRequest
+        ? (a: any, b: any) => requestValues!.pick(seller, b.id, false) - requestValues!.pick(seller, a.id, false)
+        : () => rnd() - 0.5,
+    )
     .slice(0, 4)
     .map((a: any) => a.id);
   let best: TradeIdea | null = null,
     bestG = -Infinity;
-  for (const ps of subsets(outP, 2))
-    for (const ks of subsets(outK, 2)) {
+  const playerSets = subsets(outP, wideRequest ? 3 : 2),
+    pickSets = subsets(outK, wideRequest ? 3 : 2);
+  // During the request fallback no state changes between offers. Cache each
+  // side's exact value components; the ordinary teamGain formula/discount and
+  // required margin below are shared, not relaxed for a difficult request.
+  const playerScores = new Map<number[], { receive: number; give: number }>(),
+    pickScores = new Map<string[], { receive: number; give: number }>();
+  let sellerGive = 0,
+    buyerReceive = 0;
+  if (requestStrategy) {
+    const sell = requestStrategy[seller] || 'middle',
+      buy = requestStrategy[buyer] || 'middle',
+      pv = requestValues!.player,
+      kv = requestValues!.pick;
+    sellerGive = want.reduce((v, id) => v + pv(seller, id, true), 0) + wantK.reduce((v, id) => v + kv(seller, id, true), 0);
+    buyerReceive =
+      want.reduce((v, id) => v + pv(buyer, id, false), 0) +
+      fitBonus(g, s, buyer, buy, want) +
+      wantK.reduce((v, id) => v + kv(buyer, id, false), 0);
+    for (const ps of playerSets)
+      playerScores.set(ps, {
+        receive: ps.reduce((v, id) => v + pv(seller, id, false), 0) + fitBonus(g, s, seller, sell, ps),
+        give: ps.reduce((v, id) => v + pv(buyer, id, true), 0),
+      });
+    for (const ks of pickSets)
+      pickScores.set(ks, {
+        receive: ks.reduce((v, id) => v + kv(seller, id, false), 0),
+        give: ks.reduce((v, id) => v + kv(buyer, id, true), 0),
+      });
+  }
+  for (const ps of playerSets) {
+    let playersLegal: boolean | undefined;
+    for (const ks of pickSets) {
       if (!ps.length && !ks.length) continue;
-      if (teamGain(g, s, seller, ps, want, ks, wantK, AI_M) < 0) continue;
-      const gb = teamGain(g, s, buyer, want, ps, wantK, ks, AI_M);
+      const sellerGain = requestStrategy
+        ? netTradeGain(playerScores.get(ps)!.receive + pickScores.get(ks)!.receive, sellerGive, AI_M)
+        : teamGain(g, s, seller, ps, want, ks, wantK, AI_M);
+      if (sellerGain < 0) continue;
+      const gb = requestStrategy
+        ? netTradeGain(buyerReceive, playerScores.get(ps)!.give + pickScores.get(ks)!.give, AI_M)
+        : teamGain(g, s, buyer, want, ps, wantK, ks, AI_M);
       if (gb < 0 || gb <= bestG) continue;
-      if (!checkTrade(g, gd, buyer, seller, ps, want, ks, wantK).ok) continue;
+      // Request fallback has no incoming picks: sending additional picks cannot
+      // repair salary, roster, contract or existing Stepien violations. Check
+      // those once per player package instead of repeating for every pick set.
+      if (wideRequest && !(playersLegal ??= checkTrade(g, gd, buyer, seller, ps, want, [], wantK).ok)) continue;
+      if ((!wideRequest || ks.length) && !checkTrade(g, gd, buyer, seller, ps, want, ks, wantK).ok) continue;
       bestG = gb;
       best = { a: buyer, b: seller, aP: ps, bP: want, aK: ks, bK: wantK, why };
     }
+  }
   return best;
 }
 
@@ -328,10 +406,8 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
       p = P[id],
       seller = p.aiReq.tid,
       winNow = p.pers?.mot === 'Winning';
-    const buyers = ai
-      .filter(t => t !== seller && (!winNow || strat[t] === 'contend' || strat[t] === 'middle'))
-      .sort(() => rnd() - 0.5)
-      .slice(0, 6);
+    const candidates = ai.filter(t => t !== seller && (!winNow || strat[t] === 'contend' || strat[t] === 'middle')).sort(() => rnd() - 0.5);
+    const buyers = candidates.slice(0, 6);
     let best: TradeIdea | null = null,
       bestG = -Infinity;
     for (const buyer of buyers) {
@@ -345,6 +421,31 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
         3,
         p.name + ' asked out of ' + T[seller].abbr + ': ' + T[buyer].abbr + ' traded for him',
         rnd,
+      );
+      if (!idea) continue;
+      const gs = teamGain(g, s, seller, idea.aP, idea.bP, idea.aK, idea.bK, AI_M);
+      if (gs > bestG) {
+        bestG = gs;
+        best = idea;
+      }
+    }
+    if (best) return best;
+    // Only after the ordinary search misses an active request: at most eight
+    // buyers, eight non-core players and four picks, three of each per offer.
+    // The 11,160 possible packages are bounded independently of league size;
+    // both original valuations and every league-office check still apply.
+    for (const buyer of candidates.slice(0, 8)) {
+      const idea = buildPackage(
+        g,
+        s,
+        buyer,
+        seller,
+        [id],
+        [],
+        3,
+        p.name + ' asked out of ' + T[seller].abbr + ': ' + T[buyer].abbr + ' traded for him',
+        rnd,
+        true,
       );
       if (!idea) continue;
       const gs = teamGain(g, s, seller, idea.aP, idea.bP, idea.aK, idea.bK, AI_M);

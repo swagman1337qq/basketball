@@ -17,13 +17,77 @@ import { decisionOverall } from './ratings';
 import { agingLoss, typicalLoss } from './agingOutlook';
 
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const EFFICIENCY_FORM = new WeakMap<
+  object,
+  {
+    season: number;
+    rows: any[];
+    rowCount: number;
+    games: number;
+    minutes: number;
+    points: number;
+    ts: number;
+    penalty: number;
+  }
+>();
+
+// A coach can trim a sustained inefficient scorer's role, but a cold week is not
+// evidence to bench him. The first ten shooting possessions per 36 are exempt:
+// low-volume defenders and pass-first players keep their jobs on their other work.
+// This only nudges close rotation choices (at most two points); it never changes
+// ratings, shot choices, manual minutes, or the season's recorded statistics.
+export function efficiencyRolePenalty(p: any, season?: number): number {
+  if (!Number.isInteger(season) || !Number.isFinite(p.gp) || !(p.gp > 0) || !Array.isArray(p.stats)) return 0;
+  const cached = EFFICIENCY_FORM.get(p);
+  if (
+    cached &&
+    cached.season === season &&
+    cached.rows === p.stats &&
+    cached.rowCount === p.stats.length &&
+    cached.games === p.gp &&
+    cached.minutes === p.min &&
+    cached.points === p.pts &&
+    cached.ts === p.ts
+  )
+    return cached.penalty;
+  let minutes = 0,
+    points = 0,
+    fga = 0,
+    fta = 0;
+  for (let i = p.stats.length - 1; i >= 0; i--) {
+    const r = p.stats[i];
+    if (!r || r.season !== season || r.po || !(r.min > 0)) continue;
+    if (![r.min, r.pts, r.fga, r.fta].every(Number.isFinite) || r.pts < 0 || r.fga < 0 || r.fta < 0) return 0;
+    minutes += r.min;
+    points += r.pts;
+    fga += r.fga;
+    fta += r.fta;
+  }
+  if (![minutes, points, fga, fta].every(Number.isFinite)) return 0;
+  const shots = fga + 0.44 * fta,
+    shortfall = shots > 0 ? Math.max(0, 0.54 - points / (2 * shots)) : 0,
+    load = minutes > 0 ? Math.max(0, (shots * 36) / minutes - 10) : 0,
+    confidence = (minutes / (minutes + 600)) * (shots / (shots + 200)),
+    penalty = Math.min(2, 0.8 * 2 * shortfall * load) * confidence;
+  EFFICIENCY_FORM.set(p, {
+    season: season!,
+    rows: p.stats,
+    rowCount: p.stats.length,
+    games: p.gp,
+    minutes: p.min,
+    points: p.pts,
+    ts: p.ts,
+    penalty,
+  });
+  return penalty;
+}
 // Form is a secondary signal and needs NBA minutes to earn weight.
-export function rotationValue(p: any): number {
+export function rotationValue(p: any, season?: number): number {
   const level = decisionOverall(p);
   const games = p.gp || 0;
   const expectedPER = 15 + (level - 50) * 0.75;
   const form = games >= 20 && Number.isFinite(p.per) ? cl((p.per - expectedPER) / 8, -1, 1) : 0;
-  return level + (2 * form * games) / (games + 30);
+  return level + (2 * form * games) / (games + 30) - efficiencyRolePenalty(p, season);
 }
 
 export function draftValue(p: any, potential: number, timeline: string = 'middle'): number {

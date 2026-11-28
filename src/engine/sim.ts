@@ -269,6 +269,11 @@ export function offAbility(r: any) {
   return scoringOf(r) * 0.55 + r.drb * 0.17 + r.oiq * 0.15 + (r.acc ?? r.spd) * 0.13;
 }
 
+// Only an elite scorer who can create offense earns room above the ordinary
+// on-floor shot-share guard. This never adds appetite: low-usage and pass-first
+// players keep their chosen weights. Defense/overall alone cannot unlock it.
+export const scorerUsageHeadroom = (r: any) => 0.05 * cl((offAbility(r) - 68) / 12, 0, 1) * cl((scoringOf(r) - 68) / 12, 0, 1);
+
 // Raw usage weight: how often he ends a possession while on the floor. USG% in the UI is
 // this relative to the league mean (= 20%). This is the usage-rate gatekeeper: volume
 // comes from usage and minutes, efficiency from shooting ratings, so a pure shooter with
@@ -875,6 +880,7 @@ const SUB_MARGIN = 285; // seconds ahead of his minutes target before a bench pl
 
 interface PlayerCache {
   use: number;
+  usageHeadroom: number;
   prof: Record<Zone, number>;
   skill: Record<Zone, number>;
   role: boolean;
@@ -970,6 +976,7 @@ export class GameSim {
           skill = zoneSkill(p.r);
         this.cache.set(p, {
           use,
+          usageHeadroom: scorerUsageHeadroom(p.r),
           prof,
           skill,
           role: rel < 0.9 && mental(p.r) < 62,
@@ -1266,10 +1273,11 @@ export class GameSim {
         : 1) *
       (clutch && tO.clutch === 'Isolate the star' && p === star ? 2.5 : 1) *
       (cl2 && cl2.includes(p) ? 2.2 : 1);
-    // Usage ceiling, from NBA history: Luka Dončić's heaviest season used 38% of his team's trips
-    // while he was on the floor; the record is Russell Westbrook's 41.7% (2016–17). A star is held
-    // to Luka's 38% on a normal roster; only when his teammates are far worse than him (a 75 among
-    // 20s) can he climb, to a hard 58% (a 75 among 20s scores about 38), so nobody averages 50. Clutch plays can break the rule.
+    // Ordinary players keep a 33% on-floor selection-share guard. Elite scorers
+    // with creation skill can reach 38%; their actual weights still come from
+    // their tendencies, teammates and tactics. Extreme roster gaps keep their
+    // existing 50% headroom, and clutch possessions can exceed this guard.
+    // This share is not displayed USG%: turnover and foul credit have their own weights.
     // Moods: a heat-check player who's hit two straight wants the ball and pulls up from deep; a
     // volatile one who's missed three straight (or just missed with his team down 18+) forces bad shots.
     const trail = O.pts - D.pts <= -18,
@@ -1296,7 +1304,7 @@ export class GameSim {
     // The usage ceiling holds whoever ends up with the biggest share.
     const ui = uw.indexOf(Math.max(...uw)),
       gapO = onO[ui].ovr - others(ui),
-      USG_CAP = 0.33 + 0.17 * cl((gapO - 28) / 27, 0, 1),
+      USG_CAP = 0.33 + Math.max(0.17 * cl((gapO - 28) / 27, 0, 1), C(onO[ui]).usageHeadroom),
       ut2 = uw.reduce((a, b) => a + b, 0);
     const uF = !clutch && uw[ui] / ut2 > USG_CAP ? ((USG_CAP / (1 - USG_CAP)) * (ut2 - uw[ui])) / uw[ui] : 1;
     const use = (p: SimPlayer) => {

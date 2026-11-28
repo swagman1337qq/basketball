@@ -73,7 +73,7 @@ export function lineupAdvice(g: Game, s: any, tid: number): Advice {
   // Calibrated rotation value with staff uncertainty and availability costs.
   const val = (id: number) => {
     const p = P[id];
-    return rotationValue(p) - (p.fat || 0) * 0.04 - (p.inj?.dtd ? 2 : 0) + (r() - 0.5) * noise;
+    return rotationValue(p, g.Y) - (p.fat || 0) * 0.04 - (p.inj?.dtd ? 2 : 0) + (r() - 0.5) * noise;
   };
   const V: Record<number, number> = {};
   avail.forEach(id => (V[id] = val(id)));

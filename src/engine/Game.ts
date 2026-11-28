@@ -3094,7 +3094,7 @@ export class Game {
   // the rotation curve in that order, whatever their place on the roster (the order still decides who starts, and a
   // starter is ranked as if 6 points better).
   coachValue(p) {
-    return rotationValue(p);
+    return rotationValue(p, this.Y);
   }
   // Your players as the coach ranks them for minutes: overall and form, starters given the benefit of the doubt. The
   // order inside the starting five and inside the bench doesn't matter (2026-11-13: the star's extra minutes,
@@ -3155,7 +3155,7 @@ export class Game {
       .map((id: number) => ({
         id,
         fit: this.canPlay1(s, P[id]) ? 1 : 0,
-        value: rotationValue(P[id]) + devMinutes(this, s, tid, P[id]),
+        value: rotationValue(P[id], this.Y) + devMinutes(this, s, tid, P[id]),
       }))
       .sort((a, b) => b.fit - a.fit || b.value - a.value)
       .map(row => row.id);
