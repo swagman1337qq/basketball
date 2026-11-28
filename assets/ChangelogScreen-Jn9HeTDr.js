@@ -1,4 +1,4 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-BwqOY_tH.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-BLkg3ARV.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
@@ -10,6 +10,9 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **Staff shortlist.** Star a coach or an analytics person (☆ next to their name on the Staff screen, or Shortlist on their profile) to follow them in a new Staff shortlist at the top of the Staff screen: what each is doing now, their age, reputation, and contract or asking price.
 
 ### Changed
+- **Elite scorers have more room to carry an offense.** Exceptional scoring and creation skills can lift the normal on-court shot-share limit from 33% toward 38%. Tendencies and teammates still decide who wants the shots, and taking more shots still carries the existing efficiency costs.
+- **Coaches weigh sustained inefficient scoring.** A player using lots of shots inefficiently can lose a little ground to a close rotation alternative as the season's evidence grows. Cold weeks and low-volume defensive or playmaking roles carry little weight; your manual minutes stay intact.
+- **Teams search harder when a star asks out.** If the ordinary search finds no deal, AI teams can consider a larger package of up to three players and three picks, with more attention to useful young assets. Both teams still have to accept the value and meet every trade rule.
 - **Analytics reads on draft prospects are fairer at the top and bottom.** Your analysts' numbers used to pull every prospect toward the middle, so the best ones read about 5 points below their real potential and the weakest a little above, and the numbers seemed to doubt every prospect your scouts liked. Their level and ceiling now move about a point for every point of real ability, so they can disagree with your scouts in either direction. The trade-off: reads in the middle of a class scatter a little more (off by about 3.6 points on average instead of 3.2).
 
 ### Fixed
