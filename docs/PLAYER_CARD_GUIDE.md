@@ -92,36 +92,36 @@ The weights are measured from the game engine itself: every rating was nudged up
 
 | Key | Rating | What it does in games | Overall weight (G / W / B) |
 |---|---|---|---|
-| `hgt` | Height | Finishing at the rim (13% of rim skill), getting jumpers off over contests, rebounding, rim protection, perimeter contests. Rim finishing also gets a straight bonus for size. | **9% / 10% / 16%** |
-| `stre` | Strength | Post game (hooks, fadeaways), drawing fouls (bigs), injury resistance, rebounding floor. | 1% / 1% / 1% |
-| `spd` | Speed | Perimeter defense, steals, slashing, fatigue-free pace. | 4.5% / 3.5% / 1% |
-| `acc` | Acceleration | Creating separation (stepbacks), perimeter defense, steals, scoring/usage. | 7.5% / 6% / 4% |
-| `jmp` | Jumping | Rim finishing, rebounding, blocks. | 1.5% / 2% / 3.5% |
-| `endu` | Endurance | How fast his energy drains on the floor (section 7.9), how quickly fatigue from heavy minutes clears between games, injury risk. | 7.5% / 6% / 6.5% |
+| `hgt` | Height | Finishing at the rim (13% of rim skill), getting jumpers off over contests, rebounding, rim protection, perimeter contests. Rim finishing also gets a straight bonus for size. | **7.5% / 11% / 14%** |
+| `stre` | Strength | Post game (hooks, fadeaways), drawing fouls (bigs), injury resistance, rebounding floor. | 1.5% / 2% / 2% |
+| `spd` | Speed | Perimeter defense, steals, slashing, fatigue-free pace. | 4.5% / 4.5% / 3% |
+| `acc` | Acceleration | Creating separation (stepbacks), perimeter defense, steals, scoring/usage. | 5% / 5.5% / 5.5% |
+| `jmp` | Jumping | Rim finishing, rebounding, blocks. | 1.5% / 1.5% / 4.5% |
+| `endu` | Endurance | How fast his energy drains on the floor (section 7.9), how quickly fatigue from heavy minutes clears between games, injury risk. | 5% / 6.5% / 5% |
 
 ### Scoring
 
 | Key | Rating | What it does | Overall weight (G / W / B) |
 |---|---|---|---|
-| `ins` | Inside | Post scoring and rim finishing (20% of rim skill), drawing fouls. | 1% / 2% / 1.5% |
-| `dnk` | Dunks | The skill of dunking once he's up there (2026-11-29): wanting it and pulling it off, dunk accuracy, going up through contact, not getting blocked, and-ones. Whether he can get up there at all is his body: standing reach (listed height and wingspan) plus lift (Jumping). Past 69 each point adds less than the one before (70 plays like 69.5, 80 like 73, 90 like 75.5, 99 like 77), in the game and in the overall. | 1.2% / 1.7% / 2% |
-| `lay` | Layups | Rim finishing (25% of rim skill), floaters. | 1.5% / 1.5% / 2% |
-| `ft` | Free throws | Free-throw %, directly (section 7.5). | 3.5% / 4% / 4% |
-| `fg` | Mid-range | Mid-range and paint jump shots, fadeaways. | 2.5% / 3% / 1.5% |
-| `tp` | Three-pointers | Every three (corner and above the break). | 8% / 7% / 5% |
+| `ins` | Inside | Post scoring and rim finishing (20% of rim skill), drawing fouls. | 1% / 2.5% / 2% |
+| `dnk` | Dunks | The skill of dunking once he's up there (2026-11-29): wanting it and pulling it off, dunk accuracy, going up through contact, not getting blocked, and-ones. Whether he can get up there at all is his body: standing reach (listed height and wingspan) plus lift (Jumping). Past 69 each point adds less than the one before (70 plays like 69.5, 80 like 73, 90 like 75.5, 99 like 77), in the game and in the overall. | 1% / 1% / 1.5% |
+| `lay` | Layups | Rim finishing (25% of rim skill), floaters. | 4% / 3% / 1.5% |
+| `ft` | Free throws | Free-throw %, directly (section 7.5). | 5% / 3% / 3% |
+| `fg` | Mid-range | Mid-range and paint jump shots, fadeaways. | 2% / 1.5% / 2% |
+| `tp` | Three-pointers | Every three (corner and above the break). | 7% / 5% / 5% |
 
 ### Skill and smarts
 
 | Key | Rating | What it does | Overall weight (G / W / B) |
 |---|---|---|---|
-| `oiq` | Offensive IQ | Decision-making: fewer turnovers, shot selection (the AI's shot mix: which of the shots his game allows he takes, section K), a better shot when the defense keys on him, assists for teammates, avoiding late-game mental mistakes. | 10% / 8% / 9% |
-| `diq` | Defensive IQ | Positioning and rotations: makes every shot the opponent takes harder, fewer fouls, no defensive three seconds. | **17.5% / 18% / 22.5%** |
-| `blk` | Blocks | Who gets the block (timing). Above his Defensive IQ he gambles: more blocks, easier shots for everyone else. | 1% / 1.5% / 1% |
-| `stl` | Steals | Who gets the steal (hands). Gambling works the same way as Blocks. | 1% / 1% / 1% |
-| `drb` | Ball handling | Shot creation (30% of creation skill: easier shots for his whole lineup), fewer turnovers; part of how assists are shared out (the ball handler makes most plays); pull-ups and stepbacks. | 8.5% / 7.5% / 5.5% |
-| `pss` | Passing | Who gets the assist on a teammate's make, and how often his lineup's baskets are assisted. | 3% / 2% / 1.5% |
-| `reb` | Rebounding | Who grabs the rebound. | 5.5% / 6.5% / 4.5% |
-| `box` | Box out | Team rebounding (keeps the opponent off the glass) without grabbing as many himself. | 2% / 3% / 3% |
+| `oiq` | Offensive IQ | Decision-making: fewer turnovers, shot selection (the AI's shot mix: which of the shots his game allows he takes, section K), a better shot when the defense keys on him, assists for teammates, avoiding late-game mental mistakes. | 8.5% / 6.5% / 5% |
+| `diq` | Defensive IQ | Positioning and rotations: makes every shot the opponent takes harder, fewer fouls, no defensive three seconds. | **12.5% / 14% / 16%** |
+| `blk` | Blocks | Who gets the block (timing). Above his Defensive IQ he gambles: more blocks, easier shots for everyone else. | 2% / 3% / 5% |
+| `stl` | Steals | Who gets the steal (hands). Gambling works the same way as Blocks. | 4% / 2.5% / 3.5% |
+| `drb` | Ball handling | Shot creation (30% of creation skill: easier shots for his whole lineup), fewer turnovers; part of how assists are shared out (the ball handler makes most plays); pull-ups and stepbacks. | 7% / 6.5% / 2% |
+| `pss` | Passing | Who gets the assist on a teammate's make, and how often his lineup's baskets are assisted. | 8% / 8% / 5% |
+| `reb` | Rebounding | Who grabs the rebound. | 3% / 3% / 7% |
+| `box` | Box out | Team rebounding (keeps the opponent off the glass) without grabbing as many himself. | 3% / 2% / 1.5% |
 
 ### How ratings translate to quality
 
@@ -483,7 +483,7 @@ usage  = e^(0.019 × (offensive ability − 57)) × e^((ten.usage − 50) / 60)
 | Size at the rim | +.0015 × (hgt − league rim height) |
 | Sag off non-shooters (guards and wings at the rim) | −.15 × cl((55 − max(tp, fg))/100, 0, 0.4) |
 | Spacing at the rim | +.0006 × (teammates' average tp − 50) |
-| Lineup regression | −.66 × (lineup's usage-weighted shooting edge); hot lineups give part of their edge back |
+| Lineup regression | −.35 × (lineup's usage-weighted shooting edge) + .005; hot lineups give part of their edge back (2026-11-29: was −.66, so a better shooter mostly made his teammates' shots worse) |
 | Shot creation | +.0015 × (lineup creation − league's typical lineup creation). Creation skill = .3·drb + .2·acc + .1·spd + .2·avg(ins, dnk, lay) + .1·fg + .1·oiq; a lineup's creation is .5 × its best creator + .3 × the second + .2 × the third (2026-10-23) |
 | Rim defense | −(size factor) × [.0021 × (interior D of his two tallest defenders − norm) + .007 if a Rim protector is on the floor] + .0005 × block gambling. Size factor = cl(1 + (55 − hgt)/100, .75, 1.3), so small finishers are hit harder. |
 | Jump-shot defense | −.001 (mid) / −.0008 (three) × (lineup perimeter D − norm) + .0003/.0004 × steal gambling |

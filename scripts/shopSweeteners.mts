@@ -39,8 +39,10 @@ for (const id of roster.slice(0, 8)) {
   for (const [, os] of byTeam) {
     assert.ok(os.length <= 2, 'one plain offer and one bigger one at most');
     if (os.length === 2) {
-      const [plain, big] = os.slice().sort((a: any, b: any) => a.mine.length + a.kMine.length - (b.mine.length + b.kMine.length));
-      assert.ok(big.value > plain.value, 'the bigger offer is worth more to you');
+      // The bigger offer is the one asking you to add something (a plain offer may need a roster throw-in, same count).
+      const big = os.find((o: any) => /ask you to add/.test(o.note))!,
+        plain = os.find((o: any) => o !== big)!;
+      assert.ok(big && big.value > plain.value, 'the bigger offer is worth more to you');
     }
     if (os.every((o: any) => o.mine.length + o.kMine.length > 1)) onlyWithAdd++;
   }

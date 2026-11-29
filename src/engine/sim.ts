@@ -196,7 +196,12 @@ export const CAL: Record<Zone | 'ft', number> = { rim: 0.007, mid: 0.008, c3: 0.
 // shooting edge (its players' usage-weighted average against the league) is given back on every
 // shot; the differences between its own players stay. Without it, team shooting spread about twice
 // as wide as the NBA's (2025-26 team eFG%: .520 to .577).
-const LINEUP_REG = 0.66;
+// reg (2026-11-29): 0.66 → 0.35. At 0.66 a better shooter mostly made his teammates' shots worse: +10 3PT on a team's
+// guards was worth half what it is now, and the overall had little reason to count shooting. 0.35 keeps the standings'
+// spread inside the NBA's (no band fails over six league-seasons; off entirely, 71- and 6-win teams appear). back: the
+// league-wide lift the correction used to give (the average lineup's shot-making sits below the baseline), so a new
+// league's first season scores as before.
+export const LINEUP = { reg: 0.35, back: 0.005 };
 // The scoreboard: a team well ahead relaxes (looser shots, careless passes) and one well behind plays
 // with urgency, so margins drift back a little, as in real games: NBA margins vary about 12–13 points
 // around what the two teams' strength predicts (independent trips alone would give about 18).
@@ -1842,7 +1847,8 @@ export class GameSim {
         rush -
         0.055 * (this.tired(sh) - TIRED0) * (z === 'rim' ? 0.8 : 1.15) +
         0.025 * (avg(onD, p => this.tired(p)) - TIRED0) -
-        LINEUP_REG * lineQ -
+        LINEUP.reg * lineQ +
+        LINEUP.back -
         defAdj +
         CRE_K * (lineupCre(onO.map(p => C(p).cre)) - (n.creL ?? 62)) +
         tacD +

@@ -317,72 +317,76 @@ export const OVR_W_V8: Record<string, Record<string, number>> = {
 };
 export const OVR_ADJ_V9: Record<string, number> = { G: 1.37, W: 1.86, B: 2.25 };
 export const FEEL_W_V8: Record<string, number> = { G: 6.3, W: 5.9, B: 6.6 };
+// 2026-11-29: measured again (scripts/measureOvr.mts, 160,000 games) after the lineup correction fell from 0.66 to 0.35
+// (sim.ts LINEUP), when shooting started counting for more in games; 60% the measured shares, 40% the previous weights, Dunks
+// for bigs at least as much as Layups. Saves follow on load (Game.migrateOverallWeights). Free throws, passing, a big's
+// rebounding and a wing's defense count for more, height (guards and wings), acceleration and a big's blocks for less.
 export const OVR_W: Record<string, Record<string, number>> = {
   G: {
-    hgt: 9.1,
-    stre: 1.8,
-    spd: 5,
-    acc: 5.9,
-    jmp: 1.9,
-    endu: 6.6,
-    ins: 1.3,
-    dnk: 1.2,
-    lay: 4.1,
-    ft: 2.5,
-    fg: 2.2,
-    tp: 8.3,
-    oiq: 10,
-    diq: 13.2,
-    blk: 1.4,
-    stl: 4.8,
-    drb: 7.8,
-    pss: 6.9,
-    reb: 3.6,
-    box: 2.4,
+    hgt: 7.8,
+    stre: 1.5,
+    spd: 4.9,
+    acc: 5.5,
+    jmp: 1.8,
+    endu: 5.3,
+    ins: 1.1,
+    dnk: 1.1,
+    lay: 4.5,
+    ft: 5.2,
+    fg: 2.4,
+    tp: 7.5,
+    oiq: 9.2,
+    diq: 13.5,
+    blk: 1.9,
+    stl: 4.3,
+    drb: 7.3,
+    pss: 8.8,
+    reb: 3.3,
+    box: 3.1,
   },
   W: {
-    hgt: 13.5,
-    stre: 1.4,
-    spd: 6.5,
-    acc: 8.8,
-    jmp: 1.5,
-    endu: 7.5,
-    ins: 3.8,
-    dnk: 1.7,
-    lay: 2.9,
-    ft: 1.6,
-    fg: 2.9,
-    tp: 5.5,
-    oiq: 5.4,
-    diq: 12.7,
-    blk: 3.5,
-    stl: 4.7,
-    drb: 5.1,
-    pss: 5.2,
-    reb: 2.6,
-    box: 3.2,
+    hgt: 11.9,
+    stre: 2.3,
+    spd: 4.9,
+    acc: 6.1,
+    jmp: 1.7,
+    endu: 7,
+    ins: 2.7,
+    dnk: 1.3,
+    lay: 3.4,
+    ft: 3.2,
+    fg: 1.7,
+    tp: 5.3,
+    oiq: 7,
+    diq: 15,
+    blk: 3.4,
+    stl: 2.5,
+    drb: 7.1,
+    pss: 8.6,
+    reb: 3,
+    box: 1.9,
   },
   B: {
-    hgt: 14.1,
-    stre: 1.9,
-    spd: 2.8,
-    acc: 7.9,
-    jmp: 3.8,
-    endu: 6.1,
-    ins: 1.3,
-    dnk: 2, // 2026-11-29: 1.3 → 2 (as Layups), from Height; Dunks counts through dunkEff (diminishing past 69)
-    lay: 2,
-    ft: 1.3,
-    fg: 2.4,
-    tp: 6.7,
-    oiq: 5.4,
-    diq: 16.8,
-    blk: 6.9,
-    stl: 4.3,
-    drb: 3.3,
-    pss: 4.8,
-    reb: 4,
-    box: 2.2,
+    hgt: 14.6,
+    stre: 2,
+    spd: 3.4,
+    acc: 5.7,
+    jmp: 4.9,
+    endu: 5.3,
+    ins: 2.3,
+    dnk: 1.8,
+    lay: 1.8,
+    ft: 3.1,
+    fg: 2,
+    tp: 5.2,
+    oiq: 5.5,
+    diq: 17.1,
+    blk: 5.1,
+    stl: 3.8,
+    drb: 2.3,
+    pss: 5.3,
+    reb: 7.3,
+    box: 1.5,
   },
 };
 // Before the 2026-11-01 measurement (with FEEL_W_V6 and OVR_ADJ_V7), for the save migration (Game.load iqV 7):
@@ -813,7 +817,7 @@ export const OVR_ADJ_V4: Record<string, number> = { G: 1.6, W: 1.64, B: 4.38 };
 export const OVR_ADJ_V5: Record<string, number> = { G: -2.2, W: 1.58, B: 3.49 }; // before Feel joined the overall (2026-10-17)
 export const OVR_ADJ_V6: Record<string, number> = { G: -1.49, W: 1.92, B: 3.5 }; // before shot creation (2026-10-23)
 const OVR_ADJ_V8: Record<string, number> = { G: 1.38, W: 1.92, B: 2.7 };
-export const OVR_ADJ: Record<string, number> = { G: 1.5, W: 1.87, B: 1.41 }; // B 1.56 → 1.41 (2026-11-29): keeps bigs' average with the new Dunks weight and curve
+export const OVR_ADJ: Record<string, number> = { G: 1.41, W: 1.49, B: 2.04 }; // 2026-11-29: re-centred so each group's average overall stays
 export const OVR_ADJ_V7: Record<string, number> = { G: 1.03, W: 1.87, B: 2.18 }; // before 2026-11-01
 // Feel (intangibles: vision and anticipation) counts too (2026-10-17): it improves shots, turnovers, assists and
 // steals in games. Measured like OVR_W (the same 120,000-game regression with Feel added: +10 Feel is worth about
@@ -821,7 +825,7 @@ export const OVR_ADJ_V7: Record<string, number> = { G: 1.03, W: 1.87, B: 2.18 };
 // (each group's OVR_W adds up to 100): 7.4% of a guard's overall, 9.0% of a wing's, 7.3% of a big's. A player
 // without intangibles yet reads as 50.
 const FEEL_W_V7: Record<string, number> = { G: 6, W: 6, B: 6 };
-export const FEEL_W: Record<string, number> = { G: 6.7, W: 4.6, B: 6.4 };
+export const FEEL_W: Record<string, number> = { G: 6.9, W: 7.4, B: 5.4 };
 export const FEEL_W_V6: Record<string, number> = { G: 6.5, W: 7, B: 8 }; // before 2026-11-01
 export const FEEL_W_V5: Record<string, number> = { G: 8, W: 9.8, B: 7.8 };
 // AI uses the calibrated level between displayed whole-number ratings.
