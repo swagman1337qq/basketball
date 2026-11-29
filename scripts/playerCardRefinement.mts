@@ -75,6 +75,9 @@ for (const record of audit.cards) {
         expected: any = make();
       assert.equal(applyCard(actual, card, {}), '');
       assert.equal(applyCard(expected, source.card, {}), '');
+      // The installed build freezes the college dunk preference its tested build had (am.habits.dunk); a tested build without
+      // one recomputes it from today's dunk rules (2026-11-29: body and skill), so the comparison uses the frozen one.
+      if (card.am?.habits?.dunk != null && source.card.ten?.dunk == null) expected.ten.dunk = card.am.habits.dunk;
       assert.deepEqual(
         seasonLine(actual, source.entry.year, 0).disp,
         seasonLine(expected, source.entry.year, 0).disp,

@@ -70,7 +70,9 @@ for (const grp of ['G', 'W', 'B'])
     }
     if (skill < 99) {
       const next = naturalDunkShare({ ...r, hgt: skill, jmp: skill, dnk: skill + 1 }, grp);
-      assert.ok(Math.abs(next - naturalDunkShare({ ...r, hgt: skill, jmp: skill, dnk: skill }, grp)) < 0.02);
+      // Smooth, no cliffs: one Dunks point moves the wish to dunk by under 3 points (2026-11-29: the Dunks curve is steeper,
+      // it decides more of who dunks).
+      assert.ok(Math.abs(next - naturalDunkShare({ ...r, hgt: skill, jmp: skill, dnk: skill }, grp)) < 0.03);
     }
   }
 

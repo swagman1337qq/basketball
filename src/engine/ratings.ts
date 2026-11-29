@@ -363,14 +363,14 @@ export const OVR_W: Record<string, Record<string, number>> = {
     box: 3.2,
   },
   B: {
-    hgt: 14.8,
+    hgt: 14.1,
     stre: 1.9,
     spd: 2.8,
     acc: 7.9,
     jmp: 3.8,
     endu: 6.1,
     ins: 1.3,
-    dnk: 1.3,
+    dnk: 2, // 2026-11-29: 1.3 → 2 (as Layups), from Height; Dunks counts through dunkEff (diminishing past 69)
     lay: 2,
     ft: 1.3,
     fg: 2.4,
@@ -813,7 +813,7 @@ export const OVR_ADJ_V4: Record<string, number> = { G: 1.6, W: 1.64, B: 4.38 };
 export const OVR_ADJ_V5: Record<string, number> = { G: -2.2, W: 1.58, B: 3.49 }; // before Feel joined the overall (2026-10-17)
 export const OVR_ADJ_V6: Record<string, number> = { G: -1.49, W: 1.92, B: 3.5 }; // before shot creation (2026-10-23)
 const OVR_ADJ_V8: Record<string, number> = { G: 1.38, W: 1.92, B: 2.7 };
-export const OVR_ADJ: Record<string, number> = { G: 1.5, W: 1.87, B: 1.56 };
+export const OVR_ADJ: Record<string, number> = { G: 1.5, W: 1.87, B: 1.41 }; // B 1.56 → 1.41 (2026-11-29): keeps bigs' average with the new Dunks weight and curve
 export const OVR_ADJ_V7: Record<string, number> = { G: 1.03, W: 1.87, B: 2.18 }; // before 2026-11-01
 // Feel (intangibles: vision and anticipation) counts too (2026-10-17): it improves shots, turnovers, assists and
 // steals in games. Measured like OVR_W (the same 120,000-game regression with Feel added: +10 Feel is worth about

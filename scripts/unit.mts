@@ -132,7 +132,9 @@ test("a tall, bouncy player who can't dunk lays it up; a real dunker dunks throu
   assert.ok(dunkAble({ ...big, dnk: 25 }) < 0.2 && dunkAble({ ...big, dnk: 75 }) > 0.9);
   assert.ok(naturalDunkShare({ ...big, dnk: 25 }) < 0.2 && naturalDunkShare({ ...big, dnk: 80 }) > 0.65);
   assert.equal(dunkOpening('open', { dnk: 20 }), 1);
-  assert.ok(dunkOpening('contested', { dnk: 40 }) < 0.05 && dunkOpening('contested', { dnk: 85 }) > 0.25);
+  // Through a contest it takes the body (reach and his own lift) and the Dunks skill (2026-11-29).
+  assert.ok(dunkOpening('contested', { ...big, dnk: 40 }) < 0.05 && dunkOpening('contested', { ...big, dnk: 85 }) > 0.25);
+  assert.ok(dunkOpening('contested', { hgt: 40, jmp: 40, dnk: 85 }) < 0.05, 'no body, no dunking through traffic');
 });
 test('contenders pay a premium, more for free agents than their own', () => {
   assert.ok(CONTEND_PREM > CONTEND_PREM_BIRD && CONTEND_PREM_BIRD > 1 && CONTEND_PREM < 1.5);
