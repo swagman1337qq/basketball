@@ -36,7 +36,7 @@ export const ZONES: Zone[] = ['rim', 'mid', 'c3', 'atb'];
 
 // ── 2025-26 baselines (per team, per game; Basketball-Reference league averages) ─────
 // The league's spread matches too: team scoring from about 106 to 122 a game (2025-26: Brooklyn 105.9,
-// Denver 122.1), ORtg and net rating spreads, single-game margins and home court (LINEUP_REG,
+// Denver 122.1), ORtg and net rating spreads, single-game margins and home court (LINEUP,
 // TOV_K, LEAD_K, the venue and tempo effects).
 // Role effects ramp in (data/world.ts roleRamp): a role's strength runs 0 → 1 over the ten rating points around
 // its threshold, so its bonus (×m at full strength) grows smoothly instead of switching on at one point.
@@ -198,7 +198,8 @@ export const CAL: Record<Zone | 'ft', number> = { rim: 0.007, mid: 0.008, c3: 0.
 // as wide as the NBA's (2025-26 team eFG%: .520 to .577).
 // reg (2026-11-29): 0.66 → 0.35. At 0.66 a better shooter mostly made his teammates' shots worse: +10 3PT on a team's
 // guards was worth half what it is now, and the overall had little reason to count shooting. 0.35 keeps the standings'
-// spread inside the NBA's (no band fails over six league-seasons; off entirely, 71- and 6-win teams appear). back: the
+// spread inside the NBA's (18 league-seasons: win% sd .130–.178, one 73-win team, which the old setting also
+// produced; off entirely, 71- and 6-win teams appear). back: the
 // league-wide lift the correction used to give (the average lineup's shot-making sits below the baseline), so a new
 // league's first season scores as before.
 export const LINEUP = { reg: 0.35, back: 0.005 };
