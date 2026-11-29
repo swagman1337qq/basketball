@@ -16,7 +16,7 @@ import { baseline, deltas, potChange } from '../engine/progress';
 import { addTx, lastTeam } from '../engine/txlog';
 import { intelF } from '../engine/overseas';
 import { badgesOf, setOverall, setRating, setWing, syncOvr, teamRating, wngOf } from '../engine/ratings';
-import { askOffers, shopOffers } from '../engine/tradeOffers';
+import { askOffers, shopBlocked, shopOffers } from '../engine/tradeOffers';
 import { recommendPos } from '../engine/ratings';
 import { dealLine } from '../engine/mediaDeals';
 import { knownBadges } from '../engine/scoutReport';
@@ -1305,8 +1305,13 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     // Let the "calling around" message paint before the search runs.
     setTimeout(() => {
       const st = gm.state as any;
-      const list = kind === 'shop' ? shopOffers(gm, st, st.tMine, st.tkMine) : askOffers(gm, st, st.tTid, st.tTheirs, st.tkTheirs);
-      gm.setState(x => (x.offers && x.offers.loading ? { offers: { ...x.offers, list, loading: false } } : null));
+      const blocked = kind === 'shop' ? shopBlocked(gm, st, st.tMine, st.tkMine) : [];
+      const list = blocked.length
+        ? []
+        : kind === 'shop'
+          ? shopOffers(gm, st, st.tMine, st.tkMine)
+          : askOffers(gm, st, st.tTid, st.tTheirs, st.tkTheirs);
+      gm.setState(x => (x.offers && x.offers.loading ? { offers: { ...x.offers, list, loading: false, blocked } } : null));
     }, 30);
   };
   const OF = s.offers,
@@ -1328,11 +1333,13 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
           pos: OF.list.length ? OF.i + 1 : 0,
           empty: !OF.loading && OF.list.length === 0,
           emptyMsg:
-            OF.kind === 'shop'
-              ? 'No team made an offer. Nobody can build a deal they like that also passes the league office' +
-                (s.phase === 'regular' && s.day > gm.ruleSlot(DAY.TRADE_DEADLINE) ? ' (the trade deadline has passed)' : '') +
-                '.'
-              : 'They don’t see a deal: nothing on your roster works for them (or the salaries can’t be matched).',
+            OF.kind === 'shop' && OF.blocked?.length
+              ? 'Nobody can trade for this right now: ' + OF.blocked.join(' ')
+              : OF.kind === 'shop'
+                ? 'No team made an offer. Nobody can build a deal they like that also passes the league office' +
+                  (s.phase === 'regular' && s.day > gm.ruleSlot(DAY.TRADE_DEADLINE) ? ' (the trade deadline has passed)' : '') +
+                  '.'
+                : 'They don’t see a deal: nothing on your roster works for them (or the salaries can’t be matched).',
           ...(ofc
             ? {
                 logo: logo(ofc.tid, 34),

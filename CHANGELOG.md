@@ -2,6 +2,15 @@
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
+## 2026-11-29
+
+### Changed
+- **Teams can ask for more when you shop a player.** When you shop a player, a team that wants him can now ask you to add one of your picks or another player. Sometimes that's the only way they'll deal (you used to see no offers until you added a pick yourself), and sometimes it's a bigger deal that gets you more back; then you see both offers. The offer says what they want added. In a test league, a 34-year-old on $11M drew offers from 16 teams instead of 7.
+- **Shopping is faster**, about half a second per player.
+
+### Fixed
+- **Shopping a player who just signed no longer searches for nothing.** Players who signed or were drafted this summer can't be traded until mid-December; shopping one used to search every team for several seconds and then say nobody made an offer. Now it tells you right away why, and when he can be traded.
+
 ## 2026-11-28
 
 ### Added

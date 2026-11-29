@@ -72,6 +72,7 @@ const SCRIPTS = [
   'collegeEdit',
   'hardCapTrade',
   'staffSearch',
+  'shopSweeteners',
   'playerCardRefinement',
   'cardCatalog',
   'draftScouting',
