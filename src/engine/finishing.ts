@@ -96,6 +96,17 @@ export const dunkAble = (r: any) =>
   sigmoid((0.55 * rating(r, 'hgt') + 0.35 * rating(r, 'jmp') + 0.1 * rating(r, 'dnk') - 30) / 7) *
   sigmoid((rating(r, 'dnk') - DUNK_ABLE.dnk) / DUNK_ABLE.k);
 
+// The help defense waits for a high-usage scorer at the rim (2026-11-29). Both parts scale with his usage past the knee
+// times his rim share, so they fall on a big who lives at the rim; a star guard who drives now and then, and a low-usage
+// rim-running big, are hardly touched. open: fewer clear gathers (and so fewer dunks). pct (sim.ts): his make chance at
+// the rim. back: the league-wide cost (about 2.5 points at the rim) is given back to every rim shot in the game (sim.ts),
+// so a new league starts where it did and the change only moves efficiency from focal rim scorers to everyone else (the
+// CCP's quick model, ccp.ts, has neither). Before this, 20-PPG bigs got open looks more often than other bigs and made
+// 74% at the rim (the top ones 77–85%), and 20-PPG scorers at 65%+ true shooting came 7–8 a season (NBA: 1). Measured on
+// eight leagues over three seasons: 3–5 a season, 70%+ about half as often, median true shooting of 20-PPG scorers
+// 59.3–60.4% (was 60.6–61.8%; NBA 59.1–59.3%), 20-PPG bigs 66–70% at the rim. A make cost on every high-usage rim shot
+// (star guards too) or a stronger general usage trade-off cut the tail about as much but halved the 25+ PPG scorers.
+export const RIM_FOCUS = { open: 20, knee: 0.2, pct: 1, back: 0.025 };
 // A clear gather depends on creation, help defense and how predictable the attack is.
 export function rimOpening(
   creation: number,
@@ -106,7 +117,8 @@ export function rimOpening(
   transition: boolean,
   putback: boolean,
 ): number {
-  const attention = Math.max(0, usage - 0.19) * 4 + Math.max(0, rimShare - 0.38) * 1.8;
+  const attention =
+    Math.max(0, usage - 0.19) * 4 + Math.max(0, rimShare - 0.38) * 1.8 + RIM_FOCUS.open * Math.max(0, usage - RIM_FOCUS.knee) * rimShare;
   return sigmoid(0.1 + 0.055 * creation - 0.045 * help + 0.024 * spacing - attention + (transition ? 2 : putback ? 0.65 : 0));
 }
 

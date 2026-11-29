@@ -479,6 +479,7 @@ usage  = e^(0.019 × (offensive ability − 57)) × e^((ten.usage − 50) / 60)
 | Creation type | catch-and-shoot +.022; pull-up −.015 + .0006·(drb − 55); stepback −.045 + .0012·((drb + acc)/2 − 55); fadeaway −.035 + .001·(.5·fg + .25·hgt + .25·stre − 52); minus the league's average creation |
 | Reading the shot (Offensive IQ) | +.00015 per point above the league's Offensive IQ, −.00025 per point below (halved 2026-11-27: which shots he takes is his shot sense, section K) |
 | Usage burden | if his share `s` of the lineup's shots > 24%: −(s − .24) × .18 × cl(1 − (oiq − n.oiq)/60, 0.4, 1.5) (×1.1 flat for alphas and heat checks) |
+| Help at the rim (2026-11-29) | rim shots only, if his scoring share `s` > 20%: −1.0 × (s − .20) × his rim share; and his chance of a clear gather (open look, dunk) falls by 20 × (s − .20) × rim share on the logit scale. Every rim shot gets +.025 back, so a low-usage finisher or a guard who drives now and then comes out ahead and a high-usage big who lives at the rim behind (`finishing.ts` `RIM_FOCUS`) |
 | Size at the rim | +.0015 × (hgt − league rim height) |
 | Sag off non-shooters (guards and wings at the rim) | −.15 × cl((55 − max(tp, fg))/100, 0, 0.4) |
 | Spacing at the rim | +.0006 × (teammates' average tp − 50) |

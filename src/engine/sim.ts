@@ -15,6 +15,7 @@ import {
   closeDefenseAdjustment,
   rimDenial,
   rimOpening,
+  RIM_FOCUS,
   finishLabel,
   finishMean,
   finishMix,
@@ -1688,7 +1689,7 @@ export class GameSim {
       const sk = finish ? finishSkill(sh.r, finish) : cs[z],
         subD = z === 'mid' && !paint ? (-PAINT_D * PAINT_SHARE) / (1 - PAINT_SHARE) : 0;
       const shotBase = finish
-        ? finishingPct(sh, finish, n.finish) + CAL[z]
+        ? finishingPct(sh, finish, n.finish) + CAL[z] + (z === 'rim' ? RIM_FOCUS.back : 0)
         : BASE.zone[z].pct + subD + CAL[z] + curve(CURVE_OF[z], sk) + n.offset[z];
       // A jump shot (mid-range or a three): how he creates it. A heat check comes off the dribble.
       const jz: JumpZone | null = z === 'rim' || paint ? null : (z as JumpZone),
@@ -1856,6 +1857,7 @@ export class GameSim {
         condPen(sh) +
         (z === 'rim'
           ? RIM_SIZE * (sh.r.hgt - (n.rimHgt ?? 55)) -
+            RIM_FOCUS.pct * Math.max(0, shShare - RIM_FOCUS.knee) * rimShare -
             (sh.grp !== 'B' && !putback ? 0.15 * cl((55 - Math.max(sh.r.tp, sh.r.fg)) / 100, 0, 0.4) : 0) +
             0.0006 *
               (avg(
@@ -1873,12 +1875,12 @@ export class GameSim {
 
       if (finish === 'dunk') {
         const positive =
-          Math.max(0, CAL[z]) +
+          Math.max(0, CAL[z] + RIM_FOCUS.back) +
           Math.max(0, n.adj?.[z] ?? 0) +
           Math.max(0, -closeDef) +
           fbD +
           Math.max(0, RIM_SIZE * (sh.r.hgt - (n.rimHgt ?? 55)));
-        pct += dunkContextBonus(shotBase - CAL[z], positive) - positive;
+        pct += dunkContextBonus(shotBase - CAL[z] - RIM_FOCUS.back, positive) - positive;
       }
 
       const three = z === 'c3' || z === 'atb',

@@ -28,3 +28,16 @@ Seven historical cards were checked over 480 games per card. Final MVP Embiid31.
 Alternating two before/two after season-and-offseason timings: best totalCPU66.14s before and57.03s after. Machine contention makes wall times noisy; no slowdown was measured.
 
 The 100,000-game rating guard passes against the existing 160,000-game baseline without resetting it. It used the staged automatic mapping; regression checks prove the final automatic mapping equivalent and separately preserve locked/authored meanings. Advisory overall-weight discrepancies remain (notably wing acceleration/FT/handling and big FT/three/rebounding); no overall weights were changed.
+
+
+## Follow-up — 2026-11-29: help at the rim
+
+An independent audit of the live code (four fresh leagues, seeds 61–64, three seasons each; 20+ PPG, 58+ games) found 6.5 qualified 20-PPG/65%-TS seasons per season (3–12), 7 at 70%+ in 12 seasons and a median TS of 60.7–62.8% among 20-PPG scorers (NBA 2023–24/2024–25: 1, 0, 59.1–59.3%). The matched comparison with 2d01a39 on those seeds: 65%+ 89 → 78, 70%+ 14 → 7. The tail grew after the first season (about 4 → 7–8 a season), because the yearly drift correction (`Game.leagueDrift`) adds the same rim bonus to everyone and the first season's league rim percentage sits near 63% against the 67% target.
+
+Every extreme season was a high-volume center who took about half his shots at the rim and made 77–85% of them. Shot events showed the 20-PPG bigs getting clear looks more often than other bigs (52% of rim attempts against 47%), so nearly half their rim shots were dunks at 90–95%. Their free-throw percentage (82% for 15+ PPG bigs, 76% for all bigs) matches the NBA's high-scoring centers and was left alone.
+
+`RIM_FOCUS` makes the help defense wait for a high-usage scorer at the rim. Both parts scale with usage past 20% times rim share: fewer clear gathers (so fewer dunks) and a make-chance cost at the rim. The league-wide cost is given back to every rim shot, so a new league's first season is unchanged (league rim percentage within 0.3 points). Variants were measured on eight leagues: raising the general usage trade-off (`USG_K` 0.45 → 0.7–0.9), or charging every high-usage rim shot (star guards too), shrank the tail about as much but halved the 25+ PPG scorers and failed the realism bands (10+ APG, best record); both were rejected.
+
+Result (eight leagues, three seasons): 3.1 / 3.6 / 5.2 a season at 65%+ in seasons 1–3 (baseline 4.5 / 6.8 / about 7); on the original four leagues over all three seasons, 65%+ 78 → 49 and 70%+ 7 → 4. Median TS of 20-PPG scorers 59.3 / 59.5 / 60.4% (60.6 / 61.5 / 61.8%). 20-PPG bigs make 66–70% at the rim (71–74%); low-usage rim-running bigs keep TS about 61%. The league realism check passes every band, with 5–11 players at 25+ PPG a season (7–14 before).
+
+Still above the NBA: the remaining 65%+ seasons are half bigs, half guards and wings, good at everything (73–76% at the rim, 38–41% from three, 83–85% from the line). Closing the rest needs compressing the top of the shooting and finishing curves (which changes every rating's value) and letting stars take more shots so 25+ PPG scoring holds.

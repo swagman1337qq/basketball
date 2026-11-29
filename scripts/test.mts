@@ -74,6 +74,7 @@ const SCRIPTS = [
   'hardCapTrade',
   'staffSearch',
   'shopSweeteners',
+  'rimFocus',
   'playerCardRefinement',
   'cardCatalog',
   'draftScouting',
