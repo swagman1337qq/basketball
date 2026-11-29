@@ -75,6 +75,7 @@ const SCRIPTS = [
   'staffSearch',
   'shopSweeteners',
   'rimFocus',
+  'dunkBody',
   'playerCardRefinement',
   'cardCatalog',
   'draftScouting',

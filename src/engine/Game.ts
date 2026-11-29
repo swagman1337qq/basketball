@@ -1,7 +1,7 @@
 import { runCooperatively, yieldToBrowser } from './cooperative';
 import { gamePool, type GamePool, type Played } from './gamePool';
 import { protectedOfferNotice } from './tradeStatus';
-import { naturalDunkShare } from './finishing';
+import { naturalDunkShare, withBody } from './finishing';
 import { repairSchools } from './amateurStats';
 import { keepFreeAgent, retirementChance, retirementProduction } from './retirement';
 import { archiveDashboardMail } from './dashboardMail';
@@ -3057,7 +3057,7 @@ export class Game {
           grp: p.grp,
           ovr: p.ovr,
           age: p.age,
-          r: { ...p.r, ape: (p.wing ?? 0) ? p.wing - this.inches(p.hgt) : 4 },
+          r: { ...p.r, ape: (p.wing ?? 0) ? p.wing - this.inches(p.hgt) : 4, hIn: this.inches(p.hgt) }, // hIn: listed height, for dunking (finishing.ts)
           roles: this.rolesOf(p),
           rr: roleRamp(p),
           crowd: p.pers.crowd,
@@ -4978,7 +4978,7 @@ export class Game {
             habits: Object.fromEntries(
               ['usage', 'ftr', 'turnovers', 'fouls', 'crash', 'dunk'].map(k => [
                 k,
-                p.ten?.[k] ?? (k === 'dunk' ? naturalDunkShare(p.r, p.grp) * 100 : 50),
+                p.ten?.[k] ?? (k === 'dunk' ? naturalDunkShare(withBody(p), p.grp) * 100 : 50),
               ]),
             ),
             ...(p.tenBase ? { zones: Object.fromEntries(['ra', 'paint', 'mid', 'c3', 'atb'].map(k => [k, p.ten[k]])) } : {}),

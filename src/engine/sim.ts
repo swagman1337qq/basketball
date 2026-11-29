@@ -10,6 +10,7 @@
 import { tacticEffects, type TacFx, type Tactics } from './tactics';
 import { gamePlan, liveTactics, type CoachPlan, type CoachWay, type LiveMemory, type TacKey } from './coach';
 import { roleRamp } from '../data/world';
+import { dunkEff } from './ratings';
 import {
   closeContestExposure,
   closeDefenseAdjustment,
@@ -1895,7 +1896,7 @@ export class GameSim {
       // The foul is already part of this action. A fouled miss is not an FGA;
       // a fouled make counts as a make/attempt and receives one extra free throw.
       const probability = cl(
-        pct * (shootingFoul ? 0.45 * (finish === 'dunk' ? cl(1 + DUNK_CONTACT.and1 * (sh.r.dnk - 55), 0.7, 1.4) : 1) : 1),
+        pct * (shootingFoul ? 0.45 * (finish === 'dunk' ? cl(1 + DUNK_CONTACT.and1 * (dunkEff(sh.r.dnk) - 55), 0.7, 1.4) : 1) : 1),
         0.01,
         finish === 'dunk' ? 0.995 : 0.96,
       );
@@ -1976,7 +1977,8 @@ export class GameSim {
               ? 0.1
               : BLOCK_ON_MISS.mid
           : BLOCK_ON_MISS[z];
-        const typeBlock = finish === 'dunk' ? 0.45 * cl(1 - DUNK_CONTACT.block * (sh.r.dnk - 55), 0.5, 1.3) : finish === 'tip' ? 0.7 : 1;
+        const typeBlock =
+          finish === 'dunk' ? 0.45 * cl(1 - DUNK_CONTACT.block * (dunkEff(sh.r.dnk) - 55), 0.5, 1.3) : finish === 'tip' ? 0.7 : 1;
         const blkP = cl(
           BLK_CAL *
             blockBase *

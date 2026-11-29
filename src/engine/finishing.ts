@@ -1,6 +1,7 @@
 // Close-shot technique, preference and execution. These helpers have no random
 // calls: the game chooses a technique once, then uses that same event for its
 // result, statistics and description. Location alone never names the technique.
+import { dunkEff, inchesOf } from './ratings';
 export const FINISH_TYPES = ['layup', 'dunk', 'floater', 'hook', 'tip', 'paintJumper'] as const;
 export type FinishType = (typeof FINISH_TYPES)[number];
 export interface FinishPlayer {
@@ -63,44 +64,62 @@ export const FINISH_BASE: Record<FinishType, number> = {
   paintJumper: 0.43,
 };
 
-// Natural preference is only a default. An authored frequency can be zero, and
-// does not change the probability of executing an otherwise identical attempt.
-// 2026-11-08: the Dunks rating gates it across the whole scale (was centered at 35, so anyone over 60 counted as a
-// full dunker), and capable dunkers want more of their looks as dunks (cap 0.7 → 1, reach centered at 56, not 60):
-// bigs dunked on 15% of their rim attempts and the league on 3.6% of its shots (NBA centers about 35%, the league
-// about 6–7%).
-// 2026-11-29: the Dunks rating decides more of it and keeps mattering past 65 (Height 0.65 → 0.5 of reach, Dunks 0.1 →
-// 0.25; its own curve centred at 50, not 42, and wider; cap 0.75 → 0.85 so the league's dunk rate holds). Before, a 90
-// dunker finished like a 65 one, Height did most of the dunking and +10 Dunks was worth about nothing in games.
-export const DUNK_WANT = { cap: 0.85, reach: 54, reachK: 9, dnk: 50, dnkK: 16, w: { hgt: 0.5, jmp: 0.25, dnk: 0.25 } };
+// Dunking (2026-11-29): a body question first, then a skill. Can he get the ball over the rim? His standing reach (listed
+// height, and half of what his wingspan adds over it) plus his lift (Jumping), against the rim and the room a dunk needs
+// (DUNK_BODY.need, inches): that margin decides whether he can dunk at all and in how much traffic. A 7'4" giant with a
+// poor vertical dunks when he's open, now and then with a defender close, hardly ever through a contest; a 6'2" guard
+// needs real hops; a short, short-armed, earthbound player doesn't dunk. Through a contest he also needs explosion of his
+// own (lift), whatever his reach. The Dunks rating is the skill once he's up there: wanting it and pulling it off, the
+// accuracy of the dunk, going up through contact, not getting blocked, and-ones; past 69 each point adds less than the
+// one before (ratings.ts dunkEff: 70 adds about half a point, a 99 plays like a 77).
+// History: 2026-11-08 the Dunks rating gated it across the whole scale and dunks fell from 98% to 87% made; before this
+// change Height did most of the dunking and +10 Dunks was worth about nothing in games.
+export const DUNK_BODY = { need: 128, spread: 3, pressured: 6, contested: 12, lift: 24, liftK: 4 };
+const sInches = (r: any, k: string, fb: number) => (Number.isFinite(r?.[k]) ? r[k] : fb);
+// Standing reach in inches: listed height (sim.ts passes it as r.hIn; estimated from the Height rating otherwise) and half of
+// his wingspan over his height (r.ape, inches, NBA average about 4).
+export const standingReach = (r: any) => {
+  const h = sInches(r, 'hIn', 75 + (rating(r, 'hgt') - 34) / 4);
+  return 1.3 * h + 0.5 * sInches(r, 'ape', 4);
+};
+// A player's ratings with his listed height and wingspan attached, for the dunk helpers outside a game.
+export const withBody = (p: any) => {
+  const hIn = inchesOf(p?.hgt);
+  return { ...(p?.r || {}), hIn, ape: Number.isFinite(p?.wing) ? p.wing - hIn : 4 };
+};
+// His lift in a game, inches: Jumping 20 about 19, 50 about 27, 90 about 37.
+export const dunkLift = (r: any) => 14 + 0.26 * rating(r, 'jmp');
+// How far over the rim he gets the ball (inches, after the room a dunk needs): 0 is just enough.
+export const dunkMargin = (r: any) => standingReach(r) + dunkLift(r) - DUNK_BODY.need;
+const dnkE = (r: any) => dunkEff(rating(r, 'dnk'));
+// Natural preference is only a default (an authored frequency can be zero; it never changes how likely an attempt is to go
+// in): a capable dunker wants his clear looks as dunks.
+export const DUNK_WANT = { cap: 0.9, edge: 3, edgeK: 4, dnk: 55, dnkK: 8 };
 export function naturalDunkShare(r: any, _grp?: string): number {
-  const W = DUNK_WANT.w,
-    reach = W.hgt * rating(r, 'hgt') + W.jmp * rating(r, 'jmp') + W.dnk * rating(r, 'dnk'); // (2026-11-08: 0.55 / 0.3 / 0.15 → 0.65 / 0.25 / 0.1, guards dunked too often)
-  return (
-    DUNK_WANT.cap * sigmoid((reach - DUNK_WANT.reach) / DUNK_WANT.reachK) * sigmoid((rating(r, 'dnk') - DUNK_WANT.dnk) / DUNK_WANT.dnkK)
-  );
+  return DUNK_WANT.cap * sigmoid((dunkMargin(r) - DUNK_WANT.edge) / DUNK_WANT.edgeK) * sigmoid((dnkE(r) - DUNK_WANT.dnk) / DUNK_WANT.dnkK);
 }
-// How open the gather is, for finishMix's `opening` (2026-11-08): a clear look 1; a defender close but not contesting
-// (sim.ts 'pressured') DUNK_PRESSURED; a contested one only for a real dunker, who goes up through the contact
-// (DUNK_THROUGH.cap at most, by his Dunks rating; 2026-11-29: 0.3 → 0.4, centred at 64 and wider, so an elite dunker
-// keeps going up), and the contest then makes it harder and blockable.
-export const DUNK_PRESSURED = 0.7,
-  DUNK_THROUGH = { cap: 0.4, dnk: 64, k: 10 };
-export const dunkOpening = (contest: CloseContest, r: any) =>
-  contest === 'open'
-    ? 1
-    : contest === 'pressured'
-      ? DUNK_PRESSURED
-      : DUNK_THROUGH.cap * sigmoid((rating(r, 'dnk') - DUNK_THROUGH.dnk) / DUNK_THROUGH.k);
-// Whether he can finish a clear gather with a dunk at all, beyond what he'd like: reach and lift, and (2026-11-08)
-// his Dunks rating, so a tall, bouncy player who can't dunk in traffic lays it up instead. Ability, not preference:
-// it applies in the game itself, whatever his playing style says.
-export const DUNK_ABLE = { dnk: 46, k: 14, reach: 30, reachK: 7, w: { hgt: 0.45, jmp: 0.3, dnk: 0.25 } }; // 2026-11-29: Dunks 0.1 → 0.25 of reach, curve k 10 → 14
-export const dunkAble = (r: any) =>
-  sigmoid(
-    (DUNK_ABLE.w.hgt * rating(r, 'hgt') + DUNK_ABLE.w.jmp * rating(r, 'jmp') + DUNK_ABLE.w.dnk * rating(r, 'dnk') - DUNK_ABLE.reach) /
-      DUNK_ABLE.reachK,
-  ) * sigmoid((rating(r, 'dnk') - DUNK_ABLE.dnk) / DUNK_ABLE.k);
+// Whether he can finish a clear gather with a dunk (ability, whatever his playing style says): enough margin, and enough
+// of the Dunks skill to go up for it.
+export const DUNK_ABLE = { dnk: 52, k: 8 };
+export const dunkAble = (r: any) => sigmoid(dunkMargin(r) / DUNK_BODY.spread) * sigmoid((dnkE(r) - DUNK_ABLE.dnk) / DUNK_ABLE.k);
+// How the gather's openness changes that (finishMix `opening`): clear, 1; a defender close (sim.ts 'pressured'), he needs
+// DUNK_BODY.pressured more inches; contested, DUNK_BODY.contested more, his own explosion (lift) and the Dunks skill to go
+// up through it (DUNK_THROUGH.cap at most); then the contest makes it harder and blockable.
+export const DUNK_THROUGH = { cap: 0.4, dnk: 60, k: 10 };
+export const dunkOpening = (contest: CloseContest, r: any) => {
+  if (contest === 'open') return 1;
+  const m = dunkMargin(r),
+    clear = Math.max(0.05, sigmoid(m / DUNK_BODY.spread));
+  if (contest === 'pressured') return Math.min(1, sigmoid((m - DUNK_BODY.pressured) / DUNK_BODY.spread) / clear);
+  return Math.min(
+    1,
+    (DUNK_THROUGH.cap *
+      sigmoid((m - DUNK_BODY.contested) / DUNK_BODY.spread) *
+      sigmoid((dunkLift(r) - DUNK_BODY.lift) / DUNK_BODY.liftK) *
+      sigmoid((dnkE(r) - DUNK_THROUGH.dnk) / DUNK_THROUGH.k)) /
+      clear,
+  );
+};
 
 // The help defense waits for a high-usage scorer at the rim (2026-11-29). Both parts scale with his usage past the knee
 // times his rim share, so they fall on a big who lives at the rim; a star guard who drives now and then, and a low-usage
@@ -176,7 +195,7 @@ export function finishSkill(r: any, type: FinishType): number {
     case 'layup':
       return 0.9 * lay + 0.1 * rating(r, 'jmp');
     case 'dunk':
-      return 0.8 * rating(r, 'dnk') + 0.12 * rating(r, 'jmp') + 0.08 * rating(r, 'stre');
+      return 0.8 * dnkE(r) + 0.12 * rating(r, 'jmp') + 0.08 * rating(r, 'stre');
     case 'floater':
       return 0.75 * lay + 0.25 * rating(r, 'fg');
     case 'hook':

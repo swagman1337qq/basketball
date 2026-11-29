@@ -43,7 +43,7 @@ import {
   type Norms,
   type Tend,
 } from './sim';
-import { naturalDunkShare } from './finishing';
+import { naturalDunkShare, withBody } from './finishing';
 export { offAbility };
 
 export const TEN_KEYS = ['usage', 'dom', 'ra', 'paint', 'mid', 'c3', 'atb', 'cns', 'pullup', 'step', 'fade', 'ftr', 'dunk'] as const;
@@ -234,7 +234,7 @@ export function tenTargets(p: any, ctx?: number | null | TenCtx, sense = true): 
     turnovers: 50,
     fouls: 50,
     crash: 50,
-    dunk: naturalDunkShare(r, g) * 100,
+    dunk: naturalDunkShare(withBody(p), g) * 100,
     // A big who can't shoot lives at the rim (NBA: the 60%-shooting bigs take 70–85% of their shots there, 1–5% from 10 feet out).
     ra: t(
       41 +
@@ -582,7 +582,7 @@ export function ensureTen(p: any, norms?: Norms | null, roles?: string[]) {
     p.tenQ.dom = quirkOf(p, 'dom');
     p.ten.dom = Math.round(cl(tenTargets(p, null).dom + p.tenQ.dom, 2, 98) * 10) / 10;
   } // saves from before ball dominance (2026-10-30)
-  if (!Number.isFinite(p.ten.dunk)) p.ten.dunk = Math.round(naturalDunkShare(p.r, p.grp) * 1000) / 10;
+  if (!Number.isFinite(p.ten.dunk)) p.ten.dunk = Math.round(naturalDunkShare(withBody(p), p.grp) * 1000) / 10;
   else p.ten.dunk = cl(p.ten.dunk, 0, 100);
   // Old anchored cards gain a reference for the new preference without changing
   // their other authored choices. Unknown historical attempt counts stay unknown.

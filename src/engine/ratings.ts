@@ -830,7 +830,12 @@ export function decisionOverall(p: any): number {
   return Math.max(1, Math.min(100, p.ovr + fraction));
 }
 
-function weightedOverall(p: any, weights: typeof OVR_W, feel: typeof FEEL_W, adjustment: typeof OVR_ADJ): number {
+// Dunks has diminishing returns past 69 (2026-11-29): each point above adds less than the one before (70 about half a
+// point, 80 plays like 73, 90 like 75.5, 99 like 77). The game's dunking uses it (finishing.ts), and so does the overall.
+export const DUNK_KNEE = { at: 69, top: 10, k: 20 };
+export const dunkEff = (v: number) =>
+  v <= DUNK_KNEE.at ? v : DUNK_KNEE.at + DUNK_KNEE.top * (1 - Math.exp(-(v - DUNK_KNEE.at) / DUNK_KNEE.k));
+function weightedOverall(p: any, weights: typeof OVR_W, feel: typeof FEEL_W, adjustment: typeof OVR_ADJ, dunkCurve = 0): number {
   const W = weights[p.grp] || weights.W,
     fw = feel[p.grp] ?? 2.5;
   let a = fw * (p.intg?.feel ?? 50),
@@ -838,22 +843,24 @@ function weightedOverall(p: any, weights: typeof OVR_W, feel: typeof FEEL_W, adj
   for (const k in W) {
     const v = p.r?.[k];
     if (v == null) continue;
-    a += W[k] * (v + ((p.rx || {})[k] || 0));
+    const x = v + ((p.rx || {})[k] || 0);
+    a += W[k] * (dunkCurve && k === 'dnk' ? dunkEff(x) : x);
     t += W[k];
   }
   return Math.max(1, Math.min(100, (t ? a / t : 50) + wngBonus(p) - (adjustment[p.grp] ?? 2.5)));
 }
 
-export const ovrExact = (p: any) => weightedOverall(p, OVR_W, FEEL_W, OVR_ADJ);
+export const ovrExact = (p: any) => weightedOverall(p, OVR_W, FEEL_W, OVR_ADJ, 1);
 export const ovrExactV7 = (p: any) => weightedOverall(p, OVR_W_V7, FEEL_W_V7, OVR_ADJ_V8);
 // The weights a save's overalls were computed with (2026-11-08). Each save records them (db.ovrW); when OVR_W, FEEL_W
 // or OVR_ADJ change, Game.load recomputes every overall from the recorded ones (Game.migrateOverallWeights), so a new
 // measurement only edits the constants above: no more hand-written iqV steps or kept _V copies.
-export type OvrWeights = { W: typeof OVR_W; F: typeof FEEL_W; A: typeof OVR_ADJ };
-export const ovrWeights = (): OvrWeights => JSON.parse(JSON.stringify({ W: OVR_W, F: FEEL_W, A: OVR_ADJ }));
+// D (2026-11-29): the overall takes Dunks through dunkEff (diminishing past 69); saves without it were made with Dunks as is.
+export type OvrWeights = { W: typeof OVR_W; F: typeof FEEL_W; A: typeof OVR_ADJ; D?: number };
+export const ovrWeights = (): OvrWeights => JSON.parse(JSON.stringify({ W: OVR_W, F: FEEL_W, A: OVR_ADJ, D: 1 }));
 export const ovrWeightsV8 = (): OvrWeights => JSON.parse(JSON.stringify({ W: OVR_W_V8, F: FEEL_W_V8, A: OVR_ADJ_V9 }));
 export const sameOvrWeights = (a: OvrWeights, b: OvrWeights) => JSON.stringify(a) === JSON.stringify(b);
-export const overallWith = (p: any, w: OvrWeights) => weightedOverall(p, w.W, w.F, w.A);
+export const overallWith = (p: any, w: OvrWeights) => weightedOverall(p, w.W, w.F, w.A, w.D ?? 0);
 // Recompute the overall from the ratings (after any rating change). movePot: the ceiling moves by the
 // same amount (edits); growth toward the ceiling leaves it alone.
 export function syncOvr(p: any, movePot = false) {
