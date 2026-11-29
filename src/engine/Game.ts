@@ -189,6 +189,7 @@ import { SL_DAY, summerLeague } from './summerLeague';
 import { rampCap, rampRisk, rampTick, startRamp } from './injuryReturn';
 import { envOf, envWhy, roleLead, ROLE_NOUN, roleReps, teamBudget } from './environment';
 import { devMinutes, draftValue, pickCut, rosterValue, rotationValue } from './rosterAI';
+import { scoringProfile } from './scoringProfile';
 import {
   aiTradeIdea,
   contractK,
@@ -2393,9 +2394,10 @@ export class Game {
     const raw = Math.round(cl(base, 22, 92)),
       ovr = Math.round(squeezeTop(raw)); // the top of the scale squeezed (potential.ts squeezeTop); pay and potential from the unsqueezed level
     const pot = Math.round(age < 23 ? raw + 4 + (23 - age) * 3 * (0.5 + rnd()) : age < 27 ? raw + rnd() * 5 : raw);
-    const r: any = {};
+    const r: any = {},
+      scoringShape = scoringProfile(grp, rnd);
     RATING_KEYS.forEach(k => {
-      const v = cl(ovr + (BIAS[grp][k] || 0) + (rnd() - 0.5) * 22, 4, 99);
+      const v = cl(ovr + (BIAS[grp][k] || 0) + (scoringShape[k] || 0) + (rnd() - 0.5) * 22, 4, 99);
       r[k] = Math.round(softTop(v));
     }); // every rating thins out past 85 (ratings.ts softTop)
     const hIn = grp === 'G' ? 73 + Math.floor(rnd() * 5) : grp === 'W' ? 77 + Math.floor(rnd() * 4) : 81 + Math.floor(rnd() * 5);

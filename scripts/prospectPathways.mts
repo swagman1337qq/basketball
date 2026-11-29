@@ -30,7 +30,7 @@ for (const home of ['FI', 'DE', 'CN', 'NG']) {
     if (p.pth.k === 'col') {
       direct++;
       assert.equal(p.pth.to.country, 'US');
-      assert.equal(p.pth.to.lg, 'NCAA');
+      assert.ok(['NCAA', 'NAIA'].includes(p.pth.to.lg), 'college arrivals include the existing rare small-college pathway');
       p.age = 19;
       assert.deepEqual(g.prospectFrom(p), p.pth.to);
       assert.equal(p.born, home);

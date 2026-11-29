@@ -413,7 +413,8 @@ export function sharesFromScores(sc: Partial<Record<TenKey, number>>, roles: str
 }
 const quirks = (p: any) => Object.fromEntries(TEN_KEYS.map(k => [k, quirkOf(p, k)])) as Record<TenKey, number>;
 // His targets: usage and free throw rate as scores, location and creation as shares, quirks included.
-function naturalTen(p: any, ctx?: number | null | TenCtx, sense = true): Record<TenKey, number> {
+export const automaticFoulAppetite = (v: number) => (v > 50 ? 50 + (v - 50) / 2 : v);
+function naturalTen(p: any, ctx?: number | null | TenCtx, sense = true, softerDrawing = true): Record<TenKey, number> {
   const tg = tenTargets(p, ctx, sense),
     q = quirks(p),
     sc = {} as Record<TenKey, number>;
@@ -422,7 +423,7 @@ function naturalTen(p: any, ctx?: number | null | TenCtx, sense = true): Record<
     ...sharesFromScores(sc, ctxOf(ctx).roles || []),
     usage: Math.round(sc.usage * 10) / 10,
     dom: Math.round(sc.dom * 10) / 10,
-    ftr: Math.round(sc.ftr * 10) / 10,
+    ftr: softerDrawing ? automaticFoulAppetite(Math.round(sc.ftr * 10) / 10) : Math.round(sc.ftr * 10) / 10,
     dunk: Math.round(sc.dunk * 10) / 10,
     turnovers: 50,
     fouls: 50,
@@ -438,7 +439,7 @@ export function targetTen(p: any, ctx?: number | null | TenCtx): Record<TenKey, 
   const out = naturalTen(p, ctx),
     a = p.tenBase;
   if (!a?.ten || !a?.natural) return out;
-  const now = naturalTen(p, undefined, !!a.sense); // a card anchored before shot sense (2026-11-27) compares like with like, so its authored mix doesn't move
+  const now = naturalTen(p, undefined, !!a.sense, !!a.softerDrawing); // compare each authored reference using its original model
   for (const keys of [ZONE_TEN, CRE_TEN]) {
     const weights = Object.fromEntries(keys.map(k => [k, (Math.max(0, a.ten[k] ?? 0) * (now[k] + 0.1)) / (a.natural[k] + 0.1)]));
     Object.assign(out, round100(weights));
@@ -468,7 +469,7 @@ export function anchorCardStyle(
     ten = { ...style };
   if (ten.dom == null) ten.dom = cardDom(natural.dom, ten.usage);
   ten.dunk = Number.isFinite(ten.dunk) ? cl(ten.dunk, 0, 100) : natural.dunk;
-  p.tenBase = { ten, natural, dunkAuthored, sense: 1 };
+  p.tenBase = { ten, natural, dunkAuthored, sense: 1, softerDrawing: 1 };
   if (p.ten && style === p.ten) {
     p.ten.dom = ten.dom;
     p.ten.dunk = ten.dunk;
@@ -625,7 +626,7 @@ export function effTend(p: any): Tend | undefined {
     pf: mid > 0 ? t.paint / mid : PAINT_SHARE,
     cre: { cns: t.cns / 100, pullup: t.pullup / 100, step: t.step / 100, fade: t.fade / 100 },
     dunk: t.dunk / 100,
-    draw: Math.exp((t.ftr - 50) / FTR_K), // his share of the team's shooting fouls
+    draw: Math.exp((t.ftr - 50) / FTR_K), // shared preference conversion, including authored and locked styles
     usg: usgMult(t.usage, t.dom ?? 50),
     // Ball dominance: his share of the passes into baskets and of the turnovers (with his turnover habit); when he's far
     // the best player on the floor and takes over, how much of it goes to his own shots (sf) and how big the takeover is (inv).

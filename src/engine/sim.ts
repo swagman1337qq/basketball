@@ -357,6 +357,8 @@ export const passQ = (p: { r: any; feel?: number }) => p.r.pss * (1 + ((p.feel ?
 // about 62.6% TS (NBA 2023–24 about 60.5%) and 18 players a season reached a PER of 25 (NBA 7–9).
 export const USG_KNEE = 0.23,
   USG_K = 0.45;
+export const scoringAttentionShare = (ordinary: number, fouled: number, tripProbability: number) =>
+  ordinary + (fouled - ordinary) * cl(tripProbability, 0, 1);
 export const MATCH_W = 0.3,
   MATCH_RIM = 0.0006,
   HUNT_K = 200,
@@ -1748,7 +1750,12 @@ export class GameSim {
       // him, so a heavy-usage star's shots get a little harder (the NBA's well-known trade-off).
       // A smart player keyed on by the defense makes the read and gets a better shot; an alpha (or a hot
       // hand) chucks it over the double team anyway.
-      const shShare = use(sh) / onO.reduce((a, p) => a + use(p), 0),
+      const normalShare = use(sh) / onO.reduce((a, p) => a + use(p), 0),
+        // Attention follows both ordinary attempts and attacks earning trips.
+        // Use expected opportunities, rather than hot scoring or FT accuracy.
+        foulShare = foulDrawWeight(sh, use(sh)) / Math.max(1e-6, drawO * onO.reduce((a, p) => a + use(p), 0)),
+        tripShare = cl(pTrip, 0, 1),
+        shShare = scoringAttentionShare(normalShare, foulShare, tripShare),
         oiqSh = sh.r.oiq - (n.oiq ?? 52);
       const usgPen =
         shShare > USG_KNEE ? (shShare - USG_KNEE) * USG_K * (sh.alpha || md === 'heat' ? 1.1 : cl(1 - oiqSh / 100, 0.6, 1.3)) : 0;
