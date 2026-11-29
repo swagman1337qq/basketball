@@ -69,32 +69,38 @@ export const FINISH_BASE: Record<FinishType, number> = {
 // full dunker), and capable dunkers want more of their looks as dunks (cap 0.7 → 1, reach centered at 56, not 60):
 // bigs dunked on 15% of their rim attempts and the league on 3.6% of its shots (NBA centers about 35%, the league
 // about 6–7%).
-export const DUNK_WANT = { cap: 0.75, reach: 54, reachK: 9, dnk: 42, dnkK: 14 };
+// 2026-11-29: the Dunks rating decides more of it and keeps mattering past 65 (Height 0.65 → 0.5 of reach, Dunks 0.1 →
+// 0.25; its own curve centred at 50, not 42, and wider; cap 0.75 → 0.85 so the league's dunk rate holds). Before, a 90
+// dunker finished like a 65 one, Height did most of the dunking and +10 Dunks was worth about nothing in games.
+export const DUNK_WANT = { cap: 0.85, reach: 54, reachK: 9, dnk: 50, dnkK: 16, w: { hgt: 0.5, jmp: 0.25, dnk: 0.25 } };
 export function naturalDunkShare(r: any, _grp?: string): number {
-  const reach = 0.65 * rating(r, 'hgt') + 0.25 * rating(r, 'jmp') + 0.1 * rating(r, 'dnk'); // was 0.55 / 0.3 / 0.15: guards dunked too often
+  const W = DUNK_WANT.w,
+    reach = W.hgt * rating(r, 'hgt') + W.jmp * rating(r, 'jmp') + W.dnk * rating(r, 'dnk'); // (2026-11-08: 0.55 / 0.3 / 0.15 → 0.65 / 0.25 / 0.1, guards dunked too often)
   return (
     DUNK_WANT.cap * sigmoid((reach - DUNK_WANT.reach) / DUNK_WANT.reachK) * sigmoid((rating(r, 'dnk') - DUNK_WANT.dnk) / DUNK_WANT.dnkK)
   );
 }
 // How open the gather is, for finishMix's `opening` (2026-11-08): a clear look 1; a defender close but not contesting
 // (sim.ts 'pressured') DUNK_PRESSURED; a contested one only for a real dunker, who goes up through the contact
-// (DUNK_CONTESTED at most, by his Dunks rating), and the contest then makes it harder and blockable.
+// (DUNK_THROUGH.cap at most, by his Dunks rating; 2026-11-29: 0.3 → 0.4, centred at 64 and wider, so an elite dunker
+// keeps going up), and the contest then makes it harder and blockable.
 export const DUNK_PRESSURED = 0.7,
-  DUNK_CONTESTED = 0.3,
-  DUNK_THROUGH = { dnk: 60, k: 8 };
+  DUNK_THROUGH = { cap: 0.4, dnk: 64, k: 10 };
 export const dunkOpening = (contest: CloseContest, r: any) =>
   contest === 'open'
     ? 1
     : contest === 'pressured'
       ? DUNK_PRESSURED
-      : DUNK_CONTESTED * sigmoid((rating(r, 'dnk') - DUNK_THROUGH.dnk) / DUNK_THROUGH.k);
+      : DUNK_THROUGH.cap * sigmoid((rating(r, 'dnk') - DUNK_THROUGH.dnk) / DUNK_THROUGH.k);
 // Whether he can finish a clear gather with a dunk at all, beyond what he'd like: reach and lift, and (2026-11-08)
 // his Dunks rating, so a tall, bouncy player who can't dunk in traffic lays it up instead. Ability, not preference:
 // it applies in the game itself, whatever his playing style says.
-export const DUNK_ABLE = { dnk: 46, k: 10 };
+export const DUNK_ABLE = { dnk: 46, k: 14, reach: 30, reachK: 7, w: { hgt: 0.45, jmp: 0.3, dnk: 0.25 } }; // 2026-11-29: Dunks 0.1 → 0.25 of reach, curve k 10 → 14
 export const dunkAble = (r: any) =>
-  sigmoid((0.55 * rating(r, 'hgt') + 0.35 * rating(r, 'jmp') + 0.1 * rating(r, 'dnk') - 30) / 7) *
-  sigmoid((rating(r, 'dnk') - DUNK_ABLE.dnk) / DUNK_ABLE.k);
+  sigmoid(
+    (DUNK_ABLE.w.hgt * rating(r, 'hgt') + DUNK_ABLE.w.jmp * rating(r, 'jmp') + DUNK_ABLE.w.dnk * rating(r, 'dnk') - DUNK_ABLE.reach) /
+      DUNK_ABLE.reachK,
+  ) * sigmoid((rating(r, 'dnk') - DUNK_ABLE.dnk) / DUNK_ABLE.k);
 
 // The help defense waits for a high-usage scorer at the rim (2026-11-29). Both parts scale with his usage past the knee
 // times his rim share, so they fall on a big who lives at the rim; a star guard who drives now and then, and a low-usage
@@ -185,10 +191,13 @@ export function finishSkill(r: any, type: FinishType): number {
 // Each technique's skill → its change in make chance, per point from 55 (below, above). 2026-11-08: about half as steep
 // again for layups, tips, hooks and floaters, and much steeper below 55 for dunks: +10 Layups was worth about 2.7
 // points of layup accuracy and +10 Dunks 0.3 of dunk accuracy, so height and leaping did most of the finishing.
+// Finishing through contact (2026-11-29, sim.ts): per Dunks point past 55, a dunk is that much less likely to be blocked
+// (block) and a fouled dunk that much more likely to go in anyway (and1).
+export const DUNK_CONTACT = { block: 0.006, and1: 0.006 };
 export const FINISH_SLOPE: Record<FinishType, [number, number]> = {
   layup: [0.0065, 0.0045],
   tip: [0.0065, 0.0045],
-  dunk: [0.006, 0.0024],
+  dunk: [0.006, 0.0045], // 2026-11-29: 0.0024 → 0.0045 above 55, as steep as layups (the league's dunk accuracy is re-centred by n.finish)
   hook: [0.005, 0.006],
   floater: [0.004, 0.0035],
   paintJumper: [0.003, 0.0028],

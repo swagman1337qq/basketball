@@ -9,6 +9,10 @@
 //   npx tsx scripts/measureOvr.mts combine out1.json out2.json ...  solves the regression and prints the weights
 //   npm run test:ratings  (measureOvr.mts check [games] [workers])  the guard after an engine change, below
 //   npx tsx scripts/measureOvr.mts baseline [games] [workers]       records the values the guard checks against
+//   OVR_TEN=1 npx tsx scripts/measureOvr.mts check|baseline ...     (2026-11-29) each nudged player's shot choices (shot mix,
+//                                                                    creation, dunk share) follow his nudged ratings, as the AI's
+//                                                                    monthly refresh does in a league; without it a rating's
+//                                                                    effect on what he chooses to do isn't measured (Dunks, OIQ)
 import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { spawn } from 'child_process';
 import { tmpdir } from 'os';
@@ -17,6 +21,7 @@ import { FEEL_W, OVR_W } from '../src/engine/ratings';
 import { Game } from '../src/engine/Game';
 import { GameSim } from '../src/engine/sim';
 import { mulberry32 } from '../src/engine/rng';
+import { CRE_TEN, targetTen, ZONE_TEN } from '../src/engine/tendencies';
 
 const KEYS = [
   'hgt',
@@ -41,6 +46,7 @@ const KEYS = [
   'box',
   'feel',
 ];
+const TEN = process.env.OVR_TEN === '1';
 const GRPS = ['G', 'W', 'B'],
   NF = GRPS.length * KEYS.length,
   D = 5;
@@ -96,12 +102,21 @@ function work(N: number, seed: number, out: string) {
         });
       }),
     );
+    // OVR_TEN: his shot choices follow the nudged ratings (usage and his other habits stay).
+    const tens = TEN ? saved.map(([p]) => [p, p.ten] as const) : [];
+    if (TEN)
+      saved.forEach(([p]) => {
+        if (!p.ten || p.tenLock) return;
+        const t = targetTen(p, null);
+        p.ten = { ...p.ten, ...Object.fromEntries([...ZONE_TEN, ...CRE_TEN, 'dunk'].map(k => [k, t[k]])) };
+      });
     const old = Math.random;
     Math.random = rnd;
     const A = g.simTeam(s, a),
       B = g.simTeam(s, b),
       r: any = new GameSim(A, B, { norms: g.db.norms }).run();
     Math.random = old;
+    tens.forEach(([p, t]) => (p.ten = t));
     saved.forEach(([p, r0, fe]) => {
       p.r = r0;
       if (p.intg && fe != null) p.intg.feel = fe;
