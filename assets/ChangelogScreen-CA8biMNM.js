@@ -1,4 +1,4 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-CCWgHofk.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-BPanI9hW.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
@@ -19,6 +19,8 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **Staff shortlist.** Star a coach or an analytics person (☆ next to their name on the Staff screen, or Shortlist on their profile) to follow them in a new Staff shortlist at the top of the Staff screen: what each is doing now, their age, reputation, and contract or asking price.
 
 ### Changed
+- **Scoring efficiency accounts for foul-heavy roles.** Defensive attention now includes expected foul-drawing opportunities alongside normal shots. Exceptional foul-drawing appetite grows more gradually, while good foul drawers retain their advantage. Stored preferences and free-throw accuracy ratings stay intact.
+- **New bigs have more varied scoring profiles.** Finishing and shooting strengths vary independently of their common talent level, with balanced offsets and occasional complete offensive packages. Existing player ratings and past statistics are preserved.
 - **Elite scorers have more room to carry an offense.** Exceptional scoring and creation skills can lift the normal on-court shot-share limit from 33% toward 38%. Tendencies and teammates still decide who wants the shots, and taking more shots still carries the existing efficiency costs.
 - **Coaches weigh sustained inefficient scoring.** A player using lots of shots inefficiently can lose a little ground to a close rotation alternative as the season's evidence grows. Cold weeks and low-volume defensive or playmaking roles carry little weight; your manual minutes stay intact.
 - **Teams search harder when a star asks out.** If the ordinary search finds no deal, AI teams can consider a larger package of up to three players and three picks, with more attention to useful young assets. Both teams still have to accept the value and meet every trade rule.
