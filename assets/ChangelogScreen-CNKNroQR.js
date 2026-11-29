@@ -1,10 +1,11 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-BPanI9hW.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-nr1Wv0Mn.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
 ## 2026-11-29
 
 ### Changed
+- **Fewer ultra-efficient high scorers.** The defense now sends help at a high-usage scorer who gets his points at the rim: fewer open looks and dunks, and his rim shots get a little harder, most of all for a big who lives in the paint. Low-usage finishers and guards who drive now and then aren't hurt (they come out slightly ahead). Before, 20-point scorers with 65%+ true shooting came about 7 a season, mostly centers making 77–85% at the rim; now 3–5 (the NBA has about 1), and 70%+ seasons are about half as common. The typical 20-point scorer's true shooting drops from about 61.5% to 59.5–60.5% (NBA about 59%). A new league's first season plays as before.
 - **Teams can ask for more when you shop a player.** When you shop a player, a team that wants him can now ask you to add one of your picks or another player. Sometimes that's the only way they'll deal (you used to see no offers until you added a pick yourself), and sometimes it's a bigger deal that gets you more back; then you see both offers. The offer says what they want added. In a test league, a 34-year-old on $11M drew offers from 16 teams instead of 7.
 - **Shopping is faster**, about half a second per player.
 
