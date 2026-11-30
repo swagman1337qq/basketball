@@ -3,7 +3,7 @@ import { teamRating } from '../../engine/ratings';
 import { cloneElement, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { VM } from '../vm';
 import { useSort } from '../sortable';
-import { godBtn } from '../kit';
+import { ExpYear, godBtn } from '../kit';
 import { CapBar } from '../CapBar';
 import { describeContract, nums, teamSalary } from '../../engine/cba';
 import { parseCmp } from '../SearchFilter';
@@ -103,12 +103,16 @@ function PlayerTable({
   vm,
   label,
   sort,
+  tid,
+  showPortraits,
   emptyMessage = 'No players selected.',
 }: {
   rows: any[];
   vm: VM;
   label: string;
   sort?: ReturnType<typeof useSort<any>>;
+  tid: number;
+  showPortraits: boolean;
   emptyMessage?: string;
 }) {
   const { gm, s } = vm.ctx;
@@ -134,7 +138,7 @@ function PlayerTable({
         <colgroup>
           <col className="trade-board-check-col" />
           <col className="trade-board-check-col" />
-          <col />
+          <col className="trade-board-player-col" />
           <col className="trade-board-position-col" />
           <col className="trade-board-age-col" />
           <col className="trade-board-salary-col" />
@@ -179,6 +183,7 @@ function PlayerTable({
                 </td>
                 <td>
                   <div className="trade-board-player">
+                    {showPortraits && <div className="trade-board-face">{gm.faceEl(p.id, tid)}</div>}
                     <div className="trade-board-player-text">
                       <button
                         className="trade-board-name"
@@ -203,8 +208,18 @@ function PlayerTable({
                   {p.contract}
                 </td>
                 <td data-label="Contract length" className="trade-board-number" title={describeContract(gm, p)}>
-                  <span>{term.label}</span>
-                  {term.end != null && <span className="trade-board-sub">Through {term.end}</span>}
+                  <span>
+                    {term.end == null && (p.ctype === 'tenDay' || p.ctype === 'hardship') ? (
+                      <ExpYear y={gm.Y} cur={gm.Y} label={term.label} />
+                    ) : (
+                      term.label
+                    )}
+                  </span>
+                  {term.end != null && (
+                    <span className="trade-board-sub">
+                      Through <ExpYear y={term.end} cur={gm.Y} />
+                    </span>
+                  )}
                   {(p.ctype === 'hardship' || p.ctype === 'twoWay' || p.ctype === 'ex10' || p.ext || p.opt) && (
                     <span className="trade-board-sub">
                       {[
@@ -513,6 +528,8 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
                     rows={side.visible}
                     sort={side.sort}
                     vm={vm}
+                    tid={side.tid}
+                    showPortraits={side.asset === 'players'}
                     label={side.title + ' roster'}
                     emptyMessage="No players match these filters."
                   />
@@ -563,26 +580,36 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
                 <section className="trade-board-incoming" key={side.key} aria-label={side.title + ' incoming assets'}>
                   <h3>{text(side.title)} receive:</h3>
                   <ul className="trade-board-summary-assets">
-                    {side.incoming.map(p => (
-                      <li key={p.id} data-player-id={p.id}>
-                        <div>
-                          <button type="button" className="trade-board-name" onClick={p.open}>
-                            {p.name}
+                    {side.incoming.map(p => {
+                      const term = tradeContractTerm(p, firstSeason);
+                      return (
+                        <li key={p.id} data-player-id={p.id}>
+                          <div>
+                            <button type="button" className="trade-board-name" onClick={p.open}>
+                              {p.name}
+                            </button>
+                            <span className="trade-board-sub">
+                              {p.contract} /{' '}
+                              {term.end != null ? (
+                                <ExpYear y={term.end} cur={gm.Y} />
+                              ) : p.ctype === 'tenDay' || p.ctype === 'hardship' ? (
+                                <ExpYear y={gm.Y} cur={gm.Y} label={term.label} />
+                              ) : (
+                                term.label
+                              )}
+                            </span>
+                          </div>
+                          <button
+                            className="btn btn-ghost trade-board-remove"
+                            type="button"
+                            aria-label={'Remove ' + p.name}
+                            onClick={p.toggle}
+                          >
+                            ×
                           </button>
-                          <span className="trade-board-sub">
-                            {p.contract} / {p.exp}
-                          </span>
-                        </div>
-                        <button
-                          className="btn btn-ghost trade-board-remove"
-                          type="button"
-                          aria-label={'Remove ' + p.name}
-                          onClick={p.toggle}
-                        >
-                          ×
-                        </button>
-                      </li>
-                    ))}
+                        </li>
+                      );
+                    })}
                     {side.incomingPicks.map(k => (
                       <li key={k.id}>
                         <span>{text(k.label)}</span>
