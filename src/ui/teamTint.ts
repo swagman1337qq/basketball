@@ -1,5 +1,7 @@
-// A card for a game or series your team is in: a light wash of your team's main color (and a border in it)
-// instead of the gold accent. `null` when none of the teams is yours.
+// A subtle team-primary background that keeps ordinary text readable in either theme.
+export const teamWash = (color: string) => 'color-mix(in srgb, ' + color + ' 12%, var(--color-bg))';
+
+// A game or series card with your team's wash and border; null when neither team is yours.
 export function mineTint(
   T: any[],
   isMine: (tid: number) => boolean,

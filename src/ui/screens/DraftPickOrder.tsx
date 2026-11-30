@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef } from 'react';
 import { ChevronsLeft } from 'lucide-react';
 import type { VM } from '../vm';
-import { inkOn } from '../kit';
+import { teamWash } from '../teamTint';
 
 /** Completed, current and upcoming selections share one continuous pick order. */
 export function DraftPickOrder({ vm, onCollapse }: { vm: VM; onCollapse?: () => void }) {
@@ -52,35 +52,36 @@ export function DraftPickOrder({ vm, onCollapse }: { vm: VM; onCollapse?: () => 
         data-on-clock={!!pick.onClock}
         data-user-pick={!!pick.mine}
         aria-current={pick.onClock ? 'step' : undefined}
-        style={userClock ? { background: pick.primaryColor, color: inkOn(pick.primaryColor) } : undefined}
+        style={userClock ? { background: teamWash(pick.primaryColor) } : undefined}
       >
         <span className={'draft-pick-number' + (pick.mine ? ' draft-your-pick' : '')}>
-          {round}-{pick.n - (round - 1) * s.teams.length}
+          <strong>#{pick.n}</strong>
+          <small>R{round}</small>
         </span>
         <div className="draft-pick-owner">
           <div className="draft-pick-team">
             {pick.logo}
             <button type="button" className="btn btn-ghost" onClick={pick.openT} title={pick.team} aria-label={pick.team}>
-              {pick.abbr}
+              {pick.team}
             </button>
           </div>
           {pick.via && <div className="draft-pick-meta">{pick.via}</div>}
           {pick.mine && <div className="draft-pick-meta draft-your-pick">Your pick</div>}
-        </div>
-        <div className="draft-pick-body">
-          {pick.pid ? (
-            <>
-              <button type="button" className="btn btn-ghost draft-picked-player" data-pid={pick.pid} onClick={pick.openP}>
-                {pick.who}
-              </button>
-              <div className="draft-pick-meta">{pick.pmeta}</div>
-            </>
-          ) : pick.onClock ? (
-            <strong className="draft-pick-clock-label">{pick.mine ? 'You’re on the clock' : 'On the clock'}</strong>
-          ) : (
-            <span className="draft-muted">—</span>
-          )}
-          {tradeActions(pick)}
+          <div className="draft-pick-body">
+            {pick.pid ? (
+              <>
+                <button type="button" className="btn btn-ghost draft-picked-player" data-pid={pick.pid} onClick={pick.openP}>
+                  {pick.who}
+                </button>
+                <div className="draft-pick-meta">{pick.pmeta}</div>
+              </>
+            ) : pick.onClock ? (
+              <strong className="draft-pick-clock-label">{pick.mine ? 'You’re on the clock' : 'On the clock'}</strong>
+            ) : (
+              <span className="draft-muted">Upcoming</span>
+            )}
+            {tradeActions(pick)}
+          </div>
         </div>
       </li>
     );
@@ -107,8 +108,7 @@ export function DraftPickOrder({ vm, onCollapse }: { vm: VM; onCollapse?: () => 
         <>
           <div className="draft-pick-columns" aria-hidden="true">
             <span>Pick</span>
-            <span>Team</span>
-            <span>Selection</span>
+            <span>Team / selection</span>
           </div>
           <ol className="draft-pick-list" aria-label="Draft pick order" ref={orderList}>
             {order.map((pick: any, index: number) => {

@@ -1,16 +1,15 @@
 import { fmtMoney } from '../../engine/capModel';
 import { teamRating } from '../../engine/ratings';
-import { useState, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { VM } from '../vm';
 import { byLast, useSort } from '../sortable';
-import { godBtn, PN } from '../kit';
+import { godBtn } from '../kit';
 import { CapBar } from '../CapBar';
-import { describeContract, teamSalary } from '../../engine/cba';
+import { describeContract, nums, teamSalary } from '../../engine/cba';
 import { parseCmp } from '../SearchFilter';
 import type { TradeText } from './TradeNameLinks';
 import './TradeBoard.css';
 
-const POS_ORDER = ['PG', 'G', 'SG', 'GF', 'SF', 'F', 'PF', 'FC', 'C'];
 const FITS: Record<string, string[]> = {
   PG: ['PG', 'G'],
   SG: ['SG', 'G', 'GF'],
@@ -18,25 +17,72 @@ const FITS: Record<string, string[]> = {
   PF: ['PF', 'F', 'FC'],
   C: ['C', 'FC'],
 };
-const perOf = (p: any): number | null => (p.gp > 0 && Number.isFinite(p.per) ? p.per : null);
 const sortKeys = {
   name: (p: any) => byLast(p),
-  pos: (p: any) => {
-    const index = POS_ORDER.indexOf(p.pos);
-    return index < 0 ? null : POS_ORDER.length - index;
-  },
-  age: (p: any) => p.age,
-  ovr: (p: any) => p.ovr,
-  pot: (p: any) => p.pot,
   salary: (p: any) => p.amt,
-  per: perOf,
-  exp: p => p.exp,
-  gp: p => p.gp || 0,
-  min: p => (p.gp ? p.min : null),
-  pts: p => (p.gp ? p.pts : null),
-  reb: p => (p.gp ? p.reb : null),
-  ast: p => (p.gp ? p.ast : null),
 };
+type AssetTab = 'players' | 'picks';
+const TRADE_TABS = new WeakMap<object, { mine: AssetTab; theirs: AssetTab }>();
+
+// Only the paired, visible asset lists need row measurements. Changes in selected assets do not
+// remeasure the rosters; width, text, filtering, ordering and tab changes do. Nothing is stored in a save.
+function useTradeAlignment(contentKey: string) {
+  const root = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    let frame = 0,
+      width = -1,
+      fontSize = '';
+    const align = () => {
+      frame = 0;
+      el.querySelectorAll<HTMLElement>('[data-trade-aligned]').forEach(node => {
+        node.style.minHeight = '';
+        node.style.height = '';
+        delete node.dataset.tradeAligned;
+      });
+      const teams = Array.from(el.querySelectorAll<HTMLElement>('.trade-board-team-section'));
+      if (teams.length !== 2 || Math.abs(teams[0].getBoundingClientRect().top - teams[1].getBoundingClientRect().top) > 1) return;
+      const equal = (nodes: (HTMLElement | null | undefined)[]) => {
+        const visible = nodes.filter((node): node is HTMLElement => !!node?.getClientRects().length);
+        if (visible.length !== 2) return;
+        const height = Math.ceil(Math.max(...visible.map(node => node.getBoundingClientRect().height)));
+        for (const node of visible) {
+          if (node.tagName === 'TR') node.style.height = height + 'px';
+          else node.style.minHeight = height + 'px';
+          node.dataset.tradeAligned = 'true';
+        }
+      };
+      for (const selector of ['.trade-board-team', '.trade-board-asset-tabs', '.trade-board-roster-toolbar', '.trade-board-filter-panel'])
+        equal(teams.map(team => team.querySelector<HTMLElement>(selector)));
+      const lists = teams.map(team => Array.from(team.querySelectorAll<HTMLElement>('.trade-board-table tbody tr')));
+      for (let i = 0; i < Math.max(...lists.map(rows => rows.length)); i++) equal(lists.map(rows => rows[i]));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(align);
+    };
+    const observer = new ResizeObserver(entries => {
+      const nextWidth = entries[0]?.contentRect.width;
+      const nextFontSize = getComputedStyle(el).fontSize;
+      if (nextWidth !== width || nextFontSize !== fontSize) {
+        width = nextWidth;
+        fontSize = nextFontSize;
+        schedule();
+      }
+    });
+    observer.observe(el);
+    el.addEventListener('toggle', schedule, true);
+    document.fonts?.addEventListener('loadingdone', schedule);
+    schedule();
+    return () => {
+      observer.disconnect();
+      el.removeEventListener('toggle', schedule, true);
+      document.fonts?.removeEventListener('loadingdone', schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, [contentKey]);
+  return root;
+}
 
 function PositionFilter({ value, set, rows }: { value: string; set: (value: string) => void; rows: any[] }) {
   return (
@@ -60,14 +106,12 @@ function PositionFilter({ value, set, rows }: { value: string; set: (value: stri
 function PlayerTable({
   rows,
   vm,
-  tid,
   label,
   sort,
   emptyMessage = 'No players selected.',
 }: {
   rows: any[];
   vm: VM;
-  tid: number;
   label: string;
   sort?: ReturnType<typeof useSort<any>>;
   emptyMessage?: string;
@@ -84,26 +128,12 @@ function PlayerTable({
               X
             </th>
             {sort ? sort.head('name', 'Player') : <th>Player</th>}
-            {sort ? sort.head('pos', 'Pos') : <th>Pos</th>}
-            {sort ? sort.head('age', 'Age', 'right') : <th className="trade-board-number">Age</th>}
-            {sort ? sort.head('ovr', 'Ovr', 'right') : <th className="trade-board-number">Ovr</th>}
-            {sort ? sort.head('pot', 'Pot', 'right') : <th className="trade-board-number">Pot</th>}
             {sort ? sort.head('salary', 'Contract', 'right') : <th className="trade-board-number">Contract</th>}
-            {[
-              ['exp', 'Exp'],
-              ['gp', 'G'],
-              ['min', 'MP'],
-              ['pts', 'PTS'],
-              ['reb', 'TRB'],
-              ['ast', 'AST'],
-            ].map(([key, label]) => (sort ? sort.head(key, label, 'right') : <th key={key}>{label}</th>))}
-            {sort ? sort.head('per', 'PER', 'right') : <th className="trade-board-number">PER</th>}
           </tr>
         </thead>
         <tbody>
           {rows.map(p => {
             const years = Math.max(0, (p.exp ?? firstSeason) - firstSeason + 1);
-            const per = perOf(p);
             return (
               <tr
                 key={p.id}
@@ -127,14 +157,10 @@ function PlayerTable({
                 </td>
                 <td>
                   <div className="trade-board-player">
-                    <span className="trade-board-face" aria-hidden="true">
-                      {gm.faceEl(p.id, tid)}
-                    </span>
                     <div className="trade-board-player-text">
                       <button
                         className="trade-board-name"
                         type="button"
-                        style={PN}
                         title={p.name + ': open his profile'}
                         onClick={e => {
                           e.stopPropagation();
@@ -143,43 +169,21 @@ function PlayerTable({
                       >
                         {p.name}
                       </button>
-                      {p.injTag && <span className="trade-board-sub">{p.injTag}</span>}
+                      {p.injTag && <span className="trade-board-injury"> · {p.injTag}</span>}
                     </div>
                   </div>
                 </td>
-                <td data-label="Pos">{p.pos}</td>
-                <td className="trade-board-number" data-label="Age">
-                  {p.age}
-                </td>
-                <td className="trade-board-number" style={{ color: p.tone }}>
-                  {p.ovr}
-                </td>
-                <td className="trade-board-number" style={{ color: p.ptone }}>
-                  {p.pot}
-                </td>
                 <td className="trade-board-number" title={describeContract(gm, p)}>
-                  <span>{p.contract}</span>
-                  <span className="trade-board-sub">
-                    {p.ctype === 'tenDay'
-                      ? '10-day'
-                      : p.ctype === 'hardship'
-                        ? 'Hardship'
-                        : years
-                          ? years + (years === 1 ? ' year' : ' years')
-                          : 'Expiring'}
-                    {p.ext ? ' + ' + p.ext.yrs + '-year ext.' : ''}
-                    {p.opt ? ' · ' + (p.opt.kind === 'player' ? 'PO' : 'TO') : ''}
+                  <span>
+                    {p.contract} <span className="trade-board-muted">· {p.exp ?? '—'}</span>
                   </span>
-                </td>
-                <td className="trade-board-number">{p.exp ?? '—'}</td>
-                <td className="trade-board-number">{p.gp || 0}</td>
-                {['min', 'pts', 'reb', 'ast'].map(key => (
-                  <td className="trade-board-number" key={key}>
-                    {p.gp > 0 && Number.isFinite(p[key]) ? p[key].toFixed(1) : '—'}
-                  </td>
-                ))}
-                <td className="trade-board-number" title="Current regular-season PER">
-                  {per == null ? '—' : per.toFixed(1)}
+                  {(p.ctype === 'tenDay' || p.ctype === 'hardship' || p.ext || p.opt) && (
+                    <span className="trade-board-sub">
+                      {p.ctype === 'tenDay' ? '10-day' : p.ctype === 'hardship' ? 'Hardship' : years + (years === 1 ? ' year' : ' years')}
+                      {p.ext ? ' + ' + p.ext.yrs + '-year ext.' : ''}
+                      {p.opt ? ' · ' + (p.opt.kind === 'player' ? 'PO' : 'TO') : ''}
+                    </span>
+                  )}
                 </td>
               </tr>
             );
@@ -244,16 +248,21 @@ function PickTable({ rows, vm, text, incoming = false }: { rows: any[]; vm: VM; 
 }
 
 export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; text: TradeText }) {
-  const mine = useSort<any>(vm.tMine || [], sortKeys),
-    theirs = useSort<any>(vm.tTheirs || [], sortKeys);
+  const { gm, s } = vm.ctx;
+  const remembered: { mine: AssetTab; theirs: AssetTab } = TRADE_TABS.get(gm.db) ?? { mine: 'players', theirs: 'players' };
+  TRADE_TABS.set(gm.db, remembered);
+  const assetId = useId();
+  const mine = useSort<any>(vm.tMine || [], sortKeys, ['name', 1]),
+    theirs = useSort<any>(vm.tTheirs || [], sortKeys, ['name', 1]);
+  const [assetMine, setAssetMine] = useState<AssetTab>(remembered.mine),
+    [assetTheirs, setAssetTheirs] = useState<AssetTab>(remembered.theirs);
   const [posMine, setPosMine] = useState('All'),
     [posTheirs, setPosTheirs] = useState('All');
   const [ageMine, setAgeMine] = useState(''),
     [ageTheirs, setAgeTheirs] = useState('');
   const [qMine, setQMine] = useState(''),
     [qTheirs, setQTheirs] = useState('');
-  const { gm, s } = vm.ctx,
-    teamOptions = vm.teamOptions || [];
+  const teamOptions = vm.teamOptions || [];
   const cycle = (direction: number) => {
     const i = teamOptions.findIndex((t: any) => String(t.value) === String(vm.tTid));
     if (teamOptions.length)
@@ -265,6 +274,11 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
       tid: s.me,
       logo: vm.myLogoTr,
       title: vm.myName,
+      asset: assetMine,
+      setAsset: (asset: AssetTab) => {
+        remembered.mine = asset;
+        setAssetMine(asset);
+      },
       sort: mine,
       pos: posMine,
       setPos: setPosMine,
@@ -283,6 +297,11 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
       tid: s.tTid,
       logo: vm.theirLogo,
       title: s.teams[s.tTid].region + ' ' + s.teams[s.tTid].name,
+      asset: assetTheirs,
+      setAsset: (asset: AssetTab) => {
+        remembered.theirs = asset;
+        setAssetTheirs(asset);
+      },
       sort: theirs,
       pos: posTheirs,
       setPos: setPosTheirs,
@@ -312,36 +331,102 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
       visible: ageRows.filter(p => (side.pos === 'All' || FITS[side.pos].includes(p.pos)) && fold(p.name).includes(fold(side.q.trim()))),
     };
   });
+  const boardRef = useTradeAlignment(
+    sides
+      .map(
+        side =>
+          side.asset +
+          ':' +
+          side.visible.map(p => [p.id, p.name, p.injTag, p.contract, p.exp, p.ctype, p.ext?.yrs, p.opt?.kind].join('|')).join(';'),
+      )
+      .join('/'),
+  );
+  const N = nums(gm);
+  const capMarks: [string, number][] = s.capEasy
+    ? [
+        ['Floor', N.FLOOR],
+        ['Cap', N.CAP],
+        ['Tax', N.TAX],
+        ['Hard cap', N.AP2],
+      ]
+    : [
+        ['Floor', N.FLOOR],
+        ['Cap', N.CAP],
+        ['Tax', N.TAX],
+        ['1st apron', N.AP1],
+        ['2nd apron', N.AP2],
+      ];
   return (
-    <section className="trade-board" aria-label="Trade builder">
-      <CapBar gm={gm} s={s} tid={s.me} delta={vm.tr.delta} />
+    <section className="trade-board" aria-label="Trade builder" ref={boardRef}>
+      <div className="trade-board-cap">
+        <CapBar gm={gm} s={s} tid={s.me} delta={vm.tr.delta} compact style={{ marginBottom: 5 }} />
+        <div className="trade-board-cap-legend">
+          {capMarks.map(([label, amount]) => (
+            <span key={label}>
+              {label} {fmtMoney(amount)}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="trade-board-partner" aria-label="Choose trade partner">
+        <span className="trade-board-muted">Trade with</span>
+        <button className="btn btn-ghost" type="button" aria-label="Previous team" onClick={() => cycle(-1)}>
+          ‹
+        </button>
+        <select className="input" aria-label="Trade partner" value={vm.tTid} onChange={vm.pickTeam}>
+          {teamOptions.map((t: any) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+        <button className="btn btn-ghost" type="button" aria-label="Next team" onClick={() => cycle(1)}>
+          ›
+        </button>
+      </div>
       <div className="trade-board-workspace">
         <div className="trade-board-rosters">
           {sides.map(side => (
             <section className="trade-board-team-section" key={side.key} aria-label={side.title + ' roster and picks'}>
               <header className="trade-board-team">
-                {side.logo}
+                <span className="trade-board-logo" aria-hidden="true">
+                  {side.logo}
+                </span>
                 <h3>{text(side.title)}</h3>
-                {side.key === 'theirs' && (
-                  <div className="trade-board-partner">
-                    <button className="btn btn-ghost" type="button" aria-label="Previous team" onClick={() => cycle(-1)}>
-                      ‹
-                    </button>
-                    <select className="input" aria-label="Trade partner" value={vm.tTid} onChange={vm.pickTeam}>
-                      {teamOptions.map((t: any) => (
-                        <option key={t.value} value={t.value}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </select>
-                    <button className="btn btn-ghost" type="button" aria-label="Next team" onClick={() => cycle(1)}>
-                      ›
-                    </button>
-                  </div>
-                )}
               </header>
+              <div className="trade-board-asset-tabs" role="tablist" aria-label={side.title + ' assets'}>
+                {(['players', 'picks'] as const).map(asset => (
+                  <button
+                    key={asset}
+                    type="button"
+                    role="tab"
+                    id={assetId + '-' + side.key + '-' + asset + '-tab'}
+                    aria-controls={assetId + '-' + side.key + '-' + asset}
+                    aria-selected={side.asset === asset}
+                    tabIndex={side.asset === asset ? 0 : -1}
+                    className={side.asset === asset ? 'btn btn-primary' : 'btn btn-ghost'}
+                    onClick={() => side.setAsset(asset)}
+                    onKeyDown={event => {
+                      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                      event.preventDefault();
+                      const next =
+                        event.key === 'Home' ? 'players' : event.key === 'End' ? 'picks' : asset === 'players' ? 'picks' : 'players';
+                      side.setAsset(next);
+                      document.getElementById(assetId + '-' + side.key + '-' + next + '-tab')?.focus();
+                    }}
+                  >
+                    {asset === 'players' ? 'Players (' + side.sort.rows.length + ')' : 'Picks & swaps (' + side.picks.length + ')'}
+                  </button>
+                ))}
+              </div>
               <div className="trade-board-asset-columns">
-                <section className="trade-board-roster" aria-label={side.title + ' players'}>
+                <section
+                  className="trade-board-roster"
+                  role="tabpanel"
+                  id={assetId + '-' + side.key + '-players'}
+                  aria-labelledby={assetId + '-' + side.key + '-players-tab'}
+                  hidden={side.asset !== 'players'}
+                >
                   <div className="trade-board-roster-toolbar">
                     <input
                       className="input trade-board-search"
@@ -393,12 +478,17 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
                     rows={side.visible}
                     sort={side.sort}
                     vm={vm}
-                    tid={side.tid}
                     label={side.title + ' roster'}
                     emptyMessage="No players match these filters."
                   />
                 </section>
-                <section className="trade-board-pick-section">
+                <section
+                  className="trade-board-pick-section"
+                  role="tabpanel"
+                  id={assetId + '-' + side.key + '-picks'}
+                  aria-labelledby={assetId + '-' + side.key + '-picks-tab'}
+                  hidden={side.asset !== 'picks'}
+                >
                   <div className="trade-board-section-title">
                     <strong>Draft picks & swaps</strong>
                     <span title="The second checkbox excludes the asset from AI trade searches">X = exclude</span>
@@ -410,6 +500,9 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
                 <span>
                   Sending {side.sort.rows.filter(p => p.mark).length} players · {side.out}
                 </span>
+                <span className="trade-board-muted">
+                  {side.sort.rows.filter(p => p.excluded).length + side.picks.filter(k => k.excluded).length} excluded
+                </span>
                 {side.key === 'theirs' && (
                   <button className="btn btn-ghost" type="button" onClick={vm.viewTradeTeam}>
                     View roster
@@ -420,74 +513,84 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
           ))}
         </div>
         <aside className="trade-board-sidebar" aria-label="Trade summary">
-          {sides.map(side => {
-            const outgoing = side.sort.rows.filter(p => p.mark).map(p => p.id),
-              roster = s.rosters[side.tid] || [];
-            const afterIds = [...roster.filter(id => !outgoing.includes(id)), ...side.incoming.map(p => p.id)];
-            const before = teamRating(gm.db.P, roster),
-              after = teamRating(gm.db.P, afterIds);
-            const pay =
-              teamSalary(gm, s, side.tid) -
-              outgoing.reduce((sum, id) => sum + gm.capHit(gm.db.P[id]), 0) +
-              side.incoming.reduce((sum, p) => sum + gm.capHit(p), 0);
-            return (
-              <section className="trade-board-incoming" key={side.key} aria-label={side.title + ' incoming assets'}>
-                <h3>{text(side.title)} receive:</h3>
-                <ul className="trade-board-summary-assets">
-                  {side.incoming.map(p => (
-                    <li key={p.id} data-player-id={p.id}>
-                      <div>
-                        <button type="button" className="trade-board-name" onClick={p.open}>
-                          {p.name}
+          <div className="trade-board-packages">
+            {sides.map(side => {
+              const outgoing = side.sort.rows.filter(p => p.mark).map(p => p.id),
+                roster = s.rosters[side.tid] || [];
+              const afterIds = [...roster.filter(id => !outgoing.includes(id)), ...side.incoming.map(p => p.id)];
+              const before = teamRating(gm.db.P, roster),
+                after = teamRating(gm.db.P, afterIds);
+              const pay =
+                teamSalary(gm, s, side.tid) -
+                outgoing.reduce((sum, id) => sum + gm.capHit(gm.db.P[id]), 0) +
+                side.incoming.reduce((sum, p) => sum + gm.capHit(p), 0);
+              return (
+                <section className="trade-board-incoming" key={side.key} aria-label={side.title + ' incoming assets'}>
+                  <h3>{text(side.title)} receive:</h3>
+                  <ul className="trade-board-summary-assets">
+                    {side.incoming.map(p => (
+                      <li key={p.id} data-player-id={p.id}>
+                        <div>
+                          <button type="button" className="trade-board-name" onClick={p.open}>
+                            {p.name}
+                          </button>
+                          <span className="trade-board-sub">
+                            {p.contract} / {p.exp}
+                          </span>
+                        </div>
+                        <button
+                          className="btn btn-ghost trade-board-remove"
+                          type="button"
+                          aria-label={'Remove ' + p.name}
+                          onClick={p.toggle}
+                        >
+                          ×
                         </button>
-                        <span className="trade-board-sub">
-                          {p.pos} · {p.contract} / {p.exp}
-                        </span>
-                      </div>
-                      <button className="btn btn-ghost trade-board-remove" type="button" aria-label={'Remove ' + p.name} onClick={p.toggle}>
-                        ×
-                      </button>
-                    </li>
-                  ))}
-                  {side.incomingPicks.map(k => (
-                    <li key={k.id}>
-                      <span>{text(k.label)}</span>
-                      <button
-                        className="btn btn-ghost trade-board-remove"
-                        type="button"
-                        aria-label={'Remove ' + k.label}
-                        onClick={k.toggle}
-                      >
-                        ×
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                {!side.incoming.length && !side.incomingPicks.length && <p className="trade-board-empty">No assets selected.</p>}
-                <div className="trade-board-summary-finances">
-                  <div>
-                    <span>Total salary</span>
-                    <strong>{side.salary}</strong>
+                      </li>
+                    ))}
+                    {side.incomingPicks.map(k => (
+                      <li key={k.id}>
+                        <span>{text(k.label)}</span>
+                        <button
+                          className="btn btn-ghost trade-board-remove"
+                          type="button"
+                          aria-label={'Remove ' + k.label}
+                          onClick={k.toggle}
+                        >
+                          ×
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {!side.incoming.length && !side.incomingPicks.length && <p className="trade-board-empty">No assets selected.</p>}
+                  <div className="trade-board-summary-finances">
+                    <div>
+                      <span>Total salary</span>
+                      <strong>{side.salary}</strong>
+                    </div>
+                    <div>
+                      <span>Payroll after trade</span>
+                      <strong>{fmtMoney(pay)}</strong>
+                    </div>
+                    <div>
+                      <span>Salary cap</span>
+                      <span>{fmtMoney(gm.CAP)}</span>
+                    </div>
                   </div>
-                  <div>
-                    <span>Payroll after trade</span>
-                    <strong>{fmtMoney(pay)}</strong>
-                  </div>
-                  <div>
-                    <span>Salary cap</span>
-                    <span>{fmtMoney(gm.CAP)}</span>
-                  </div>
-                  <div>
-                    <span>Team overall</span>
-                    <span>
-                      {Math.round(before)} →{' '}
-                      <strong style={{ color: after >= before ? 'var(--gm-good)' : 'var(--gm-bad)' }}>{Math.round(after)}</strong>
-                    </span>
-                  </div>
-                </div>
-              </section>
-            );
-          })}
+                  <details className="trade-board-impact">
+                    <summary>Team impact</summary>
+                    <div className="trade-board-impact-row">
+                      <span>Team overall</span>
+                      <span>
+                        {Math.round(before)} →{' '}
+                        <strong style={{ color: after >= before ? 'var(--gm-good)' : 'var(--gm-bad)' }}>{Math.round(after)}</strong>
+                      </span>
+                    </div>
+                  </details>
+                </section>
+              );
+            })}
+          </div>
           <div className="trade-board-review">
             <div className="trade-board-checks">
               <div>
@@ -505,11 +608,11 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
               </div>
             )}
             <div className="trade-board-actions">
-              <button className="btn btn-secondary trade-board-balance" type="button" onClick={vm.balance} disabled={vm.tr.cantBalance}>
-                What would it take?
-              </button>
               <button className="btn btn-primary" type="button" onClick={vm.propose} disabled={vm.tr.cantPropose}>
                 Propose trade
+              </button>
+              <button className="btn btn-secondary trade-board-balance" type="button" onClick={vm.balance} disabled={vm.tr.cantBalance}>
+                What would it take?
               </button>
               <button className="btn btn-ghost" type="button" onClick={vm.clearTrade}>
                 Clear

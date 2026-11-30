@@ -12,6 +12,7 @@ export function DraftProspectCard({
   season,
   values,
   advanced,
+  compact = false,
   onCollapse,
   onShortlist,
 }: {
@@ -21,13 +22,14 @@ export function DraftProspectCard({
   season: any;
   values: DraftStatCell[];
   advanced: boolean;
+  compact?: boolean;
   onCollapse: () => void;
   onShortlist: (e: MouseEvent) => void;
 }) {
   const { gm, s } = vm.ctx;
   const listed = (s.lists || []).some((list: any) => list.ids.includes(player.id));
   return (
-    <div className="draft-prospect-card">
+    <div className="draft-prospect-card" data-compact={compact}>
       <button
         type="button"
         className="btn btn-ghost draft-card-collapse"
@@ -42,12 +44,18 @@ export function DraftProspectCard({
       <div className="draft-card-columns">
         <div>
           <div className="draft-card-player">
-            <div className="draft-card-face" aria-hidden="true">
-              {gm.faceEl(player.id, -1)}
-            </div>
+            {!compact && (
+              <div className="draft-card-face" aria-hidden="true">
+                {gm.faceEl(player.id, -1)}
+              </div>
+            )}
             <div>
               <div className="draft-kicker">Prospect · #{player.rank} on the board</div>
-              <h3>{player.name}</h3>
+              <h3>
+                <button type="button" className="btn btn-ghost" onClick={player.open}>
+                  {player.name}
+                </button>
+              </h3>
               <div className="draft-muted">
                 {player.pos} · Age {player.age} · {player.hgt}
                 {player.wt ? ' · ' + player.wt + ' lb' : ''}
@@ -67,7 +75,7 @@ export function DraftProspectCard({
               <span>Potential {s.god ? 'rating' : 'estimate'}</span>
             </div>
           </div>
-          <p className="draft-muted draft-card-confidence">{vm.dr.classNote}</p>
+          {!compact && <p className="draft-muted draft-card-confidence">{vm.dr.classNote}</p>}
           <div className="draft-card-report">
             <p>{report.overview}</p>
             {report.weaknesses.length > 0 && (
@@ -79,30 +87,34 @@ export function DraftProspectCard({
           </div>
         </div>
         <div>
-          <div className="draft-card-stat-heading">
-            <strong>{advanced ? 'Advanced stats' : 'Latest college / club season'}</strong>
-            {season && (
-              <span className="draft-muted">
-                {season.season - 1}–{String(season.season).slice(2)}
-              </span>
-            )}
-          </div>
-          {season ? (
+          {!compact && (
             <>
-              <div className="draft-muted">
-                {season.team} · {season.level}
+              <div className="draft-card-stat-heading">
+                <strong>{advanced ? 'Advanced stats' : 'Latest college / club season'}</strong>
+                {season && (
+                  <span className="draft-muted">
+                    {season.season - 1}–{String(season.season).slice(2)}
+                  </span>
+                )}
               </div>
-              <div className="draft-card-stats">
-                {values.map(cell => (
-                  <div key={cell.label} title={cell.description}>
-                    <strong>{cell.value}</strong>
-                    <span>{cell.label}</span>
+              {season ? (
+                <>
+                  <div className="draft-muted">
+                    {season.team} · {season.level}
                   </div>
-                ))}
-              </div>
+                  <div className="draft-card-stats">
+                    {values.map(cell => (
+                      <div key={cell.label} title={cell.description}>
+                        <strong>{cell.value}</strong>
+                        <span>{cell.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p className="draft-muted">No college or club season yet.</p>
+              )}
             </>
-          ) : (
-            <p className="draft-muted">No college or club season yet.</p>
           )}
           <div className="draft-card-role">
             <div className="draft-kicker">Projection</div>

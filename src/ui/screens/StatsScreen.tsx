@@ -10,6 +10,7 @@ import { seasonAdvanced } from '../../engine/advanced';
 import { computeAwards } from '../../engine/awards';
 import { LeagueStatsScreen } from './LeagueStatsScreen';
 import { alphaTeams, Link, muted, ruleH4, Seg, usePaged } from '../kit';
+import { teamWash } from '../teamTint';
 
 type Tab = 'players' | 'teams' | 'league' | 'history';
 const F = ['gp', 'min', 'pts', 'orb', 'drb', 'ast', 'stl', 'blk', 'tov', 'pf', 'fgm', 'fga', 'tpm', 'tpa', 'ftm', 'fta', 'gs'];
@@ -118,6 +119,7 @@ function SortTable({
   noun = 'players',
   leaders,
   lmode = 'pg',
+  rowColor,
 }: {
   cols: [string, string, (r: any) => any, number?, string?][];
   rows: any[];
@@ -126,6 +128,7 @@ function SortTable({
   noun?: string;
   leaders?: Record<string, number> | null;
   lmode?: 'pg' | 'tot';
+  rowColor?: (r: any) => string | undefined;
 }) {
   const [sort, setSort] = useState<[number, number]>([initial, -1]);
   // Name columns render links: sort players by last name, teams by name.
@@ -145,7 +148,7 @@ function SortTable({
   const pg = usePaged(srt, noun, limit, sort.join());
   return (
     <div style={{ overflowX: 'auto' }}>
-      <table className="table" style={{ fontSize: '12.5px', minWidth: 900 }}>
+      <table className="table" style={{ fontSize: '12.5px', minWidth: 900, color: 'inherit' }}>
         <thead>
           <tr>
             <th style={{ padding: '5px 6px', textAlign: 'right', whiteSpace: 'nowrap' }}>#</th>
@@ -170,7 +173,7 @@ function SortTable({
         </thead>
         <tbody>
           {pg.rows.map((r, i) => (
-            <tr key={r.key ?? i}>
+            <tr key={r.key ?? i} data-player-id={r.p?.id} style={{ background: rowColor?.(r) }}>
               <td style={{ padding: '3px 6px', textAlign: 'right', whiteSpace: 'nowrap', color: 'var(--color-neutral-600)' }}>
                 {pg.start + i + 1}
               </td>
@@ -251,6 +254,12 @@ function PlayerStats({ vm }: { vm: VM }) {
       {r.p.name}
     </Link>
   );
+  // Current roster membership follows trades immediately, even when viewing older seasons.
+  const ownPlayers = new Map<number, string>();
+  Object.entries(s.rosters).forEach(([key, ids]: [string, any]) => {
+    const tid = +key;
+    if (gm.isUser(s, tid)) ids.forEach((id: number) => ownPlayers.set(id, teamWash(T[tid].colors[0])));
+  });
   const pg = (k: string) => (r: any) => r.t[k] / r.t.gp,
     tot = (k: string) => (r: any) => r.t[k],
     p36 = (k: string) => (r: any) => (r.t.min ? (r.t[k] * 36) / r.t.min : null);
@@ -392,6 +401,7 @@ function PlayerStats({ vm }: { vm: VM }) {
         <SortTable
           cols={cols}
           rows={rows}
+          rowColor={r => ownPlayers.get(r.p.id)}
           initial={mode === 'adv' ? (season === 'career' ? 7 : 6) : mode === 'shoot' ? 6 : cols.findIndex((c: any) => c[4] === 'pts')}
           leaders={
             (mode === 'pg' || mode === 'tot') && season !== 'career' && !po && team < 0

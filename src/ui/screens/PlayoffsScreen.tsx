@@ -1,5 +1,5 @@
 import { Children } from 'react';
-import { mineTint } from '../teamTint';
+import { mineTint, teamWash } from '../teamTint';
 // Postseason: play-in games, then an NBA-style bracket with the West on the left, the
 // East on the right and the Finals in the middle. Past seasons and the lottery below.
 import type { ReactNode } from 'react';
@@ -40,14 +40,8 @@ export function TeamLine({
         gap: '6px',
         minWidth: 0,
         fontWeight: won ? 600 : 400,
-        color: winnerColor
-          ? inkOn(winnerColor)
-          : t && isMine(tid)
-            ? 'var(--color-accent-700)'
-            : lost
-              ? 'var(--color-neutral-600)'
-              : 'var(--color-text)',
-        background: winnerColor || undefined,
+        color: t && isMine(tid) ? 'var(--color-accent-700)' : lost ? 'var(--color-neutral-600)' : 'var(--color-text)',
+        background: winnerColor ? teamWash(winnerColor) : undefined,
         borderRadius: highlightWinner ? 3 : undefined,
         padding: highlightWinner ? '2px 4px' : undefined,
       }}

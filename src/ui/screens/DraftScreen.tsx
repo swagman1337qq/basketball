@@ -18,7 +18,13 @@ import { combineOf, ftIn, WO_MAX, woOpen, woUsed, worked } from '../../engine/wo
 import './DraftScreen.css';
 
 // Small buttons on each pick: trade for it / trade it, or open a trade with its owner.
-type DraftPreferences = { view: 'board' | 'mock'; mode: '' | 'trad' | 'adv' | 'cmb'; page: number; sort: [string, number] | null };
+type DraftPreferences = {
+  view: 'board' | 'mock';
+  mode: '' | 'trad' | 'adv' | 'cmb';
+  page: number;
+  sort: [string, number] | null;
+  selected?: number | null;
+};
 const DRAFT_PREFERENCES = new WeakMap<object, Map<number, DraftPreferences>>();
 
 export function DraftScreen({ vm }: { vm: VM }) {
@@ -43,8 +49,8 @@ function DraftBoard({ vm }: { vm: VM }) {
     stats = !!stMode;
   // College / club stats on the board (2026-10-30): each prospect's latest season he played, traditional or advanced, in place of where he plays and his height.
   const clsIds: number[] = gm.db.cls?.[cls] || [];
-  const [expanded, setExpanded] = useState<{ cls: number; id: number } | null>(null);
-  const needAmateur = (stats && stMode !== 'cmb') || expanded?.cls === cls;
+  const [selected, setSelected] = useState<number | null | undefined>(remembered.selected);
+  const needAmateur = stats && stMode !== 'cmb';
   const am = useMemo(() => (needAmateur ? classStats(gm, cls, clsIds, s.gv || 0) : {}), [needAmateur, gm, cls, clsIds.length, s.gv, gm.Y]);
   const last = (id: number) => (am[id] || []).filter((x: any) => x.gp > 0).slice(-1)[0];
   // Your analytics department's own board for the class (analytics.ts): numbers only, ranked by the ceiling they see.
@@ -151,8 +157,8 @@ function DraftBoard({ vm }: { vm: VM }) {
     };
   const [stSort, setStSort] = useState<[string, number] | null>(remembered.sort);
   useEffect(() => {
-    Object.assign(remembered!, { view, mode: stMode, page: advPg, sort: stSort });
-  }, [remembered, view, stMode, advPg, stSort]);
+    Object.assign(remembered!, { view, mode: stMode, page: advPg, sort: stSort, selected });
+  }, [remembered, view, stMode, advPg, stSort, selected]);
   const stVal = (id: number, k: string) => {
     if (k === 'analytics') return anBoard[id]?.rank ?? null;
     const x = rowOf(id),
@@ -178,9 +184,9 @@ function DraftBoard({ vm }: { vm: VM }) {
       vm,
       boardRows.map((p: any) => p.id),
     );
-  const pg = usePaged<any>(boardRows, 'prospects', 12, cls);
-  const previewId = expanded?.cls === cls ? expanded?.id : undefined;
-  const preview = previewId == null ? null : pg.rows.find((p: any) => p.id === previewId);
+  const pg = usePaged<any>(boardRows, 'prospects', 8, cls);
+  const preview = selected === null ? null : boardRows.find((p: any) => p.id === selected) || pg.rows[0] || null;
+  const previewSeason = preview ? last(preview.id) : null;
   const report = useMemo(() => (preview ? scoutReport(gm, s, preview.id) : null), [gm, s, preview?.id]);
   const head = (
     <div className="draft-heading">
@@ -249,7 +255,7 @@ function DraftBoard({ vm }: { vm: VM }) {
       </section>
     );
   const showDraftAction = vm.dr.isCurrent;
-  const columnCount = 1 + cols.length + (stats ? ST.length : 0) + (showDraftAction ? 1 : 0) + (anOn ? 1 : 0);
+  const clockPick = (vm.dr.order || []).find((pick: any) => pick.onClock);
   const boardHead = (c: any) => (
     <th key={c.key} className={c.key === 'name' ? 'draft-name-cell' : 'draft-number' + (c.key === 'pot' ? ' draft-potential-cell' : '')}>
       <button
@@ -277,31 +283,95 @@ function DraftBoard({ vm }: { vm: VM }) {
       </th>
     ));
   return (
-    <section className="draft-board" aria-label="Draft board">
+    <section className="draft-board draft-ledger" aria-label="Draft board">
       {head}
-      <DraftRoomLayout vm={vm}>
-        <section className="draft-prospects" aria-label="Prospect workspace">
-          {vm.dr.hasAdvice && (
-            <div className="draft-advice">
-              {(vm.dr.advice || []).map((a: any) => (
-                <div key={a.who}>
-                  <div className="draft-kicker">{a.who}</div>
-                  <button type="button" className="btn btn-ghost" onClick={a.open}>
-                    {a.name}
-                  </button>
-                  <div className="draft-muted">{a.meta}</div>
-                  <p>{a.why}</p>
-                  {a.canDraft && (
-                    <button type="button" className="btn btn-primary" onClick={a.draft}>
-                      Draft {a.name}
-                    </button>
-                  )}
-                </div>
-              ))}
+      <div className="draft-ledger-header">
+        <div className="draft-clock-summary">
+          {vm.dr.isCurrent && (
+            <>
+              <div className="draft-kicker">
+                {clockPick ? 'Round ' + (clockPick.n > s.teams.length ? 2 : 1) + ' · Overall #' + clockPick.n : cls + ' draft'}
+              </div>
+              <strong>
+                {clockPick ? clockPick.team + ' on the clock' : s.phase === 'draft' && vm.dr.done ? 'Draft complete' : vm.dr.status}
+              </strong>
+              {vm.dr.sub && <span className="draft-muted">{vm.dr.sub}</span>}
+            </>
+          )}
+          {vm.dr.isFuture && <strong>{cls} draft · Early look</strong>}
+        </div>
+        <div className="draft-toolbar">
+          {vm.dr.isCurrent && (
+            <div className="draft-clock-actions">
+              <div className="draft-sim-actions" role="group" aria-label="Draft simulation">
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={vm.simOne}
+                  disabled={s.phase !== 'draft' || vm.dr.done || vm.dr.mineClock}
+                >
+                  Sim one pick
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={vm.simToMine} disabled={vm.dr.noSimMine}>
+                  Sim to your pick
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setConfirmAutoDraft(true)}
+                  disabled={s.phase !== 'draft' || vm.dr.done}
+                >
+                  Sim to end of draft
+                </button>
+              </div>
+              {woOpen(s) && cls === gm.Y && !s.spectator && (
+                <span className="draft-muted" style={{ fontSize: '12px' }} title="Open a prospect's card to bring him in for a workout">
+                  Workouts: {woUsed(s, gm.Y, s.me)} of {WO_MAX}
+                </span>
+              )}
+              <button type="button" className="btn btn-secondary" onClick={vm.askScouts} disabled={vm.dr.noAdvice}>
+                Ask scouts
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={vm.askAgm} disabled={vm.dr.noAdvice}>
+                Ask assistant GM
+              </button>
             </div>
           )}
-          <div className="draft-toolbar">
-            {vm.dr.isCurrent ? (
+        </div>
+      </div>
+      <DraftRoomLayout
+        vm={vm}
+        advice={
+          vm.dr.isCurrent ? (
+            <section className="draft-staff-card">
+              <h3>Staff recommendations</h3>
+              {vm.dr.hasAdvice && (
+                <div className="draft-advice">
+                  {(vm.dr.advice || []).map((a: any) => (
+                    <div key={a.who}>
+                      <div className="draft-kicker">{a.who}</div>
+                      <button type="button" className="btn btn-ghost" onClick={a.open}>
+                        {a.name}
+                      </button>
+                      <div className="draft-muted">{a.meta}</div>
+                      <p>{a.why}</p>
+                      {a.canDraft && (
+                        <button type="button" className="btn btn-primary" onClick={a.draft}>
+                          Draft {a.name}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {!vm.dr.hasAdvice && <p className="draft-muted">Ask your scouts or assistant GM for a recommendation from this board.</p>}
+            </section>
+          ) : undefined
+        }
+      >
+        <section className="draft-prospects" aria-label="Prospect workspace">
+          {vm.dr.isCurrent && (
+            <div className="draft-board-view">
               <Seg<'board' | 'mock'>
                 value={view}
                 options={[
@@ -310,46 +380,8 @@ function DraftBoard({ vm }: { vm: VM }) {
                 ]}
                 onChange={setView}
               />
-            ) : (
-              <h3>Big board</h3>
-            )}
-            {vm.dr.isCurrent && (
-              <div className="draft-clock-actions">
-                <div className="draft-sim-actions" role="group" aria-label="Draft simulation">
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={vm.simOne}
-                    disabled={s.phase !== 'draft' || vm.dr.done || vm.dr.mineClock}
-                  >
-                    Sim one pick
-                  </button>
-                  <button type="button" className="btn btn-secondary" onClick={vm.simToMine} disabled={vm.dr.noSimMine}>
-                    Sim to your pick
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => setConfirmAutoDraft(true)}
-                    disabled={s.phase !== 'draft' || vm.dr.done}
-                  >
-                    Sim to end of draft
-                  </button>
-                </div>
-                {woOpen(s) && cls === gm.Y && !s.spectator && (
-                  <span className="draft-muted" style={{ fontSize: '12px' }} title="Open a prospect's card to bring him in for a workout">
-                    Workouts: {woUsed(s, gm.Y, s.me)} of {WO_MAX}
-                  </span>
-                )}
-                <button type="button" className="btn btn-secondary" onClick={vm.askScouts} disabled={vm.dr.noAdvice}>
-                  Ask scouts
-                </button>
-                <button type="button" className="btn btn-secondary" onClick={vm.askAgm} disabled={vm.dr.noAdvice}>
-                  Ask assistant GM
-                </button>
-              </div>
-            )}
-          </div>
+            </div>
+          )}
           {view === 'mock' && vm.dr.isCurrent ? (
             <MockDrafts vm={vm} />
           ) : (
@@ -502,22 +534,19 @@ function DraftBoard({ vm }: { vm: VM }) {
                                 (e.target as HTMLElement).closest('a, button, input, select, textarea, label')
                               )
                                 return;
-                              setExpanded({ cls, id: p.id });
+                              setSelected(p.id);
                             }}
                           >
                             {sc.cell(p.id)}
                             <td className="draft-number draft-muted">{p.rank}</td>
                             <td className="draft-name-cell">
                               <div className="draft-prospect-identity">
-                                <span className="draft-prospect-face" aria-hidden="true">
-                                  {gm.faceEl(p.id, -1)}
-                                </span>
                                 <div className="draft-prospect-name">
                                   <button
                                     id={'draft-name-' + p.id}
                                     type="button"
                                     className="btn btn-ghost"
-                                    style={{ ...PN, padding: 0 }}
+                                    style={{ padding: 0 }}
                                     onClick={p.open}
                                     data-pid={p.id}
                                   >
@@ -567,10 +596,10 @@ function DraftBoard({ vm }: { vm: VM }) {
                                 type="button"
                                 className="btn btn-ghost draft-row-toggle"
                                 aria-expanded={opened}
-                                aria-controls={'draft-card-' + cls + '-' + p.id}
+                                aria-controls="draft-selected-card"
                                 aria-label={(opened ? 'Collapse' : 'Expand') + ' scouting card for ' + p.name}
                                 title={(opened ? 'Collapse' : 'Expand') + ' scouting card'}
-                                onClick={() => setExpanded(opened ? null : { cls, id: p.id })}
+                                onClick={() => setSelected(opened ? null : p.id)}
                               >
                                 {opened ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
                               </button>
@@ -626,53 +655,6 @@ function DraftBoard({ vm }: { vm: VM }) {
                               </td>
                             )}
                           </tr>
-                          {opened && report && (
-                            <tr className="draft-card-row">
-                              <td colSpan={columnCount}>
-                                <div id={'draft-card-' + cls + '-' + p.id} role="region" aria-label={p.name + ' prospect card'}>
-                                  <DraftProspectCard
-                                    vm={vm}
-                                    player={p}
-                                    report={report}
-                                    season={x}
-                                    advanced={stMode === 'adv'}
-                                    values={(stats && stMode !== 'cmb' ? ST : [MPG, ...TRAD]).map(([label, description, fn, dg]) => ({
-                                      label,
-                                      description,
-                                      value: x ? f1(fn(x), dg ?? 1) : '—',
-                                    }))}
-                                    onShortlist={sc.onContext(p.id)}
-                                    onCollapse={() => {
-                                      setExpanded(null);
-                                      document.getElementById('draft-name-' + p.id)?.focus({ preventScroll: true });
-                                    }}
-                                  />
-                                  {(hasCmb || cls === gm.Y) && (
-                                    <div
-                                      style={{
-                                        display: 'grid',
-                                        gap: 8,
-                                        padding: '10px 4px 4px',
-                                        borderTop: '1px solid var(--color-divider)',
-                                        marginTop: 8,
-                                      }}
-                                    >
-                                      <div style={{ fontWeight: 600, fontSize: '13px' }}>Combine</div>
-                                      {hasCmb ? (
-                                        <CombineGrid p={gm.db.P[p.id]} />
-                                      ) : (
-                                        <div className="draft-muted" style={{ fontSize: '12.5px' }}>
-                                          The combine is held after the season review, before the lottery: the class&rsquo;s top 70 are
-                                          measured.
-                                        </div>
-                                      )}
-                                      <WorkoutBlock vm={vm} p={gm.db.P[p.id]} />
-                                    </div>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          )}
                         </Fragment>
                       );
                     })}
@@ -683,13 +665,56 @@ function DraftBoard({ vm }: { vm: VM }) {
                 <p className="draft-board-note">EPM, LEBRON and DARKO are box-score estimates for amateur seasons.</p>
               )}
               <p className="draft-board-note">
-                Click a player’s row or its corner arrow to open his prospect card. Names open full profiles. Use checkboxes or
+                Click a row or its arrow to inspect the prospect below the board. Names open full profiles. Use checkboxes or
                 drag/shift-click to scout or shortlist several players.
               </p>
               {pg.pager}
             </>
           )}
         </section>
+        {(view !== 'mock' || !vm.dr.isCurrent) && (
+          <section className="draft-selected-prospect" id="draft-selected-card" aria-label="Selected prospect">
+            {preview && report ? (
+              <div id={'draft-card-' + cls + '-' + preview.id} role="region" aria-label={preview.name + ' prospect card'}>
+                <DraftProspectCard
+                  vm={vm}
+                  player={preview}
+                  report={report}
+                  season={previewSeason}
+                  advanced={stMode === 'adv'}
+                  compact={!stats || stMode === 'cmb'}
+                  values={(stats && stMode !== 'cmb' ? ST : [MPG, ...TRAD]).map(([label, description, fn, dg]) => ({
+                    label,
+                    description,
+                    value: previewSeason ? f1(fn(previewSeason), dg ?? 1) : '—',
+                  }))}
+                  onShortlist={sc.onContext(preview.id)}
+                  onCollapse={() => {
+                    setSelected(null);
+                    document.getElementById('draft-name-' + preview.id)?.focus({ preventScroll: true });
+                  }}
+                />
+                {(hasCmb || cls === gm.Y) && (
+                  <details className="draft-workout-details" key={preview.id}>
+                    <summary>Combine &amp; workout</summary>
+                    {hasCmb ? (
+                      <CombineGrid p={gm.db.P[preview.id]} />
+                    ) : (
+                      <p className="draft-muted">
+                        The combine is held after the season review, before the lottery: the class’s top 70 are measured.
+                      </p>
+                    )}
+                    <WorkoutBlock vm={vm} p={gm.db.P[preview.id]} />
+                  </details>
+                )}
+              </div>
+            ) : (
+              <p className="draft-empty-preview draft-muted">
+                {boardRows.length ? 'Select a prospect to see his scouting report and draft options.' : 'No prospects match these filters.'}
+              </p>
+            )}
+          </section>
+        )}
       </DraftRoomLayout>
       {confirmAutoDraft && (
         <dialog
