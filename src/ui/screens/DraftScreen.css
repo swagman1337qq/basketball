@@ -1,6 +1,327 @@
 .draft-board {
   min-width: 0;
 }
+
+/* Pick ledger: order and board share a row; advice and the selected prospect sit below. */
+.draft-board.draft-ledger .draft-heading {
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.draft-ledger .draft-ledger-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 8px 0;
+  margin-bottom: 10px;
+  border-block: 1px solid var(--color-divider);
+}
+.draft-ledger .draft-clock-summary {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.draft-ledger .draft-clock-summary strong {
+  display: block;
+  font-size: 13px;
+  margin-top: 3px;
+}
+.draft-ledger .draft-clock-summary > .draft-muted {
+  font-size: 11.5px;
+}
+.draft-ledger .draft-board-view {
+  margin-bottom: 5px;
+}
+.draft-board.draft-ledger .draft-toolbar {
+  gap: 8px;
+  margin: 0;
+}
+.draft-board.draft-ledger .draft-room-layout {
+  row-gap: 10px;
+}
+.draft-board.draft-ledger .draft-order-pane,
+.draft-board.draft-ledger .draft-staff-pane,
+.draft-board.draft-ledger .draft-selected-prospect {
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+.draft-board.draft-ledger .draft-pick-sidebar {
+  padding: 8px;
+}
+.draft-board.draft-ledger .draft-order-rail,
+.draft-board.draft-ledger .draft-panel-resizer {
+  grid-row: 1 / 3;
+}
+.draft-ledger .draft-staff-pane {
+  grid-area: 2 / 1 / 3 / 2;
+  align-self: start;
+  overflow-wrap: anywhere;
+}
+.draft-ledger .draft-selected-prospect {
+  grid-area: 2 / 3 / 3 / 4;
+  align-self: start;
+  container-type: inline-size;
+}
+.draft-board.draft-ledger .draft-prospects {
+  padding-left: 0;
+  min-height: 0;
+}
+.draft-board.draft-ledger .draft-sidebar-heading {
+  align-items: center;
+  margin-bottom: 3px;
+}
+.draft-board.draft-ledger .draft-sidebar-heading h2,
+.draft-board.draft-ledger .draft-prospect-heading h2 {
+  font-size: 17px;
+}
+.draft-board.draft-ledger .draft-prospect-heading {
+  margin: 0 0 4px;
+}
+.draft-board.draft-ledger .draft-pick-columns,
+.draft-board.draft-ledger .draft-pick-item {
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 6px;
+  padding: 7px 0;
+}
+.draft-board.draft-ledger .draft-pick-columns {
+  font-size: 11px;
+}
+.draft-ledger .draft-pick-number > strong,
+.draft-ledger .draft-pick-number > small {
+  display: block;
+}
+.draft-ledger .draft-pick-number > small {
+  font-size: 10px;
+  margin-top: 3px;
+}
+.draft-board.draft-ledger .draft-pick-team .btn,
+.draft-board.draft-ledger .draft-picked-player {
+  min-height: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+.draft-board.draft-ledger .draft-pick-meta,
+.draft-board.draft-ledger .draft-pick-clock-label {
+  font-size: 11px;
+  margin: 3px 0 0;
+}
+.draft-board.draft-ledger .draft-round-divider {
+  padding: 6px 0;
+  font-size: 11px;
+}
+.draft-board.draft-ledger .draft-pick-actions {
+  gap: 4px;
+  margin-top: 4px;
+}
+.draft-board.draft-ledger .draft-pick-actions .btn {
+  min-height: 22px;
+  padding: 3px 5px;
+  font-size: 10.5px;
+  white-space: normal;
+}
+.draft-board.draft-ledger .draft-remaining-picks {
+  padding-top: 6px;
+  font-size: 11px;
+}
+.draft-board.draft-ledger .draft-remaining-picks strong {
+  margin-top: 3px;
+  font-size: 13px;
+}
+.draft-board.draft-ledger .draft-staff-card {
+  padding: 9px;
+  font-size: 12px;
+}
+.draft-ledger .draft-staff-card h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.draft-board.draft-ledger .draft-advice {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  margin: 0;
+}
+.draft-board.draft-ledger .draft-advice > div {
+  padding: 0;
+  background: transparent;
+}
+.draft-board.draft-ledger .draft-advice .btn {
+  min-height: 0;
+  padding: 3px 0;
+  font-size: 12px;
+  white-space: normal;
+  text-align: left;
+}
+.draft-board.draft-ledger .draft-view-controls {
+  gap: 5px;
+  margin: 4px 0;
+}
+.draft-board.draft-ledger .draft-stat-tabs > button {
+  padding: 5px 7px;
+  font-size: 12px;
+}
+.draft-board.draft-ledger .draft-age-filter,
+.draft-board.draft-ledger .draft-filters {
+  margin: 5px 0;
+}
+.draft-board.draft-ledger .draft-table {
+  color: inherit;
+}
+.draft-board.draft-ledger .draft-table :is(th, td) {
+  padding: 5px 4px;
+}
+.draft-board.draft-ledger .draft-table .draft-name-cell {
+  min-width: 170px;
+}
+.draft-board.draft-ledger .draft-prospect-name > button {
+  min-height: 0;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+}
+.draft-board.draft-ledger .draft-table .draft-potential-cell {
+  padding-right: 30px;
+}
+.draft-board.draft-ledger .draft-row-toggle {
+  right: 0;
+}
+.draft-board.draft-ledger .draft-row-draft {
+  padding: 4px 6px;
+  font-size: 11px;
+}
+.draft-board.draft-ledger .draft-player-meta {
+  margin-top: 2px;
+  font-size: 11px;
+}
+.draft-ledger .draft-player-meta img {
+  display: inline-block;
+  vertical-align: middle;
+}
+.draft-board.draft-ledger .draft-board-note {
+  margin: 5px 0;
+  line-height: 1.4;
+}
+.draft-board.draft-ledger .draft-prospect-card {
+  padding: 10px;
+  font-size: 12.5px;
+}
+.draft-board.draft-ledger .draft-card-columns {
+  gap: 14px;
+}
+.draft-ledger .draft-prospect-card[data-compact='true'] .draft-card-columns {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.draft-board.draft-ledger .draft-card-player {
+  margin-bottom: 4px;
+  padding-right: 28px;
+}
+.draft-board.draft-ledger .draft-prospect-card h3 .btn {
+  min-height: 0;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+}
+.draft-board.draft-ledger .draft-prospect-card h3 {
+  font-size: 18px;
+}
+.draft-board.draft-ledger .draft-card-ratings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  border: 0;
+  padding: 0;
+  margin: 7px 0;
+}
+.draft-board.draft-ledger .draft-card-ratings strong {
+  display: inline;
+  font-size: 14px;
+  margin-right: 5px;
+}
+.draft-board.draft-ledger .draft-card-report p,
+.draft-board.draft-ledger .draft-card-role p {
+  margin: 5px 0;
+  line-height: 1.45;
+}
+.draft-board.draft-ledger .draft-card-role {
+  margin-top: 4px;
+}
+.draft-board.draft-ledger .draft-card-actions {
+  margin-top: 7px;
+  gap: 6px;
+}
+.draft-board.draft-ledger .draft-card-actions .btn {
+  font-size: 12px;
+  padding: 5px 7px;
+}
+.draft-board.draft-ledger .draft-card-stats {
+  gap: 8px;
+  margin-top: 8px;
+}
+.draft-ledger .draft-workout-details {
+  border-top: 1px solid var(--color-divider);
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.draft-ledger .draft-workout-details > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.draft-ledger .draft-workout-details[open] > summary {
+  margin-bottom: 8px;
+}
+.draft-ledger .draft-empty-preview {
+  margin: 0;
+  padding: 12px;
+  font-size: 12px;
+}
+@container (max-width: 600px) {
+  .draft-board.draft-ledger .draft-card-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+@media (pointer: coarse) {
+  .draft-board.draft-ledger .draft-table .draft-potential-cell {
+    padding-right: 50px;
+  }
+}
+.draft-board.draft-ledger .draft-room-layout[data-stacked='true'] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.draft-board.draft-ledger .draft-room-layout[data-stacked='true'] > * {
+  width: 100%;
+  box-sizing: border-box;
+}
+.draft-board.draft-ledger .draft-room-layout[data-stacked='true'] .draft-order-pane {
+  order: 0;
+  max-height: 300px;
+}
+.draft-board.draft-ledger .draft-room-layout[data-stacked='true'] .draft-pick-sidebar {
+  height: 300px;
+  overflow: hidden;
+  padding: 8px;
+  border: 0;
+}
+.draft-board.draft-ledger .draft-room-layout[data-stacked='true'] :is(.draft-pick-list, .draft-future-pick-list) {
+  flex: 1;
+  min-height: 0;
+}
+.draft-board.draft-ledger .draft-room-layout[data-stacked='true'] .draft-prospects {
+  order: 1;
+}
+.draft-board.draft-ledger .draft-room-layout[data-stacked='true'] .draft-selected-prospect {
+  order: 2;
+}
+.draft-board.draft-ledger .draft-room-layout[data-stacked='true'] .draft-staff-pane {
+  order: 3;
+}
 .draft-board .draft-heading {
   display: flex;
   flex-wrap: wrap;

@@ -4,7 +4,7 @@ import type { VM } from '../vm';
 import { DraftPickOrder } from './DraftPickOrder';
 
 const STORAGE_KEY = 'front-office:draft-panel';
-const DEFAULT_WIDTH = 400;
+const DEFAULT_WIDTH = 300;
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 640;
 const COLLAPSE_AT = 140;
@@ -23,7 +23,7 @@ const readSize = () => {
   }
 };
 
-export function DraftRoomLayout({ vm, children }: { vm: VM; children: ReactNode }) {
+export function DraftRoomLayout({ vm, children, advice }: { vm: VM; children: ReactNode; advice?: ReactNode }) {
   const [size, setSize] = useState(readSize);
   const [roomWidth, setRoomWidth] = useState(1160);
   const [dragging, setDragging] = useState(false);
@@ -149,6 +149,11 @@ export function DraftRoomLayout({ vm, children }: { vm: VM; children: ReactNode 
       >
         <GripVertical size={16} aria-hidden="true" />
       </div>
+      {!size.collapsed && advice && (
+        <aside className="draft-staff-pane" aria-label="Staff recommendations">
+          {advice}
+        </aside>
+      )}
       {children}
     </div>
   );
