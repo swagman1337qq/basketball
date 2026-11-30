@@ -14,6 +14,13 @@ Added November 30, 2026 (not in the zip pack): kawhi-leonard-2016-17.json, Kawhi
 Leonard's prime season with the Spurs, also in the Player cards menu. Its shot
 locations are estimated from his shooting-by-distance profile.
 
+November 30, 2026: steals are shared out more like the NBA's, so eleven cards'
+Steals ratings were refit to post the same steals as before (Chris Paul, Kawhi
+Leonard's rookie year, Kirilenko, Simmons, Douglas, Culver, Kidd-Gilchrist,
+Howard, Horford, Embiid's MVP season, Griffin). The files here have the new
+ratings; the zip pack keeps the November 27 builds. The list is in
+docs/PLAYER_CARD_STEALS_2026-11-30.json.
+
 The ready-made library updates untouched templates after you refresh the game.
 Custom card edits are preserved. To use a downloaded file: open a player in God
 Mode, open Player cards, choose Import file, select one JSON card, then Save card
