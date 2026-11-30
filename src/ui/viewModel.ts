@@ -1,5 +1,6 @@
 import { canOfferSwap, toggleTradePick } from '../engine/pickRules';
 import { tradePickLabel } from './tradePickLabel';
+import { openDraftPickTrade } from './tradeAssetTabs';
 import { excludePicks, excludePlayers, pickExcluded, playerExcluded } from '../engine/tradeExclusions';
 // View model: turns the league state into the flat values the screens render.
 // Ported from the prototype's renderVals(); every handler calls back into Game.
@@ -1668,8 +1669,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       .map(a => ({
         label: gm.pickLabel(a, T),
         proj: projTxt(a),
-        tradePick: () => gm.pickToTrade(a.id, true),
-        proposeTrade: () => gm.pickToTrade(a.id, false),
+        tradePick: () => openDraftPickTrade(gm, a.id, true),
+        proposeTrade: () => openDraftPickTrade(gm, a.id, false),
       })),
     status: cur
       ? 'Pick ' +
@@ -1692,8 +1693,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
         n: x.n,
         canTrade: !!ak && !spect,
         tradeLbl: x.pid ? 'Trade for player' : mine2(ow) ? 'Trade pick' : 'Trade for pick',
-        tradePick: ak ? () => gm.pickToTrade(ak.id, true) : null,
-        proposeTrade: ak ? () => gm.pickToTrade(ak.id, false) : null,
+        tradePick: ak ? () => openDraftPickTrade(gm, ak.id, true) : null,
+        proposeTrade: ak ? () => openDraftPickTrade(gm, ak.id, false) : null,
         logoLg: logo(ow, 26),
         team: T[ow].region + ' ' + T[ow].name,
         via: ow !== x.orig ? 'via ' + T[x.orig].abbr : '',

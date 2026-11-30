@@ -14,6 +14,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 ## 2026-11-29
 
 ### Changed
+- **A clearer draft screen.** A prominent clock shows the round, overall pick and team picking. The next four picks sit in a compact strip with small team logos; the full order and staff recommendations expand when needed. Inspecting a different pick keeps the actual picking team visible, and scouting cards open only when requested.
 - **A compact draft pick ledger.** The full pick order sits beside the prospect board, with staff recommendations and the selected prospect below. Full names stay clickable, sorting and scouting remain available, and inspecting a prospect no longer pushes the table rows apart.
 - **Lighter team highlights.** Your current players have a subtle wash of your team's primary color in League → Stats, across every player stats view. Play-in winners keep their bold names and scores with a light team-color tint instead of a solid block.
 - **A more compact trade screen.** Each team has separate Players and Picks & swaps tabs. Player rows show full clickable names and contracts, with stats and ratings in their profiles. Paired rosters stay aligned around injuries and longer names; incoming packages, cap figures, priorities, advice and all trade controls remain available.
@@ -25,6 +26,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **Shopping is faster**, about half a second per player.
 
 ### Fixed
+- **Draft-pick trades open the right tab.** Trading for a pick from the draft screen now opens that team's Picks & swaps tab automatically, with the pick still selected. Your own pick links and Propose trade links also open the relevant picks list; you can switch tabs normally afterward.
 - **Shopping a player who just signed no longer searches for nothing.** Players who signed or were drafted this summer can't be traded until mid-December; shopping one used to search every team for several seconds and then say nobody made an offer. Now it tells you right away why, and when he can be traded.
 
 ## 2026-11-28

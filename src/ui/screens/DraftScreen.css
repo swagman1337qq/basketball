@@ -1018,3 +1018,129 @@
     padding-block: 11px;
   }
 }
+
+.draft-board.draft-order-strip .draft-clock-summary {
+  flex-basis: 300px;
+}
+.draft-board.draft-order-strip .draft-clock-team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+  font-size: 21px;
+  line-height: 1.3;
+}
+.draft-order-strip .draft-clock-logo {
+  display: flex;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+}
+.draft-order-strip .draft-clock-logo > * {
+  max-width: 28px;
+  max-height: 28px;
+}
+.draft-order-strip .draft-next-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+.draft-order-strip .draft-next-heading h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.draft-order-strip .draft-next-picks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.draft-order-strip .draft-next-pick {
+  display: grid;
+  align-content: start;
+  justify-content: stretch;
+  gap: 5px;
+  min-width: 0;
+  min-height: 65px;
+  padding: 8px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.draft-order-strip .draft-next-number {
+  font-size: 11.5px;
+  color: var(--color-neutral-700);
+  font-variant-numeric: tabular-nums;
+}
+.draft-order-strip .draft-next-team {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 600;
+}
+.draft-order-strip .draft-next-logo {
+  display: flex;
+  flex: 0 0 18px;
+  align-items: center;
+  justify-content: center;
+}
+.draft-order-strip .draft-next-logo > * {
+  max-width: 18px;
+  max-height: 18px;
+}
+.draft-order-strip .draft-order-disclosure,
+.draft-order-strip .draft-staff-disclosure {
+  margin: 8px 0;
+  font-size: 12px;
+}
+.draft-order-strip :is(.draft-order-disclosure, .draft-staff-disclosure) > summary {
+  cursor: pointer;
+  padding: 5px 0;
+  color: var(--color-accent-700);
+}
+.draft-board.draft-order-strip .draft-order-disclosure .draft-pick-sidebar {
+  height: auto;
+  overflow: visible;
+  padding: 0;
+}
+.draft-order-strip .draft-order-disclosure .draft-pick-list {
+  flex: none;
+  max-height: 320px;
+}
+.draft-order-strip .draft-order-disclosure .draft-pick-number {
+  align-self: start;
+  padding: 0;
+  min-height: 28px;
+}
+.draft-order-strip .draft-pick-context {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 7px 0;
+  font-size: 12px;
+}
+.draft-board.draft-order-strip .draft-prospects {
+  padding: 0;
+}
+.draft-board.draft-order-strip .draft-selected-prospect {
+  margin: 9px 0;
+}
+.draft-board.draft-order-strip .draft-advice {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 760px) {
+  .draft-order-strip .draft-next-picks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 420px) {
+  .draft-order-strip .draft-next-picks,
+  .draft-board.draft-order-strip .draft-advice {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
