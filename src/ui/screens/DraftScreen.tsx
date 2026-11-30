@@ -525,6 +525,7 @@ function DraftBoard({ vm }: { vm: VM }) {
                             <td className="draft-number draft-muted">{p.rank}</td>
                             <td className="draft-name-cell">
                               <div className="draft-prospect-identity">
+                                <div className="draft-prospect-face">{gm.faceEl(p.id, -1)}</div>
                                 <div className="draft-prospect-name">
                                   <button
                                     id={'draft-name-' + p.id}

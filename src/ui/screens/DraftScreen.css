@@ -757,6 +757,10 @@
   height: 44px;
   flex: 0 0 36px;
   overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
 }
 .draft-board .draft-prospect-face > :is(svg, img, .gm-face) {
   display: block;

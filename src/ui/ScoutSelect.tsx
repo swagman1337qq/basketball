@@ -9,7 +9,7 @@ import { assignScout, PERSONAL_MAX, unassignScout } from '../engine/overseas';
 import { regions } from '../data/world';
 import { muted } from './kit';
 
-export function useScoutSelect(vm: VM, ids: number[]) {
+export function useScoutSelect(vm: VM, ids: number[], inlineMenu = false) {
   const { gm, s } = vm.ctx;
   const [sel, setSel] = useState<Set<number>>(new Set()),
     [menu, setMenu] = useState<{ x: number; y: number } | null>(null),
@@ -47,12 +47,12 @@ export function useScoutSelect(vm: VM, ids: number[]) {
   useEffect(() => {
     if (!menu) return;
     window.addEventListener('click', closeMenu);
-    window.addEventListener('scroll', closeMenu, true);
+    if (!inlineMenu) window.addEventListener('scroll', closeMenu, true);
     return () => {
       window.removeEventListener('click', closeMenu);
-      window.removeEventListener('scroll', closeMenu, true);
+      if (!inlineMenu) window.removeEventListener('scroll', closeMenu, true);
     };
-  }, [menu]);
+  }, [menu, inlineMenu]);
   useEffect(() => {
     const up = () => (drag.current = null);
     window.addEventListener('mouseup', up);
@@ -156,14 +156,18 @@ export function useScoutSelect(vm: VM, ids: number[]) {
   };
   const SUB_W = 290,
     flip = menu ? menu.x + 220 + SUB_W > window.innerWidth : false;
-  const Menu = () =>
+  const Menu = (inline = inlineMenu) =>
     menu && (
       <div
         onClick={e => e.stopPropagation()}
         onContextMenu={e => e.preventDefault()}
-        style={{ position: 'fixed', left: menu.x, top: menu.y, zIndex: 70 }}
+        style={
+          inline
+            ? { display: 'flex', alignItems: 'flex-start', flexWrap: 'wrap', gap: 6, marginBottom: 8 }
+            : { position: 'fixed', left: menu.x, top: menu.y, zIndex: 70 }
+        }
       >
-        <div style={{ ...box, width: 220 }}>
+        <div style={{ ...box, width: 220, maxWidth: '100%' }}>
           <div style={{ padding: '4px 8px 6px', fontWeight: 600, borderBottom: '1px solid var(--color-divider)', marginBottom: 4 }}>
             {plural(target().length)} selected
           </div>
@@ -200,9 +204,7 @@ export function useScoutSelect(vm: VM, ids: number[]) {
             style={{
               ...box,
               width: SUB_W,
-              position: 'absolute',
-              top: 0,
-              ...(flip ? { right: 224 } : { left: 224 }),
+              ...(inline ? { maxWidth: '100%' } : { position: 'absolute', top: 0, ...(flip ? { right: 224 } : { left: 224 }) }),
               maxHeight: '70vh',
               overflowY: 'auto',
             }}
@@ -387,5 +389,25 @@ export function useScoutSelect(vm: VM, ids: number[]) {
       {msg && <span style={{ color: 'var(--color-accent-700)' }}>{msg}</span>}
     </div>
   );
-  return { head, cell, tag, bar, Menu, onContext, row, isSel: (id: number) => sel.has(id) };
+  const openSection = (section: 'scout' | 'list') => (event: React.MouseEvent<HTMLButtonElement>) => {
+    event.stopPropagation();
+    const rect = event.currentTarget.getBoundingClientRect();
+    openMenu(rect.left, rect.bottom + 4);
+    setSub(section);
+  };
+  return {
+    head,
+    cell,
+    tag,
+    bar,
+    Menu,
+    onContext,
+    row,
+    isSel: (id: number) => sel.has(id),
+    count: chosen.length,
+    message: msg,
+    clear: () => setSel(new Set()),
+    openScout: openSection('scout'),
+    openList: openSection('list'),
+  };
 }

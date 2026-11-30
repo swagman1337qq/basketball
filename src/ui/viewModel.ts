@@ -2354,6 +2354,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       team: teamOf(id),
       openT: openTeam(tidOf[id] ?? -1),
       money: tidOf[id] === -1 ? 'Asking ' + money(P[id].ask) : P[id].cls && tidOf[id] === undefined ? '—' : money(P[id].amt),
+      moneySort: tidOf[id] === -1 ? P[id].ask : P[id].cls && tidOf[id] === undefined ? null : P[id].amt,
+      contractEnd: tidOf[id] >= 0 ? P[id].exp : null,
       remove: e => {
         e.stopPropagation();
         togList(l.id, id)();
