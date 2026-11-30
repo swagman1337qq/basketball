@@ -1,0 +1,2686 @@
+{
+  "date": "2026-11-30",
+  "scope": "Prime Kawhi card and untouched-library metadata refresh; simulation formulas unchanged",
+  "beforeScore": 9.969627950403957,
+  "afterScore": 3.9464044155257945,
+  "options": {
+    "minutes": 33.4,
+    "rank": 0,
+    "seeds": [310031, 310143, 310251, 310363, 310479, 310589],
+    "games": 160,
+    "offset": 119000,
+    "modes": ["authored", "ai"],
+    "details": true,
+    "advanced": true
+  },
+  "beforeCard": {
+    "card": 1,
+    "name": "Kawhi Leonard",
+    "first": "Kawhi",
+    "last": "Leonard",
+    "pos": "SF",
+    "age": 25,
+    "dob": "1991-06-29",
+    "hgt": "6′7″",
+    "wt": 230,
+    "wing": 87,
+    "rep": "US",
+    "born": "US",
+    "raised": "US",
+    "city": "Riverside",
+    "state": "CA",
+    "her": "US",
+    "race": "black",
+    "r": {
+      "hgt": 50,
+      "stre": 75,
+      "spd": 68,
+      "acc": 70,
+      "jmp": 64,
+      "endu": 66,
+      "ins": 62,
+      "dnk": 66,
+      "lay": 70,
+      "ft": 78,
+      "fg": 88,
+      "tp": 84,
+      "oiq": 84,
+      "diq": 88,
+      "blk": 46,
+      "stl": 75,
+      "drb": 72,
+      "pss": 54,
+      "reb": 60,
+      "box": 60
+    },
+    "pot": 71,
+    "intg": {
+      "feel": 75,
+      "poise": 85
+    },
+    "pers": {
+      "mot": "Winning",
+      "work": 95,
+      "alpha": false,
+      "touches": false,
+      "pro": true,
+      "volatile": false,
+      "flashy": false,
+      "heat": false,
+      "crowd": false,
+      "villain": false,
+      "fearless": true,
+      "clutch": true,
+      "prone": false,
+      "padder": false,
+      "team": true,
+      "legacy": true,
+      "streaky": false,
+      "loyalty": 40,
+      "ambition": 80
+    },
+    "ten": {
+      "usage": 67,
+      "dom": 38,
+      "ftr": 60,
+      "ra": 24.4,
+      "paint": 13.6,
+      "mid": 32.7,
+      "c3": 6.3,
+      "atb": 23,
+      "cns": 45,
+      "pullup": 35,
+      "step": 6,
+      "fade": 14,
+      "turnovers": 52,
+      "fouls": 58,
+      "crash": 40
+    },
+    "label": "Kawhi Leonard – Prime (2016–17)",
+    "ovr": 70,
+    "historical": {
+      "season": "2016–17",
+      "league": "NBA",
+      "team": "San Antonio Spurs",
+      "perGame": {
+        "gp": 74,
+        "gs": 74,
+        "min": 33.4,
+        "pts": 25.5,
+        "fga": 17.7,
+        "tpa": 5.2,
+        "fta": 7.2,
+        "orb": 1.1,
+        "drb": 4.7,
+        "reb": 5.8,
+        "ast": 3.5,
+        "stl": 1.8,
+        "blk": 0.7,
+        "tov": 2.1,
+        "pf": 1.6,
+        "fg": 0.485,
+        "tp": 0.38,
+        "ft": 0.88,
+        "ts": 0.611
+      },
+      "dataNotes": [
+        "Regular-season per-game averages and shooting percentages as published for the season (third in MVP voting, second for Defensive Player of the Year, All-NBA First Team).",
+        "Shot locations are an estimate from his published shooting-by-distance profile; no shot-by-shot record was used, so the zone and jumper-type inputs are approximate."
+      ]
+    },
+    "notes": "Kawhi Leonard – Prime (2016–17 San Antonio Spurs). Built 2026-11-29 and rebuilt 2026-11-30 so the ratings make sense on their own as well as producing his season: each rating sits where he ranked among NBA wings (elite Defensive IQ and mid-range, very good hands, three-point shooting, strength and handle, average passing and shot-blocking timing, long arms). Ratings and tendencies generate the results naturally; teammates, role, opposition, development and game variance change them. Shot locations are estimated.",
+    "validation": {
+      "reviewed": "2026-11-30",
+      "method": "Ten generated worlds (four tuning worlds at 150 games, six held-out worlds at 100 games) per mode; authored and AI-refreshed styles; 33.4 minutes as the first option; the 2026-11-30 steal credit (sim.ts STEAL_CREDIT). Counting stats normalized to historical minutes and averaged with equal weight.",
+      "options": {
+        "minutes": 33.4,
+        "rank": 1,
+        "tuning": {
+          "games": 150,
+          "seeds": [101, 202, 303, 404]
+        },
+        "heldOut": {
+          "games": 100,
+          "seeds": [8101, 8212, 8323, 8434, 8545, 8656]
+        }
+      },
+      "authored": {
+        "pts": 25.83,
+        "fga": 18.32,
+        "tpa": 5.495,
+        "fta": 7.18,
+        "orb": 1.085,
+        "drb": 4.585,
+        "reb": 5.67,
+        "ast": 3.605,
+        "stl": 2.085,
+        "blk": 0.906,
+        "tov": 2.035,
+        "pf": 1.52,
+        "fg": 0.476,
+        "tp": 0.368,
+        "ft": 0.885,
+        "ts": 0.601
+      },
+      "aiRefreshed": {
+        "pts": 26.365,
+        "fga": 18.81,
+        "tpa": 5.63,
+        "fta": 7.375,
+        "orb": 1.135,
+        "drb": 4.65,
+        "reb": 5.785,
+        "ast": 3.665,
+        "stl": 1.98,
+        "blk": 0.91,
+        "tov": 2.125,
+        "pf": 1.62,
+        "fg": 0.471,
+        "tp": 0.358,
+        "ft": 0.895,
+        "ts": 0.597
+      },
+      "limitations": [
+        "Shot locations and the catch-and-shoot / pull-up split are estimates, not a shot-by-shot record.",
+        "With weaker generated teammates he takes more shots (about 19.5 a game in the held-out worlds against 17.5 in the tuning worlds); scoring varies with his team.",
+        "Steals run about 0.25 a game high (2.0–2.1 against 1.8): his Steals 75 makes him a top-ten thief, as he was, and the game’s top ten average a little more than the NBA’s. Blocks run about 0.2 high from his long arms, and true shooting about one point low."
+      ]
+    }
+  },
+  "afterCard": {
+    "card": 1,
+    "name": "Kawhi Leonard",
+    "first": "Kawhi",
+    "last": "Leonard",
+    "pos": "SF",
+    "age": 25,
+    "dob": "1991-06-29",
+    "hgt": "6′7″",
+    "wt": 230,
+    "wing": 87,
+    "rep": "US",
+    "born": "US",
+    "raised": "US",
+    "city": "Riverside",
+    "state": "CA",
+    "her": "US",
+    "race": "black",
+    "r": {
+      "hgt": 50,
+      "stre": 75,
+      "spd": 68,
+      "acc": 70,
+      "jmp": 64,
+      "endu": 66,
+      "ins": 62,
+      "dnk": 66,
+      "lay": 70,
+      "ft": 77,
+      "fg": 84,
+      "tp": 80,
+      "oiq": 84,
+      "diq": 88,
+      "blk": 40,
+      "stl": 72,
+      "drb": 72,
+      "pss": 52,
+      "reb": 60,
+      "box": 60
+    },
+    "pot": 71,
+    "intg": {
+      "feel": 75,
+      "poise": 85
+    },
+    "pers": {
+      "mot": "Winning",
+      "work": 95,
+      "alpha": false,
+      "touches": false,
+      "pro": true,
+      "volatile": false,
+      "flashy": false,
+      "heat": false,
+      "crowd": false,
+      "villain": false,
+      "fearless": true,
+      "clutch": true,
+      "prone": false,
+      "padder": false,
+      "team": true,
+      "legacy": true,
+      "streaky": false,
+      "loyalty": 40,
+      "ambition": 80
+    },
+    "ten": {
+      "usage": 61,
+      "dom": 38,
+      "ftr": 60,
+      "ra": 24.4,
+      "paint": 13.6,
+      "mid": 26.5,
+      "c3": 7.6,
+      "atb": 27.9,
+      "cns": 50,
+      "pullup": 30,
+      "step": 6,
+      "fade": 14,
+      "turnovers": 52,
+      "fouls": 58,
+      "crash": 40
+    },
+    "label": "Kawhi Leonard – Prime (2016–17)",
+    "ovr": 70,
+    "historical": {
+      "season": "2016–17",
+      "league": "NBA",
+      "team": "San Antonio Spurs",
+      "perGame": {
+        "gp": 74,
+        "gs": 74,
+        "min": 33.4,
+        "pts": 25.5,
+        "fga": 17.7,
+        "tpa": 5.2,
+        "fta": 7.2,
+        "orb": 1.1,
+        "drb": 4.7,
+        "reb": 5.8,
+        "ast": 3.5,
+        "stl": 1.8,
+        "blk": 0.7,
+        "tov": 2.1,
+        "pf": 1.6,
+        "fg": 0.485,
+        "tp": 0.38,
+        "ft": 0.88,
+        "ts": 0.611
+      },
+      "dataNotes": [
+        "Regular-season per-game averages and shooting percentages as published for the season (third in MVP voting, third in Defensive Player of the Year voting, All-NBA First Team).",
+        "Shot locations and catch-and-shoot / pull-up shares are estimates. The authored shares are playing-style inputs calibrated for the engine’s tactics and game situations, not an exact NBA shot-chart record."
+      ]
+    },
+    "notes": "Kawhi Leonard – Prime (2016–17 San Antonio Spurs). Rebalanced 2026-11-30: elite defensive awareness and mid-range touch, strong hands and frame, very good shooting and handle, with secondary playmaking. His shot preferences produce more threes and fewer attempts overall. The style remains editable and adapts through normal AI refreshes, age and development. Team tactics, teammates and opposition still affect his numbers. Shot-location and jumper-creation splits are estimates.",
+    "validation": {
+      "reviewed": "2026-11-30",
+      "method": "Six independent generated worlds, 160 games per world per mode, authored and AI-refreshed styles, 33.4 minutes as the first offensive option (zero-based rank 0). Counting rates are pooled and normalized to the historical minutes. The four worlds that exposed the previous mismatch were replayed separately.",
+      "options": {
+        "minutes": 33.4,
+        "rank": 0,
+        "games": 160,
+        "seeds": [310031, 310143, 310251, 310363, 310479, 310589],
+        "offset": 119000,
+        "modes": ["authored", "ai"]
+      },
+      "authored": {
+        "pts": 24.3527,
+        "fga": 17.0777,
+        "tpa": 5.0065,
+        "fta": 6.7029,
+        "orb": 1.25,
+        "drb": 4.8098,
+        "reb": 6.0599,
+        "ast": 3.5228,
+        "stl": 1.9354,
+        "blk": 0.7657,
+        "tov": 1.8846,
+        "pf": 1.5811,
+        "fg": 0.4827,
+        "tp": 0.3787,
+        "ft": 0.8908,
+        "ts": 0.608
+      },
+      "aiRefreshed": {
+        "pts": 24.7964,
+        "fga": 17.57,
+        "tpa": 5.1326,
+        "fta": 6.9503,
+        "orb": 1.2051,
+        "drb": 4.8767,
+        "reb": 6.0818,
+        "ast": 3.6981,
+        "stl": 1.9674,
+        "blk": 0.8356,
+        "tov": 1.9324,
+        "pf": 1.5268,
+        "fg": 0.4763,
+        "tp": 0.3792,
+        "ft": 0.8795,
+        "ts": 0.601
+      },
+      "challenge": {
+        "seeds": [110307, 110419, 110531, 110643],
+        "games": 160,
+        "offset": 69000,
+        "authored": {
+          "pts": 24.9064,
+          "fga": 17.5858,
+          "tpa": 5.0449,
+          "fta": 6.998,
+          "orb": 1.1669,
+          "drb": 4.7708,
+          "reb": 5.9376,
+          "ast": 3.7324,
+          "stl": 2.0236,
+          "blk": 0.7816,
+          "tov": 1.8607,
+          "pf": 1.6023,
+          "fg": 0.4804,
+          "tp": 0.3676,
+          "ft": 0.8796,
+          "ts": 0.6026
+        },
+        "aiRefreshed": {
+          "pts": 25.9342,
+          "fga": 18.0298,
+          "tpa": 5.235,
+          "fta": 7.3488,
+          "orb": 1.1616,
+          "drb": 4.6448,
+          "reb": 5.8064,
+          "ast": 3.5808,
+          "stl": 1.9407,
+          "blk": 0.6862,
+          "tov": 1.9942,
+          "pf": 1.522,
+          "fg": 0.4864,
+          "tp": 0.3707,
+          "ft": 0.8781,
+          "ts": 0.6098
+        }
+      },
+      "limitations": [
+        "Shot locations and catch-and-shoot / pull-up splits remain estimates.",
+        "These are simulations with generated teammates and opposition, not a recreation of the 2016–17 Spurs schedule. A particular team can change shot volume and scoring.",
+        "First- and second-option settings are distinct; validation uses the true first option."
+      ]
+    },
+    "sources": [
+      "https://www.nba.com/spurs/kawhi-leonard-all-nba-first-team",
+      "https://www.nba.com/stats/leaders?Season=2016-17&SeasonType=Regular+Season",
+      "https://official.nba.com/2016-17-nba-annual-award-voting-results/"
+    ]
+  },
+  "calibration": {
+    "options": {
+      "minutes": 33.4,
+      "rank": 0,
+      "seeds": [210031, 210143, 210251, 210363, 210479, 210589, 210697, 210809],
+      "games": 120,
+      "offset": 103000,
+      "modes": ["authored", "ai"],
+      "details": true,
+      "advanced": true
+    },
+    "before": {
+      "minutes": 33.4,
+      "seeds": [210031, 210143, 210251, 210363, 210479, 210589, 210697, 210809],
+      "gamesPerModePerWorld": 120,
+      "offset": 103000,
+      "authored": {
+        "ovr": 70,
+        "potential": 71,
+        "ranks": [0, 0, 0, 0, 0, 0, 0, 0],
+        "games": 960,
+        "min": 33.291821338452856,
+        "pts": 25.585995020829497,
+        "fgm": 8.909063740251254,
+        "fga": 18.515176807745625,
+        "tpm": 1.5195048303020908,
+        "tpa": 4.003592162921121,
+        "ftm": 6.248362710024897,
+        "fta": 7.010205228106207,
+        "orb": 1.0523668253880367,
+        "drb": 4.674515203535937,
+        "ast": 3.910582582524363,
+        "stl": 1.9835076808207486,
+        "blk": 0.8956091056182198,
+        "tov": 2.006498813053655,
+        "pf": 1.597883690186999,
+        "reb": 5.726882028923974,
+        "raw": {
+          "pts": 25.503125,
+          "fgm": 8.880208333333334,
+          "fga": 18.455208333333335,
+          "tpm": 1.5145833333333334,
+          "tpa": 3.990625,
+          "ftm": 6.228125,
+          "fta": 6.9875,
+          "orb": 1.0489583333333334,
+          "drb": 4.659375,
+          "ast": 3.8979166666666667,
+          "stl": 1.9770833333333333,
+          "blk": 0.8927083333333333,
+          "tov": 2,
+          "pf": 1.5927083333333334,
+          "reb": 5.708333333333333
+        },
+        "fg": 0.48117627137777275,
+        "two": 0.509217917326804,
+        "tp": 0.3795353693552597,
+        "ft": 0.8913237924865832,
+        "ts": 0.5922775312407468,
+        "efg": 0.5222103064852966,
+        "ftr": 0.3786194050911554,
+        "tpar": 0.21623299655697917,
+        "tovPct": 0.08499892865933668,
+        "poss100": {
+          "pts": 38.14739794328451,
+          "ast": 5.8304767840448735,
+          "tov": 2.991586163913992,
+          "orb": 1.5690246182611407
+        },
+        "zones": {
+          "rim": {
+            "share": 0.1925269515154936,
+            "pct": 0.6792729404866608
+          },
+          "paint": {
+            "share": 0.17401365919738104,
+            "pct": 0.45313006811547196
+          },
+          "mid": {
+            "share": 0.41722639273014617,
+            "pct": 0.45413961038961037
+          },
+          "corner": {
+            "share": 0.05187108426934583,
+            "pct": 0.42981501632208924
+          },
+          "aboveBreak": {
+            "share": 0.16436191228763333,
+            "pct": 0.3636675824175824
+          }
+        },
+        "techniques": {
+          "floater": {
+            "attempts": 1.1182050676913597,
+            "share": 0.06039397189140373,
+            "pct": 0.4336448598130841,
+            "expectedPct": 0.4527086847465838
+          },
+          "jumper": {
+            "attempts": 11.728612593177692,
+            "share": 0.6334593892871253,
+            "pct": 0.42867326026909025,
+            "expectedPct": 0.42408767920446006
+          },
+          "layup": {
+            "attempts": 2.2364101353827195,
+            "share": 0.12078794378280747,
+            "pct": 0.5967289719626169,
+            "expectedPct": 0.5967679747557044
+          },
+          "paintJumper": {
+            "attempts": 1.483973080487599,
+            "share": 0.08014900942597505,
+            "pct": 0.4823943661971831,
+            "expectedPct": 0.47038012136416113
+          },
+          "hook": {
+            "attempts": 0.6845087096615333,
+            "share": 0.0369701416718406,
+            "pct": 0.4030534351145038,
+            "expectedPct": 0.42419691819544053
+          },
+          "dunk": {
+            "attempts": 1.1307456852729452,
+            "share": 0.06107128746401761,
+            "pct": 0.8817005545286506,
+            "expectedPct": 0.8750167467325536
+          },
+          "tip": {
+            "attempts": 0.13272153607177822,
+            "share": 0.0071682564768301635,
+            "pct": 0.5511811023622047,
+            "expectedPct": 0.5419463371745149
+          }
+        },
+        "creation": {
+          "cns": {
+            "share": 0.4103180967655707,
+            "pct": 0.43713355048859937
+          },
+          "pullup": {
+            "share": 0.35142118863049093,
+            "pct": 0.4249492900608519
+          },
+          "step": {
+            "share": 0.05301612759511717,
+            "pct": 0.3915966386554622
+          },
+          "fade": {
+            "share": 0.18524458700882118,
+            "pct": 0.4276094276094276
+          }
+        },
+        "advanced": {
+          "per": 24.8465943356469,
+          "usgp": 31.049140995463056,
+          "astp": 20.209997861559867,
+          "orbp": 3.6045783737681716,
+          "drbp": 15.785850869778725,
+          "trbp": 9.738379743765769,
+          "stlp": 2.987080350359859,
+          "blkp": 2.554250728737104,
+          "bpm": 8.112967819235934,
+          "obpm": 4.982413991477699,
+          "dbpm": 3.130553827758235,
+          "ows": 63.89011576221174,
+          "dws": 35.82043467095219,
+          "ws": 99.71055043316393,
+          "ws48": 0.14975232117744763,
+          "vorp": 82.11685800964045,
+          "ortg": 117.23389705456937,
+          "drtg": 113.99720133862759,
+          "onOff100": 7.657987881190584
+        }
+      },
+      "ai": {
+        "ovr": 70,
+        "potential": 71,
+        "ranks": [0, 0, 0, 0, 0, 0, 0, 0],
+        "games": 960,
+        "min": 33.21688765922097,
+        "pts": 26.164276504456705,
+        "fgm": 9.07056183060829,
+        "fga": 19.045037617315305,
+        "tpm": 1.5742557080143487,
+        "tpa": 4.096416549596885,
+        "ftm": 6.448897135225779,
+        "fta": 7.216647922966642,
+        "orb": 1.0065600368608045,
+        "drb": 4.751047166701987,
+        "ast": 3.989580832885332,
+        "stl": 2.0162623006837137,
+        "blk": 0.9259095448334559,
+        "tov": 2.0686327500521218,
+        "pf": 1.5920616607996074,
+        "reb": 5.757607203562792,
+        "raw": {
+          "pts": 26.020833333333332,
+          "fgm": 9.020833333333334,
+          "fga": 18.940625,
+          "tpm": 1.565625,
+          "tpa": 4.073958333333334,
+          "ftm": 6.413541666666666,
+          "fta": 7.177083333333333,
+          "orb": 1.0010416666666666,
+          "drb": 4.725,
+          "ast": 3.9677083333333334,
+          "stl": 2.0052083333333335,
+          "blk": 0.9208333333333333,
+          "tov": 2.0572916666666665,
+          "pf": 1.5833333333333333,
+          "reb": 5.726041666666666
+        },
+        "fg": 0.47626904251223673,
+        "two": 0.5014714125560538,
+        "tp": 0.3843006903605216,
+        "ft": 0.8936139332365748,
+        "ts": 0.5887454865988517,
+        "efg": 0.5175988560743552,
+        "ftr": 0.3789253698509597,
+        "tpar": 0.21509101908375955,
+        "tovPct": 0.08516748887432297,
+        "poss100": {
+          "pts": 38.95759579544923,
+          "ast": 5.940331560643159,
+          "tov": 3.0801141591678234,
+          "orb": 1.498728965549508
+        },
+        "zones": {
+          "rim": {
+            "share": 0.19270747401418908,
+            "pct": 0.6720890410958904
+          },
+          "paint": {
+            "share": 0.17521861079029863,
+            "pct": 0.4635907093534212
+          },
+          "mid": {
+            "share": 0.4169828961117527,
+            "pct": 0.43853864415721444
+          },
+          "corner": {
+            "share": 0.05340152890062146,
+            "pct": 0.4057672502574665
+          },
+          "aboveBreak": {
+            "share": 0.1616894901831381,
+            "pct": 0.3772108843537415
+          }
+        },
+        "techniques": {
+          "paintJumper": {
+            "attempts": 1.5585445732038263,
+            "share": 0.08183468074575152,
+            "pct": 0.46303763440860213,
+            "expectedPct": 0.4665413449801214
+          },
+          "jumper": {
+            "attempts": 12.037871491822296,
+            "share": 0.6320739151955123,
+            "pct": 0.42008178891499176,
+            "expectedPct": 0.42306196505234167
+          },
+          "floater": {
+            "attempts": 1.0819734839513122,
+            "share": 0.056811307265027776,
+            "pct": 0.4578896418199419,
+            "expectedPct": 0.454185606567754
+          },
+          "layup": {
+            "attempts": 2.45722148436571,
+            "share": 0.12902161359511632,
+            "pct": 0.5895140664961637,
+            "expectedPct": 0.5929459930114653
+          },
+          "dunk": {
+            "attempts": 1.0756890300271031,
+            "share": 0.056481328713633615,
+            "pct": 0.8880233690360273,
+            "expectedPct": 0.8707568336706334
+          },
+          "hook": {
+            "attempts": 0.7195699743219278,
+            "share": 0.03778254413463125,
+            "pct": 0.45997088791848617,
+            "expectedPct": 0.42636748957551884
+          },
+          "tip": {
+            "attempts": 0.11416757962312975,
+            "share": 0.005994610350327229,
+            "pct": 0.5412844036697247,
+            "expectedPct": 0.5355932506450012
+          }
+        },
+        "creation": {
+          "cns": {
+            "share": 0.40903158444270427,
+            "pct": 0.4241650712614337
+          },
+          "pullup": {
+            "share": 0.34690681284259983,
+            "pct": 0.4221218961625282
+          },
+          "step": {
+            "share": 0.05342382319672844,
+            "pct": 0.3485342019543974
+          },
+          "fade": {
+            "share": 0.19063777951796745,
+            "pct": 0.4276586033774532
+          }
+        },
+        "advanced": {
+          "per": 25.311678669239267,
+          "usgp": 32.08882187752877,
+          "astp": 21.0365475343801,
+          "orbp": 3.469646243582135,
+          "drbp": 15.917671937139893,
+          "trbp": 9.782187036841188,
+          "stlp": 3.0348704252657304,
+          "blkp": 2.632937959392075,
+          "bpm": 8.449908605351805,
+          "obpm": 5.204112835103775,
+          "dbpm": 3.245795770248029,
+          "ows": 60.63237628516014,
+          "dws": 35.61908917211118,
+          "ws": 96.25146545727132,
+          "ws48": 0.14488332929432662,
+          "vorp": 84.66181468124327,
+          "ortg": 115.95923298863954,
+          "drtg": 113.62749200782481,
+          "onOff100": 10.027152218019427
+        }
+      }
+    },
+    "after": {
+      "minutes": 33.4,
+      "seeds": [210031, 210143, 210251, 210363, 210479, 210589, 210697, 210809],
+      "gamesPerModePerWorld": 120,
+      "offset": 103000,
+      "authored": {
+        "ovr": 70,
+        "potential": 71,
+        "ranks": [0, 0, 0, 0, 0, 0, 0, 0],
+        "games": 960,
+        "min": 33.094797902861956,
+        "pts": 25.906519936552424,
+        "fgm": 8.75079624850312,
+        "fga": 18.310021415206492,
+        "tpm": 2.0468284834016788,
+        "tpa": 5.312082345469277,
+        "ftm": 6.358098956144506,
+        "fta": 7.1633740554181,
+        "orb": 1.0775547999418187,
+        "drb": 4.682369833113034,
+        "ast": 3.6552761359977595,
+        "stl": 1.9164706344331077,
+        "blk": 0.7895060046402983,
+        "tov": 1.9700855561863102,
+        "pf": 1.5800632822561496,
+        "reb": 5.759924633054853,
+        "raw": {
+          "pts": 25.669791666666665,
+          "fgm": 8.670833333333333,
+          "fga": 18.142708333333335,
+          "tpm": 2.028125,
+          "tpa": 5.263541666666667,
+          "ftm": 6.3,
+          "fta": 7.097916666666666,
+          "orb": 1.0677083333333333,
+          "drb": 4.639583333333333,
+          "ast": 3.621875,
+          "stl": 1.8989583333333333,
+          "blk": 0.7822916666666667,
+          "tov": 1.9520833333333334,
+          "pf": 1.565625,
+          "reb": 5.707291666666666
+        },
+        "fg": 0.47792386748578974,
+        "two": 0.5157715949530897,
+        "tp": 0.38531565406689094,
+        "ft": 0.8875843850895215,
+        "ts": 0.6035465800904818,
+        "efg": 0.5338175345926394,
+        "ftr": 0.3912269621634036,
+        "tpar": 0.2901188494000115,
+        "tovPct": 0.08407674403162793,
+        "poss100": {
+          "pts": 38.547451078540256,
+          "ast": 5.43884622002534,
+          "tov": 2.9313769963553318,
+          "orb": 1.6033412066511286
+        },
+        "zones": {
+          "rim": {
+            "share": 0.2087615548027789,
+            "pct": 0.6658415841584159
+          },
+          "paint": {
+            "share": 0.17236033760119424,
+            "pct": 0.4660226515656229
+          },
+          "mid": {
+            "share": 0.32875925819601537,
+            "pct": 0.4465595529165211
+          },
+          "corner": {
+            "share": 0.06993167594878567,
+            "pct": 0.4277504105090312
+          },
+          "aboveBreak": {
+            "share": 0.22018717345122582,
+            "pct": 0.3718383311603651
+          }
+        },
+        "techniques": {
+          "floater": {
+            "attempts": 1.0870162567217956,
+            "share": 0.05936728483665384,
+            "pct": 0.47195357833655704,
+            "expectedPct": 0.4602113138366793
+          },
+          "jumper": {
+            "attempts": 11.33167140348572,
+            "share": 0.6188781075960269,
+            "pct": 0.4178495222191298,
+            "expectedPct": 0.4203586893142113
+          },
+          "dunk": {
+            "attempts": 1.0722984350640536,
+            "share": 0.05856347246942642,
+            "pct": 0.865686274509804,
+            "expectedPct": 0.8797411085604349
+          },
+          "layup": {
+            "attempts": 2.5787726090314935,
+            "share": 0.14083940977206177,
+            "pct": 0.5980432123929882,
+            "expectedPct": 0.6022862896418466
+          },
+          "hook": {
+            "attempts": 0.6328663312829022,
+            "share": 0.03456393179077912,
+            "pct": 0.45514950166112955,
+            "expectedPct": 0.43540585433359474
+          },
+          "paintJumper": {
+            "attempts": 1.488602533383039,
+            "share": 0.08129987942814491,
+            "pct": 0.4548022598870056,
+            "expectedPct": 0.47562331403797065
+          },
+          "tip": {
+            "attempts": 0.11879384623748829,
+            "share": 0.006487914106907045,
+            "pct": 0.5663716814159292,
+            "expectedPct": 0.5633621826167072
+          }
+        },
+        "creation": {
+          "cns": {
+            "share": 0.49197513684015215,
+            "pct": 0.4286253064303225
+          },
+          "pullup": {
+            "share": 0.3004916968178866,
+            "pct": 0.40568076566841615
+          },
+          "step": {
+            "share": 0.05677706651822989,
+            "pct": 0.36764705882352944
+          },
+          "fade": {
+            "share": 0.15075609982373134,
+            "pct": 0.4258461538461538
+          }
+        },
+        "advanced": {
+          "per": 25.069548492452657,
+          "usgp": 30.83263073683723,
+          "astp": 19.093439229196733,
+          "orbp": 3.6786145014787444,
+          "drbp": 15.820508121208807,
+          "trbp": 9.780944981433914,
+          "stlp": 2.8851941744100786,
+          "blkp": 2.254257396783139,
+          "bpm": 8.270224793806328,
+          "obpm": 5.45005028420867,
+          "dbpm": 2.820174509597658,
+          "ows": 73.59684369700294,
+          "dws": 36.26470331456183,
+          "ws": 109.86154701156477,
+          "ws48": 0.1659800844441238,
+          "vorp": 82.90024730926403,
+          "ortg": 118.78012086653771,
+          "drtg": 113.46808806169635,
+          "onOff100": 10.763752885564045
+        }
+      },
+      "ai": {
+        "ovr": 70,
+        "potential": 71,
+        "ranks": [0, 0, 0, 0, 0, 0, 0, 0],
+        "games": 960,
+        "min": 33.08790410148087,
+        "pts": 26.717360387107995,
+        "fgm": 8.970278305420061,
+        "fga": 18.838530784187764,
+        "tpm": 2.1008810285112274,
+        "tpa": 5.548723317043917,
+        "ftm": 6.6759227477566485,
+        "fta": 7.528682764835029,
+        "orb": 1.0336166421554238,
+        "drb": 4.6896543479279655,
+        "ast": 3.7149212581232067,
+        "stl": 1.8737587551586623,
+        "blk": 0.7959794487402398,
+        "tov": 2.1408377247491788,
+        "pf": 1.6403275297685258,
+        "reb": 5.723270990083389,
+        "raw": {
+          "pts": 26.467708333333334,
+          "fgm": 8.886458333333334,
+          "fga": 18.6625,
+          "tpm": 2.08125,
+          "tpa": 5.496875,
+          "ftm": 6.613541666666666,
+          "fta": 7.458333333333333,
+          "orb": 1.0239583333333333,
+          "drb": 4.645833333333333,
+          "ast": 3.6802083333333333,
+          "stl": 1.85625,
+          "blk": 0.7885416666666667,
+          "tov": 2.120833333333333,
+          "pf": 1.625,
+          "reb": 5.669791666666667
+        },
+        "fg": 0.4761665550346059,
+        "two": 0.5168921591898094,
+        "tp": 0.3786242183058556,
+        "ft": 0.886731843575419,
+        "ts": 0.603069342649907,
+        "efg": 0.5319267693681625,
+        "ftr": 0.3996427774056709,
+        "tpar": 0.2945411922304086,
+        "tovPct": 0.08812937184015512,
+        "poss100": {
+          "pts": 39.82539458629175,
+          "ast": 5.537530759705961,
+          "tov": 3.1911725521543546,
+          "orb": 1.5407282017523236
+        },
+        "zones": {
+          "rim": {
+            "share": 0.19814690779191785,
+            "pct": 0.6814084507042254
+          },
+          "paint": {
+            "share": 0.17157847733869167,
+            "pct": 0.4651919323357189
+          },
+          "mid": {
+            "share": 0.3357334226389819,
+            "pct": 0.4462177888611804
+          },
+          "corner": {
+            "share": 0.06971422192453673,
+            "pct": 0.41072858286629305
+          },
+          "aboveBreak": {
+            "share": 0.22482697030587184,
+            "pct": 0.368669314796425
+          }
+        },
+        "techniques": {
+          "floater": {
+            "attempts": 1.0746248303996369,
+            "share": 0.057043983031926766,
+            "pct": 0.4726027397260274,
+            "expectedPct": 0.45578946977294343
+          },
+          "jumper": {
+            "attempts": 11.8734477347091,
+            "share": 0.6302746148693905,
+            "pct": 0.41462982642578816,
+            "expectedPct": 0.4144824230201899
+          },
+          "dunk": {
+            "attempts": 1.039925594192995,
+            "share": 0.055202054029917395,
+            "pct": 0.8736097067745198,
+            "expectedPct": 0.8707246793023761
+          },
+          "layup": {
+            "attempts": 2.535147227097382,
+            "share": 0.13457244920741238,
+            "pct": 0.6155122355868934,
+            "expectedPct": 0.5917518102395892
+          },
+          "hook": {
+            "attempts": 0.6950362161390997,
+            "share": 0.03689439607055146,
+            "pct": 0.43116490166414523,
+            "expectedPct": 0.42590350775352503
+          },
+          "paintJumper": {
+            "attempts": 1.5004790929356964,
+            "share": 0.07964947532931457,
+            "pct": 0.4688156972669937,
+            "expectedPct": 0.46709482698067595
+          },
+          "tip": {
+            "attempts": 0.11987008871385382,
+            "share": 0.006363027461486939,
+            "pct": 0.5614035087719298,
+            "expectedPct": 0.5590325816895761
+          }
+        },
+        "creation": {
+          "cns": {
+            "share": 0.49300389656393906,
+            "pct": 0.42213041135261364
+          },
+          "pullup": {
+            "share": 0.29445625221395677,
+            "pct": 0.40030075187969927
+          },
+          "step": {
+            "share": 0.052780729720155864,
+            "pct": 0.3674496644295302
+          },
+          "fade": {
+            "share": 0.1597591215019483,
+            "pct": 0.4334811529933481
+          }
+        },
+        "advanced": {
+          "per": 25.230471217659865,
+          "usgp": 31.91208973838714,
+          "astp": 19.548439826285108,
+          "orbp": 3.5558925938255346,
+          "drbp": 15.71923735273772,
+          "trbp": 9.716670195893212,
+          "stlp": 2.815834043993729,
+          "blkp": 2.2590423323896673,
+          "bpm": 8.393802140882322,
+          "obpm": 5.631421973070607,
+          "dbpm": 2.762380167811715,
+          "ows": 69.7446423842518,
+          "dws": 35.894291285066295,
+          "ws": 105.6389336693181,
+          "ws48": 0.15963376426823928,
+          "vorp": 83.8802752408002,
+          "ortg": 118.07893824413034,
+          "drtg": 113.91926108362884,
+          "onOff100": 8.910894304163937
+        }
+      }
+    }
+  },
+  "challengeBefore": {
+    "minutes": 33.4,
+    "seeds": [110307, 110419, 110531, 110643],
+    "gamesPerModePerWorld": 160,
+    "offset": 69000,
+    "authored": {
+      "ovr": 70,
+      "potential": 71,
+      "ranks": [0, 0, 0, 0],
+      "games": 640,
+      "min": 33.39354461081421,
+      "pts": 26.211315995383888,
+      "fgm": 9.137703590806677,
+      "fga": 18.9974217290655,
+      "tpm": 1.5674904569145027,
+      "tpa": 4.114857799656915,
+      "ftm": 6.368418356856031,
+      "fta": 7.109186528917321,
+      "orb": 1.122091872447271,
+      "drb": 4.769671858926283,
+      "ast": 3.7132176726110253,
+      "stl": 1.96756778190963,
+      "blk": 0.8376618992085478,
+      "tov": 1.909744106031428,
+      "pf": 1.5518624364068807,
+      "reb": 5.891763731373554,
+      "raw": {
+        "pts": 26.20625,
+        "fgm": 9.1359375,
+        "fga": 18.99375,
+        "tpm": 1.5671875,
+        "tpa": 4.1140625,
+        "ftm": 6.3671875,
+        "fta": 7.1078125,
+        "orb": 1.121875,
+        "drb": 4.76875,
+        "ast": 3.7125,
+        "stl": 1.9671875,
+        "blk": 0.8375,
+        "tov": 1.909375,
+        "pf": 1.5515625,
+        "reb": 5.890625
+      },
+      "fg": 0.4809970384995064,
+      "two": 0.5086632363750919,
+      "tp": 0.38093429548044055,
+      "ft": 0.8958012750054957,
+      "ts": 0.5923337072207358,
+      "efg": 0.5222523856531753,
+      "ftr": 0.3742184929253044,
+      "tpar": 0.21660085554458702,
+      "tovPct": 0.0794561092775086,
+      "poss100": {
+        "pts": 38.86455798864558,
+        "ast": 5.5057351407716375,
+        "tov": 2.8316533426022477,
+        "orb": 1.6637701309234156
+      },
+      "zones": {
+        "rim": {
+          "share": 0.1968575189206976,
+          "pct": 0.6853322189720017
+        },
+        "paint": {
+          "share": 0.16724251398486345,
+          "pct": 0.46974913920314804
+        },
+        "mid": {
+          "share": 0.41929911154985194,
+          "pct": 0.44123994506572495
+        },
+        "corner": {
+          "share": 0.05092135570911484,
+          "pct": 0.4345718901453958
+        },
+        "aboveBreak": {
+          "share": 0.1656794998354722,
+          "pct": 0.3644488579940417
+        }
+      },
+      "techniques": {
+        "jumper": {
+          "attempts": 12.08045985239193,
+          "share": 0.635899967094439,
+          "pct": 0.42069857697283314,
+          "expectedPct": 0.4232665484519616
+        },
+        "hook": {
+          "attempts": 0.6563768613201307,
+          "share": 0.034550839091806514,
+          "pct": 0.4523809523809524,
+          "expectedPct": 0.4302426781831314
+        },
+        "layup": {
+          "attempts": 2.345765878194086,
+          "share": 0.12347811780190852,
+          "pct": 0.6075949367088608,
+          "expectedPct": 0.6031206210955469
+        },
+        "floater": {
+          "attempts": 1.0439517699091605,
+          "share": 0.05495228693649227,
+          "pct": 0.4535928143712575,
+          "expectedPct": 0.4611830980392829
+        },
+        "paintJumper": {
+          "attempts": 1.5565508425591672,
+          "share": 0.08193484698914116,
+          "pct": 0.47690763052208834,
+          "expectedPct": 0.46816599331370445
+        },
+        "dunk": {
+          "attempts": 1.1924179647315707,
+          "share": 0.0627673576834485,
+          "pct": 0.8781127129750983,
+          "expectedPct": 0.870336590817315
+        },
+        "tip": {
+          "attempts": 0.12189855995945284,
+          "share": 0.006416584402764067,
+          "pct": 0.5769230769230769,
+          "expectedPct": 0.543920496614795
+        }
+      },
+      "creation": {
+        "cns": {
+          "share": 0.4084087968952135,
+          "pct": 0.427304402914159
+        },
+        "pullup": {
+          "share": 0.3535575679172057,
+          "pct": 0.40541529454811565
+        },
+        "step": {
+          "share": 0.05407503234152652,
+          "pct": 0.3588516746411483
+        },
+        "fade": {
+          "share": 0.18395860284605434,
+          "pct": 0.45358649789029537
+        }
+      },
+      "advanced": {
+        "per": 25.0162837303751,
+        "usgp": 31.40468107415684,
+        "astp": 19.532015659570614,
+        "orbp": 3.764016769871778,
+        "drbp": 15.959530245339003,
+        "trbp": 9.869436377820549,
+        "stlp": 2.944456786649956,
+        "blkp": 2.352944996613777,
+        "bpm": 8.024357745878211,
+        "obpm": 4.980709119784507,
+        "dbpm": 3.043648626093704,
+        "ows": 42.567474792805164,
+        "dws": 25.213311086396374,
+        "ws": 67.78078587920155,
+        "ws48": 0.15223178611874133,
+        "vorp": 54.43070529784472,
+        "ortg": 117.14769030123132,
+        "drtg": 113.46366418091915,
+        "onOff100": 13.888752249620108
+      }
+    },
+    "ai": {
+      "ovr": 70,
+      "potential": 71,
+      "ranks": [0, 0, 0, 0],
+      "games": 640,
+      "min": 33.14128609228356,
+      "pts": 27.442253145141414,
+      "fgm": 9.404093405794717,
+      "fga": 19.570340396385923,
+      "tpm": 1.518008379635986,
+      "tpa": 4.0957881695365135,
+      "ftm": 7.116057953915996,
+      "fta": 8.060876447465365,
+      "orb": 1.1007135449850147,
+      "drb": 4.801252644720042,
+      "ast": 3.752504116880243,
+      "stl": 1.998291113856915,
+      "blk": 0.9684389558881029,
+      "tov": 2.0376585510881386,
+      "pf": 1.629811901372661,
+      "reb": 5.901966189705057,
+      "raw": {
+        "pts": 27.2296875,
+        "fgm": 9.33125,
+        "fga": 19.41875,
+        "tpm": 1.50625,
+        "tpa": 4.0640625,
+        "ftm": 7.0609375,
+        "fta": 7.9984375,
+        "orb": 1.0921875,
+        "drb": 4.7640625,
+        "ast": 3.7234375,
+        "stl": 1.9828125,
+        "blk": 0.9609375,
+        "tov": 2.021875,
+        "pf": 1.6171875,
+        "reb": 5.856249999999999
+      },
+      "fg": 0.48052784036047635,
+      "two": 0.5096163630813066,
+      "tp": 0.37062668204536714,
+      "ft": 0.8827896073451846,
+      "ts": 0.593548114623892,
+      "efg": 0.5193112327003541,
+      "ftr": 0.4118925008046347,
+      "tpar": 0.2092854843900869,
+      "tovPct": 0.0810048102083589,
+      "poss100": {
+        "pts": 40.59682717171012,
+        "ast": 5.551284739208424,
+        "tov": 3.014419829012044,
+        "orb": 1.6283457963519463
+      },
+      "zones": {
+        "rim": {
+          "share": 0.20027357579658836,
+          "pct": 0.6713539574126155
+        },
+        "paint": {
+          "share": 0.17862890247827487,
+          "pct": 0.45585585585585586
+        },
+        "mid": {
+          "share": 0.4118120373350499,
+          "pct": 0.45427901524032827
+        },
+        "corner": {
+          "share": 0.04948503379465723,
+          "pct": 0.3951219512195122
+        },
+        "aboveBreak": {
+          "share": 0.1598004505954297,
+          "pct": 0.36304128902316213
+        }
+      },
+      "techniques": {
+        "jumper": {
+          "attempts": 12.155089919512628,
+          "share": 0.6210975217251368,
+          "pct": 0.42609146262469233,
+          "expectedPct": 0.4222536213643326
+        },
+        "hook": {
+          "attempts": 0.7495560048824992,
+          "share": 0.03830061152236885,
+          "pct": 0.39705882352941174,
+          "expectedPct": 0.4279479023980827
+        },
+        "layup": {
+          "attempts": 2.4675509656531016,
+          "share": 0.12608625683939492,
+          "pct": 0.5909380982769623,
+          "expectedPct": 0.5890196223261669
+        },
+        "floater": {
+          "attempts": 1.1778737219582132,
+          "share": 0.06018667524943676,
+          "pct": 0.45187165775401067,
+          "expectedPct": 0.4539453184028436
+        },
+        "paintJumper": {
+          "attempts": 1.6329612963511588,
+          "share": 0.0834406179594464,
+          "pct": 0.46287367405978785,
+          "expectedPct": 0.4697258447424785
+        },
+        "dunk": {
+          "attempts": 1.2613326888884073,
+          "share": 0.0644512391374316,
+          "pct": 0.8801498127340824,
+          "expectedPct": 0.8718804348708047
+        },
+        "tip": {
+          "attempts": 0.12597579913991583,
+          "share": 0.006437077566784679,
+          "pct": 0.5625,
+          "expectedPct": 0.5665769690089271
+        }
+      },
+      "creation": {
+        "cns": {
+          "share": 0.40627024225936004,
+          "pct": 0.43080357142857145
+        },
+        "pullup": {
+          "share": 0.3553569115170359,
+          "pct": 0.4086766314254466
+        },
+        "step": {
+          "share": 0.05402254178002332,
+          "pct": 0.3764988009592326
+        },
+        "fade": {
+          "share": 0.18435030444358078,
+          "pct": 0.46380885453267745
+        }
+      },
+      "advanced": {
+        "per": 26.044491236360436,
+        "usgp": 33.00159687629065,
+        "astp": 20.25533442694759,
+        "orbp": 3.715748430680991,
+        "drbp": 16.036031783386495,
+        "trbp": 9.908723806097248,
+        "stlp": 2.9896383139643543,
+        "blkp": 2.7087914058647167,
+        "bpm": 8.770767352465015,
+        "obpm": 5.46789180845753,
+        "dbpm": 3.3028755440074837,
+        "ows": 42.029752648460224,
+        "dws": 24.621667219566117,
+        "ws": 66.65141986802634,
+        "ws48": 0.1508347164374494,
+        "vorp": 58.041801993735056,
+        "ortg": 116.28036566286072,
+        "drtg": 113.38565584853896,
+        "onOff100": 13.431580334482316
+      }
+    }
+  },
+  "holdout": {
+    "minutes": 33.4,
+    "seeds": [310031, 310143, 310251, 310363, 310479, 310589],
+    "gamesPerModePerWorld": 160,
+    "offset": 119000,
+    "authored": {
+      "ovr": 70,
+      "potential": 71,
+      "ranks": [0, 0, 0, 0, 0, 0],
+      "games": 960,
+      "min": 32.897707272320176,
+      "pts": 24.35269125904745,
+      "fgm": 8.242709674426361,
+      "fga": 17.07765920228854,
+      "tpm": 1.8962251021614658,
+      "tpa": 5.006541903866358,
+      "ftm": 5.971046808033261,
+      "fta": 6.702886055493235,
+      "orb": 1.2500491192163148,
+      "drb": 4.8098336668323185,
+      "ast": 3.5227695567762645,
+      "stl": 1.935355235334904,
+      "blk": 0.7656815247991642,
+      "tov": 1.8845918193261195,
+      "pf": 1.581068894440263,
+      "reb": 6.059882786048633,
+      "raw": {
+        "pts": 23.986458333333335,
+        "fgm": 8.11875,
+        "fga": 16.820833333333333,
+        "tpm": 1.8677083333333333,
+        "tpa": 4.93125,
+        "ftm": 5.88125,
+        "fta": 6.602083333333334,
+        "orb": 1.23125,
+        "drb": 4.7375,
+        "ast": 3.4697916666666666,
+        "stl": 1.90625,
+        "blk": 0.7541666666666667,
+        "tov": 1.85625,
+        "pf": 1.5572916666666667,
+        "reb": 5.96875
+      },
+      "fg": 0.48266039137973743,
+      "two": 0.5257578412475907,
+      "tp": 0.37874947190536545,
+      "ft": 0.8908172925213,
+      "ts": 0.6079986396799445,
+      "efg": 0.5381781025513995,
+      "ftr": 0.39249442655437206,
+      "tpar": 0.29316324002972505,
+      "tovPct": 0.0860091743119266,
+      "poss100": {
+        "pts": 36.213376948118324,
+        "ast": 5.238492144620756,
+        "tov": 2.802459622249831,
+        "orb": 1.8588705238492143
+      },
+      "zones": {
+        "rim": {
+          "share": 0.21185286103542234,
+          "pct": 0.6843028354282373
+        },
+        "paint": {
+          "share": 0.1688754025266287,
+          "pct": 0.4693802713604694
+        },
+        "mid": {
+          "share": 0.3261084964082239,
+          "pct": 0.4519559437903532
+        },
+        "corner": {
+          "share": 0.0678721823135992,
+          "pct": 0.39233576642335766
+        },
+        "aboveBreak": {
+          "share": 0.22529105771612584,
+          "pct": 0.37465640461792193
+        }
+      },
+      "techniques": {
+        "paintJumper": {
+          "attempts": 1.3399426683985374,
+          "share": 0.07846172900668813,
+          "pct": 0.494869771112865,
+          "expectedPct": 0.47158037299026456
+        },
+        "layup": {
+          "attempts": 2.3055051437322898,
+          "share": 0.13500123854347287,
+          "pct": 0.6,
+          "expectedPct": 0.6027935961965912
+        },
+        "jumper": {
+          "attempts": 10.575711668496742,
+          "share": 0.619271736437949,
+          "pct": 0.4173,
+          "expectedPct": 0.4185684844338262
+        },
+        "dunk": {
+          "attempts": 1.1284284350286025,
+          "share": 0.06607629427792916,
+          "pct": 0.8865979381443299,
+          "expectedPct": 0.8791015559437445
+        },
+        "floater": {
+          "attempts": 1.0110380355082884,
+          "share": 0.05920237800346792,
+          "pct": 0.4309623430962343,
+          "expectedPct": 0.460542126838885
+        },
+        "tip": {
+          "attempts": 0.12056311302086287,
+          "share": 0.007059697795392618,
+          "pct": 0.6140350877192983,
+          "expectedPct": 0.5538952642542343
+        },
+        "hook": {
+          "attempts": 0.5964701381032163,
+          "share": 0.03492692593510032,
+          "pct": 0.4574468085106383,
+          "expectedPct": 0.4357557741397056
+        }
+      },
+      "creation": {
+        "cns": {
+          "share": 0.4927,
+          "pct": 0.4229754414450984
+        },
+        "pullup": {
+          "share": 0.2959,
+          "pct": 0.417032781345049
+        },
+        "step": {
+          "share": 0.0595,
+          "pct": 0.35294117647058826
+        },
+        "fade": {
+          "share": 0.1519,
+          "pct": 0.42462146148782093
+        }
+      },
+      "advanced": {
+        "per": 24.83016017889183,
+        "usgp": 28.648752780537837,
+        "astp": 18.13828070066482,
+        "orbp": 4.19472361014371,
+        "drbp": 16.22653717147926,
+        "trbp": 10.194565281067845,
+        "stlp": 2.9064081075769033,
+        "blkp": 2.183701104008757,
+        "bpm": 7.7398022259334605,
+        "obpm": 5.101206566065791,
+        "dbpm": 2.6385956598676694,
+        "ows": 81.49344241294034,
+        "dws": 34.97151559338895,
+        "ws": 116.46495800632928,
+        "ws48": 0.1770107519078112,
+        "vorp": 78.15052744367108,
+        "ortg": 119.8566360439096,
+        "drtg": 112.45473055812268,
+        "onOff100": 12.05675868668921
+      }
+    },
+    "ai": {
+      "ovr": 70,
+      "potential": 71,
+      "ranks": [0, 0, 0, 0, 0, 0],
+      "games": 960,
+      "min": 32.76786124933123,
+      "pts": 24.796387446553787,
+      "fgm": 8.36880730725944,
+      "fga": 17.570035945258716,
+      "tpm": 1.9462095653649523,
+      "tpa": 5.13255703162803,
+      "ftm": 6.112563266669956,
+      "fta": 6.950293406917064,
+      "orb": 1.2050997581501477,
+      "drb": 4.876672413377647,
+      "ast": 3.6981167027638455,
+      "stl": 1.9674448033940297,
+      "blk": 0.8356066164441993,
+      "tov": 1.9324066606460517,
+      "pf": 1.5268136142906716,
+      "reb": 6.081772171527795,
+      "raw": {
+        "pts": 24.327083333333334,
+        "fgm": 8.210416666666667,
+        "fga": 17.2375,
+        "tpm": 1.909375,
+        "tpa": 5.035416666666666,
+        "ftm": 5.996875,
+        "fta": 6.81875,
+        "orb": 1.1822916666666667,
+        "drb": 4.784375,
+        "ast": 3.628125,
+        "stl": 1.9302083333333333,
+        "blk": 0.8197916666666667,
+        "tov": 1.8958333333333333,
+        "pf": 1.4979166666666666,
+        "reb": 5.966666666666667
+      },
+      "fg": 0.4763113367174281,
+      "two": 0.5163906436742359,
+      "tp": 0.3791890773686388,
+      "ft": 0.879468377635197,
+      "ts": 0.6010323117276706,
+      "efg": 0.5316956731931352,
+      "ftr": 0.39557650471356054,
+      "tpar": 0.2921198936427363,
+      "tovPct": 0.08565415300278988,
+      "poss100": {
+        "pts": 36.87143781872148,
+        "ast": 5.4989816700611,
+        "tov": 2.873427114416079,
+        "orb": 1.791944931242994
+      },
+      "zones": {
+        "rim": {
+          "share": 0.2088469905728789,
+          "pct": 0.6736111111111112
+        },
+        "paint": {
+          "share": 0.17023205221174764,
+          "pct": 0.45686900958466453
+        },
+        "mid": {
+          "share": 0.32880106357263716,
+          "pct": 0.4473442381915089
+        },
+        "corner": {
+          "share": 0.0679236161469664,
+          "pct": 0.4181494661921708
+        },
+        "aboveBreak": {
+          "share": 0.22419627749576987,
+          "pct": 0.3673854447439353
+        }
+      },
+      "techniques": {
+        "paintJumper": {
+          "attempts": 1.431255043159823,
+          "share": 0.08145999516557892,
+          "pct": 0.4577151335311573,
+          "expectedPct": 0.4704994255987247
+        },
+        "layup": {
+          "attempts": 2.297652754746185,
+          "share": 0.1307710901619531,
+          "pct": 0.5891866913123844,
+          "expectedPct": 0.5989153316639009
+        },
+        "jumper": {
+          "attempts": 10.909603537438562,
+          "share": 0.6209209572153734,
+          "pct": 0.41527980535279807,
+          "expectedPct": 0.41612032857984876
+        },
+        "floater": {
+          "attempts": 1.0139826158884504,
+          "share": 0.05771090161953106,
+          "pct": 0.45340314136125653,
+          "expectedPct": 0.45649849884457067
+        },
+        "hook": {
+          "attempts": 0.6349336170694171,
+          "share": 0.03613729755861735,
+          "pct": 0.46153846153846156,
+          "expectedPct": 0.42274988732490887
+        },
+        "dunk": {
+          "attempts": 1.1796174725152548,
+          "share": 0.06713802272177907,
+          "pct": 0.8595859585958596,
+          "expectedPct": 0.8744988496366839
+        },
+        "tip": {
+          "attempts": 0.10299090444102585,
+          "share": 0.005861735557167029,
+          "pct": 0.6082474226804123,
+          "expectedPct": 0.5459406483917352
+        }
+      },
+      "creation": {
+        "cns": {
+          "share": 0.48399026763990266,
+          "pct": 0.42589985923989543
+        },
+        "pullup": {
+          "share": 0.29781021897810217,
+          "pct": 0.4042483660130719
+        },
+        "step": {
+          "share": 0.058394160583941604,
+          "pct": 0.37166666666666665
+        },
+        "fade": {
+          "share": 0.15980535279805352,
+          "pct": 0.41961023142509135
+        }
+      },
+      "advanced": {
+        "per": 24.910607931777122,
+        "usgp": 29.53935022430016,
+        "astp": 19.053898303961926,
+        "orbp": 4.070621624410478,
+        "drbp": 16.473778390803563,
+        "trbp": 10.27197224565379,
+        "stlp": 2.952335791173218,
+        "blkp": 2.3745353506631663,
+        "bpm": 7.9969186904488065,
+        "obpm": 5.2053744361475776,
+        "dbpm": 2.791544254301229,
+        "ows": 75.4840424276838,
+        "dws": 35.78205017026823,
+        "ws": 111.26609259795202,
+        "ws48": 0.16977930257841117,
+        "vorp": 79.89698648035916,
+        "ortg": 118.69597812602859,
+        "drtg": 112.47819302869752,
+        "onOff100": 15.450944398272302
+      }
+    }
+  },
+  "challengeAfter": {
+    "minutes": 33.4,
+    "seeds": [110307, 110419, 110531, 110643],
+    "gamesPerModePerWorld": 160,
+    "offset": 69000,
+    "authored": {
+      "ovr": 70,
+      "potential": 71,
+      "ranks": [0, 0, 0, 0],
+      "games": 640,
+      "min": 33.32015143523087,
+      "pts": 24.90641816599084,
+      "fgm": 8.448322197670393,
+      "fga": 17.585791923515604,
+      "tpm": 1.8544333485431488,
+      "tpa": 5.044873155116117,
+      "ftm": 6.155340422106905,
+      "fta": 6.9979798997388425,
+      "orb": 1.1668520647505456,
+      "drb": 4.770780388228405,
+      "ast": 3.7323603628195308,
+      "stl": 2.0235877418224226,
+      "blk": 0.7815559467255332,
+      "tov": 1.860698326072011,
+      "pf": 1.602268003006454,
+      "reb": 5.937632452978951,
+      "raw": {
+        "pts": 24.846875,
+        "fgm": 8.428125,
+        "fga": 17.54375,
+        "tpm": 1.85,
+        "tpa": 5.0328125,
+        "ftm": 6.140625,
+        "fta": 6.98125,
+        "orb": 1.1640625,
+        "drb": 4.759375,
+        "ast": 3.7234375,
+        "stl": 2.01875,
+        "blk": 0.7796875,
+        "tov": 1.85625,
+        "pf": 1.5984375,
+        "reb": 5.9234375
+      },
+      "fg": 0.4804061275382971,
+      "two": 0.525789933807918,
+      "tp": 0.36758770568146537,
+      "ft": 0.8795881826320502,
+      "ts": 0.6026260580631079,
+      "efg": 0.5331314570716067,
+      "ftr": 0.3979337370858568,
+      "tpar": 0.28687210545065905,
+      "tovPct": 0.08260371355145905,
+      "poss100": {
+        "pts": 36.82723483094025,
+        "ast": 5.518758684576193,
+        "tov": 2.7512737378415935,
+        "orb": 1.7253358036127837
+      },
+      "zones": {
+        "rim": {
+          "share": 0.2190951193444959,
+          "pct": 0.6922764227642276
+        },
+        "paint": {
+          "share": 0.16565728535803348,
+          "pct": 0.4575268817204301
+        },
+        "mid": {
+          "share": 0.32837548984681153,
+          "pct": 0.44914564686737185
+        },
+        "corner": {
+          "share": 0.06840042750267189,
+          "pct": 0.3815104166666667
+        },
+        "aboveBreak": {
+          "share": 0.21847167794798716,
+          "pct": 0.3632286995515695
+        }
+      },
+      "techniques": {
+        "jumper": {
+          "attempts": 10.819616192344656,
+          "share": 0.6152475952974706,
+          "pct": 0.41111754487550667,
+          "expectedPct": 0.4190659761638634
+        },
+        "hook": {
+          "attempts": 0.6171002865929059,
+          "share": 0.03509084431777699,
+          "pct": 0.4619289340101523,
+          "expectedPct": 0.43862753303053903
+        },
+        "paintJumper": {
+          "attempts": 1.3892587670251462,
+          "share": 0.07899893124332028,
+          "pct": 0.4532130777903044,
+          "expectedPct": 0.4760487607034844
+        },
+        "layup": {
+          "attempts": 2.338402862647738,
+          "share": 0.13297114356964732,
+          "pct": 0.6014735432016075,
+          "expectedPct": 0.6207328718712559
+        },
+        "dunk": {
+          "attempts": 1.318777769825449,
+          "share": 0.07499109369433558,
+          "pct": 0.8847980997624703,
+          "expectedPct": 0.8855550818669579
+        },
+        "floater": {
+          "attempts": 0.963240295062531,
+          "share": 0.05477377983612398,
+          "pct": 0.4504065040650406,
+          "expectedPct": 0.4626898600995628
+        },
+        "tip": {
+          "attempts": 0.13939575001717927,
+          "share": 0.007926612041325259,
+          "pct": 0.5617977528089888,
+          "expectedPct": 0.5635712588145203
+        }
+      },
+      "creation": {
+        "cns": {
+          "share": 0.4889982628836132,
+          "pct": 0.43043220840734164
+        },
+        "pullup": {
+          "share": 0.29936305732484075,
+          "pct": 0.39361702127659576
+        },
+        "step": {
+          "share": 0.05660104226983208,
+          "pct": 0.3631713554987212
+        },
+        "fade": {
+          "share": 0.15503763752171396,
+          "pct": 0.40149393090569563
+        }
+      },
+      "advanced": {
+        "per": 24.304444799894643,
+        "usgp": 29.425155659569594,
+        "astp": 19.284131169513724,
+        "orbp": 3.950180036239872,
+        "drbp": 15.825640189276651,
+        "trbp": 9.948265209353591,
+        "stlp": 3.018370838541527,
+        "blkp": 2.1813566546044023,
+        "bpm": 7.725090268672812,
+        "obpm": 4.739254922647003,
+        "dbpm": 2.9858353460258087,
+        "ows": 45.92699553601867,
+        "dws": 24.785946450015732,
+        "ws": 70.71294198603441,
+        "ws48": 0.1591670631888241,
+        "vorp": 52.689671621702146,
+        "ortg": 118.88132422731047,
+        "drtg": 113.71201740085671,
+        "onOff100": 11.482386495818842
+      }
+    },
+    "ai": {
+      "ovr": 70,
+      "potential": 71,
+      "ranks": [0, 0, 0, 0],
+      "games": 640,
+      "min": 33.15668105556168,
+      "pts": 25.934243420173747,
+      "fgm": 8.770140458651946,
+      "fga": 18.029784449723266,
+      "tpm": 1.9407004999134692,
+      "tpa": 5.235012054105594,
+      "ftm": 6.453262002956385,
+      "fta": 7.348848851659357,
+      "orb": 1.1615871605321495,
+      "drb": 4.6447746757864135,
+      "ast": 3.5807734284697017,
+      "stl": 1.9407004999134692,
+      "blk": 0.6862493251924351,
+      "tov": 1.9942153555477415,
+      "pf": 1.5220254528923964,
+      "reb": 5.806361836318563,
+      "raw": {
+        "pts": 25.7453125,
+        "fgm": 8.70625,
+        "fga": 17.8984375,
+        "tpm": 1.9265625,
+        "tpa": 5.196875,
+        "ftm": 6.40625,
+        "fta": 7.2953125,
+        "orb": 1.153125,
+        "drb": 4.6109375,
+        "ast": 3.5546875,
+        "stl": 1.9265625,
+        "blk": 0.68125,
+        "tov": 1.9796875,
+        "pf": 1.5109375,
+        "reb": 5.7640625000000005
+      },
+      "fg": 0.48642514185945,
+      "two": 0.533767991142822,
+      "tp": 0.3707155742633794,
+      "ft": 0.8781323623902334,
+      "ts": 0.6098364393279918,
+      "efg": 0.540244434744653,
+      "ftr": 0.40759493670886077,
+      "tpar": 0.2903535573985159,
+      "tovPct": 0.08574506847423857,
+      "poss100": {
+        "pts": 38.245671045912445,
+        "ast": 5.280627640313821,
+        "tov": 2.9409033935286195,
+        "orb": 1.7130123949677358
+      },
+      "zones": {
+        "rim": {
+          "share": 0.22252291575731123,
+          "pct": 0.6979207532365633
+        },
+        "paint": {
+          "share": 0.1615015277171541,
+          "pct": 0.4578378378378378
+        },
+        "mid": {
+          "share": 0.3256219991270188,
+          "pct": 0.45924932975871313
+        },
+        "corner": {
+          "share": 0.0686163247490179,
+          "pct": 0.4083969465648855
+        },
+        "aboveBreak": {
+          "share": 0.22173723264949805,
+          "pct": 0.3590551181102362
+        }
+      },
+      "techniques": {
+        "jumper": {
+          "attempts": 11.105906510453721,
+          "share": 0.6159755565255347,
+          "pct": 0.4175170068027211,
+          "expectedPct": 0.41704494767494094
+        },
+        "hook": {
+          "attempts": 0.5886634119769971,
+          "share": 0.03264949803579223,
+          "pct": 0.4090909090909091,
+          "expectedPct": 0.4469019101374678
+        },
+        "layup": {
+          "attempts": 2.523068046521728,
+          "share": 0.13993889131383674,
+          "pct": 0.611353711790393,
+          "expectedPct": 0.6150204885770798
+        },
+        "dunk": {
+          "attempts": 1.3189837947505978,
+          "share": 0.07315582714971629,
+          "pct": 0.89618138424821,
+          "expectedPct": 0.8813163472588884
+        },
+        "floater": {
+          "attempts": 1.0215041560777303,
+          "share": 0.05665648188563946,
+          "pct": 0.4453004622496148,
+          "expectedPct": 0.4656513822059869
+        },
+        "paintJumper": {
+          "attempts": 1.3441672562255496,
+          "share": 0.07455259711916194,
+          "pct": 0.48009367681498827,
+          "expectedPct": 0.47691331603158443
+        },
+        "tip": {
+          "attempts": 0.12749127371694322,
+          "share": 0.007071147970318638,
+          "pct": 0.5308641975308642,
+          "expectedPct": 0.5551078782189112
+        }
+      },
+      "creation": {
+        "cns": {
+          "share": 0.4957482993197279,
+          "pct": 0.4236706689536878
+        },
+        "pullup": {
+          "share": 0.28897392290249435,
+          "pct": 0.40166748406081415
+        },
+        "step": {
+          "share": 0.056405895691609975,
+          "pct": 0.38190954773869346
+        },
+        "fade": {
+          "share": 0.1588718820861678,
+          "pct": 0.43978590544157004
+        }
+      },
+      "advanced": {
+        "per": 24.774553989858195,
+        "usgp": 30.417599963659246,
+        "astp": 18.823424353505892,
+        "orbp": 3.9540413146557696,
+        "drbp": 15.542184235613462,
+        "trbp": 9.797754681165836,
+        "stlp": 2.8967864678060145,
+        "blkp": 1.9279300164366227,
+        "bpm": 7.772519506737973,
+        "obpm": 5.155264007364924,
+        "dbpm": 2.6172554993730497,
+        "ows": 47.6589773347288,
+        "dws": 24.521068766721147,
+        "ws": 72.18004610144995,
+        "ws48": 0.1632703661906682,
+        "vorp": 52.686880064092016,
+        "ortg": 119.07957451530125,
+        "drtg": 113.85377397150602,
+        "onOff100": 13.793927725531006
+      }
+    }
+  },
+  "before": {
+    "minutes": 33.4,
+    "seeds": [110307, 110419, 110531, 110643],
+    "gamesPerModePerWorld": 160,
+    "offset": 69000,
+    "authored": {
+      "ovr": 70,
+      "potential": 71,
+      "ranks": [0, 0, 0, 0],
+      "games": 640,
+      "min": 33.39354461081421,
+      "pts": 26.211315995383888,
+      "fgm": 9.137703590806677,
+      "fga": 18.9974217290655,
+      "tpm": 1.5674904569145027,
+      "tpa": 4.114857799656915,
+      "ftm": 6.368418356856031,
+      "fta": 7.109186528917321,
+      "orb": 1.122091872447271,
+      "drb": 4.769671858926283,
+      "ast": 3.7132176726110253,
+      "stl": 1.96756778190963,
+      "blk": 0.8376618992085478,
+      "tov": 1.909744106031428,
+      "pf": 1.5518624364068807,
+      "reb": 5.891763731373554,
+      "raw": {
+        "pts": 26.20625,
+        "fgm": 9.1359375,
+        "fga": 18.99375,
+        "tpm": 1.5671875,
+        "tpa": 4.1140625,
+        "ftm": 6.3671875,
+        "fta": 7.1078125,
+        "orb": 1.121875,
+        "drb": 4.76875,
+        "ast": 3.7125,
+        "stl": 1.9671875,
+        "blk": 0.8375,
+        "tov": 1.909375,
+        "pf": 1.5515625,
+        "reb": 5.890625
+      },
+      "fg": 0.4809970384995064,
+      "two": 0.5086632363750919,
+      "tp": 0.38093429548044055,
+      "ft": 0.8958012750054957,
+      "ts": 0.5923337072207358,
+      "efg": 0.5222523856531753,
+      "ftr": 0.3742184929253044,
+      "tpar": 0.21660085554458702,
+      "tovPct": 0.0794561092775086,
+      "poss100": {
+        "pts": 38.86455798864558,
+        "ast": 5.5057351407716375,
+        "tov": 2.8316533426022477,
+        "orb": 1.6637701309234156
+      },
+      "zones": {
+        "rim": {
+          "share": 0.1968575189206976,
+          "pct": 0.6853322189720017
+        },
+        "paint": {
+          "share": 0.16724251398486345,
+          "pct": 0.46974913920314804
+        },
+        "mid": {
+          "share": 0.41929911154985194,
+          "pct": 0.44123994506572495
+        },
+        "corner": {
+          "share": 0.05092135570911484,
+          "pct": 0.4345718901453958
+        },
+        "aboveBreak": {
+          "share": 0.1656794998354722,
+          "pct": 0.3644488579940417
+        }
+      },
+      "techniques": {
+        "jumper": {
+          "attempts": 12.08045985239193,
+          "share": 0.635899967094439,
+          "pct": 0.42069857697283314,
+          "expectedPct": 0.4232665484519616
+        },
+        "hook": {
+          "attempts": 0.6563768613201307,
+          "share": 0.034550839091806514,
+          "pct": 0.4523809523809524,
+          "expectedPct": 0.4302426781831314
+        },
+        "layup": {
+          "attempts": 2.345765878194086,
+          "share": 0.12347811780190852,
+          "pct": 0.6075949367088608,
+          "expectedPct": 0.6031206210955469
+        },
+        "floater": {
+          "attempts": 1.0439517699091605,
+          "share": 0.05495228693649227,
+          "pct": 0.4535928143712575,
+          "expectedPct": 0.4611830980392829
+        },
+        "paintJumper": {
+          "attempts": 1.5565508425591672,
+          "share": 0.08193484698914116,
+          "pct": 0.47690763052208834,
+          "expectedPct": 0.46816599331370445
+        },
+        "dunk": {
+          "attempts": 1.1924179647315707,
+          "share": 0.0627673576834485,
+          "pct": 0.8781127129750983,
+          "expectedPct": 0.870336590817315
+        },
+        "tip": {
+          "attempts": 0.12189855995945284,
+          "share": 0.006416584402764067,
+          "pct": 0.5769230769230769,
+          "expectedPct": 0.543920496614795
+        }
+      },
+      "creation": {
+        "cns": {
+          "share": 0.4084087968952135,
+          "pct": 0.427304402914159
+        },
+        "pullup": {
+          "share": 0.3535575679172057,
+          "pct": 0.40541529454811565
+        },
+        "step": {
+          "share": 0.05407503234152652,
+          "pct": 0.3588516746411483
+        },
+        "fade": {
+          "share": 0.18395860284605434,
+          "pct": 0.45358649789029537
+        }
+      },
+      "advanced": {
+        "per": 25.0162837303751,
+        "usgp": 31.40468107415684,
+        "astp": 19.532015659570614,
+        "orbp": 3.764016769871778,
+        "drbp": 15.959530245339003,
+        "trbp": 9.869436377820549,
+        "stlp": 2.944456786649956,
+        "blkp": 2.352944996613777,
+        "bpm": 8.024357745878211,
+        "obpm": 4.980709119784507,
+        "dbpm": 3.043648626093704,
+        "ows": 42.567474792805164,
+        "dws": 25.213311086396374,
+        "ws": 67.78078587920155,
+        "ws48": 0.15223178611874133,
+        "vorp": 54.43070529784472,
+        "ortg": 117.14769030123132,
+        "drtg": 113.46366418091915,
+        "onOff100": 13.888752249620108
+      }
+    },
+    "ai": {
+      "ovr": 70,
+      "potential": 71,
+      "ranks": [0, 0, 0, 0],
+      "games": 640,
+      "min": 33.14128609228356,
+      "pts": 27.442253145141414,
+      "fgm": 9.404093405794717,
+      "fga": 19.570340396385923,
+      "tpm": 1.518008379635986,
+      "tpa": 4.0957881695365135,
+      "ftm": 7.116057953915996,
+      "fta": 8.060876447465365,
+      "orb": 1.1007135449850147,
+      "drb": 4.801252644720042,
+      "ast": 3.752504116880243,
+      "stl": 1.998291113856915,
+      "blk": 0.9684389558881029,
+      "tov": 2.0376585510881386,
+      "pf": 1.629811901372661,
+      "reb": 5.901966189705057,
+      "raw": {
+        "pts": 27.2296875,
+        "fgm": 9.33125,
+        "fga": 19.41875,
+        "tpm": 1.50625,
+        "tpa": 4.0640625,
+        "ftm": 7.0609375,
+        "fta": 7.9984375,
+        "orb": 1.0921875,
+        "drb": 4.7640625,
+        "ast": 3.7234375,
+        "stl": 1.9828125,
+        "blk": 0.9609375,
+        "tov": 2.021875,
+        "pf": 1.6171875,
+        "reb": 5.856249999999999
+      },
+      "fg": 0.48052784036047635,
+      "two": 0.5096163630813066,
+      "tp": 0.37062668204536714,
+      "ft": 0.8827896073451846,
+      "ts": 0.593548114623892,
+      "efg": 0.5193112327003541,
+      "ftr": 0.4118925008046347,
+      "tpar": 0.2092854843900869,
+      "tovPct": 0.0810048102083589,
+      "poss100": {
+        "pts": 40.59682717171012,
+        "ast": 5.551284739208424,
+        "tov": 3.014419829012044,
+        "orb": 1.6283457963519463
+      },
+      "zones": {
+        "rim": {
+          "share": 0.20027357579658836,
+          "pct": 0.6713539574126155
+        },
+        "paint": {
+          "share": 0.17862890247827487,
+          "pct": 0.45585585585585586
+        },
+        "mid": {
+          "share": 0.4118120373350499,
+          "pct": 0.45427901524032827
+        },
+        "corner": {
+          "share": 0.04948503379465723,
+          "pct": 0.3951219512195122
+        },
+        "aboveBreak": {
+          "share": 0.1598004505954297,
+          "pct": 0.36304128902316213
+        }
+      },
+      "techniques": {
+        "jumper": {
+          "attempts": 12.155089919512628,
+          "share": 0.6210975217251368,
+          "pct": 0.42609146262469233,
+          "expectedPct": 0.4222536213643326
+        },
+        "hook": {
+          "attempts": 0.7495560048824992,
+          "share": 0.03830061152236885,
+          "pct": 0.39705882352941174,
+          "expectedPct": 0.4279479023980827
+        },
+        "layup": {
+          "attempts": 2.4675509656531016,
+          "share": 0.12608625683939492,
+          "pct": 0.5909380982769623,
+          "expectedPct": 0.5890196223261669
+        },
+        "floater": {
+          "attempts": 1.1778737219582132,
+          "share": 0.06018667524943676,
+          "pct": 0.45187165775401067,
+          "expectedPct": 0.4539453184028436
+        },
+        "paintJumper": {
+          "attempts": 1.6329612963511588,
+          "share": 0.0834406179594464,
+          "pct": 0.46287367405978785,
+          "expectedPct": 0.4697258447424785
+        },
+        "dunk": {
+          "attempts": 1.2613326888884073,
+          "share": 0.0644512391374316,
+          "pct": 0.8801498127340824,
+          "expectedPct": 0.8718804348708047
+        },
+        "tip": {
+          "attempts": 0.12597579913991583,
+          "share": 0.006437077566784679,
+          "pct": 0.5625,
+          "expectedPct": 0.5665769690089271
+        }
+      },
+      "creation": {
+        "cns": {
+          "share": 0.40627024225936004,
+          "pct": 0.43080357142857145
+        },
+        "pullup": {
+          "share": 0.3553569115170359,
+          "pct": 0.4086766314254466
+        },
+        "step": {
+          "share": 0.05402254178002332,
+          "pct": 0.3764988009592326
+        },
+        "fade": {
+          "share": 0.18435030444358078,
+          "pct": 0.46380885453267745
+        }
+      },
+      "advanced": {
+        "per": 26.044491236360436,
+        "usgp": 33.00159687629065,
+        "astp": 20.25533442694759,
+        "orbp": 3.715748430680991,
+        "drbp": 16.036031783386495,
+        "trbp": 9.908723806097248,
+        "stlp": 2.9896383139643543,
+        "blkp": 2.7087914058647167,
+        "bpm": 8.770767352465015,
+        "obpm": 5.46789180845753,
+        "dbpm": 3.3028755440074837,
+        "ows": 42.029752648460224,
+        "dws": 24.621667219566117,
+        "ws": 66.65141986802634,
+        "ws48": 0.1508347164374494,
+        "vorp": 58.041801993735056,
+        "ortg": 116.28036566286072,
+        "drtg": 113.38565584853896,
+        "onOff100": 13.431580334482316
+      }
+    }
+  },
+  "after": {
+    "minutes": 33.4,
+    "seeds": [110307, 110419, 110531, 110643],
+    "gamesPerModePerWorld": 160,
+    "offset": 69000,
+    "authored": {
+      "ovr": 70,
+      "potential": 71,
+      "ranks": [0, 0, 0, 0],
+      "games": 640,
+      "min": 33.32015143523087,
+      "pts": 24.90641816599084,
+      "fgm": 8.448322197670393,
+      "fga": 17.585791923515604,
+      "tpm": 1.8544333485431488,
+      "tpa": 5.044873155116117,
+      "ftm": 6.155340422106905,
+      "fta": 6.9979798997388425,
+      "orb": 1.1668520647505456,
+      "drb": 4.770780388228405,
+      "ast": 3.7323603628195308,
+      "stl": 2.0235877418224226,
+      "blk": 0.7815559467255332,
+      "tov": 1.860698326072011,
+      "pf": 1.602268003006454,
+      "reb": 5.937632452978951,
+      "raw": {
+        "pts": 24.846875,
+        "fgm": 8.428125,
+        "fga": 17.54375,
+        "tpm": 1.85,
+        "tpa": 5.0328125,
+        "ftm": 6.140625,
+        "fta": 6.98125,
+        "orb": 1.1640625,
+        "drb": 4.759375,
+        "ast": 3.7234375,
+        "stl": 2.01875,
+        "blk": 0.7796875,
+        "tov": 1.85625,
+        "pf": 1.5984375,
+        "reb": 5.9234375
+      },
+      "fg": 0.4804061275382971,
+      "two": 0.525789933807918,
+      "tp": 0.36758770568146537,
+      "ft": 0.8795881826320502,
+      "ts": 0.6026260580631079,
+      "efg": 0.5331314570716067,
+      "ftr": 0.3979337370858568,
+      "tpar": 0.28687210545065905,
+      "tovPct": 0.08260371355145905,
+      "poss100": {
+        "pts": 36.82723483094025,
+        "ast": 5.518758684576193,
+        "tov": 2.7512737378415935,
+        "orb": 1.7253358036127837
+      },
+      "zones": {
+        "rim": {
+          "share": 0.2190951193444959,
+          "pct": 0.6922764227642276
+        },
+        "paint": {
+          "share": 0.16565728535803348,
+          "pct": 0.4575268817204301
+        },
+        "mid": {
+          "share": 0.32837548984681153,
+          "pct": 0.44914564686737185
+        },
+        "corner": {
+          "share": 0.06840042750267189,
+          "pct": 0.3815104166666667
+        },
+        "aboveBreak": {
+          "share": 0.21847167794798716,
+          "pct": 0.3632286995515695
+        }
+      },
+      "techniques": {
+        "jumper": {
+          "attempts": 10.819616192344656,
+          "share": 0.6152475952974706,
+          "pct": 0.41111754487550667,
+          "expectedPct": 0.4190659761638634
+        },
+        "hook": {
+          "attempts": 0.6171002865929059,
+          "share": 0.03509084431777699,
+          "pct": 0.4619289340101523,
+          "expectedPct": 0.43862753303053903
+        },
+        "paintJumper": {
+          "attempts": 1.3892587670251462,
+          "share": 0.07899893124332028,
+          "pct": 0.4532130777903044,
+          "expectedPct": 0.4760487607034844
+        },
+        "layup": {
+          "attempts": 2.338402862647738,
+          "share": 0.13297114356964732,
+          "pct": 0.6014735432016075,
+          "expectedPct": 0.6207328718712559
+        },
+        "dunk": {
+          "attempts": 1.318777769825449,
+          "share": 0.07499109369433558,
+          "pct": 0.8847980997624703,
+          "expectedPct": 0.8855550818669579
+        },
+        "floater": {
+          "attempts": 0.963240295062531,
+          "share": 0.05477377983612398,
+          "pct": 0.4504065040650406,
+          "expectedPct": 0.4626898600995628
+        },
+        "tip": {
+          "attempts": 0.13939575001717927,
+          "share": 0.007926612041325259,
+          "pct": 0.5617977528089888,
+          "expectedPct": 0.5635712588145203
+        }
+      },
+      "creation": {
+        "cns": {
+          "share": 0.4889982628836132,
+          "pct": 0.43043220840734164
+        },
+        "pullup": {
+          "share": 0.29936305732484075,
+          "pct": 0.39361702127659576
+        },
+        "step": {
+          "share": 0.05660104226983208,
+          "pct": 0.3631713554987212
+        },
+        "fade": {
+          "share": 0.15503763752171396,
+          "pct": 0.40149393090569563
+        }
+      },
+      "advanced": {
+        "per": 24.304444799894643,
+        "usgp": 29.425155659569594,
+        "astp": 19.284131169513724,
+        "orbp": 3.950180036239872,
+        "drbp": 15.825640189276651,
+        "trbp": 9.948265209353591,
+        "stlp": 3.018370838541527,
+        "blkp": 2.1813566546044023,
+        "bpm": 7.725090268672812,
+        "obpm": 4.739254922647003,
+        "dbpm": 2.9858353460258087,
+        "ows": 45.92699553601867,
+        "dws": 24.785946450015732,
+        "ws": 70.71294198603441,
+        "ws48": 0.1591670631888241,
+        "vorp": 52.689671621702146,
+        "ortg": 118.88132422731047,
+        "drtg": 113.71201740085671,
+        "onOff100": 11.482386495818842
+      }
+    },
+    "ai": {
+      "ovr": 70,
+      "potential": 71,
+      "ranks": [0, 0, 0, 0],
+      "games": 640,
+      "min": 33.15668105556168,
+      "pts": 25.934243420173747,
+      "fgm": 8.770140458651946,
+      "fga": 18.029784449723266,
+      "tpm": 1.9407004999134692,
+      "tpa": 5.235012054105594,
+      "ftm": 6.453262002956385,
+      "fta": 7.348848851659357,
+      "orb": 1.1615871605321495,
+      "drb": 4.6447746757864135,
+      "ast": 3.5807734284697017,
+      "stl": 1.9407004999134692,
+      "blk": 0.6862493251924351,
+      "tov": 1.9942153555477415,
+      "pf": 1.5220254528923964,
+      "reb": 5.806361836318563,
+      "raw": {
+        "pts": 25.7453125,
+        "fgm": 8.70625,
+        "fga": 17.8984375,
+        "tpm": 1.9265625,
+        "tpa": 5.196875,
+        "ftm": 6.40625,
+        "fta": 7.2953125,
+        "orb": 1.153125,
+        "drb": 4.6109375,
+        "ast": 3.5546875,
+        "stl": 1.9265625,
+        "blk": 0.68125,
+        "tov": 1.9796875,
+        "pf": 1.5109375,
+        "reb": 5.7640625000000005
+      },
+      "fg": 0.48642514185945,
+      "two": 0.533767991142822,
+      "tp": 0.3707155742633794,
+      "ft": 0.8781323623902334,
+      "ts": 0.6098364393279918,
+      "efg": 0.540244434744653,
+      "ftr": 0.40759493670886077,
+      "tpar": 0.2903535573985159,
+      "tovPct": 0.08574506847423857,
+      "poss100": {
+        "pts": 38.245671045912445,
+        "ast": 5.280627640313821,
+        "tov": 2.9409033935286195,
+        "orb": 1.7130123949677358
+      },
+      "zones": {
+        "rim": {
+          "share": 0.22252291575731123,
+          "pct": 0.6979207532365633
+        },
+        "paint": {
+          "share": 0.1615015277171541,
+          "pct": 0.4578378378378378
+        },
+        "mid": {
+          "share": 0.3256219991270188,
+          "pct": 0.45924932975871313
+        },
+        "corner": {
+          "share": 0.0686163247490179,
+          "pct": 0.4083969465648855
+        },
+        "aboveBreak": {
+          "share": 0.22173723264949805,
+          "pct": 0.3590551181102362
+        }
+      },
+      "techniques": {
+        "jumper": {
+          "attempts": 11.105906510453721,
+          "share": 0.6159755565255347,
+          "pct": 0.4175170068027211,
+          "expectedPct": 0.41704494767494094
+        },
+        "hook": {
+          "attempts": 0.5886634119769971,
+          "share": 0.03264949803579223,
+          "pct": 0.4090909090909091,
+          "expectedPct": 0.4469019101374678
+        },
+        "layup": {
+          "attempts": 2.523068046521728,
+          "share": 0.13993889131383674,
+          "pct": 0.611353711790393,
+          "expectedPct": 0.6150204885770798
+        },
+        "dunk": {
+          "attempts": 1.3189837947505978,
+          "share": 0.07315582714971629,
+          "pct": 0.89618138424821,
+          "expectedPct": 0.8813163472588884
+        },
+        "floater": {
+          "attempts": 1.0215041560777303,
+          "share": 0.05665648188563946,
+          "pct": 0.4453004622496148,
+          "expectedPct": 0.4656513822059869
+        },
+        "paintJumper": {
+          "attempts": 1.3441672562255496,
+          "share": 0.07455259711916194,
+          "pct": 0.48009367681498827,
+          "expectedPct": 0.47691331603158443
+        },
+        "tip": {
+          "attempts": 0.12749127371694322,
+          "share": 0.007071147970318638,
+          "pct": 0.5308641975308642,
+          "expectedPct": 0.5551078782189112
+        }
+      },
+      "creation": {
+        "cns": {
+          "share": 0.4957482993197279,
+          "pct": 0.4236706689536878
+        },
+        "pullup": {
+          "share": 0.28897392290249435,
+          "pct": 0.40166748406081415
+        },
+        "step": {
+          "share": 0.056405895691609975,
+          "pct": 0.38190954773869346
+        },
+        "fade": {
+          "share": 0.1588718820861678,
+          "pct": 0.43978590544157004
+        }
+      },
+      "advanced": {
+        "per": 24.774553989858195,
+        "usgp": 30.417599963659246,
+        "astp": 18.823424353505892,
+        "orbp": 3.9540413146557696,
+        "drbp": 15.542184235613462,
+        "trbp": 9.797754681165836,
+        "stlp": 2.8967864678060145,
+        "blkp": 1.9279300164366227,
+        "bpm": 7.772519506737973,
+        "obpm": 5.155264007364924,
+        "dbpm": 2.6172554993730497,
+        "ows": 47.6589773347288,
+        "dws": 24.521068766721147,
+        "ws": 72.18004610144995,
+        "ws48": 0.1632703661906682,
+        "vorp": 52.686880064092016,
+        "ortg": 119.07957451530125,
+        "drtg": 113.85377397150602,
+        "onOff100": 13.793927725531006
+      }
+    }
+  }
+}

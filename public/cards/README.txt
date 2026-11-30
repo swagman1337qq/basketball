@@ -14,6 +14,14 @@ Added November 30, 2026 (not in the zip pack): kawhi-leonard-2016-17.json, Kawhi
 Leonard's prime season with the Spurs, also in the Player cards menu. Its shot
 locations are estimated from his shooting-by-distance profile.
 
+November 30 follow-up: prime Kawhi's shot mix and ratings were refined together.
+Six fresh leagues, 160 games each with authored and AI-refreshed styles (1,920
+games), produced 5.0–5.1 three-point attempts at 37.9% against his real 5.2 at
+38.0%, with 24.4–24.8 points at 33.4 minutes. Validation uses the true first
+offensive option. His 2017 Defensive Player of the Year finish is corrected to
+third. Full test settings, comparisons and limitations are in
+docs/KAWHI_CARD_FIX_2026-11-30.json. Overall stays 70; no engine formulas changed.
+
 November 30, 2026: steals are shared out more like the NBA's, so eleven cards'
 Steals ratings were refit to post the same steals as before (Chris Paul, Kawhi
 Leonard's rookie year, Kirilenko, Simmons, Douglas, Culver, Kidd-Gilchrist,

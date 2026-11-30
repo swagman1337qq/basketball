@@ -78,6 +78,7 @@ const SCRIPTS = [
   'dunkBody',
   'playerCardRefinement',
   'cardCatalog',
+  'kawhiCard',
   'draftScouting',
 ];
 const run = (name: string) =>
