@@ -8,6 +8,7 @@ import { CapBar } from '../CapBar';
 import { describeContract, nums, teamSalary } from '../../engine/cba';
 import { parseCmp } from '../SearchFilter';
 import type { TradeText } from './TradeNameLinks';
+import { tradeAssetTabs, type AssetTab } from '../tradeAssetTabs';
 import './TradeBoard.css';
 
 const FITS: Record<string, string[]> = {
@@ -21,9 +22,6 @@ const sortKeys = {
   name: (p: any) => byLast(p),
   salary: (p: any) => p.amt,
 };
-type AssetTab = 'players' | 'picks';
-const TRADE_TABS = new WeakMap<object, { mine: AssetTab; theirs: AssetTab }>();
-
 // Only the paired, visible asset lists need row measurements. Changes in selected assets do not
 // remeasure the rosters; width, text, filtering, ordering and tab changes do. Nothing is stored in a save.
 function useTradeAlignment(contentKey: string) {
@@ -249,8 +247,7 @@ function PickTable({ rows, vm, text, incoming = false }: { rows: any[]; vm: VM; 
 
 export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; text: TradeText }) {
   const { gm, s } = vm.ctx;
-  const remembered: { mine: AssetTab; theirs: AssetTab } = TRADE_TABS.get(gm.db) ?? { mine: 'players', theirs: 'players' };
-  TRADE_TABS.set(gm.db, remembered);
+  const remembered = tradeAssetTabs(gm.db);
   const assetId = useId();
   const mine = useSort<any>(vm.tMine || [], sortKeys, ['name', 1]),
     theirs = useSort<any>(vm.tTheirs || [], sortKeys, ['name', 1]);

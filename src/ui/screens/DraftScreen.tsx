@@ -12,7 +12,7 @@ import { useSearchFilter } from '../SearchFilter';
 import { LoadDraftClass } from '../LoadDraftClass';
 import { scoutReport } from '../../engine/scoutReport';
 import { DraftProspectCard } from './DraftProspectCard';
-import { DraftRoomLayout } from './DraftRoomLayout';
+import { DraftOrderStrip } from './DraftOrderStrip';
 import { CombineGrid, WorkoutBlock } from './DraftWorkout';
 import { combineOf, ftIn, WO_MAX, woOpen, woUsed, worked } from '../../engine/workouts';
 import './DraftScreen.css';
@@ -49,7 +49,7 @@ function DraftBoard({ vm }: { vm: VM }) {
     stats = !!stMode;
   // College / club stats on the board (2026-10-30): each prospect's latest season he played, traditional or advanced, in place of where he plays and his height.
   const clsIds: number[] = gm.db.cls?.[cls] || [];
-  const [selected, setSelected] = useState<number | null | undefined>(remembered.selected);
+  const [selected, setSelected] = useState<number | null>(remembered.selected ?? null);
   const needAmateur = stats && stMode !== 'cmb';
   const am = useMemo(() => (needAmateur ? classStats(gm, cls, clsIds, s.gv || 0) : {}), [needAmateur, gm, cls, clsIds.length, s.gv, gm.Y]);
   const last = (id: number) => (am[id] || []).filter((x: any) => x.gp > 0).slice(-1)[0];
@@ -283,7 +283,7 @@ function DraftBoard({ vm }: { vm: VM }) {
       </th>
     ));
   return (
-    <section className="draft-board draft-ledger" aria-label="Draft board">
+    <section className="draft-board draft-ledger draft-order-strip" aria-label="Draft board">
       {head}
       <div className="draft-ledger-header">
         <div className="draft-clock-summary">
@@ -292,8 +292,15 @@ function DraftBoard({ vm }: { vm: VM }) {
               <div className="draft-kicker">
                 {clockPick ? 'Round ' + (clockPick.n > s.teams.length ? 2 : 1) + ' · Overall #' + clockPick.n : cls + ' draft'}
               </div>
-              <strong>
-                {clockPick ? clockPick.team + ' on the clock' : s.phase === 'draft' && vm.dr.done ? 'Draft complete' : vm.dr.status}
+              <strong className="draft-clock-team">
+                {clockPick && (
+                  <span className="draft-clock-logo" aria-hidden="true">
+                    {clockPick.logoLg}
+                  </span>
+                )}
+                <span>
+                  {clockPick ? clockPick.team + ' on the clock' : s.phase === 'draft' && vm.dr.done ? 'Draft complete' : vm.dr.status}
+                </span>
               </strong>
               {vm.dr.sub && <span className="draft-muted">{vm.dr.sub}</span>}
             </>
@@ -323,6 +330,11 @@ function DraftBoard({ vm }: { vm: VM }) {
                 >
                   Sim to end of draft
                 </button>
+                {clockPick?.canTrade && (
+                  <button type="button" className="btn btn-secondary" onClick={clockPick.tradePick}>
+                    Trade current pick
+                  </button>
+                )}
               </div>
               {woOpen(s) && cls === gm.Y && !s.spectator && (
                 <span className="draft-muted" style={{ fontSize: '12px' }} title="Open a prospect's card to bring him in for a workout">
@@ -339,36 +351,8 @@ function DraftBoard({ vm }: { vm: VM }) {
           )}
         </div>
       </div>
-      <DraftRoomLayout
-        vm={vm}
-        advice={
-          vm.dr.isCurrent ? (
-            <section className="draft-staff-card">
-              <h3>Staff recommendations</h3>
-              {vm.dr.hasAdvice && (
-                <div className="draft-advice">
-                  {(vm.dr.advice || []).map((a: any) => (
-                    <div key={a.who}>
-                      <div className="draft-kicker">{a.who}</div>
-                      <button type="button" className="btn btn-ghost" onClick={a.open}>
-                        {a.name}
-                      </button>
-                      <div className="draft-muted">{a.meta}</div>
-                      <p>{a.why}</p>
-                      {a.canDraft && (
-                        <button type="button" className="btn btn-primary" onClick={a.draft}>
-                          Draft {a.name}
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-              {!vm.dr.hasAdvice && <p className="draft-muted">Ask your scouts or assistant GM for a recommendation from this board.</p>}
-            </section>
-          ) : undefined
-        }
-      >
+      <div className="draft-strip-layout">
+        <DraftOrderStrip vm={vm} />
         <section className="draft-prospects" aria-label="Prospect workspace">
           {vm.dr.isCurrent && (
             <div className="draft-board-view">
@@ -672,7 +656,7 @@ function DraftBoard({ vm }: { vm: VM }) {
             </>
           )}
         </section>
-        {(view !== 'mock' || !vm.dr.isCurrent) && (
+        {(view !== 'mock' || !vm.dr.isCurrent) && preview && report && (
           <section className="draft-selected-prospect" id="draft-selected-card" aria-label="Selected prospect">
             {preview && report ? (
               <div id={'draft-card-' + cls + '-' + preview.id} role="region" aria-label={preview.name + ' prospect card'}>
@@ -715,7 +699,34 @@ function DraftBoard({ vm }: { vm: VM }) {
             )}
           </section>
         )}
-      </DraftRoomLayout>
+        {vm.dr.isCurrent && (
+          <details className="draft-staff-disclosure" open={vm.dr.hasAdvice || undefined}>
+            <summary>Staff recommendations</summary>
+            <section className="draft-staff-card">
+              {vm.dr.hasAdvice && (
+                <div className="draft-advice">
+                  {(vm.dr.advice || []).map((a: any) => (
+                    <div key={a.who}>
+                      <div className="draft-kicker">{a.who}</div>
+                      <button type="button" className="btn btn-ghost" onClick={a.open}>
+                        {a.name}
+                      </button>
+                      <div className="draft-muted">{a.meta}</div>
+                      <p>{a.why}</p>
+                      {a.canDraft && (
+                        <button type="button" className="btn btn-primary" onClick={a.draft}>
+                          Draft {a.name}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {!vm.dr.hasAdvice && <p className="draft-muted">Ask your scouts or assistant GM for a recommendation from this board.</p>}
+            </section>
+          </details>
+        )}
+      </div>
       {confirmAutoDraft && (
         <dialog
           ref={autoDraftDialog}

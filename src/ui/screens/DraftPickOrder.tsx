@@ -4,7 +4,19 @@ import type { VM } from '../vm';
 import { teamWash } from '../teamTint';
 
 /** Completed, current and upcoming selections share one continuous pick order. */
-export function DraftPickOrder({ vm, onCollapse }: { vm: VM; onCollapse?: () => void }) {
+export function DraftPickOrder({
+  vm,
+  onCollapse,
+  compact = false,
+  onSelectPick,
+  visible = true,
+}: {
+  vm: VM;
+  onCollapse?: () => void;
+  compact?: boolean;
+  onSelectPick?: (n: number) => void;
+  visible?: boolean;
+}) {
   const { s } = vm.ctx;
   const orderList = useRef<HTMLOListElement>(null);
   const order = vm.dr.order || [];
@@ -18,7 +30,7 @@ export function DraftPickOrder({ vm, onCollapse }: { vm: VM; onCollapse?: () => 
     list.scrollTop = target
       ? Math.max(0, list.scrollTop + target.getBoundingClientRect().top - list.getBoundingClientRect().top - list.clientHeight / 3)
       : 0;
-  }, [current?.n, lastSelection, s.dClass]);
+  }, [current?.n, lastSelection, s.dClass, visible]);
 
   const tradeButtons = (pick: any) => (
     <div className="draft-pick-actions draft-clock-actions">
@@ -43,7 +55,6 @@ export function DraftPickOrder({ vm, onCollapse }: { vm: VM; onCollapse?: () => 
     ));
 
   const pickRow = (pick: any) => {
-    const round = pick.n > s.teams.length ? 2 : 1;
     const userClock = pick.onClock && pick.mine;
     return (
       <li
@@ -54,10 +65,20 @@ export function DraftPickOrder({ vm, onCollapse }: { vm: VM; onCollapse?: () => 
         aria-current={pick.onClock ? 'step' : undefined}
         style={userClock ? { background: teamWash(pick.primaryColor) } : undefined}
       >
-        <span className={'draft-pick-number' + (pick.mine ? ' draft-your-pick' : '')}>
-          <strong>#{pick.n}</strong>
-          <small>R{round}</small>
-        </span>
+        {onSelectPick ? (
+          <button
+            type="button"
+            className="btn btn-ghost draft-pick-number"
+            aria-label={'Select pick ' + pick.n}
+            onClick={() => onSelectPick(pick.n)}
+          >
+            #{pick.n}
+          </button>
+        ) : (
+          <span className={'draft-pick-number' + (pick.mine ? ' draft-your-pick' : '')}>
+            <strong>#{pick.n}</strong>
+          </span>
+        )}
         <div className="draft-pick-owner">
           <div className="draft-pick-team">
             {pick.logo}
@@ -77,10 +98,10 @@ export function DraftPickOrder({ vm, onCollapse }: { vm: VM; onCollapse?: () => 
               </>
             ) : pick.onClock ? (
               <strong className="draft-pick-clock-label">{pick.mine ? 'You’re on the clock' : 'On the clock'}</strong>
-            ) : (
+            ) : !compact ? (
               <span className="draft-muted">Upcoming</span>
-            )}
-            {tradeActions(pick)}
+            ) : null}
+            {!compact && tradeActions(pick)}
           </div>
         </div>
       </li>
@@ -89,21 +110,23 @@ export function DraftPickOrder({ vm, onCollapse }: { vm: VM; onCollapse?: () => 
 
   return (
     <aside className="draft-pick-sidebar" aria-label="Drafted players and pick order">
-      <div className="draft-sidebar-heading">
-        <h2>{vm.dr.isFuture ? 'Your picks' : 'Pick order'}</h2>
-        {onCollapse && (
-          <button
-            type="button"
-            className="btn btn-ghost draft-order-collapse"
-            onClick={onCollapse}
-            aria-label="Collapse pick order"
-            aria-expanded={true}
-            aria-controls="draft-pick-panel"
-          >
-            <ChevronsLeft size={18} aria-hidden="true" />
-          </button>
-        )}
-      </div>
+      {!compact && (
+        <div className="draft-sidebar-heading">
+          <h2>{vm.dr.isFuture ? 'Your picks' : 'Pick order'}</h2>
+          {onCollapse && (
+            <button
+              type="button"
+              className="btn btn-ghost draft-order-collapse"
+              onClick={onCollapse}
+              aria-label="Collapse pick order"
+              aria-expanded={true}
+              aria-controls="draft-pick-panel"
+            >
+              <ChevronsLeft size={18} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
       {vm.dr.isCurrent && (
         <>
           <div className="draft-pick-columns" aria-hidden="true">
