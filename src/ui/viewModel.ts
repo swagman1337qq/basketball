@@ -2910,7 +2910,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
         initialRules = extensionRules(gm, s, pp, ptid, undefined, avg),
         maxYears = initialRules.maxYears,
         requestedYears = s.extYears ?? initialRules.defaultYears,
-        yrs = s.god ? Math.max(1, Math.trunc(requestedYears)) : Math.max(1, Math.min(requestedYears, maxYears)),
+        yrs = Math.max(1, Math.min(Math.trunc(Number.isFinite(requestedYears) ? requestedYears : initialRules.defaultYears), maxYears)),
         rules = extensionRules(gm, s, pp, ptid, yrs, avg),
         maxAllowed = rules.maxFirst,
         minS = rules.minFirst;
@@ -2923,19 +2923,35 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       ask = +gm.cl((ask * numsForSeason(gm, pp.exp + 1).CAP) / N.CAP, minS, maxSal).toFixed(2);
       const minYears0 = m === 'Money' && pp.age >= 30 ? 4 : m === 'Loyalty' ? 1 : 2,
         minYears = rules.designated ? rules.designatedYears! : Math.min(ult ? ult.years : minYears0, maxYears),
-        amt = s.god ? (s.extAmt ?? ask) : gm.cl(s.extAmt ?? ask, minS, maxAllowed),
-        limitNote =
-          ask <= maxAllowed + 0.05
-            ? ''
-            : rules.canDesignate
+        // Default to legal terms even in God Mode. Only an explicitly entered
+        // salary can exceed the normal limit, through Force extension.
+        amt = s.god && s.extAmt != null ? s.extAmt : gm.cl(s.extAmt ?? ask, minS, maxAllowed),
+        askingAboveLimit = ask > maxAllowed + 0.05,
+        legalOffer = validateExtension(gm, s, pp, ptid, amt, yrs, avg),
+        limitNote = askingAboveLimit
+          ? 'His ' +
+            money(ask) +
+            ' asking price exceeds the ' +
+            money(maxAllowed) +
+            ' you can offer on this extension. ' +
+            (rules.canDesignate
               ? 'Choose ' +
                 rules.designatedYears +
                 ' new seasons for a designated supermax up to ' +
                 money(rules.designatedMax) +
                 ' per year.'
-              : rules.designatedWhy ||
-                'His asking price exceeds the ordinary extension limit. He can seek a larger contract in free agency.';
+              : rules.left === 1 && rules.designatedWhy.includes('offseason')
+                ? 'He is waiting for free agency in July to seek the larger contract. Your Bird rights still apply.'
+                : rules.designatedWhy
+                  ? rules.designatedWhy + ' He is not accepting an ordinary extension at today’s limit.'
+                  : 'He is waiting for free agency to seek the larger contract.')
+          : !legalOffer.ok
+            ? 'These terms cannot be offered normally: ' +
+              legalOffer.why +
+              (s.god ? ' Force extension applies your God Mode salary instead.' : '')
+            : '';
       ext = {
+        heading: askingAboveLimit && !rules.canDesignate ? 'Extension talks on hold' : 'Offer an extension',
         maxYears,
         years: yrs,
         yearsLabel: yrs + (yrs === 1 ? ' year' : ' years'),
@@ -2971,6 +2987,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
                 '.' +
                 (pp.age >= 33 ? ' Over-38 rule: years after he turns 38 are limited.' : ''),
         limitNote,
+        offerDisabled: askingAboveLimit || !legalOffer.ok || walks || (md.hap < 30 && !ult),
         askLine: walks
           ? 'He asked for a trade and you kept him: he won’t extend, and he’ll leave in free agency.'
           : ult
@@ -2984,7 +3001,13 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
                 ' year' +
                 (minYears > 1 ? 's' : '') +
                 '.',
-        setYears: e => gm.setState({ extYears: +e.target.value, extMsg: null }),
+        setYears: e => {
+          const n = +e.target.value;
+          gm.setState({
+            extYears: Math.max(1, Math.min(maxYears, Math.trunc(Number.isFinite(n) ? n : initialRules.defaultYears))),
+            extMsg: null,
+          });
+        },
         setAmt: e => gm.setState({ extAmt: +e.target.value, extMsg: null }),
         hasMsg: !!s.extMsg,
         msg: s.extMsg,
@@ -3011,6 +3034,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
           if (md.hap < 30 && !ult) return gm.setState({ extMsg: pp.name + ' declined to discuss an extension.' });
           const legal = validateExtension(gm, s, pp, ptid, amt, yrs, avg);
           if (!legal.ok) return gm.setState({ extMsg: 'League office: ' + legal.why });
+          if (askingAboveLimit) return gm.setState({ extMsg: limitNote });
           if (amt >= ask - 0.05 && yrs >= minYears) {
             pp.ext = newExtension(gm, s, pp, ptid, amt, yrs, rz);
             if (!ez && amt > pp.amt * 1.05) pp.extNoTrade = { season: gm.Y, phase: s.phase, day: s.day };

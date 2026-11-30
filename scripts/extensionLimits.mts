@@ -143,9 +143,10 @@ try {
   g.state.extYears = 6;
   g.state.extAmt = max + 11;
   view = vm();
+  assert.equal(view.ext.years, view.ext.maxYears, 'the displayed year maximum applies in God Mode too');
   view.ext.force();
   assert.equal(p.ext.amt, max + 11);
-  assert.equal(p.ext.yrs, 6);
+  assert.equal(p.ext.yrs, 5);
   assert.equal(p.ext.maxPct, undefined);
   delete p.ext;
   g.state.god = false;
@@ -160,7 +161,7 @@ try {
   assert.equal(rules.maxFirst, 93.74);
   assert.equal(rules.maxSalary, max, 'the ordinary ceiling does not cut his market asking price');
   view = vm();
-  assert.ok(view.ext.limitNote.includes('offseason'));
+  assert.ok(view.ext.limitNote.includes('free agency'), 'an expiring player must seek the larger contract in July');
   assert.equal(m.validateExtension(g, g.state, p, 0, max, 5).ok, false);
   g.state.phase = 'preseason';
   g.state.day = 0;
@@ -225,8 +226,90 @@ try {
   assert.equal(p.ext.maxPct, undefined, 'a discounted ordinary extension keeps fixed dollar terms');
   assert.deepEqual(p.stats, history);
   assert.equal(p.amt, pay);
+
+  // Follow-up screenshot: 2062–63, $139.4M salary, $148.45M market ask,
+  // $141.48M ordinary limit, and five stale years against a four-year maximum.
+  delete p.ext;
+  const screenshotCap = 471.6 / m.capGrowthFor(2063),
+    screenshotScale = screenshotCap / g.CAP;
+  for (const key of Object.keys(g.db.caps)) g.db.caps[key] = +(g.db.caps[key] * screenshotScale).toFixed(1);
+  g.db.capYear = 2062;
+  Object.assign(g.state, {
+    season: 2062,
+    phase: 'regular',
+    day: 20,
+    me: 0,
+    managed: [0],
+    god: true,
+    extYears: 5,
+    extAmt: 148.45,
+    extMsg: null,
+    awards: { 2061: { allLeague: [[id]] } },
+  });
+  Object.assign(p, {
+    age: 28,
+    exp: 2062,
+    amt: 139.4,
+    raiseBase: 139.4,
+    raise: 0,
+    yos0: 1,
+    birdTid: 0,
+    yrsWith: 9,
+    signed: { season: 2059, phase: 'preseason' },
+  });
+  g.fair = () => ((148.45 / 1.15) * g.CAP) / m.numsForSeason(g, 2063).CAP;
+  view = vm();
+  assert.equal(view.ext.maxYears, 4);
+  assert.equal(view.ext.years, 4, 'stale over-limit years are capped even in God Mode');
+  assert.equal(view.ext.max, 141.48);
+  assert.equal(view.ext.heading, 'Extension talks on hold');
+  assert.ok(view.ext.askLine.includes('148.4'));
+  assert.ok(view.ext.limitNote.includes('141.5') && view.ext.limitNote.includes('free agency'));
+  assert.equal(view.ext.offerDisabled, true, 'an unattainable ask is not presented as an actionable normal offer');
+  const screenshotHtml = m.renderToString(m.createElement(m.PlayerModal, { vm: view }));
+  assert.ok(/max="4"[^>]*value="4"/.test(screenshotHtml), 'year field exposes the same maximum and capped value');
+  assert.ok(/<button[^>]*disabled=""[^>]*>Offer extension<\/button>/.test(screenshotHtml));
+  view.ext.setYears({ target: { value: 99 } });
+  assert.equal(g.state.extYears, 4, 'handler rejects values beyond the maximum');
+  view.ext.setYears({ target: { value: 2.9 } });
+  assert.equal(g.state.extYears, 2, 'handler keeps whole seasons');
+  view.ext.setYears({ target: { value: -5 } });
+  assert.equal(g.state.extYears, 1);
+  g.state.extYears = 5;
+  g.state.extAmt = null;
+  view = vm();
+  assert.equal(view.ext.amt, 141.48, 'God Mode alone does not initialize an illegal amount');
+  view.ext.offer();
+  assert.equal(p.ext, undefined);
+  assert.ok(g.state.extMsg.includes('free agency'));
+  g.state.god = false;
+  g.state.extAmt = 148.45;
+  view = vm();
+  assert.equal(view.ext.years, 4);
+  assert.equal(view.ext.amt, 141.48);
+  assert.equal(view.ext.offerDisabled, true);
+  g.state.god = true;
+  g.state.extYears = 99;
+  g.state.extAmt = 180;
+  view = vm();
+  view.ext.force();
+  assert.equal(p.ext.yrs, 4, 'Force extension keeps the displayed year cap');
+  assert.equal(p.ext.amt, 180, 'an explicit God Mode salary still applies exactly');
+  delete p.ext;
+  g.state.god = false;
+  g.state.extYears = 3;
+  g.state.extAmt = 100;
+  g.fair = () => ((100 / 1.15) * g.CAP) / m.numsForSeason(g, 2063).CAP;
+  view = vm();
+  assert.equal(view.ext.heading, 'Offer an extension');
+  assert.equal(view.ext.offerDisabled, false, 'a reachable ordinary negotiation stays available');
+  view.ext.offer();
+  assert.equal(p.ext.amt, 100);
+  assert.equal(p.ext.yrs, 3);
+  assert.deepEqual(p.stats, history);
+  assert.equal(p.amt, 139.4, 'existing contract is untouched');
   console.log(
-    'PASS: screenshot supermax ceiling, legal lengths/windows/minimums, ordinary/final-year limits, rendered form, real offer, AI parity, fixed God Mode terms and preserved history.',
+    'PASS: both extension screenshots, enforced year caps, waiting-for-free-agency state, legal ordinary/supermax offers, AI parity, explicit God Mode salaries and preserved history.',
   );
 } finally {
   await rm(dir + '/bundle.mjs', { force: true });

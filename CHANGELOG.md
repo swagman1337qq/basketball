@@ -15,6 +15,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 
 ### Fixed
 
+- **Extension offers explain a higher asking price.** If his camp wants more than the current extension rules allow, the screen now says talks are on hold, shows both amounts and explains whether he needs a longer eligible supermax or must wait for free agency. The normal Offer button stays unavailable until a deal can be reached. Years cannot exceed the displayed maximum, even in God Mode; default salaries start within the legal range, while an explicitly entered God Mode salary remains available through Force extension. Existing contracts and player stats are untouched.
 - **Prime Kawhi takes the right mix of shots.** More three-point attempts and less overall shot volume, with more balanced shooting, passing and defensive-event ratings. In 1,920 fresh test games across six leagues, his authored and AI-refreshed styles produced 5.0–5.1 threes per game at 37.9% (his real season: 5.2 at 38.0%), with 24.4–24.8 points, 6.1 rebounds and 3.5–3.7 assists at his real 33.4 minutes. Team context still changes the results. Validation now uses the actual first offensive option, and the historical note correctly says third in 2017 Defensive Player of the Year voting. Untouched library copies update; custom edits and players already in your league keep their builds.
 
 ## 2026-11-29

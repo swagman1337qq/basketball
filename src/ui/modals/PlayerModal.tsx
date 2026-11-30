@@ -95,7 +95,7 @@ export function PlayerModal({ vm }: { vm: VM }) {
                       <h4
                         style={{ margin: '0 0 6px', fontSize: '18px', borderBottom: '1px solid var(--color-text)', paddingBottom: '4px' }}
                       >
-                        Offer an extension
+                        {vm.ext.heading}
                       </h4>
                       <div
                         style={{
@@ -109,10 +109,12 @@ export function PlayerModal({ vm }: { vm: VM }) {
                       >
                         <span style={{ color: 'var(--color-neutral-700)' }}>Years</span>
                         <NumInput
+                          key={'extension-years-' + vm.ctx.s.pid + '-' + vm.ext.maxYears}
                           value={vm.ext.years}
                           min={1}
-                          max={vm.ctx.s.god ? 6 : vm.ext.maxYears}
+                          max={vm.ext.maxYears}
                           step={1}
+                          stepper
                           onValue={v => vm.ext.setYears({ target: { value: v } })}
                           suffix={'max ' + vm.ext.maxYears}
                         />
@@ -130,6 +132,7 @@ export function PlayerModal({ vm }: { vm: VM }) {
                       >
                         <span style={{ color: 'var(--color-neutral-700)' }}>Per year</span>
                         <NumInput
+                          key={'extension-salary-' + vm.ctx.s.pid + '-' + vm.ext.min + '-' + vm.ext.max}
                           value={vm.ext.amt}
                           min={vm.ctx.s.god ? 0.1 : vm.ext.min}
                           max={vm.ctx.s.god ? Math.max(vm.ext.max, vm.ctx.gm.MAXC * 2) : vm.ext.max}
@@ -142,9 +145,16 @@ export function PlayerModal({ vm }: { vm: VM }) {
                       </div>
                       <p style={{ margin: '8px 0', fontSize: '12px', color: 'var(--color-neutral-700)' }}>{vm.ext.rule}</p>
                       <p style={{ margin: '0 0 10px' }}>{vm.ext.askLine}</p>
-                      {!!vm.ext.limitNote && <p style={{ margin: '0 0 10px', color: 'var(--color-neutral-700)' }}>{vm.ext.limitNote}</p>}
+                      {!!vm.ext.limitNote && (
+                        <p
+                          role="status"
+                          style={{ margin: '0 0 10px', color: vm.ext.offerDisabled ? 'var(--color-text)' : 'var(--color-neutral-700)' }}
+                        >
+                          {vm.ext.limitNote}
+                        </p>
+                      )}
                       <span style={{ display: 'inline-flex', gap: 8 }}>
-                        <button className="btn btn-primary" onClick={vm.ext.offer}>
+                        <button className="btn btn-primary" onClick={vm.ext.offer} disabled={vm.ext.offerDisabled}>
                           Offer extension
                         </button>
                         {!!vm.ctx.s.god && (
