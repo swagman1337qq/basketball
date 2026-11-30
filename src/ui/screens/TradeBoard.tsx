@@ -1,14 +1,15 @@
 import { fmtMoney } from '../../engine/capModel';
 import { teamRating } from '../../engine/ratings';
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { cloneElement, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { VM } from '../vm';
-import { byLast, useSort } from '../sortable';
+import { useSort } from '../sortable';
 import { godBtn } from '../kit';
 import { CapBar } from '../CapBar';
 import { describeContract, nums, teamSalary } from '../../engine/cba';
 import { parseCmp } from '../SearchFilter';
 import type { TradeText } from './TradeNameLinks';
 import { tradeAssetTabs, type AssetTab } from '../tradeAssetTabs';
+import { tradeContractTerm, tradePlayerSortKeys } from '../tradePlayerColumns';
 import './TradeBoard.css';
 
 const FITS: Record<string, string[]> = {
@@ -17,10 +18,6 @@ const FITS: Record<string, string[]> = {
   SF: ['SF', 'GF', 'F'],
   PF: ['PF', 'F', 'FC'],
   C: ['C', 'FC'],
-};
-const sortKeys = {
-  name: (p: any) => byLast(p),
-  salary: (p: any) => p.amt,
 };
 // Only the paired, visible asset lists need row measurements. Changes in selected assets do not
 // remeasure the rosters; width, text, filtering, ordering and tab changes do. Nothing is stored in a save.
@@ -116,22 +113,49 @@ function PlayerTable({
 }) {
   const { gm, s } = vm.ctx;
   const firstSeason = gm.Y + (s.phase === 'fa' ? 1 : 0);
+  const head = (key: string, label: string, align: 'left' | 'right' = 'left') =>
+    sort ? (
+      cloneElement(sort.head(key, label, align), {
+        tabIndex: 0,
+        'aria-label': 'Sort by ' + label,
+        onKeyDown: (event: React.KeyboardEvent<HTMLTableCellElement>) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            event.currentTarget.click();
+          }
+        },
+      })
+    ) : (
+      <th className={align === 'right' ? 'trade-board-number' : undefined}>{label}</th>
+    );
   return (
     <div className="trade-board-table-wrap">
       <table className="table trade-board-table" aria-label={label}>
+        <colgroup>
+          <col className="trade-board-check-col" />
+          <col className="trade-board-check-col" />
+          <col />
+          <col className="trade-board-position-col" />
+          <col className="trade-board-age-col" />
+          <col className="trade-board-salary-col" />
+          <col className="trade-board-length-col" />
+        </colgroup>
         <thead>
           <tr>
             <th aria-label="Selected" />
             <th aria-label="Exclude" title="Excluded from AI trade searches">
               X
             </th>
-            {sort ? sort.head('name', 'Player') : <th>Player</th>}
-            {sort ? sort.head('salary', 'Contract', 'right') : <th className="trade-board-number">Contract</th>}
+            {head('name', 'Player')}
+            {head('pos', 'Pos')}
+            {head('age', 'Age', 'right')}
+            {head('salary', 'Contract $', 'right')}
+            {head('length', 'Contract length', 'right')}
           </tr>
         </thead>
         <tbody>
           {rows.map(p => {
-            const years = Math.max(0, (p.exp ?? firstSeason) - firstSeason + 1);
+            const term = tradeContractTerm(p, firstSeason);
             return (
               <tr
                 key={p.id}
@@ -171,15 +195,25 @@ function PlayerTable({
                     </div>
                   </div>
                 </td>
-                <td className="trade-board-number" title={describeContract(gm, p)}>
-                  <span>
-                    {p.contract} <span className="trade-board-muted">· {p.exp ?? '—'}</span>
-                  </span>
-                  {(p.ctype === 'tenDay' || p.ctype === 'hardship' || p.ext || p.opt) && (
+                <td data-label="Pos">{p.pos || '—'}</td>
+                <td data-label="Age" className="trade-board-number">
+                  {p.age ?? '—'}
+                </td>
+                <td data-label="Contract $" className="trade-board-number" title={describeContract(gm, p)}>
+                  {p.contract}
+                </td>
+                <td data-label="Contract length" className="trade-board-number" title={describeContract(gm, p)}>
+                  <span>{term.label}</span>
+                  {term.end != null && <span className="trade-board-sub">Through {term.end}</span>}
+                  {(p.ctype === 'hardship' || p.ctype === 'twoWay' || p.ctype === 'ex10' || p.ext || p.opt) && (
                     <span className="trade-board-sub">
-                      {p.ctype === 'tenDay' ? '10-day' : p.ctype === 'hardship' ? 'Hardship' : years + (years === 1 ? ' year' : ' years')}
-                      {p.ext ? ' + ' + p.ext.yrs + '-year ext.' : ''}
-                      {p.opt ? ' · ' + (p.opt.kind === 'player' ? 'PO' : 'TO') : ''}
+                      {[
+                        p.ctype === 'hardship' ? 'Hardship' : p.ctype === 'twoWay' ? 'Two-way' : p.ctype === 'ex10' ? 'Exhibit 10' : '',
+                        p.ext ? 'Includes ' + p.ext.yrs + '-year ext.' : '',
+                        p.opt ? (p.opt.kind === 'player' ? 'PO' : 'TO') : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </span>
                   )}
                 </td>
@@ -247,6 +281,8 @@ function PickTable({ rows, vm, text, incoming = false }: { rows: any[]; vm: VM; 
 
 export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; text: TradeText }) {
   const { gm, s } = vm.ctx;
+  const firstSeason = gm.Y + (s.phase === 'fa' ? 1 : 0);
+  const sortKeys = useMemo(() => tradePlayerSortKeys(firstSeason), [firstSeason]);
   const remembered = tradeAssetTabs(gm.db);
   const assetId = useId();
   const mine = useSort<any>(vm.tMine || [], sortKeys, ['name', 1]),
@@ -334,7 +370,9 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
         side =>
           side.asset +
           ':' +
-          side.visible.map(p => [p.id, p.name, p.injTag, p.contract, p.exp, p.ctype, p.ext?.yrs, p.opt?.kind].join('|')).join(';'),
+          side.visible
+            .map(p => [p.id, p.name, p.pos, p.age, p.injTag, p.contract, p.exp, p.ctype, p.ext?.yrs, p.opt?.kind].join('|'))
+            .join(';'),
       )
       .join('/'),
   );

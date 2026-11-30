@@ -21,6 +21,7 @@ try {
       export {OverseasScreen} from './src/ui/screens/OverseasScreen';
       export {DevelopmentScreen} from './src/ui/screens/DevelopmentScreen';
       export {TradeScreen} from './src/ui/screens/TradeScreen';
+      export {tradeContractTerm} from './src/ui/tradePlayerColumns';
     `,
       resolveDir: process.cwd(),
       loader: 'tsx',
@@ -66,6 +67,24 @@ try {
     assert.equal(hidden.books.length, current.books.length, 'Shared shell books remain available');
     assert.equal(hidden.ph.note, current.ph.note, 'Shared phase controls remain available');
   }
+
+  const extended = { exp: 2029, ext: { yrs: 2 }, opt: { kind: 'player', season: 2029 } },
+    extendedBefore = structuredClone(extended);
+  assert.deepEqual(
+    m.tradeContractTerm(extended, 2027),
+    { years: 5, end: 2031, label: '5 years' },
+    'trade length includes a signed extension',
+  );
+  assert.equal(m.tradeContractTerm(extended, 2028).years, 4, 'free agency counts from the upcoming season');
+  assert.equal(m.tradeContractTerm({ exp: 2027, opt: { kind: 'team' } }, 2027).label, '1 year', 'an option season still counts');
+  assert.equal(m.tradeContractTerm({ exp: 2026 }, 2027).label, 'Expired');
+  assert.equal(m.tradeContractTerm({}, 2027).years, null, 'missing contract dates are not invented');
+  assert.equal(m.tradeContractTerm({ ctype: 'tenDay', exp: 2027 }, 2027).label, '10-day');
+  assert.ok(m.tradeContractTerm({ ctype: 'tenDay', exp: 2027 }, 2027).years < 1, 'short deals sort below full seasons');
+  assert.equal(m.tradeContractTerm({ ctype: 'hardship', exp: 2027 }, 2027).label, 'Up to 10 days');
+  assert.equal(m.tradeContractTerm({ ctype: 'hardship', exp: 2027 }, 2027).end, null, 'a hardship deal does not imply a full season');
+  assert.equal(m.tradeContractTerm({ ctype: 'twoWay', exp: 2028 }, 2027).years, 2);
+  assert.deepEqual(extended, extendedBefore, 'displaying length does not alter the contract');
 
   let evaluations = 0;
   const evaluate = g.evalTrade.bind(g);
