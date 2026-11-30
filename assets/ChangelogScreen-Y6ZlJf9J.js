@@ -1,4 +1,4 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-tpKCQcN3.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-CzB1V7wV.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
@@ -8,6 +8,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **Kawhi Leonard's prime card.** A new ready-made player card in the Player cards menu: Kawhi Leonard in 2016–17 with the Spurs (25.5 points, 5.8 rebounds, 3.5 assists, 1.8 steals, 48.5% / 38.0% / 88.0%, third in MVP voting). His build has elite defensive awareness and mid-range touch, strong hands and frame, very good shooting and handle, and secondary playmaking: Defensive IQ 88, Mid-range 84, 3PT 80, Offensive IQ 84, Steals 72, Strength 75, Ball handling 72, Passing 52 and Blocks 40, with long arms. His 70 overall comes from the normal game calculation. Your card library gets it automatically when you refresh (a copy you haven't edited takes today's build); it's also downloadable as \`kawhi-leonard-2016-17.json\`.
 
 ### Changed
+- **Sortable trade player columns.** Each team's existing player list now has separate Pos, Age, Contract $ and Contract length columns. Click a heading to sort, then click again to reverse it. Length shows the remaining years, including signed extensions, with the end year underneath; options and short-contract details remain visible. Player names still open profiles, and the current trade layout is retained.
 - **A cleaner shortlist.** A compact, aligned player table with full clickable names, country flags, sortable columns and contract end years. Categories stay in a dropdown, and the new-category form opens only when needed. Scout assignments, category actions, removal and Undo stay close at hand; category and sort choices are remembered when returning from a profile.
 - **Faces on the draft board.** Small player portraits sit beside the full clickable prospect names. The same compact rows, statistics, sorting, profile links and scouting controls remain available.
 - **Steals are shared out more like the NBA's.** The defender guarding the ball handler, and point-of-attack defenders, got so much of the credit for steals that the league's leaders averaged 2.6–2.8 a game (NBA leaders 2.0–2.4), and a ready-made card needed a Steals rating of 50 to post Kawhi Leonard's 1.8. Now the leaders average about 2.4 and the Steals rating counts for a little more of who gets them. How many steals each team gets is unchanged, and so is winning.
