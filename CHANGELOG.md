@@ -2,6 +2,11 @@
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
+## 2026-11-30
+
+### Added
+- **Kawhi Leonard's prime card.** A new ready-made player card in the Player cards menu: Kawhi Leonard in 2016–17 with the Spurs (25.5 points, 5.8 rebounds, 3.5 assists, 1.8 steals, 48.5% / 38.0% / 88.0%, third in MVP voting). Tested over 1,200 games in ten generated leagues: he averages about 26 points on 61% true shooting, 5.8 rebounds, 3.5 assists and 1.8 steals in his real 33.4 minutes, with a 70 overall, as good as the best players in a new league. Elite mid-range and defense, a good three, strong and long. Your card library gets it automatically when you refresh; it's also downloadable as `kawhi-leonard-2016-17.json`.
+
 ## 2026-11-29
 
 ### Changed

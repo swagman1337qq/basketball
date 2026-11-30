@@ -10,6 +10,10 @@ This set contains the 34 ready-made cards, including Michael Kidd-Gilchrist's
 MKG is now available directly in the game's Player cards menu after refreshing;
 existing card libraries receive his template automatically.
 
+Added November 30, 2026 (not in the zip pack): kawhi-leonard-2016-17.json, Kawhi
+Leonard's prime season with the Spurs, also in the Player cards menu. Its shot
+locations are estimated from his shooting-by-distance profile.
+
 The ready-made library updates untouched templates after you refresh the game.
 Custom card edits are preserved. To use a downloaded file: open a player in God
 Mode, open Player cards, choose Import file, select one JSON card, then Save card

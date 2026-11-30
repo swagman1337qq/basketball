@@ -9,13 +9,21 @@ type CardLibrary = typeof import('../src/db/cards');
 const originalPresetCount = 33,
   mkgId = 'preset33',
   mkg = JSON.parse(readFileSync(new URL('../public/cards/michael-kidd-gilchrist-2012-13.json', import.meta.url), 'utf8')),
+  kawhiId = 'preset34',
+  kawhi = JSON.parse(readFileSync(new URL('../public/cards/kawhi-leonard-2016-17.json', import.meta.url), 'utf8')),
   clone = <T,>(value: T): T => structuredClone(value),
   presetRows: CardRow[] = PRESET_CARDS.map(({ label, card }, i) => ({ id: 'preset' + i, card: { ...clone(card), label } })),
   presetIds = presetRows.map(row => row.id),
-  mkgRow = { id: mkgId, card: clone(mkg) };
+  mkgRow = { id: mkgId, card: clone(mkg) },
+  kawhiRow = { id: kawhiId, card: clone(kawhi) };
 
-assert.equal(PRESET_CARDS.length, originalPresetCount + 1, 'MKG appends to the original 33 presets');
+assert.equal(PRESET_CARDS.length, originalPresetCount + 2, 'MKG and prime Kawhi append to the original 33 presets');
 assert.deepEqual(PRESET_CARDS[originalPresetCount], { label: mkg.label, card: mkg }, 'The library offers the exact reviewed MKG card');
+assert.deepEqual(
+  PRESET_CARDS[originalPresetCount + 1],
+  { label: kawhi.label, card: kawhi },
+  'The library offers the exact prime Kawhi card',
+);
 
 // Keep both legacy inline players and archived players in storage. Merely opening
 // the shared library must never apply a card or rewrite either kind of league.
@@ -105,12 +113,12 @@ try {
   });
   const originalRows = clone(oldRows),
     oldIds = presetIds.slice(0, originalPresetCount),
-    upgradedRows = [...originalRows, mkgRow];
+    upgradedRows = [...originalRows, mkgRow, kawhiRow];
   await db.meta.put({ key: 'cards', value: { cards: oldRows, presets: oldIds } });
 
   const saved = await reopenLibrary();
   await Promise.all([saved.loadCards(), saved.loadCards()]);
-  assert.deepEqual(saved.cardLib(), upgradedRows, 'An existing library only appends MKG and preserves all existing/custom cards');
+  assert.deepEqual(saved.cardLib(), upgradedRows, 'An existing library only appends the new cards and preserves all existing/custom cards');
   assert(!saved.cardLib().some(row => row.id === deletedId), 'An intentionally deleted earlier preset stays deleted');
   once(saved.cardLib());
   assert.deepEqual(await storedLibrary(), { cards: upgradedRows, presets: presetIds }, 'MKG and its offered marker persist together');
@@ -124,17 +132,31 @@ try {
   await unchangedLeagues();
 
   await savedAgain.setCardLib(savedAgain.cardLib().filter(row => row.id !== mkgId));
-  assert.deepEqual(await storedLibrary(), { cards: originalRows, presets: presetIds }, 'Deleting MKG retains its offered marker');
+  assert.deepEqual(
+    await storedLibrary(),
+    { cards: [...originalRows, kawhiRow], presets: presetIds },
+    'Deleting MKG retains its offered marker',
+  );
   const afterDeletion = await reopenLibrary();
   await afterDeletion.loadCards();
-  assert.deepEqual(afterDeletion.cardLib(), originalRows, 'An intentionally deleted MKG stays deleted after reopening');
+  assert.deepEqual(afterDeletion.cardLib(), [...originalRows, kawhiRow], 'An intentionally deleted MKG stays deleted after reopening');
   assert(!afterDeletion.cardLib().some(row => row.id === mkgId));
-  assert.deepEqual(await storedLibrary(), { cards: originalRows, presets: presetIds });
+  assert.deepEqual(await storedLibrary(), { cards: [...originalRows, kawhiRow], presets: presetIds });
+  await unchangedLeagues();
+
+  // A library that already had MKG (the 34-card catalogue) gets only prime Kawhi, once.
+  const withMkg = [...originalRows, mkgRow];
+  await db.meta.put({ key: 'cards', value: { cards: clone(withMkg), presets: presetIds.slice(0, originalPresetCount + 1) } });
+  const later = await reopenLibrary();
+  await Promise.all([later.loadCards(), later.loadCards()]);
+  assert.deepEqual(later.cardLib(), [...withMkg, kawhiRow], 'A 34-card library appends only prime Kawhi');
+  assert.equal(later.cardLib().filter(row => row.id === kawhiId).length, 1, 'prime Kawhi is offered exactly once');
+  assert.deepEqual(await storedLibrary(), { cards: [...withMkg, kawhiRow], presets: presetIds });
   await unchangedLeagues();
 } finally {
   await db.delete();
 }
 
 console.log(
-  'Card catalogue passed: fresh/saved MKG visibility, one-time persistence, intentional deletion, preserved edits/custom cards and unchanged leagues.',
+  'Card catalogue passed: fresh/saved MKG and prime Kawhi visibility, one-time persistence, intentional deletion, preserved edits/custom cards and unchanged leagues.',
 );
