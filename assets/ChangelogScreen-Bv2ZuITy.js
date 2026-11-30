@@ -1,10 +1,12 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-Dwsnou9Q.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-DqXoCNTw.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
 ## 2026-11-29
 
 ### Changed
+- **A compact draft pick ledger.** The full pick order sits beside the prospect board, with staff recommendations and the selected prospect below. Full names stay clickable, sorting and scouting remain available, and inspecting a prospect no longer pushes the table rows apart.
+- **Lighter team highlights.** Your current players have a subtle wash of your team's primary color in League → Stats, across every player stats view. Play-in winners keep their bold names and scores with a light team-color tint instead of a solid block.
 - **A more compact trade screen.** Each team has separate Players and Picks & swaps tabs. Player rows show full clickable names and contracts, with stats and ratings in their profiles. Paired rosters stay aligned around injuries and longer names; incoming packages, cap figures, priorities, advice and all trade controls remain available.
 - **Good shooters help their team more.** The game used to give back most of a lineup's shot-making edge on every shot, so a better shooter mostly made his own numbers better and his teammates' shots a little worse. Now about a third is given back: +10 on the three-point rating of a team's guards is worth about twice as much in wins as before (free throws too), while the standings stay as spread as the NBA's. Good shooters also score a little more: a few more 20-point scorers a season, shooting about half a point better, though no more extreme 70% true-shooting seasons than before. Finishing ratings (Layups, Dunks, Inside) still matter less to winning than shooting, because they change a few rim shots by a few points.
 - **Overall ratings re-measured from the games.** The overall now follows what wins games after that change: free throws, passing, a big's rebounding and a wing's defense count for more; height (for guards and wings), acceleration and a big's shot-blocking for less. About a third of players move by one point (up or down), very few by two; each position's average overall stays the same. Your saved leagues update when you open them.
