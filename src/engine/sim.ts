@@ -352,6 +352,12 @@ export const blockSkill = (r: any) =>
   Math.pow(g01(r.jmp), 0.12) *
   Math.pow(g01((r.acc ?? r.spd) * 0.6 + r.spd * 0.4), 0.1) *
   Math.pow(g01(r.diq), 0.16);
+// Who gets the credit for a steal (the team's steals don't change): his steal skill (plus Feel, at least the floor) to
+// this power, more for a point-of-attack defender and for the man guarding the ball handler. 2026-11-30: was power 1.2,
+// ×1.5 and ×1.5, floor 32, which stacked to 2.25× for a stopper on the ball: the league's steal leaders averaged
+// 2.6–2.8 a game (NBA 2.0–2.4) and a ready-made card needed Steals 50 to post Kawhi Leonard's 1.8. Now leaders 2.4,
+// tenth 1.9; team steals unchanged (8.3 a game).
+export const STEAL_CREDIT = { exp: 1.1, poa: 1.2, man: 1.2, floor: 24 };
 export const stealSkill = (r: any) => (r.stl ?? r.diq) * 0.7 + (r.acc ?? r.spd) * 0.15 + r.spd * 0.15 + ape(r) * 1.0;
 // A passer's vision: Passing, sharpened a little by Feel and Offensive IQ (who sets up shots, and how good they are).
 export const passQ = (p: { r: any; feel?: number }) => p.r.pss * (1 + ((p.feel ?? 54) - 54) / 300 + (p.r.oiq - 50) / 400);
@@ -439,8 +445,7 @@ export const PASS_FLOOR = 42;
 export const PASS_KNEE = 0.58,
   PASS_SLOPE = 0.32;
 const REB_FLOOR = 36,
-  STEAL_FLOOR = 32,
-  BLOCK_FLOOR = 30;
+  BLOCK_FLOOR = 30; // the steal floor is STEAL_CREDIT.floor
 
 export interface Norms {
   finish?: FinishNorms; // type-specific execution; absent in legacy saves until refresh
@@ -1513,9 +1518,9 @@ export class GameSim {
         const s2 = wpick(
           onD,
           p =>
-            Math.pow(Math.max(STEAL_FLOOR, stealSkill(p.r) + ((p.feel ?? FEEL_MID) - FEEL_MID) * 0.4), 1.2) *
-            roleK(p, 'Point-of-attack defender', 1.5) *
-            (p === manOf(handler) ? 1.5 : 1),
+            Math.pow(Math.max(STEAL_CREDIT.floor, stealSkill(p.r) + ((p.feel ?? FEEL_MID) - FEEL_MID) * 0.4), STEAL_CREDIT.exp) *
+            roleK(p, 'Point-of-attack defender', STEAL_CREDIT.poa) *
+            (p === manOf(handler) ? STEAL_CREDIT.man : 1),
         );
         D.box[s2.id].stl++;
         ev(

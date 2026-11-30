@@ -7,7 +7,14 @@ import { seasonLine } from '../src/engine/amateurStats';
 
 const audit = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_REFINEMENT_2026-11-27.json', import.meta.url), 'utf8'));
 const realism = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_REALISM_2026-11-27.json', import.meta.url), 'utf8'));
+// 2026-11-30: steals are credited less heavily to the man on the ball (sim.ts STEAL_CREDIT); each card's Steals was refit
+// so it posts the steals it was reviewed with. The shipped build is the review's with that one rating changed.
+const steals = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_STEALS_2026-11-30.json', import.meta.url), 'utf8'));
 const clone = (value: any) => structuredClone(value);
+const shipped = (card: any, label: string) => {
+  const refit = steals.cards.find((x: any) => x.label === label);
+  return refit ? { ...clone(card), r: { ...card.r, stl: refit.after } } : card;
+};
 assert.equal(audit.cards.length, 37);
 assert.ok(PRESET_CARDS.length >= 34);
 Math.random = mulberry32(92737);
@@ -17,7 +24,7 @@ let upgraded = 0;
 for (const record of audit.cards) {
   const latest = realism.cards.find((x: any) => x.index === record.index);
   assert.ok(latest, record.label + ' overall review');
-  const card = latest.revised;
+  const card = shipped(latest.revised, record.label);
   assert.deepEqual(
     JSON.parse(fs.readFileSync(new URL('../public/cards/' + latest.file, import.meta.url), 'utf8')),
     card,
