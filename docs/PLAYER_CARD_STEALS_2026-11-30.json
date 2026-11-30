@@ -1,0 +1,139 @@
+{
+  "date": "2026-11-30",
+  "change": "Steal credit (sim.ts STEAL_CREDIT) from power 1.2, point-of-attack x1.5, man on the ball x1.5, floor 32 to power 1.1, x1.2, x1.2, floor 24. Team steals are unchanged; the league leaders drop from 2.6-2.8 to about 2.4 a game.",
+  "method": "Each ready-made NBA card's Steals rating refit so the card posts the same steals under the new credit as under the old one, on the same games: 4 generated worlds (seeds 101, 202, 303, 404) x 80 games x authored and AI-refreshed styles at his real minutes. Only Steals changed, and only where the new credit moved the card's steals by 0.08 a game or more and the refit is more than 2 points (paired runs vary by about 0.05); the other cards keep their ratings.",
+  "cards": [
+    {
+      "preset": 2,
+      "label": "Ben Simmons – Rookie year (2017–18)",
+      "before": 54,
+      "after": 67,
+      "steals": {
+        "real": 1.728395061728395,
+        "reviewed": 1.728,
+        "newCreditBeforeRefit": 1.556,
+        "newCreditAfterRefit": 1.752
+      }
+    },
+    {
+      "preset": 3,
+      "label": "Al Horford – Rookie year (2007–08)",
+      "before": 51,
+      "after": 40,
+      "steals": {
+        "real": 0.7407407407407407,
+        "reviewed": 0.687,
+        "newCreditBeforeRefit": 0.799,
+        "newCreditAfterRefit": 0.699
+      }
+    },
+    {
+      "preset": 4,
+      "label": "Chris Paul – Rookie year (2005–06)",
+      "before": 66,
+      "after": 75,
+      "steals": {
+        "real": 2.2435897435897436,
+        "reviewed": 2.274,
+        "newCreditBeforeRefit": 1.997,
+        "newCreditAfterRefit": 2.277
+      }
+    },
+    {
+      "preset": 6,
+      "label": "Kawhi Leonard – Rookie year (2011–12)",
+      "before": 64,
+      "after": 80,
+      "steals": {
+        "real": 1.328125,
+        "reviewed": 1.429,
+        "newCreditBeforeRefit": 1.27,
+        "newCreditAfterRefit": 1.456
+      }
+    },
+    {
+      "preset": 7,
+      "label": "Dwight Howard – Rookie year (2004–05)",
+      "before": 62,
+      "after": 56,
+      "steals": {
+        "real": 0.9390243902439024,
+        "reviewed": 1.077,
+        "newCreditBeforeRefit": 1.181,
+        "newCreditAfterRefit": 1.095
+      }
+    },
+    {
+      "preset": 10,
+      "label": "Andrei Kirilenko – Rookie year (2001–02)",
+      "before": 54,
+      "after": 69,
+      "steals": {
+        "real": 1.4146341463414633,
+        "reviewed": 1.578,
+        "newCreditBeforeRefit": 1.341,
+        "newCreditAfterRefit": 1.582
+      }
+    },
+    {
+      "preset": 12,
+      "label": "Toney Douglas – Rookie year (2009–10)",
+      "before": 52,
+      "after": 59,
+      "steals": {
+        "real": 0.75,
+        "reviewed": 0.785,
+        "newCreditBeforeRefit": 0.682,
+        "newCreditAfterRefit": 0.779
+      }
+    },
+    {
+      "preset": 16,
+      "label": "Jarrett Culver – Rookie year (2019–20)",
+      "before": 48,
+      "after": 58,
+      "steals": {
+        "real": 0.9047619047619048,
+        "reviewed": 0.933,
+        "newCreditBeforeRefit": 0.844,
+        "newCreditAfterRefit": 0.926
+      }
+    },
+    {
+      "preset": 21,
+      "label": "Joel Embiid – MVP season (2022–23)",
+      "before": 40,
+      "after": 31,
+      "steals": {
+        "real": 1,
+        "reviewed": 0.944,
+        "newCreditBeforeRefit": 1.027,
+        "newCreditAfterRefit": 0.952
+      }
+    },
+    {
+      "preset": 24,
+      "label": "Blake Griffin – Rookie year (2010–11)",
+      "before": 24,
+      "after": 17,
+      "steals": {
+        "real": 0.7682926829268293,
+        "reviewed": 0.769,
+        "newCreditBeforeRefit": 0.891,
+        "newCreditAfterRefit": 0.763
+      }
+    },
+    {
+      "preset": 33,
+      "label": "Michael Kidd-Gilchrist – Rookie (2012–13 Charlotte Bobcats)",
+      "before": 16,
+      "after": 20,
+      "steals": {
+        "real": 0.6923076923076923,
+        "reviewed": 0.756,
+        "newCreditBeforeRefit": 0.669,
+        "newCreditAfterRefit": 0.753
+      }
+    }
+  ]
+}

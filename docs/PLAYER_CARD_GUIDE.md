@@ -533,7 +533,7 @@ P(turnover) = .118 × e^(−(handle − n)/240 + (pressure − n)/110 − (Feel_
 **Who commits the turnover:** weighted by (.3 + .7 × usage) × (.5 + pss/100) × (1.25 − drb/220) × (1.35 − oiq/150) × 1.3 if flashy, and × exp((turnovers − 50)/35).
 
 **What kind of turnover:**
-- A steal, with probability cl(.573 × e^((hands − n)/160), .35, .8). The steal goes to a defender weighted by (max(32, steal skill + .4·(Feel − 54)))^1.2, ×1.5 for a Point-of-attack defender.
+- A steal, with probability cl(.573 × e^((hands − n)/160), .35, .8). The steal goes to a defender weighted by (max(24, steal skill + .4·(Feel − 54)))^1.1, ×1.2 for a Point-of-attack defender and ×1.2 for the man guarding the ball handler (`sim.ts` `STEAL_CREDIT`, 2026-11-30; was ^1.2, ×1.5 and ×1.5 with a floor of 32, which put the league's leaders at 2.6–2.8 a game).
 - Otherwise an offensive foul 10% of the time, or the ball out of bounds.
 
 ## G. Assists
