@@ -1,5 +1,6 @@
 import { canOfferSwap, toggleTradePick } from '../engine/pickRules';
 import { tradePickLabel } from './tradePickLabel';
+import { naturalDepthPositions } from './depthChart';
 import { openDraftPickTrade } from './tradeAssetTabs';
 import { excludePicks, excludePlayers, pickExcluded, playerExcluded } from '../engine/tradeExclusions';
 // View model: turns the league state into the flat values the screens render.
@@ -770,8 +771,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
   perm([0, 1, 2, 3, 4], 0);
   const benchBy = SL.map((): number[] => []);
   mine.slice(5).forEach(id => {
-    const f = POSF[P[id].pos];
-    benchBy[f.indexOf(Math.max(...f))].push(id);
+    naturalDepthPositions(P[id].pos).forEach(pos => benchBy[SL.indexOf(pos)].push(id));
   });
   const depth = SL.map((pos, j) => {
     const sid = st5[bestPerm[j]],
@@ -779,15 +779,23 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       fit = sp ? POSF[sp.pos][j] : 0;
     return {
       pos,
-      count: 1 + benchBy[j].length + ' deep',
+      count: (sp ? 1 : 0) + benchBy[j].length + ' deep',
       s: sp
-        ? { name: sp.name, pos: sp.pos, ovr: sp.ovr, open: open(sid), face: gm.faceEl(sid, s.me), note: fit < 0.8 ? 'Out of position' : '' }
+        ? {
+            id: sid,
+            name: sp.name,
+            pos: sp.pos,
+            ovr: sp.ovr,
+            open: open(sid),
+            face: gm.faceEl(sid, s.me),
+            note: fit < 0.8 ? 'Out of position' : '',
+          }
         : { name: '—', pos: '', ovr: '', open: () => {}, face: null, note: '' },
-      bench: benchBy[j].map(id => ({ name: P[id].name, pos: P[id].pos, ovr: P[id].ovr, tone: tone(P[id].ovr), open: open(id) })),
+      bench: benchBy[j].map(id => ({ id, name: P[id].name, pos: P[id].pos, ovr: P[id].ovr, tone: tone(P[id].ovr), open: open(id) })),
     };
   });
   const roleMap = {};
-  mine.forEach(id => gm.rolesOf(P[id]).forEach(r => (roleMap[r] = roleMap[r] || []).push(P[id].name)));
+  mine.forEach(id => gm.rolesOf(P[id]).forEach(r => (roleMap[r] = roleMap[r] || []).push(id)));
   const roles = roleDefs().map(([name, desc, mn, mx]) => {
     const ps = roleMap[name] || [],
       n = ps.length,
@@ -800,7 +808,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       status: stt,
       color: stt === 'Thin' ? 'var(--color-accent-800)' : stt === 'Surplus' ? 'var(--color-neutral-700)' : 'var(--color-text)',
       fw: stt === 'Thin' ? 600 : 400,
-      players: ps.join(', ') || '—',
+      players: ps.map(id => P[id].name).join(', ') || '—',
+      playerIds: ps,
     };
   });
   const gaps = roles.filter(r => r.status === 'Thin').map(r => r.name);

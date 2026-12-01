@@ -22,6 +22,7 @@ try {
       export {DevelopmentScreen} from './src/ui/screens/DevelopmentScreen';
       export {TradeScreen} from './src/ui/screens/TradeScreen';
       export {tradeContractTerm} from './src/ui/tradePlayerColumns';
+      export {DepthChartScreen} from './src/ui/screens/DepthChartScreen';
     `,
       resolveDir: process.cwd(),
       loader: 'tsx',
@@ -177,6 +178,55 @@ try {
   assert(lazyHtml.includes('Line Score') && lazyHtml.includes('Four Factors'));
   assert(lazyHtml.includes('Play-by-Play') && lazyHtml.includes('Shot Charts') && lazyHtml.includes('Plus/Minus'));
   assert(lazyHtml.includes('Q1') && lazyHtml.includes('Q4'), 'Quarter controls remain available');
+  // Flexible bench positions must appear at both natural spots without changing the players,
+  // their actual starting assignments, role counts or existing dashboard/mailbox data paths.
+  const dg = m.Game.create(681, [0]);
+  const depthIds = dg.state.rosters[0];
+  const depthPositions = ['G', 'GF', 'F', 'FC', 'C', 'G', 'GF', 'F', 'FC'];
+  depthPositions.forEach((pos, i) => {
+    dg.db.P[depthIds[i]].pos = pos;
+  });
+  dg.setState({ screen: 'depth', modal: false, teamModal: null, boxId: null });
+  const depthPlayersBefore = structuredClone(depthIds.map(id => dg.db.P[id]));
+  const depthOrderBefore = depthIds.slice();
+  const depthVm = m.buildView(dg, { current: null }, extras);
+  const depthHtml = m.renderToString(m.createElement(m.DepthChartScreen, { vm: depthVm }));
+  assert(depthHtml.indexOf('depth-chart-starters') < depthHtml.indexOf('depth-chart-roles'));
+  assert(depthHtml.indexOf('depth-chart-roles') < depthHtml.indexOf('depth-chart-matrix'), 'approved roles-first order');
+  assert.equal((depthHtml.match(/class="depth-chart-position-heading"/g) || []).length, 5);
+  assert.equal((depthHtml.match(/data-role=/g) || []).length, depthVm.roles.length);
+  assert(depthHtml.replace(/<!--[\s\S]*?-->/g, '').includes(depthIds.length + ' unique players'));
+  assert.equal(depthVm.depth.filter(column => column.s.id != null).length, 5);
+  assert.deepEqual(
+    depthVm.depth.map(column => column.s.id),
+    depthIds.slice(0, 5),
+    'the first five keep their existing best-fit assignment',
+  );
+  for (const [index, expected] of [
+    [5, ['PG', 'SG']],
+    [6, ['SG', 'SF']],
+    [7, ['SF', 'PF']],
+    [8, ['PF', 'C']],
+  ] as const) {
+    const pid = depthIds[index];
+    assert.deepEqual(
+      depthVm.depth.filter(column => column.bench.some(p => p.id === pid)).map(column => column.pos),
+      expected,
+    );
+    for (const pos of expected) assert(depthHtml.includes('aria-label="' + dg.db.P[pid].name + ' at ' + pos + ', cover"'));
+  }
+  for (const role of depthVm.roles) {
+    const expected = depthIds.filter(id => dg.rolesOf(dg.db.P[id]).includes(role.name));
+    assert.deepEqual(role.playerIds, expected);
+    assert.equal(role.count, expected.length, 'each person counts once per role');
+    assert.equal(role.players, expected.map(id => dg.db.P[id].name).join(', ') || '—');
+  }
+  assert.deepEqual(depthIds, depthOrderBefore);
+  assert.deepEqual(
+    depthIds.map(id => dg.db.P[id]),
+    depthPlayersBefore,
+    'depth-chart display preserves ratings, stats, listed positions and contracts',
+  );
   console.log(
     'PASS: visible screen data, rendered finance/owner/transactions/scouting/overseas/development/trade screens, hidden profile work and intact shell controls.',
   );

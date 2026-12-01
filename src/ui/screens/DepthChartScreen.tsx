@@ -1,180 +1,255 @@
+import { useState } from 'react';
 import type { VM } from '../vm';
+import { DEPTH_POSITIONS, naturalDepthPositions } from '../depthChart';
+import './DepthChartScreen.css';
+
+type Preferences = { selected: number | null; sort: 'order' | 'name' | 'ovr'; dir: number };
+const PREFERENCES = new WeakMap<object, Map<number, Preferences>>();
 
 export function DepthChartScreen({ vm }: { vm: VM }) {
+  return <RolesFirstDepthChart key={vm.ctx.s.me} vm={vm} />;
+}
+
+function RolesFirstDepthChart({ vm }: { vm: VM }) {
+  const { gm, s, open } = vm.ctx;
+  const ids: number[] = [...new Set<number>((s.rosters[s.me] || []).filter((id: number) => gm.db.P[id]))];
+  const players = ids.map(id => gm.db.P[id]);
+  let clubs = PREFERENCES.get(gm.db);
+  if (!clubs) PREFERENCES.set(gm.db, (clubs = new Map()));
+  let remembered = clubs.get(s.me);
+  if (!remembered) {
+    remembered = { selected: players.find(p => naturalDepthPositions(p.pos).length > 1)?.id ?? ids[0] ?? null, sort: 'order', dir: 1 };
+    clubs.set(s.me, remembered);
+  }
+  const preferences = remembered;
+  const [selectedId, setSelectedId] = useState(preferences.selected);
+  const [sort, setSort] = useState(preferences.sort);
+  const [dir, setDir] = useState(preferences.dir);
+  const starters = new Map<number, any>(
+    (vm.depth || []).filter((column: any) => column.s?.id != null).map((column: any) => [column.s.id, column]),
+  );
+  const selected = players.find(p => p.id === selectedId) || players[0];
+  const ordered =
+    sort === 'order' ? players : players.slice().sort((a, b) => dir * (sort === 'name' ? a.name.localeCompare(b.name) : a.ovr - b.ovr));
+  const choose = (id: number) => {
+    preferences.selected = id;
+    setSelectedId(id);
+  };
+  const sortBy = (field: 'name' | 'ovr') => {
+    const direction = sort === field ? -dir : field === 'name' ? 1 : -1;
+    preferences.sort = field;
+    preferences.dir = direction;
+    setSort(field);
+    setDir(direction);
+  };
+  const arrow = (field: 'name' | 'ovr') => (sort === field ? (dir === 1 ? ' ↑' : ' ↓') : '');
+  const sortDirection = (field: 'name' | 'ovr'): 'ascending' | 'descending' | undefined =>
+    sort === field ? (dir === 1 ? 'ascending' : 'descending') : undefined;
+  const name = (id: number) => (
+    <button type="button" className="depth-chart-name" onClick={() => open(id)}>
+      {gm.db.P[id].name}
+    </button>
+  );
+  const face = (id: number) => (
+    <span className="gm-face depth-chart-face" aria-hidden="true">
+      {gm.faceEl(id, s.me)}
+    </span>
+  );
+  const identity = (p: any) => (
+    <div className="depth-chart-person">
+      {face(p.id)}
+      <div>
+        {name(p.id)}
+        {gm.db.C[p.rep] && <img className="depth-chart-flag" src={gm.flag(p.rep)} alt={gm.db.C[p.rep].n} title={gm.db.C[p.rep].n} />}
+        {p.inj && (
+          <div className="depth-chart-injury">
+            {p.inj.name} · {p.inj.dtd ? 'DTD' : gm.injText(p, true)}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+  const coverage = (p: any) =>
+    naturalDepthPositions(p.pos).map(pos => (
+      <span className="depth-chart-position" key={pos}>
+        {pos}
+      </span>
+    ));
+  const countAt = (pos: string) => players.filter(p => naturalDepthPositions(p.pos).some(spot => spot === pos)).length;
   return (
-    <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '24px', marginBottom: '24px' }}>
-        {(vm.comp || []).map((st: any, i: number) => (
-          <div key={i} style={{ borderTop: '1px solid var(--color-text)', paddingTop: '8px' }}>
-            <div style={{ fontSize: '10.5px', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-neutral-700)' }}>
-              {st.label}
-            </div>
-            <div style={{ fontFamily: 'var(--font-heading)', fontSize: '32px', lineHeight: '1.05' }}>{st.value}</div>
-            <div style={{ color: 'var(--color-neutral-700)', fontSize: '12px' }}>{st.sub}</div>
+    <section className="depth-chart-screen" aria-label="Depth chart">
+      <div className="depth-chart-summary">
+        {(vm.comp || []).map((stat: any) => (
+          <div key={stat.label}>
+            <div className="depth-chart-kicker">{stat.label}</div>
+            <strong>{stat.value === 'NaN' ? '—' : stat.value}</strong>
+            <div className="depth-chart-muted">{stat.sub}</div>
           </div>
         ))}
       </div>
-      <h4 style={{ margin: '0 0 8px', fontSize: '19px' }}>Depth chart</h4>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,minmax(0,1fr))', gap: '16px', marginBottom: '30px' }}>
-        {(vm.depth || []).map((c: any, i: number) => (
-          <div key={i}>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'baseline',
-                borderBottom: '1px solid var(--color-text)',
-                paddingBottom: '2px',
-                marginBottom: '8px',
-              }}
-            >
-              <span style={{ fontFamily: 'var(--font-heading)', fontSize: '22px' }}>{c.pos}</span>
-              <span style={{ fontSize: '11px', color: 'var(--color-neutral-600)' }}>{c.count}</span>
-            </div>
-            {/* Every starter box is the same height, with a line kept for the out-of-position note, so the
-                five columns (and the bench lists under them) stay lined up. */}
-            <div
-              className="hv3"
-              onClick={c.s.open}
-              title={c.s.note ? c.s.name + ': playing out of position (his ratings fit another spot better)' : c.s.name}
-              style={{
-                display: 'flex',
-                gap: '10px',
-                alignItems: 'center',
-                padding: '8px',
-                border: '1px solid var(--color-accent)',
-                borderRadius: 'var(--radius-md)',
-                cursor: 'pointer',
-                marginBottom: '6px',
-                height: '80px',
-                boxSizing: 'border-box',
-              }}
-            >
-              <div className="gm-face" style={{ width: '40px', height: '60px', flex: 'none', overflow: 'hidden' }}>
-                {c.s.face}
-              </div>
-              <div style={{ minWidth: '0', flex: '1' }}>
-                <div
-                  style={{
-                    fontSize: '10px',
-                    letterSpacing: '.1em',
-                    textTransform: 'uppercase',
-                    color: 'var(--color-accent-700)',
-                    lineHeight: '13px',
-                  }}
-                >
-                  Starter
-                </div>
-                <div
-                  title={c.s.name}
-                  style={{
-                    fontFamily: 'var(--font-heading)',
-                    fontSize: '17px',
-                    fontWeight: '600',
-                    lineHeight: '1.1',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {c.s.name}
-                </div>
-                <div
-                  style={{
-                    fontSize: '12px',
-                    color: 'var(--color-neutral-700)',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {c.s.pos} · {c.s.ovr} ovr
-                </div>
-                <div
-                  style={{
-                    fontSize: '11px',
-                    color: 'var(--color-accent-800)',
-                    fontStyle: 'italic',
-                    height: '14px',
-                    lineHeight: '14px',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                  }}
-                >
-                  {c.s.note}
-                </div>
-              </div>
-            </div>
-            {(c.bench || []).map((b: any, i: number) => (
-              <div
-                key={i}
-                className="hv1"
-                onClick={b.open}
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  gap: '6px',
-                  padding: '4px 2px',
-                  borderBottom: '1px solid var(--color-divider)',
-                  cursor: 'pointer',
-                }}
-              >
-                <span title={b.name} style={{ minWidth: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {b.name} <span style={{ color: 'var(--color-neutral-600)', fontSize: '11px' }}>{b.pos}</span>
+      <div className="depth-chart-legend">
+        <span>
+          <strong>{ids.length} unique players</strong> · Coverage can span multiple positions
+        </span>
+        <span>G · PG / SG</span>
+        <span>GF · SG / SF</span>
+        <span>F · SF / PF</span>
+        <span>FC · PF / C</span>
+      </div>
+      {selected && (
+        <div className="depth-chart-focus" aria-live="polite" aria-label="Selected player coverage">
+          {identity(selected)}
+          <span className="depth-chart-muted">
+            {selected.pos} · {selected.ovr} OVR · {starters.has(selected.id) ? 'Starts at ' + starters.get(selected.id).pos : 'Bench'}
+          </span>
+          <div className="depth-chart-covers">Can cover {coverage(selected)}</div>
+          <button type="button" className="btn btn-secondary" onClick={() => open(selected.id)}>
+            Open profile
+          </button>
+        </div>
+      )}
+      <section className="depth-chart-starters" aria-label="Starting five">
+        {(vm.depth || []).map((column: any) => (
+          <div key={column.pos} className="depth-chart-starter" data-starter-position={column.pos} data-player-id={column.s.id}>
+            <div className="depth-chart-kicker">{column.pos} · Starter</div>
+            {column.s.id != null ? (
+              <>
+                <span className="gm-face depth-chart-face" aria-hidden="true">
+                  {column.s.face}
                 </span>
-                <span style={{ color: b.tone, fontWeight: '600' }}>{b.ovr}</span>
-              </div>
-            ))}
+                {name(column.s.id)}
+                <span className="depth-chart-muted">
+                  {column.s.pos} · {column.s.ovr} OVR
+                </span>
+                <span className="depth-chart-note">{column.s.note || '\u00a0'}</span>
+              </>
+            ) : (
+              <span className="depth-chart-muted">No starter</span>
+            )}
           </div>
         ))}
-      </div>
-      <h4 style={{ margin: '0 0 4px', fontSize: '19px' }}>Roles</h4>
-      <table className="table" style={{ fontSize: '13px' }}>
-        <thead>
-          <tr>
-            <th style={{ padding: '6px 8px' }}>Role</th>
-            <th style={{ padding: '6px 8px' }}>What it means</th>
-            <th style={{ padding: '6px 8px', textAlign: 'right', whiteSpace: 'nowrap' }}>Have</th>
-            <th style={{ padding: '6px 8px', textAlign: 'right', whiteSpace: 'nowrap' }}>Target</th>
-            <th style={{ padding: '6px 8px' }}>Status</th>
-            <th style={{ padding: '6px 8px' }}>Players</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(vm.roles || []).map((r: any, i: number) => (
-            <tr key={i}>
-              <td
-                title={r.name}
-                style={{ padding: '5px 8px', whiteSpace: 'nowrap', maxWidth: '26ch', overflow: 'hidden', textOverflow: 'ellipsis' }}
-              >
-                {r.name}
-              </td>
-              <td style={{ padding: '5px 8px', color: 'var(--color-neutral-700)' }}>{r.desc}</td>
-              <td
-                style={{
-                  padding: '5px 8px',
-                  textAlign: 'right',
-                  whiteSpace: 'nowrap',
-                  fontFamily: 'var(--font-heading)',
-                  fontSize: '18px',
-                }}
-              >
-                {r.count}
-              </td>
-              <td style={{ padding: '5px 8px', textAlign: 'right', whiteSpace: 'nowrap', color: 'var(--color-neutral-700)' }}>
-                {r.target}
-              </td>
-              <td style={{ padding: '5px 8px', color: r.color, fontWeight: r.fw }}>{r.status}</td>
-              <td style={{ padding: '5px 8px', fontSize: '12px' }}>{r.players}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p style={{ margin: '10px 0 0', color: 'var(--color-neutral-700)', fontSize: '12px' }}>
-        Roles come from ratings, and a player can fill more than one. Starters come from your Roster order and are placed where they fit
-        best.
-      </p>
-    </>
+      </section>
+      <section className="depth-chart-roles" aria-label="Team roles">
+        <h3>Roles</h3>
+        <div className="depth-chart-scroll">
+          <table className="table depth-chart-role-table">
+            <thead>
+              <tr>
+                <th>Role</th>
+                <th>What it means</th>
+                <th className="depth-chart-number">Have</th>
+                <th className="depth-chart-number">Target</th>
+                <th>Status</th>
+                <th>Players</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(vm.roles || []).map((role: any) => (
+                <tr key={role.name} data-role={role.name}>
+                  <th scope="row">{role.name}</th>
+                  <td className="depth-chart-muted">{role.desc}</td>
+                  <td className="depth-chart-number">{role.count}</td>
+                  <td className="depth-chart-number depth-chart-muted">{role.target}</td>
+                  <td>
+                    <span className={'depth-chart-status' + (role.status === 'Thin' ? ' depth-chart-thin' : '')}>{role.status}</span>
+                  </td>
+                  <td className="depth-chart-role-players">
+                    {role.playerIds?.length
+                      ? role.playerIds.map((id: number, index: number) => (
+                          <span key={id}>
+                            {index > 0 && ', '}
+                            {name(id)}
+                          </span>
+                        ))
+                      : role.players || '—'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="depth-chart-caption">
+          Roles come from ratings, and a player can fill more than one. Starting assignments follow your Roster order and best fit; coverage
+          does not change a player’s listed position.
+        </p>
+      </section>
+      <section aria-label="Position coverage">
+        <header className="depth-chart-heading">
+          <h3>Depth chart</h3>
+          <button type="button" className="btn btn-secondary" onClick={vm.goRoster}>
+            Set lineup
+          </button>
+        </header>
+        <div className="depth-chart-scroll">
+          <table className="table depth-chart-matrix">
+            <thead>
+              <tr>
+                <th aria-sort={sortDirection('name')}>
+                  <button type="button" onClick={() => sortBy('name')}>
+                    Player{arrow('name')}
+                  </button>
+                </th>
+                <th>Listed</th>
+                <th className="depth-chart-number" aria-sort={sortDirection('ovr')}>
+                  <button type="button" onClick={() => sortBy('ovr')}>
+                    OVR{arrow('ovr')}
+                  </button>
+                </th>
+                {DEPTH_POSITIONS.map(pos => (
+                  <th className="depth-chart-position-heading" key={pos}>
+                    {pos}
+                    <span>{countAt(pos)} can cover</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ordered.map(p => (
+                <tr key={p.id} data-player-id={p.id} data-selected={selected?.id === p.id}>
+                  <td className="depth-chart-player-cell">
+                    {identity(p)}
+                    {starters.get(p.id)?.s.note && <div className="depth-chart-note">{starters.get(p.id).s.note}</div>}
+                  </td>
+                  <td>{p.pos}</td>
+                  <td className="depth-chart-number">{p.ovr}</td>
+                  {DEPTH_POSITIONS.map(pos => {
+                    const starter = starters.get(p.id)?.pos === pos,
+                      fits = naturalDepthPositions(p.pos).includes(pos);
+                    return (
+                      <td key={pos} className="depth-chart-fit" data-position={pos}>
+                        {fits || starter ? (
+                          <button
+                            type="button"
+                            className={'depth-chart-fit-button' + (starter ? ' depth-chart-fit-starter' : '')}
+                            aria-label={p.name + ' at ' + pos + (starter ? ', starter' : ', cover')}
+                            aria-pressed={selected?.id === p.id}
+                            onClick={() => choose(p.id)}
+                          >
+                            {starter ? 'Starter' : 'Cover'}
+                          </button>
+                        ) : (
+                          <span className="depth-chart-muted">—</span>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+              {!players.length && (
+                <tr>
+                  <td colSpan={8} className="depth-chart-muted">
+                    No players on this roster.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <p className="depth-chart-caption">
+          Starter = assigned spot · Cover = another usual spot · — = not a usual spot. Each player counts once in the roster and role
+          totals.
+        </p>
+      </section>
+    </section>
   );
 }

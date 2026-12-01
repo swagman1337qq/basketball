@@ -1,0 +1,304 @@
+.depth-chart-screen {
+  min-width: 0;
+  container-type: inline-size;
+  font-size: 13px;
+}
+.depth-chart-screen h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.depth-chart-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.depth-chart-summary > div {
+  border-top: 1px solid var(--color-divider);
+  padding-top: 6px;
+}
+.depth-chart-summary strong {
+  display: block;
+  margin: 2px 0;
+  font: 500 23px/1.2 var(--font-heading);
+  font-variant-numeric: tabular-nums;
+}
+.depth-chart-kicker {
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-neutral-700);
+}
+.depth-chart-muted {
+  color: var(--color-neutral-700);
+  font-size: 12px;
+}
+.depth-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--color-neutral-700);
+}
+.depth-chart-focus {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-sm);
+}
+.depth-chart-focus > .depth-chart-person {
+  flex: 1 1 200px;
+}
+.depth-chart-focus > .btn,
+.depth-chart-heading > .btn {
+  font-size: 12px;
+  padding: 5px 8px;
+}
+.depth-chart-person {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-width: 0;
+}
+.depth-chart-person > div {
+  min-width: 0;
+}
+.depth-chart-face {
+  display: inline-block;
+  width: 32px;
+  height: 40px;
+  overflow: hidden;
+  flex: none;
+  border-radius: 3px;
+}
+.depth-chart-name {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--color-accent-700);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.depth-chart-name:hover {
+  text-decoration: underline;
+}
+.depth-chart-name:focus-visible,
+.depth-chart-fit-button:focus-visible,
+.depth-chart-matrix th > button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.depth-chart-flag {
+  width: 15px;
+  height: 10px;
+  object-fit: cover;
+  vertical-align: middle;
+  margin-left: 5px;
+}
+.depth-chart-injury,
+.depth-chart-note {
+  font-size: 11px;
+  color: var(--color-accent-800);
+}
+.depth-chart-covers {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 12px;
+}
+.depth-chart-position {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid var(--color-divider);
+  border-radius: 3px;
+  font-size: 11px;
+}
+.depth-chart-starters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.depth-chart-starter {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  grid-template-rows: auto 44px minmax(2.8em, auto) auto auto;
+  gap: 4px;
+  padding: 6px 0;
+  border-top: 1px solid var(--color-divider);
+  min-width: 0;
+}
+.depth-chart-starter .depth-chart-face {
+  width: 36px;
+  height: 44px;
+}
+.depth-chart-starter .depth-chart-name {
+  align-self: start;
+}
+.depth-chart-note {
+  min-height: 1.3em;
+}
+.depth-chart-roles {
+  margin-bottom: 17px;
+}
+.depth-chart-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.depth-chart-screen .table {
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.depth-chart-screen .table :is(th, td) {
+  padding: 5px 6px;
+}
+.depth-chart-screen .table thead th {
+  font-size: 11px;
+}
+.depth-chart-screen .table tbody th {
+  text-align: left;
+  font-weight: 500;
+  border-bottom: 1px solid var(--color-divider);
+}
+.depth-chart-screen .depth-chart-number {
+  text-align: right;
+  white-space: nowrap;
+}
+.depth-chart-role-table {
+  min-width: 720px;
+}
+.depth-chart-role-table :is(td, tbody th) {
+  vertical-align: top;
+}
+.depth-chart-role-table th:first-child {
+  width: 15%;
+}
+.depth-chart-role-table th:nth-child(2) {
+  width: 22%;
+}
+.depth-chart-role-table th:last-child {
+  width: 36%;
+}
+.depth-chart-role-players {
+  font-size: 12px;
+}
+.depth-chart-role-players .depth-chart-name {
+  color: inherit;
+}
+.depth-chart-status {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 11px;
+  background: color-mix(in srgb, var(--color-text) 5%, transparent);
+}
+.depth-chart-thin {
+  color: var(--color-accent-800);
+  background: var(--color-accent-100);
+}
+.depth-chart-caption {
+  margin: 8px 0 0;
+  color: var(--color-neutral-700);
+  font-size: 12px;
+}
+.depth-chart-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.depth-chart-heading h3 {
+  margin: 0;
+}
+.depth-chart-matrix {
+  min-width: 650px;
+}
+.depth-chart-matrix .depth-chart-player-cell,
+.depth-chart-matrix th:first-child {
+  min-width: 210px;
+  width: 30%;
+}
+.depth-chart-matrix .depth-chart-position-heading,
+.depth-chart-matrix .depth-chart-fit {
+  text-align: center;
+}
+.depth-chart-position-heading > span {
+  display: block;
+  color: var(--color-neutral-700);
+  font-size: 11px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.depth-chart-matrix th > button {
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.depth-chart-matrix tr[data-selected='true'] {
+  background: color-mix(in srgb, var(--color-accent) 9%, var(--color-bg));
+}
+.depth-chart-fit-button {
+  min-width: 56px;
+  padding: 4px 6px;
+  background: transparent;
+  border: 1px solid var(--color-divider);
+  border-radius: 3px;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.depth-chart-fit-starter {
+  border-color: var(--color-accent);
+  background: var(--color-accent-100);
+}
+.depth-chart-fit-button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+}
+@container (max-width: 740px) {
+  .depth-chart-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .depth-chart-starters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width: 480px) {
+  .depth-chart-starters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .depth-chart-focus {
+    align-items: start;
+  }
+  .depth-chart-focus > .depth-chart-person {
+    flex-basis: 100%;
+  }
+}
+@media (pointer: coarse) {
+  .depth-chart-fit-button,
+  .depth-chart-name {
+    min-height: 44px;
+  }
+}
