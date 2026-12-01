@@ -548,12 +548,14 @@
 .draft-board .draft-pick-item:nth-child(even) {
   background: color-mix(in srgb, var(--color-text) 3%, transparent);
 }
-.draft-board .draft-pick-item[data-on-clock='true'] {
-  background: var(--color-neutral-100);
-  box-shadow: inset 3px 0 var(--color-accent);
-}
-.draft-board .draft-pick-item[data-on-clock='true'][data-user-pick='true'] {
+.draft-board .draft-pick-item[data-on-clock='true'],
+.draft-board .draft-clock-summary[data-on-clock='true'] {
+  background: var(--color-neutral-200);
   box-shadow: none;
+}
+.draft-board .draft-clock-summary[data-on-clock='true'] {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
 }
 .draft-board
   .draft-pick-item[data-on-clock='true'][data-user-pick='true']

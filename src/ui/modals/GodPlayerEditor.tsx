@@ -39,7 +39,8 @@ const fmtH = (i: number) => Math.floor(i / 12) + '′' + (i % 12) + '″';
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 // U.S. hometowns: the City and State fields filter each other. A state narrows the city list to
 // its towns (still searchable); a known town narrows the state list to the states that have one
-// (Plano → Illinois, Texas; New York → New York). No state, or an unknown town: everything.
+// (Plano → Illinois, Texas; New York → New York). Clearing the state also clears the town,
+// so a new hometown can start in any state. No town, or an unknown town: every state.
 let US_ALL: { v: string; sub: string }[] | null = null,
   US_IDX: Map<string, string[]> | null = null;
 const usAll = (all: Record<string, string>) => {
@@ -709,8 +710,10 @@ export function GodPlayerEditor({ vm }: { vm: VM }) {
                 onChange={v =>
                   mut(q => {
                     const ok = validState(v);
-                    if (!v.trim()) delete q.state;
-                    else q.state = ok || v;
+                    if (!v.trim()) {
+                      delete q.state;
+                      delete q.city;
+                    } else q.state = ok || v;
                   })
                 }
                 onPick={o =>
@@ -726,10 +729,11 @@ export function GodPlayerEditor({ vm }: { vm: VM }) {
               <button
                 className="btn btn-ghost"
                 style={{ fontSize: '11.5px', padding: '1px 6px' }}
-                title="Search towns in every state again"
+                title="Clear city and state to choose a new hometown"
                 onClick={() =>
                   mut(q => {
                     delete q.state;
+                    delete q.city;
                   })
                 }
               >

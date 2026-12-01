@@ -13,6 +13,7 @@ import { LoadDraftClass } from '../LoadDraftClass';
 import { scoutReport } from '../../engine/scoutReport';
 import { DraftProspectCard } from './DraftProspectCard';
 import { DraftOrderStrip } from './DraftOrderStrip';
+import { teamWash } from '../teamTint';
 import { CombineGrid, WorkoutBlock } from './DraftWorkout';
 import { combineOf, ftIn, WO_MAX, woOpen, woUsed, worked } from '../../engine/workouts';
 import './DraftScreen.css';
@@ -286,7 +287,11 @@ function DraftBoard({ vm }: { vm: VM }) {
     <section className="draft-board draft-ledger draft-order-strip" aria-label="Draft board">
       {head}
       <div className="draft-ledger-header">
-        <div className="draft-clock-summary">
+        <div
+          className="draft-clock-summary"
+          data-on-clock={!!clockPick}
+          style={clockPick?.mine ? { background: teamWash(clockPick.primaryColor) } : undefined}
+        >
           {vm.dr.isCurrent && (
             <>
               <div className="draft-kicker">
