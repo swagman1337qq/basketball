@@ -23,6 +23,7 @@ try {
       export {TradeScreen} from './src/ui/screens/TradeScreen';
       export {tradeContractTerm} from './src/ui/tradePlayerColumns';
       export {DepthChartScreen} from './src/ui/screens/DepthChartScreen';
+      export {ContractsScreen} from './src/ui/screens/ContractsScreen';
     `,
       resolveDir: process.cwd(),
       loader: 'tsx',
@@ -191,9 +192,9 @@ try {
   const depthOrderBefore = depthIds.slice();
   const depthVm = m.buildView(dg, { current: null }, extras);
   const depthHtml = m.renderToString(m.createElement(m.DepthChartScreen, { vm: depthVm }));
-  assert(depthHtml.indexOf('depth-chart-starters') < depthHtml.indexOf('depth-chart-roles'));
-  assert(depthHtml.indexOf('depth-chart-roles') < depthHtml.indexOf('depth-chart-matrix'), 'approved roles-first order');
-  assert.equal((depthHtml.match(/class="depth-chart-position-heading"/g) || []).length, 5);
+  assert(depthHtml.indexOf('depth-chart-ranked') < depthHtml.indexOf('depth-chart-roles'), 'position rows before the full roles table');
+  assert.equal((depthHtml.match(/data-position=/g) || []).length, 5);
+  assert.equal((depthHtml.match(/data-starter="true"/g) || []).length, 5);
   assert.equal((depthHtml.match(/data-role=/g) || []).length, depthVm.roles.length);
   assert(depthHtml.replace(/<!--[\s\S]*?-->/g, '').includes(depthIds.length + ' unique players'));
   assert.equal(depthVm.depth.filter(column => column.s.id != null).length, 5);
@@ -213,7 +214,10 @@ try {
       depthVm.depth.filter(column => column.bench.some(p => p.id === pid)).map(column => column.pos),
       expected,
     );
-    for (const pos of expected) assert(depthHtml.includes('aria-label="' + dg.db.P[pid].name + ' at ' + pos + ', cover"'));
+    for (const pos of expected) {
+      const row = depthHtml.match(new RegExp('<tr data-position="' + pos + '">([\\s\\S]*?)</tr>'))?.[1];
+      assert(row?.includes('data-player-id="' + pid + '"'), 'flexible player remains visible at ' + pos);
+    }
   }
   for (const role of depthVm.roles) {
     const expected = depthIds.filter(id => dg.rolesOf(dg.db.P[id]).includes(role.name));
@@ -226,6 +230,45 @@ try {
     depthIds.map(id => dg.db.P[id]),
     depthPlayersBefore,
     'depth-chart display preserves ratings, stats, listed positions and contracts',
+  );
+  const cg = m.Game.create(713, [0]);
+  const contractIds = cg.state.rosters[0].slice(0, 7),
+    cy = cg.Y;
+  cg.setState({ screen: 'contracts', phase: 'regular', day: 10, rosters: { ...cg.state.rosters, 0: contractIds } });
+  for (const id of contractIds) {
+    Object.assign(cg.db.P[id], { exp: cy + 5, ctype: 'standard', yrsWith: 5 });
+    delete cg.db.P[id].opt;
+    delete cg.db.P[id].ext;
+    delete cg.db.P[id].rookieScale;
+  }
+  cg.db.P[contractIds[0]].exp = cy;
+  Object.assign(cg.db.P[contractIds[1]], { exp: cy + 1, opt: { kind: 'team', season: cy + 1 } });
+  Object.assign(cg.db.P[contractIds[2]], { exp: cy, ext: { yrs: 2, amt: 12, raise: 0.05 } });
+  Object.assign(cg.db.P[contractIds[3]], { exp: cy, ctype: 'tenDay' });
+  Object.assign(cg.db.P[contractIds[4]], { exp: cy, rookieScale: { pick: 10 } });
+  Object.assign(cg.db.P[contractIds[5]], { exp: cy + 3 });
+  const contractsBefore = structuredClone(contractIds.map(id => cg.db.P[id]));
+  const contractsHtml = m.renderToString(m.createElement(m.ContractsScreen, { vm: m.buildView(cg, { current: null }, extras) }));
+  assert.equal((contractsHtml.match(/data-contract-player=/g) || []).length, 6, 'one row per player within the four-summer window');
+  for (const [index, year, kind] of [
+    [0, cy, 'expiry'],
+    [1, cy, 'option'],
+    [1, cy + 1, 'expiry'],
+    [2, cy + 2, 'expiry'],
+    [3, cy, 'expiry'],
+    [4, cy, 'expiry'],
+    [5, cy + 3, 'expiry'],
+  ] as const)
+    assert(
+      contractsHtml.includes('data-event-key="' + contractIds[index] + ':' + year + ':' + kind + '"'),
+      'keeps option, expiry and signed-extension events',
+    );
+  assert(!contractsHtml.includes('data-contract-player="' + contractIds[6] + '"'), 'longer contracts remain outside the window');
+  assert(contractsHtml.includes('Restricted') && contractsHtml.includes('QO ≈') && contractsHtml.includes('Contract details'));
+  assert.deepEqual(
+    contractIds.map(id => cg.db.P[id]),
+    contractsBefore,
+    'the timeline never rewrites a contract or player history',
   );
   console.log(
     'PASS: visible screen data, rendered finance/owner/transactions/scouting/overseas/development/trade screens, hidden profile work and intact shell controls.',

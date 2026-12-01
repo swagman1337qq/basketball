@@ -1,6 +1,8 @@
 // Contracts: what's coming up on your roster, summer by summer. Who becomes a free agent and
 // what kind (restricted with a qualifying offer, or unrestricted), the Bird rights you'll hold,
 // player and team options, extension windows, estimated cap holds, and live offer sheets.
+import { useState } from 'react';
+import './ContractsScreen.css';
 import type { VM } from '../vm';
 import { BIRD_LABEL, capHold, describeContract, extWindow, qoFor, yosOf } from '../../engine/cba';
 import { decisionsFor } from '../../engine/cbaFlow';
@@ -37,11 +39,14 @@ const tag = (text: string, color: string, title?: string) => (
 );
 const C_RFA = 'var(--rt-0)',
   C_UFA = 'var(--rt-4)',
-  C_OPT = 'var(--color-accent-700)',
-  C_EXT = 'var(--rt-2)';
+  C_OPT = 'var(--color-accent-700)';
 const NO_BIRD = ['tenDay', 'hardship', 'ex10'];
 
+const SELECTIONS = new WeakMap<object, Map<number, string>>();
 export function ContractsScreen({ vm }: { vm: VM }) {
+  return <ContractTimeline key={vm.ctx.s.me} vm={vm} />;
+}
+function ContractTimeline({ vm }: { vm: VM }) {
   const { gm, s, T, open } = vm.ctx,
     P = gm.db.P,
     tid = s.me,
@@ -86,7 +91,11 @@ export function ContractsScreen({ vm }: { vm: VM }) {
   );
   const who = (p: any) => (
     <td style={tdc}>
-      <Link pid={p.id} onClick={() => open(p.id)}>
+      <Link
+        pid={p.id}
+        onClick={() => open(p.id)}
+        style={{ display: 'inline', maxWidth: 'none', whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip' }}
+      >
         {p.name}
       </Link>{' '}
       <span style={muted}>
@@ -143,8 +152,59 @@ export function ContractsScreen({ vm }: { vm: VM }) {
     </div>
   );
 
+  const events = groups.flatMap(g => [
+    ...g.opts.map(p => ({ key: p.id + ':' + g.y + ':option', p, y: g.y, option: true, o: outlook(p, g.y) })),
+    ...g.ending.map(p => ({ key: p.id + ':' + g.y + ':expiry', p, y: g.y, option: false, o: outlook(p, g.y) })),
+  ]);
+  let selections = SELECTIONS.get(gm.db);
+  if (!selections) SELECTIONS.set(gm.db, (selections = new Map()));
+  const remembered = selections;
+  const [selectedKey, setSelectedKey] = useState(remembered.get(tid));
+  const selected = events.find(e => e.key === selectedKey) || events[0];
+  const choose = (key: string) => {
+    remembered.set(tid, key);
+    setSelectedKey(key);
+  };
+  const timelinePlayers = [...new Map(events.map(e => [e.p.id, e.p])).values()];
+  const cut = (p: any) =>
+    ids.includes(p.id) && (
+      <button
+        type="button"
+        className="btn btn-ghost contracts-cut"
+        onClick={() => gm.setState({ dialog: { type: 'release', pid: p.id } })}
+        title="Waive, stretch or buy out, with the dead money shown before you confirm"
+      >
+        Cut
+      </button>
+    );
+  const person = (p: any) => (
+    <div className="contracts-person">
+      <span className="gm-face contracts-face" aria-hidden="true">
+        {gm.faceEl(p.id, tid)}
+      </span>
+      <div>
+        <div className="contracts-person-name">
+          <Link
+            pid={p.id}
+            onClick={() => open(p.id)}
+            style={{ display: 'inline', maxWidth: 'none', whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip' }}
+          >
+            {p.name}
+          </Link>
+          {gm.db.C[p.rep] && <img className="contracts-flag" src={gm.flag(p.rep)} alt={gm.db.C[p.rep].n} />}
+        </div>
+        <div className="contracts-muted">
+          {p.pos} · Age {p.age} · OVR <b style={{ color: ratingTier(p.ovr).color }}>{p.ovr}</b> / POT{' '}
+          <b style={{ color: ratingTier(vm.ctx.potOf(p)).color }}>{vm.ctx.potOf(p)}</b>
+        </div>
+      </div>
+    </div>
+  );
+  const extension = (p: any) => (extNow(p) ? extBtn(p) : <span className="contracts-muted">{extNote(p)}</span>);
+  const status = (e: (typeof events)[number]) =>
+    e.option ? (e.p.opt.kind === 'player' ? 'Player option' : 'Team option') : e.o.rfa ? 'Restricted' : 'Unrestricted';
   return (
-    <>
+    <section className="contracts-screen" aria-label="Contracts timeline">
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(170px,1fr))', gap: 18, marginBottom: 16 }}>
         {groups
           .slice(0, 3)
@@ -160,113 +220,27 @@ export function ContractsScreen({ vm }: { vm: VM }) {
         {box(
           'Extensions',
           String(extNowL.length),
-          extNowL.length ? 'Eligible now: ' + extNowL.map(p => p.name.split(' ').slice(-1)[0]).join(', ') : 'Nobody eligible right now',
+          extNowL.length ? 'Eligible now: ' + extNowL.map(p => p.name).join(', ') : 'Nobody eligible right now',
         )}
       </div>
-      <p style={{ ...muted, fontSize: '12.5px', margin: '0 0 14px' }}>
-        {tag('Restricted', C_RFA)} extend his qualifying offer and you can match any offer sheet. {tag('Unrestricted', C_UFA)} he can sign
-        anywhere. {tag('Full Bird', 'var(--color-text)')} re-sign him over the cap up to the max (3+ seasons with you); Early Bird up to
-        175% of his salary (2 seasons); Non-Bird up to 120%. The cap hold counts against your cap from the draft until he signs or you
-        renounce him. Set qualifying offers and team options on the{' '}
-        <Link onClick={() => vm.ctx.gm.setState({ screen: 'capsheet' })}>Cap sheet</Link>.
-      </p>
 
-      {sheets.length > 0 && (
-        <section style={{ marginBottom: 18 }}>
-          <h4 style={{ ...ruleH4, color: 'var(--color-accent-800)' }}>Offer sheets</h4>
-          {sheets.map((o: any) => {
-            const p = P[o.pid],
-              yours = o.to === tid;
-            return (
-              <div key={o.id} style={{ padding: '6px 0', borderBottom: '1px solid var(--color-divider)', fontSize: 13 }}>
-                {tag(yours ? 'To answer' : 'Waiting', yours ? C_RFA : C_OPT)}
-                <Link pid={p.id} onClick={() => open(p.id)}>
-                  {p.name}
-                </Link>{' '}
-                ·{' '}
-                {yours
-                  ? 'signed an offer sheet with the ' + T[o.from].region + ' ' + T[o.from].name
-                  : 'your offer sheet; the ' + T[o.to].region + ' ' + T[o.to].name + ' can match'}
-                : {fmtMoney(o.terms.amt)} × {o.terms.years} yrs
-                {yours && (
-                  <>
-                    {' '}
-                    · <Link onClick={() => vm.ctx.gm.setState({ screen: 'capsheet' })}>Match or decline on the Cap sheet ›</Link>
-                  </>
-                )}
-              </div>
-            );
-          })}
-        </section>
-      )}
-
-      {mineFA.length > 0 && (
-        <section style={{ marginBottom: 18 }}>
-          <h4 style={ruleH4}>Your free agents now</h4>
-          <table className="table" style={{ fontSize: '12.5px' }}>
-            <thead>
-              <tr>
-                <th style={th}>Player</th>
-                <th style={{ ...th, textAlign: 'right' }}>Ovr / Pot</th>
-                <th style={th}>Status</th>
-                <th style={th}>Rights</th>
-                <th style={{ ...th, textAlign: 'right' }}>Cap hold</th>
-                <th style={{ ...th, textAlign: 'right' }}>Asking</th>
-              </tr>
-            </thead>
-            <tbody>
-              {mineFA.map((p: any) => (
-                <tr key={p.id}>
-                  {who(p)}
-                  {rat(p)}
-                  <td style={tdc}>
-                    {p.rfa ? tag('Restricted', C_RFA, 'Qualifying offer ' + fmtMoney(p.rfa.qo)) : tag('Unrestricted', C_UFA)}
-                    {p.rfa && <span style={muted}>QO {fmtMoney(p.rfa.qo)}</span>}
-                  </td>
-                  <td style={tdc}>{BIRD_LABEL[(p.yrsWith || 0) >= 3 ? 'full' : (p.yrsWith || 0) >= 2 ? 'early' : 'non']}</td>
-                  <td style={tdr}>{fmtMoney(capHold(gm, s, p))}</td>
-                  <td style={tdr}>{fmtMoney(p.ask || 0)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-
-      {extNowL.length > 0 && (
-        <section style={{ marginBottom: 18 }}>
-          <h4 style={ruleH4}>Eligible for an extension now</h4>
-          <table className="table" style={{ fontSize: '12.5px' }}>
-            <thead>
-              <tr>
-                <th style={th}>Player</th>
-                <th style={{ ...th, textAlign: 'right' }}>Ovr / Pot</th>
-                <th style={th}>Contract</th>
-                <th style={{ ...th, textAlign: 'right' }}>Salary</th>
-                <th style={th}>Deal ends</th>
-                <th style={th}>Window</th>
-                <th style={th}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {extNowL.map(p => (
-                <tr key={p.id}>
-                  {who(p)}
-                  {rat(p)}
-                  <td style={tdc}>{describeContract(gm, p).split(' · ')[0]}</td>
-                  <td style={tdr}>{fmtMoney(p.amt)}</td>
-                  <td style={tdc}>
-                    <ExpYear y={p.exp} cur={gm.Y} label={'Summer ' + p.exp} />
-                  </td>
-                  <td style={{ ...tdc, ...muted, fontSize: '11.5px', maxWidth: 360 }}>{extWindow(gm, s, p).why}</td>
-                  <td style={tdc}>{extBtn(p)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-
+      <details className="contracts-guide">
+        <summary>Restricted, unrestricted, Bird rights and cap holds</summary>
+        <div>
+          <p>
+            {tag('Restricted', C_RFA)} extend his qualifying offer and you can match any offer sheet. {tag('Unrestricted', C_UFA)} he can
+            sign anywhere.
+          </p>
+          <p>
+            {tag('Full Bird', 'var(--color-text)')} re-sign him over the cap up to the max (3+ seasons with you); Early Bird up to 175% of
+            his salary (2 seasons); Non-Bird up to 120%.
+          </p>
+          <p>
+            The cap hold counts against your cap from the draft until he signs or you renounce him. Set qualifying offers and team options
+            on the <Link onClick={() => gm.setState({ screen: 'capsheet' })}>Cap sheet</Link>.
+          </p>
+        </div>
+      </details>
       {decs.length > 0 && (
         <p
           style={{
@@ -287,91 +261,225 @@ export function ContractsScreen({ vm }: { vm: VM }) {
         </p>
       )}
 
-      {groups.map(g => (
-        <section key={g.y} style={{ marginBottom: 20 }}>
-          <h4 style={ruleH4}>
-            Summer {g.y}{' '}
-            <span style={{ ...muted, fontSize: 13, fontWeight: 400 }}>
-              · after the {lbl(g.y)} season{g.y === first && !offseason ? ' (this season)' : ''}
-            </span>
-          </h4>
-          {g.ending.length === 0 && g.opts.length === 0 ? (
-            <div style={{ ...muted, fontSize: 13 }}>No contracts end and no options come up.</div>
+      <section aria-label="Four-summer timeline">
+        <h3>Contract timeline</h3>
+        <div className="contracts-scroll">
+          <table className="table contracts-timeline">
+            <caption className="contracts-sr-only">Select an event to see its full contract details below</caption>
+            <thead>
+              <tr>
+                <th scope="col">Player · contract · current salary</th>
+                {groups.map(g => (
+                  <th scope="col" key={g.y}>
+                    Summer {g.y}
+                    <span className="contracts-season">
+                      After {lbl(g.y)}
+                      {g.y === first && !offseason ? ' · this season' : ''}
+                    </span>
+                    {!g.ending.length && !g.opts.length && (
+                      <span className="contracts-season">No contracts end and no options come up.</span>
+                    )}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {timelinePlayers.map(p => (
+                <tr key={p.id} data-contract-player={p.id}>
+                  <td>
+                    {person(p)}
+                    <div className="contracts-contract-type">
+                      {describeContract(gm, p).split(' · ')[0]}
+                      {p.ext ? ' + extension' : ''} · {fmtMoney(p.amt)} {cut(p)}
+                    </div>
+                  </td>
+                  {summers.map(y => (
+                    <td key={y} data-summer={y}>
+                      {events
+                        .filter(e => e.p.id === p.id && e.y === y)
+                        .map(e => (
+                          <button
+                            type="button"
+                            key={e.key}
+                            data-event-key={e.key}
+                            data-kind={e.option ? 'option' : e.o.rfa ? 'rfa' : 'ufa'}
+                            className="contracts-event"
+                            aria-pressed={selected?.key === e.key}
+                            onClick={() => choose(e.key)}
+                          >
+                            <strong>{status(e)}</strong>
+                            <span>Salary {fmtMoney(e.o.sal)}</span>
+                            <span>
+                              {e.o.bird ? BIRD_LABEL[e.o.bird] : 'No Bird rights'} · Hold {e.o.hold ? fmtMoney(e.o.hold) : '—'}
+                            </span>
+                            {e.option ? (
+                              <span>
+                                {fmtMoney(gm.salAt(p, y + 1))} for {lbl(y + 1)}
+                              </span>
+                            ) : e.o.rfa ? (
+                              <span>QO ≈ {fmtMoney(e.o.qo)}</span>
+                            ) : p.ext ? (
+                              <span>Signed extension included</span>
+                            ) : null}
+                          </button>
+                        ))}
+                      {!events.some(e => e.p.id === p.id && e.y === y) && <span className="contracts-muted">—</span>}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!timelinePlayers.length && <p className="contracts-muted">No contracts end and no options come up in these four summers.</p>}
+        <p className="contracts-caption">Select an event for the full breakdown. All four summers stay visible.</p>
+      </section>
+      <div className="contracts-workspace">
+        <section className="contracts-detail" aria-label="Selected contract details" aria-live="polite" data-selected-event={selected?.key}>
+          <h3>Contract details</h3>
+          {selected ? (
+            <>
+              {person(selected.p)}
+              <dl className="contracts-facts">
+                <dt>Summer</dt>
+                <dd>
+                  {selected.y} · after {lbl(selected.y)}
+                </dd>
+                <dt>Contract</dt>
+                <dd>
+                  {describeContract(gm, selected.p).split(' · ')[0]}
+                  {selected.p.ext ? ' + extension' : ''}
+                </dd>
+                <dt>Salary {lbl(selected.y)}</dt>
+                <dd>{fmtMoney(selected.o.sal)}</dd>
+                <dt>Becomes</dt>
+                <dd>
+                  {tag(status(selected), selected.option ? C_OPT : selected.o.rfa ? C_RFA : C_UFA)}
+                  {selected.option ? (
+                    <span>
+                      {fmtMoney(gm.salAt(selected.p, selected.y + 1))} for {lbl(selected.y + 1)}:{' '}
+                      {selected.p.opt.kind === 'player' ? 'he decides' : 'you decide'}. If{' '}
+                      {selected.p.opt.kind === 'player' ? 'he opts out' : 'declined'}: unrestricted
+                    </span>
+                  ) : (
+                    <>
+                      {selected.o.rfa && <span>QO ≈ {fmtMoney(selected.o.qo)}</span>}
+                      {NO_BIRD.includes(selected.p.ctype) && <span> (short-term deal)</span>}
+                    </>
+                  )}
+                </dd>
+                <dt>Your rights</dt>
+                <dd>{selected.o.bird ? BIRD_LABEL[selected.o.bird] : 'None'}</dd>
+                <dt>Est. cap hold</dt>
+                <dd>{selected.o.hold ? fmtMoney(selected.o.hold) : '—'}</dd>
+                <dt>Extension</dt>
+                <dd>{extension(selected.p)}</dd>
+              </dl>
+              <div className="contracts-actions">
+                <button type="button" className="btn btn-secondary" onClick={() => open(selected.p.id)}>
+                  Open profile
+                </button>
+                {cut(selected.p)}
+              </div>
+            </>
           ) : (
+            <p className="contracts-muted">No upcoming contract event to inspect.</p>
+          )}
+        </section>
+        <aside className="contracts-current" aria-label="Current contract actions">
+          {sheets.length > 0 && (
+            <section style={{ marginBottom: 18 }}>
+              <h4 style={{ ...ruleH4, color: 'var(--color-accent-800)' }}>Offer sheets</h4>
+              {sheets.map((o: any) => {
+                const p = P[o.pid],
+                  yours = o.to === tid;
+                return (
+                  <div key={o.id} style={{ padding: '6px 0', borderBottom: '1px solid var(--color-divider)', fontSize: 13 }}>
+                    {tag(yours ? 'To answer' : 'Waiting', yours ? C_RFA : C_OPT)}
+                    <Link
+                      pid={p.id}
+                      onClick={() => open(p.id)}
+                      style={{ display: 'inline', maxWidth: 'none', whiteSpace: 'normal', overflow: 'visible', textOverflow: 'clip' }}
+                    >
+                      {p.name}
+                    </Link>{' '}
+                    ·{' '}
+                    {yours
+                      ? 'signed an offer sheet with the ' + T[o.from].region + ' ' + T[o.from].name
+                      : 'your offer sheet; the ' + T[o.to].region + ' ' + T[o.to].name + ' can match'}
+                    : {fmtMoney(o.terms.amt)} × {o.terms.years} yrs
+                    {yours && (
+                      <>
+                        {' '}
+                        · <Link onClick={() => vm.ctx.gm.setState({ screen: 'capsheet' })}>Match or decline on the Cap sheet ›</Link>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          )}
+
+          <section className="contracts-extensions" aria-label="Eligible extensions">
+            <h3>
+              Eligible for an extension now <span className="contracts-muted">· {extNowL.length}</span>
+            </h3>
+            {extNowL.length ? (
+              extNowL.map(p => (
+                <article className="contracts-extension" key={p.id} data-extension-player={p.id}>
+                  {person(p)}
+                  <div className="contracts-extension-summary">
+                    {describeContract(gm, p).split(' · ')[0]} · {fmtMoney(p.amt)} · <ExpYear y={p.exp} cur={Y} label={'Summer ' + p.exp} />{' '}
+                    {cut(p)}
+                  </div>
+                  <p className="contracts-muted">{extWindow(gm, s, p).why}</p>
+                  {extBtn(p)}
+                </article>
+              ))
+            ) : (
+              <p className="contracts-muted">Nobody eligible right now.</p>
+            )}
+          </section>
+        </aside>
+      </div>
+      <div className="contracts-scroll">
+        {mineFA.length > 0 && (
+          <section style={{ marginBottom: 18 }}>
+            <h4 style={ruleH4}>Your free agents now</h4>
             <table className="table" style={{ fontSize: '12.5px' }}>
               <thead>
                 <tr>
                   <th style={th}>Player</th>
                   <th style={{ ...th, textAlign: 'right' }}>Ovr / Pot</th>
-                  <th style={th}>Contract</th>
-                  <th style={{ ...th, textAlign: 'right' }}>Salary {lbl(g.y)}</th>
-                  <th style={th}>Becomes</th>
-                  <th style={th}>Your rights</th>
-                  <th style={{ ...th, textAlign: 'right' }}>Est. cap hold</th>
-                  <th style={th}>Extension</th>
+                  <th style={th}>Status</th>
+                  <th style={th}>Rights</th>
+                  <th style={{ ...th, textAlign: 'right' }}>Cap hold</th>
+                  <th style={{ ...th, textAlign: 'right' }}>Asking</th>
                 </tr>
               </thead>
               <tbody>
-                {g.opts.map(p => {
-                  const o = outlook(p, g.y),
-                    player = p.opt.kind === 'player',
-                    nxt = gm.salAt(p, g.y + 1);
-                  return (
-                    <tr key={'o' + p.id}>
-                      {who(p)}
-                      {rat(p)}
-                      <td style={tdc}>{describeContract(gm, p).split(' · ')[0]}</td>
-                      <td style={tdr}>{fmtMoney(o.sal)}</td>
-                      <td style={tdc}>
-                        {tag(player ? 'Player option' : 'Team option', C_OPT)}
-                        <span style={muted}>
-                          {fmtMoney(nxt)} for {lbl(g.y + 1)}: {player ? 'he decides' : 'you decide'}. If{' '}
-                          {player ? 'he opts out' : 'declined'}: unrestricted
-                        </span>
-                      </td>
-                      <td style={tdc}>{o.bird ? BIRD_LABEL[o.bird as 'full'] : 'None'}</td>
-                      <td style={tdr}>{o.hold ? fmtMoney(o.hold) : '—'}</td>
-                      <td style={{ ...tdc, fontSize: '11.5px' }}>{extNow(p) ? extBtn(p) : <span style={muted}>{extNote(p)}</span>}</td>
-                    </tr>
-                  );
-                })}
-                {g.ending.map(p => {
-                  const o = outlook(p, g.y);
-                  return (
-                    <tr key={p.id}>
-                      {who(p)}
-                      {rat(p)}
-                      <td style={tdc}>
-                        {describeContract(gm, p).split(' · ')[0]}
-                        {p.ext ? <span style={muted}> + extension</span> : null}
-                      </td>
-                      <td style={tdr}>{fmtMoney(o.sal)}</td>
-                      <td style={tdc}>
-                        {o.rfa ? (
-                          <>
-                            {tag('Restricted', C_RFA)}
-                            <span style={muted}>QO ≈ {fmtMoney(o.qo)}</span>
-                          </>
-                        ) : (
-                          tag('Unrestricted', C_UFA)
-                        )}
-                        {NO_BIRD.includes(p.ctype) && <span style={muted}> (short-term deal)</span>}
-                      </td>
-                      <td style={tdc}>{o.bird ? BIRD_LABEL[o.bird as 'full'] : 'None'}</td>
-                      <td style={tdr}>{o.hold ? fmtMoney(o.hold) : '—'}</td>
-                      <td style={{ ...tdc, fontSize: '11.5px' }}>{extNow(p) ? extBtn(p) : <span style={muted}>{extNote(p)}</span>}</td>
-                    </tr>
-                  );
-                })}
+                {mineFA.map((p: any) => (
+                  <tr key={p.id}>
+                    {who(p)}
+                    {rat(p)}
+                    <td style={tdc}>
+                      {p.rfa ? tag('Restricted', C_RFA, 'Qualifying offer ' + fmtMoney(p.rfa.qo)) : tag('Unrestricted', C_UFA)}
+                      {p.rfa && <span style={muted}>QO {fmtMoney(p.rfa.qo)}</span>}
+                    </td>
+                    <td style={tdc}>{BIRD_LABEL[(p.yrsWith || 0) >= 3 ? 'full' : (p.yrsWith || 0) >= 2 ? 'early' : 'non']}</td>
+                    <td style={tdr}>{fmtMoney(capHold(gm, s, p))}</td>
+                    <td style={tdr}>{fmtMoney(p.ask || 0)}</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
-          )}
-        </section>
-      ))}
-      <p style={{ ...muted, fontSize: '11.5px' }}>
+          </section>
+        )}
+      </div>
+      <p className="contracts-caption">
         Later summers are estimates: Bird rights assume he stays with you, qualifying offers and cap holds are based on his salary then.
         Players whose deals run past {lbl(summers[3])} aren’t shown.
       </p>
-    </>
+    </section>
   );
 }

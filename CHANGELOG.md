@@ -5,6 +5,8 @@ Every change to Basketball Manager, newest first. The game shows this page under
 ## 2026-12-01
 
 ### Changed
+- **Contracts in one timeline.** Four summer columns line up each player’s upcoming free agency and options. Select an event for the full salary, rights, qualifying offer, cap hold and extension breakdown. Portraits, ratings, live offer sheets, eligible extensions, current free agents and the existing profile, Cut and Cap sheet actions remain available. Contract values and rules stay the same.
+- **A clearer position-by-position depth chart.** PG, SG, SF, PF and C are rows, with Starter, 2nd, 3rd and further depth across the screen. Each player has a portrait, full clickable name, listed position, age, overall, scouted potential, country flag and injury status. Flexible players appear at both usual positions; the current starting five, role breakdown and roster summaries are retained. Deeper rosters remain fully visible.
 - **A roles-first depth chart.** The starting five sit above the complete Roles table, with a compact position-coverage matrix below. G, GF, F and FC players show their full range of natural positions; each player still counts once in roster and role totals. Full clickable names, portraits, flags, overall ratings, role descriptions, targets, status and out-of-position notes remain available. Click a coverage cell to inspect a player, or sort by Player and OVR. Your existing lineup order is retained.
 
 ## 2026-11-30

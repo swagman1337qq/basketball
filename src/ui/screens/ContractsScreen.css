@@ -1,0 +1,208 @@
+.contracts-screen {
+  min-width: 0;
+  container-type: inline-size;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.contracts-screen h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.contracts-muted,
+.contracts-caption {
+  color: var(--color-neutral-700);
+  font-size: 12px;
+}
+.contracts-caption {
+  margin: 7px 0 0;
+}
+.contracts-guide {
+  border-bottom: 1px solid var(--color-divider);
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  font-size: 12px;
+}
+.contracts-guide summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.contracts-guide p {
+  margin: 8px 0 0;
+}
+.contracts-scroll {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.contracts-screen .table {
+  width: 100%;
+}
+.contracts-timeline {
+  table-layout: fixed;
+  min-width: 1020px;
+  font-size: 12px;
+}
+.contracts-timeline th:first-child {
+  width: 28%;
+}
+.contracts-timeline :is(th, td) {
+  padding: 7px 8px;
+  vertical-align: top;
+}
+.contracts-timeline th {
+  font-size: 11px;
+}
+.contracts-season {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--color-neutral-700);
+  text-transform: none;
+  letter-spacing: normal;
+  margin-top: 3px;
+  white-space: normal;
+}
+.contracts-person {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+}
+.contracts-person > div {
+  min-width: 0;
+}
+.contracts-face {
+  display: inline-block;
+  flex: none;
+  width: 34px;
+  height: 44px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.contracts-person-name {
+  font-size: 14px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.contracts-flag {
+  width: 15px;
+  height: 10px;
+  object-fit: cover;
+  margin-left: 5px;
+}
+.contracts-contract-type {
+  margin-top: 4px;
+  font-size: 12px;
+  white-space: normal;
+}
+.contracts-cut {
+  color: var(--gm-bad);
+  font-size: 11px;
+  padding: 1px 6px;
+}
+.contracts-event {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 3px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid var(--color-divider);
+  border-left: 3px solid var(--color-neutral-700);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.contracts-event > span {
+  color: var(--color-neutral-700);
+  font-size: 11px;
+}
+.contracts-event[data-kind='rfa'] {
+  border-left-color: var(--rt-0);
+}
+.contracts-event[data-kind='option'] {
+  border-left-color: var(--color-accent-700);
+}
+.contracts-event[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-100);
+}
+.contracts-event:focus-visible,
+.contracts-guide summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.contracts-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  margin: 18px 0;
+}
+.contracts-detail,
+.contracts-current {
+  min-width: 0;
+}
+.contracts-detail {
+  align-self: start;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+.contracts-facts {
+  display: grid;
+  grid-template-columns: minmax(90px, 30%) minmax(0, 1fr);
+  gap: 0 10px;
+  margin: 12px 0;
+}
+.contracts-facts :is(dt, dd) {
+  padding: 6px 0;
+  margin: 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+.contracts-facts dt {
+  color: var(--color-neutral-700);
+}
+.contracts-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.contracts-actions .btn {
+  font-size: 12px;
+}
+.contracts-extension {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+.contracts-extension-summary {
+  margin-top: 5px;
+}
+.contracts-extension p {
+  margin: 5px 0;
+}
+.contracts-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@container (max-width: 760px) {
+  .contracts-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (pointer: coarse) {
+  .contracts-event,
+  .contracts-guide summary {
+    min-height: 44px;
+  }
+}
