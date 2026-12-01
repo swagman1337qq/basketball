@@ -1,6 +1,11 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-bBbR963z.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-BTArd9kH.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
+
+## 2026-12-01
+
+### Changed
+- **A roles-first depth chart.** The starting five sit above the complete Roles table, with a compact position-coverage matrix below. G, GF, F and FC players show their full range of natural positions; each player still counts once in roster and role totals. Full clickable names, portraits, flags, overall ratings, role descriptions, targets, status and out-of-position notes remain available. Click a coverage cell to inspect a player, or sort by Player and OVR. Your existing lineup order is retained.
 
 ## 2026-11-30
 
