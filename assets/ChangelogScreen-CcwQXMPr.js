@@ -1,4 +1,4 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-T3gycxwR.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-bBbR963z.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
@@ -8,6 +8,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **Kawhi Leonard's prime card.** A new ready-made player card in the Player cards menu: Kawhi Leonard in 2016–17 with the Spurs (25.5 points, 5.8 rebounds, 3.5 assists, 1.8 steals, 48.5% / 38.0% / 88.0%, third in MVP voting). His build has elite defensive awareness and mid-range touch, strong hands and frame, very good shooting and handle, and secondary playmaking: Defensive IQ 88, Mid-range 84, 3PT 80, Offensive IQ 84, Steals 72, Strength 75, Ball handling 72, Passing 52 and Blocks 40, with long arms. His 70 overall comes from the normal game calculation. Your card library gets it automatically when you refresh (a copy you haven't edited takes today's build); it's also downloadable as \`kawhi-leonard-2016-17.json\`.
 
 ### Changed
+- **Draft turns are easier to distinguish.** Every AI team's turn uses the same neutral highlight in the clock banner and full pick order. When a team you manage is picking, its own primary color appears as a light tint.
 - **Clearer trade player lists.** A tighter player column brings the other columns closer to names, with small player portraits and slightly larger text. Expiring contracts use the same green year badge as Roster, including in incoming packages. Signed extensions keep their actual later end year. The existing trade layout, sorting, profile links and selection controls are retained.
 - **Sortable trade player columns.** Each team's existing player list now has separate Pos, Age, Contract $ and Contract length columns. Click a heading to sort, then click again to reverse it. Length shows the remaining years, including signed extensions, with the end year underneath; options and short-contract details remain visible. Player names still open profiles, and the current trade layout is retained.
 - **A cleaner shortlist.** A compact, aligned player table with full clickable names, country flags, sortable columns and contract end years. Categories stay in a dropdown, and the new-category form opens only when needed. Scout assignments, category actions, removal and Undo stay close at hand; category and sort choices are remembered when returning from a profile.
@@ -17,6 +18,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 
 ### Fixed
 
+- **Clearing a U.S. hometown's state also clears its city.** You can now choose any state for a new hometown without the old city restricting the list or restoring the old state. The Any state button clears both fields too.
 - **Extension offers explain a higher asking price.** If his camp wants more than the current extension rules allow, the screen now says talks are on hold, shows both amounts and explains whether he needs a longer eligible supermax or must wait for free agency. The normal Offer button stays unavailable until a deal can be reached. Years cannot exceed the displayed maximum, even in God Mode; default salaries start within the legal range, while an explicitly entered God Mode salary remains available through Force extension. Existing contracts and player stats are untouched.
 - **Prime Kawhi takes the right mix of shots.** More three-point attempts and less overall shot volume, with more balanced shooting, passing and defensive-event ratings. In 1,920 fresh test games across six leagues, his authored and AI-refreshed styles produced 5.0–5.1 threes per game at 37.9% (his real season: 5.2 at 38.0%), with 24.4–24.8 points, 6.1 rebounds and 3.5–3.7 assists at his real 33.4 minutes. Team context still changes the results. Validation now uses the actual first offensive option, and the historical note correctly says third in 2017 Defensive Player of the Year voting. Untouched library copies update; custom edits and players already in your league keep their builds.
 
