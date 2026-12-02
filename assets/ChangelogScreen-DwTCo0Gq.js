@@ -1,10 +1,11 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-DYmoeFSw.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-DRn2JCc3.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
 ## 2026-12-02
 
 ### Changed
+- **Cap desk.** Larger summary labels sit above the original-size amounts, with live Over, Under and At labels for the cap, tax line, aprons and any active hard cap. The salary-cap bar sits beneath them. Decisions and exceptions share the main workspace, and the full CBA reference is retained. The contracts table has moved out of this page; offseason cap holds and Renounce remain available under Decisions. All amounts and actions use the existing game rules.
 - **More room on the trade screen.** Slightly wider roster tables, larger portraits and text make players easier to read. The receive cards and trade controls expand into the unused space alongside them, with larger headings, financial totals, priorities and action buttons. Existing assets, filters, sorting, advice and cap information stay available. Narrower windows stack the sections.
 
 ## 2026-12-01
