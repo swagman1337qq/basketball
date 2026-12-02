@@ -2,6 +2,11 @@
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
+## 2026-12-02
+
+### Changed
+- **More room on the trade screen.** Slightly wider roster tables, larger portraits and text make players easier to read. The receive cards and trade controls expand into the unused space alongside them, with larger headings, financial totals, priorities and action buttons. Existing assets, filters, sorting, advice and cap information stay available. Narrower windows stack the sections.
+
 ## 2026-12-01
 
 ### Changed

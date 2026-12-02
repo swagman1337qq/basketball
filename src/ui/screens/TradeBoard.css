@@ -40,13 +40,13 @@
   gap: 5px;
   min-width: 0;
   margin-bottom: 10px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .trade-board .trade-board-partner select {
   min-width: 0;
-  max-width: min(290px, 60%);
-  padding: 4px 6px;
-  font-size: 12px;
+  max-width: min(400px, 72%);
+  padding: 6px 8px;
+  font-size: 14px;
 }
 .trade-board .trade-board-partner button {
   padding: 1px 7px;
@@ -55,8 +55,8 @@
 }
 .trade-board .trade-board-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(285px, 315px);
-  gap: 10px;
+  grid-template-columns: minmax(0, 760px) minmax(340px, 1fr);
+  gap: 12px;
   align-items: start;
 }
 .trade-board .trade-board-rosters {
@@ -193,11 +193,11 @@
   overflow-x: auto;
 }
 .trade-board .trade-board-table {
-  width: 660px;
-  min-width: 660px;
+  width: 740px;
+  min-width: 740px;
   table-layout: fixed;
   color: inherit;
-  font-size: 13.5px;
+  font-size: 14.5px;
   border-collapse: collapse;
 }
 .trade-board .trade-board-table th {
@@ -222,17 +222,17 @@
   width: 20px;
 }
 .trade-board .trade-board-player-col {
-  width: 245px;
+  width: 265px;
 }
 .trade-board .trade-board-position-col,
 .trade-board .trade-board-age-col {
-  width: 50px;
+  width: 60px;
 }
 .trade-board .trade-board-salary-col {
-  width: 115px;
+  width: 125px;
 }
 .trade-board .trade-board-length-col {
-  width: 160px;
+  width: 190px;
 }
 .trade-board .trade-board-table th:focus-visible {
   outline: 2px solid var(--color-accent);
@@ -275,9 +275,9 @@
 }
 .trade-board .trade-board-face {
   display: block;
-  width: 32px;
-  height: 40px;
-  flex: 0 0 32px;
+  width: 36px;
+  height: 44px;
+  flex: 0 0 36px;
   overflow: hidden;
   padding: 0;
   border: 0;
@@ -392,11 +392,11 @@
 .trade-board .trade-board-incoming {
   display: flex;
   flex-direction: column;
-  padding: 8px;
+  padding: 12px;
 }
 .trade-board .trade-board-incoming h3 {
-  margin: 0 0 4px;
-  font-size: 14px;
+  margin: 0 0 8px;
+  font-size: 17px;
 }
 .trade-board .trade-board-summary-assets {
   list-style: none;
@@ -407,9 +407,9 @@
   display: flex;
   align-items: start;
   justify-content: space-between;
-  gap: 6px;
-  padding: 3px 0;
-  font-size: 12px;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 14px;
 }
 .trade-board .trade-board-summary-assets li > div,
 .trade-board .trade-board-summary-assets li > span {
@@ -425,11 +425,11 @@
 }
 .trade-board .trade-board-summary-finances {
   display: grid;
-  gap: 3px;
+  gap: 5px;
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--color-divider);
-  font-size: 12px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 .trade-board .trade-board-summary-finances > div,
@@ -439,8 +439,8 @@
   gap: 8px;
 }
 .trade-board .trade-board-impact {
-  margin-top: 4px;
-  font-size: 11px;
+  margin-top: 6px;
+  font-size: 12px;
   color: var(--color-neutral-700);
 }
 .trade-board .trade-board-impact-row {
@@ -449,8 +449,8 @@
 .trade-board .trade-board-review {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px;
+  gap: 10px;
+  padding: 12px;
 }
 .trade-board .trade-board-checks {
   order: 0;
@@ -458,7 +458,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 5px 10px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .trade-board .trade-board-checks > div {
   display: flex;
@@ -472,12 +472,12 @@
   order: 1;
   padding: 7px;
   background: var(--color-accent-100);
-  font-size: 12px;
+  font-size: 14px;
   overflow-wrap: anywhere;
 }
 .trade-board .trade-board-direction {
   order: 2;
-  font-size: 12px;
+  font-size: 14px;
 }
 .trade-board .trade-board-direction h4 {
   margin: 0;
@@ -511,7 +511,7 @@
 .trade-board .trade-board-appetite-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--color-neutral-700);
 }
 .trade-board .trade-board-actions {
@@ -521,20 +521,19 @@
   gap: 5px;
 }
 .trade-board .trade-board-actions .btn {
-  padding: 5px 7px;
+  padding: 7px 10px;
   min-height: 0;
-  font-size: 12px;
+  font-size: 14px;
   white-space: normal;
 }
 .trade-board .trade-advice {
   order: 4;
   margin-top: 0 !important;
 }
-@container (max-width: 950px) {
+@container (max-width: 1112px) {
   .trade-board .trade-board-workspace {
     grid-template-columns: minmax(0, 1fr);
   }
-  .trade-board .trade-board-rosters,
   .trade-board .trade-board-packages {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
