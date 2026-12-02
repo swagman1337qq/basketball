@@ -4253,7 +4253,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       : '3-2-1 lottery · ' + (s.playin?.East?.[0]?.done ? 'the field is set' : 'if the season ended today'),
     stats: 'Players, teams, league and history',
     leaders: 'The top 10 in every stat',
-    capsheet: 'Contracts, exceptions and the CBA',
+    capsheet: 'Decisions, exceptions and the CBA',
     contracts: 'Upcoming free agents, options, Bird rights and extensions',
     history:
       'Records, titles, retired numbers and every player since ' +

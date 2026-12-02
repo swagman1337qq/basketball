@@ -24,6 +24,7 @@ try {
       export {tradeContractTerm} from './src/ui/tradePlayerColumns';
       export {DepthChartScreen} from './src/ui/screens/DepthChartScreen';
       export {ContractsScreen} from './src/ui/screens/ContractsScreen';
+      export {CapSheetScreen} from './src/ui/screens/CapSheetScreen';
     `,
       resolveDir: process.cwd(),
       loader: 'tsx',
@@ -269,6 +270,18 @@ try {
     contractIds.map(id => cg.db.P[id]),
     contractsBefore,
     'the timeline never rewrites a contract or player history',
+  );
+  cg.setState({ screen: 'capsheet' });
+  const capHtml = m.renderToString(m.createElement(m.CapSheetScreen, { vm: m.buildView(cg, { current: null }, extras) }));
+  assert.equal((capHtml.match(/data-cap-metric=/g) || []).length, 6, 'six live cap-position metrics');
+  assert(capHtml.includes('data-tour="capbar"'), 'reuses the salary cap bar');
+  assert(capHtml.includes('aria-label="Cap decisions"') && capHtml.includes('aria-label="Exceptions"'));
+  assert(capHtml.includes('CBA reference'));
+  assert(!capHtml.includes('Contracts ·'), 'the separate contracts table is removed from Cap sheet');
+  assert.deepEqual(
+    contractIds.map(id => cg.db.P[id]),
+    contractsBefore,
+    'viewing Cap desk preserves contracts, ratings and history',
   );
   console.log(
     'PASS: visible screen data, rendered finance/owner/transactions/scouting/overseas/development/trade screens, hidden profile work and intact shell controls.',

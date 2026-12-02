@@ -1,6 +1,4 @@
-// The cap sheet: where the team stands against the cap, tax line and aprons; offer sheets to
-// answer; option and qualifying-offer decisions; exceptions; every contract by season; dead
-// money; cap holds; and a reference for every CBA rule the league uses, at today's numbers.
+// Cap desk: live payroll position, upcoming decisions, exceptions and the original CBA reference.
 import { useState } from 'react';
 import type { VM } from '../vm';
 import {
@@ -10,28 +8,32 @@ import {
   capHold,
   capState,
   DAY,
-  describeContract,
   exceptionsOf,
   nums,
-  qoFor,
-  rosterMax,
   rosterMin,
   seasonMax,
   stdIds,
   taxBill,
   teamSalary,
   twoWayIds,
-  yosOf,
 } from '../../engine/cba';
-import { convertContract, convOptions, decisionsFor, renounce } from '../../engine/cbaFlow';
+import { decisionsFor, renounce } from '../../engine/cbaFlow';
 import { fmtMoney } from '../../engine/capModel';
-import { Link, muted, ruleH4 } from '../kit';
+import { Link, muted } from '../kit';
+import { CapBar } from '../CapBar';
+import './CapSheetScreen.css';
 
-const tdc: React.CSSProperties = { padding: '4px 8px' },
-  tdr: React.CSSProperties = { padding: '4px 8px', textAlign: 'right', whiteSpace: 'nowrap' };
+const tdc: React.CSSProperties = { padding: '4px 8px' };
+const fullName: React.CSSProperties = {
+  display: 'inline',
+  maxWidth: 'none',
+  whiteSpace: 'normal',
+  overflow: 'visible',
+  textOverflow: 'clip',
+};
 
 export function CapSheetScreen({ vm }: { vm: VM }) {
-  const { gm, s, T, open } = vm.ctx,
+  const { gm, s, open } = vm.ctx,
     P = gm.db.P,
     tid = s.me,
     N = nums(gm),
@@ -39,15 +41,14 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
     cs = capState(s, tid);
   const [ref, setRef] = useState(false);
   const off = ['draft', 'fa', 'lottery'].includes(s.phase) || (s.phase === 'playoffs' && s.po?.champ != null);
-  const Y0 = off ? Y + 1 : Y,
-    years = [0, 1, 2, 3, 4].map(i => Y0 + i);
+  const Y0 = off ? Y + 1 : Y;
+  const withHolds = s.phase === 'fa' || s.phase === 'draft';
   const pay = teamSalary(gm, s, tid),
     payH = teamSalary(gm, s, tid, { holds: true }),
-    room = N.CAP - (s.phase === 'fa' || s.phase === 'draft' ? payH : pay);
+    payS = withHolds ? payH : pay;
   const taxH = (cs as any).taxHist || s.cap?.[tid]?.taxHist || [],
     repeater = taxH.slice(-4).filter(Boolean).length >= 3,
     bill = taxBill(gm, pay, repeater);
-  const payS = s.phase === 'fa' || s.phase === 'draft' ? payH : pay;
   const status =
     payS > N.AP2
       ? [
@@ -69,64 +70,153 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
     dec = s.decide || {};
   const setDec = (k: string, v: boolean) => gm.setState(st => ({ decide: { ...(st.decide || {}), [k]: v } }));
   const exc = exceptionsOf(gm, s, tid),
-    dead = cs.dead.filter(d => Object.keys(d.amts || {}).some(y => +y >= Y0));
-  const ids = s.rosters[tid] || [],
+    ids = s.rosters[tid] || [],
     std = stdIds(gm, ids),
     tw = twoWayIds(gm, ids);
-  const holds = s.phase === 'fa' || s.phase === 'draft' ? s.fa.filter(id => P[id].birdTid === tid) : [];
-  const sal = (p: any, y: number) => (y > p.exp && !p.ext ? 0 : gm.salAt(p, y));
-  const tot = (y: number) =>
-    ids.reduce((a, id) => a + (P[id].ctype === 'twoWay' ? 0 : sal(P[id], y)), 0) +
-    dead.reduce((a, d) => a + (d.amts?.[y] || 0), 0) +
-    (y === Y0 ? holds.reduce((a, id) => a + capHold(gm, s, P[id]), 0) : 0);
-  const typeTag = (p: any) =>
-    (({ rookie: 'Rookie', max: 'Max', min: 'Min', twoWay: 'Two-way', ex10: 'Exhibit 10', tenDay: '10-day', hardship: 'Hardship' }) as any)[
-      p.ctype
-    ] || 'Veteran';
-  const mark = (p: any, y: number) => (p.opt?.season === y ? (p.opt.kind === 'player' ? ' PO' : ' TO') : '');
-  const box = (k: string, v: string, sub?: string, bad?: boolean) => (
-    <div key={k} style={{ borderTop: '1px solid var(--color-text)', paddingTop: '6px' }}>
-      <div style={{ ...muted, fontSize: '10.5px', letterSpacing: '.1em', textTransform: 'uppercase' }}>{k}</div>
-      <div style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', color: bad ? 'var(--gm-bad)' : undefined }}>{v}</div>
-      {sub && <div style={{ ...muted, fontSize: '11.5px' }}>{sub}</div>}
+  const holds = withHolds ? s.fa.filter(id => P[id].birdTid === tid) : [];
+  const box = (key: string, label: string, value: string, context: React.ReactNode, tone?: 'over' | 'under' | 'at') => (
+    <div className="cap-desk-metric" data-cap-metric={key} data-tone={tone}>
+      <h3>{label}</h3>
+      <div className="cap-desk-value">{value}</div>
+      <div className="cap-desk-context">{context}</div>
     </div>
   );
+  const distance = (key: string, label: string, line: number, basis: number, context: React.ReactNode) => {
+    const delta = +(basis - line).toFixed(2),
+      tone = delta > 0 ? 'over' : delta < 0 ? 'under' : 'at';
+    return box(key, (delta > 0 ? 'Over ' : delta < 0 ? 'Under ' : 'At ') + label, fmtMoney(Math.abs(delta)), context, tone);
+  };
+  const exceptionRows = [
+    {
+      name: 'Non-taxpayer mid-level',
+      value: exc.used.includes('cap') ? 'Not available' : exc.used.includes('tpmle') ? 'Not available' : fmtMoney(exc.ntmle) + ' left',
+      note: exc.used.includes('cap')
+        ? 'You used cap space.'
+        : exc.used.includes('tpmle')
+          ? 'You used the taxpayer MLE.'
+          : 'Up to 4 years · hard cap at 1st apron.',
+    },
+    {
+      name: 'Taxpayer mid-level',
+      value: exc.used.includes('cap') || exc.used.includes('ntmle') ? 'Not available' : fmtMoney(exc.tpmle),
+      note:
+        exc.used.includes('cap') || exc.used.includes('ntmle')
+          ? 'Unavailable after using cap space or the non-taxpayer MLE.'
+          : 'Up to 2 years · hard cap at 2nd apron.',
+    },
+    {
+      name: 'Bi-annual exception',
+      value: exc.used.includes('cap')
+        ? 'Not available'
+        : cs.baeLast === Y - 1 || cs.baeLast === Y0 - 1
+          ? 'Used last season'
+          : fmtMoney(exc.bae) + ' left',
+      note: exc.used.includes('cap')
+        ? 'You used cap space.'
+        : cs.baeLast === Y - 1 || cs.baeLast === Y0 - 1
+          ? 'Not available in back-to-back seasons.'
+          : 'Up to 2 years.',
+    },
+    {
+      name: 'Room exception',
+      value: exc.used.includes('cap') ? fmtMoney(exc.room) : '—',
+      note: exc.used.includes('cap') ? 'Up to 2 years, after using cap space.' : 'Only after using cap space.',
+    },
+    {
+      name: 'Disabled player exception',
+      value: s.cap?.[tid]?.dpe ? fmtMoney(s.cap[tid].dpe.amt) : 'None',
+      note: s.cap?.[tid]?.dpe
+        ? 'For ' + P[s.cap[tid].dpe.pid]?.name + ' · until ' + gm.fmtS(gm.ruleSlot(DAY.DPE_DEADLINE))
+        : 'Granted for a season-ending injury.',
+    },
+    {
+      name: 'Minimum exception',
+      value: fmtMoney(N.min(0)) + ' to ' + fmtMoney(N.min(10)),
+      note: 'By service · always available below a hard cap.',
+    },
+    {
+      name: 'Traded player exceptions',
+      value: cs.tpe.length ? cs.tpe.map((x: any) => fmtMoney(x.amt) + ' (from ' + x.from + ')').join(' · ') : 'None',
+      note: '',
+    },
+  ];
+  const marks: [string, number][] = s.capEasy
+    ? [
+        ['Floor', N.FLOOR],
+        ['Cap', N.CAP],
+        ['Tax', N.TAX],
+        ['Hard cap', N.AP2],
+      ]
+    : [
+        ['Floor', N.FLOOR],
+        ['Cap', N.CAP],
+        ['Tax', N.TAX],
+        ['1st apron', N.AP1],
+        ['2nd apron', N.AP2],
+      ];
   return (
-    <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: '18px', marginBottom: '14px' }}>
+    <section className="cap-desk" aria-label="Cap desk">
+      <div className="cap-desk-metrics" aria-label="Salary and cap position">
         {box(
+          'salary',
           'Team salary',
           fmtMoney(pay),
-          (s.phase === 'fa' || s.phase === 'draft') && payH !== pay
-            ? fmtMoney(payH) + ' with cap holds'
-            : std.length + ' standard · ' + tw.length + ' two-way',
+          <>
+            {std.length} standard · {tw.length} two-way
+            {withHolds && payH !== pay && (
+              <>
+                <br />
+                {fmtMoney(payH)} with cap holds
+              </>
+            )}
+          </>,
         )}
-        {box(room >= 0 ? 'Cap room' : 'Over the cap', fmtMoney(Math.abs(room)), 'Cap ' + fmtMoney(N.CAP))}
-        {box(
-          'Tax line',
-          fmtMoney(N.TAX),
-          pay > N.TAX
-            ? fmtMoney(pay - N.TAX) + ' over · bill ' + fmtMoney(bill) + (repeater ? ' (repeater)' : '')
-            : fmtMoney(N.TAX - pay) + ' under',
-          pay > N.TAX,
+        {distance(
+          'cap',
+          'the cap',
+          N.CAP,
+          payS,
+          <>
+            Salary cap {fmtMoney(N.CAP)}
+            {withHolds && payH !== pay && ' · including cap holds'}
+          </>,
         )}
-        {box('1st apron', fmtMoney(N.AP1), pay > N.AP1 ? fmtMoney(pay - N.AP1) + ' over' : fmtMoney(N.AP1 - pay) + ' under', pay > N.AP1)}
-        {box('2nd apron', fmtMoney(N.AP2), pay > N.AP2 ? fmtMoney(pay - N.AP2) + ' over' : fmtMoney(N.AP2 - pay) + ' under', pay > N.AP2)}
-        {box(
-          'Hard cap',
-          cs.hardCap === 'AP1' ? '1st apron' : cs.hardCap === 'AP2' ? '2nd apron' : 'None',
-          cs.hardCap ? 'Triggered by an exception you used' : 'Using the NT-MLE, BAE or sign-and-trade triggers one',
+        {distance(
+          'tax',
+          'tax line',
+          N.TAX,
+          pay,
+          <>
+            Tax line {fmtMoney(N.TAX)} · {pay > N.TAX ? 'bill ' + fmtMoney(bill) + (repeater ? ' (repeater)' : '') : 'no tax bill'}
+          </>,
+        )}
+        {distance('apron1', '1st apron', N.AP1, pay, '1st apron ' + fmtMoney(N.AP1))}
+        {distance('apron2', '2nd apron', N.AP2, pay, '2nd apron ' + fmtMoney(N.AP2))}
+        {cs.hardCap
+          ? distance(
+              'hard',
+              'hard cap',
+              cs.hardCap === 'AP1' ? N.AP1 : N.AP2,
+              pay,
+              (cs.hardCap === 'AP1' ? '1st apron ' + fmtMoney(N.AP1) : '2nd apron ' + fmtMoney(N.AP2)) +
+                ' · triggered by an exception you used',
+            )
+          : box('hard', 'Hard cap', 'None', 'Using the NT-MLE, BAE or sign-and-trade triggers one')}
+      </div>
+      <div className="cap-desk-bar">
+        <CapBar gm={gm} s={s} tid={tid} compact style={{ marginBottom: 6 }} />
+        <div className="cap-desk-bar-legend">
+          {marks.map(([label, value]) => (
+            <span key={label}>
+              {label} <b>{fmtMoney(value)}</b>
+            </span>
+          ))}
+        </div>
+        {withHolds && payH !== pay && (
+          <p className="cap-desk-note">Cap space and the bar include cap holds. Tax and apron amounts above use team salary.</p>
         )}
       </div>
-      <div
-        style={{
-          padding: '8px 12px',
-          border: '1px solid var(--color-divider)',
-          borderRadius: 'var(--radius-md)',
-          marginBottom: '18px',
-          fontSize: '13px',
-        }}
-      >
+      <div className="cap-desk-status">
         <b>
           {status[0]}
           {payS !== pay ? ' (counting cap holds)' : ''}.
@@ -134,290 +224,176 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
         {status[1]} Salary floor {fmtMoney(N.FLOOR)}
         {pay < N.FLOOR ? ': you’re ' + fmtMoney(N.FLOOR - pay) + ' short, and the shortfall is paid to your players at season’s end.' : '.'}
       </div>
-
-      {sheets.length > 0 && (
-        <div
-          style={{
-            display: 'flex',
-            gap: '10px',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            padding: '8px 12px',
-            marginBottom: '18px',
-            border: '1px solid var(--color-accent)',
-            borderRadius: 'var(--radius-md)',
-            fontSize: '13px',
-          }}
-        >
-          <span style={{ flex: 1, minWidth: '240px' }}>
-            <b>
-              {sheets.length} offer sheet{sheets.length === 1 ? '' : 's'} to answer:
-            </b>{' '}
-            {sheets.map((o, i) => (
-              <span key={o.id}>
-                {i ? ', ' : ''}
-                <Link pid={o.pid} onClick={() => open(o.pid)}>
-                  {P[o.pid]?.name}
-                </Link>{' '}
-                ({fmtMoney(o.terms.amt)} × {o.terms.years})
-              </span>
-            ))}
-            . Match or decline in your Mailbox (matching adds his salary here).
-          </span>
-          <button
-            className="btn btn-primary"
-            style={{ fontSize: '12px', padding: '4px 10px' }}
-            onClick={() => gm.setState({ screen: 'mail' })}
-          >
-            Open the Mailbox
-          </button>
-        </div>
-      )}
-
-      {decs.length > 0 && s.phase !== 'fa' && (
-        <section style={{ marginBottom: '18px' }}>
-          <h4 style={ruleH4}>Decisions due when free agency opens</h4>
-          <table className="table" style={{ fontSize: '12.5px' }}>
-            <tbody>
-              {decs.map(d => {
-                const k = (d.kind === 'teamOpt' ? 'opt' : 'qo') + d.pid,
-                  v = dec[k] ?? d.def,
-                  p = P[d.pid];
-                return (
-                  <tr key={k}>
-                    <td style={tdc}>
-                      <Link pid={p.id} onClick={() => open(p.id)}>
-                        {p.name}
-                      </Link>{' '}
-                      <span style={muted}>
-                        {p.pos} · {p.age} · {p.ovr}
-                      </span>
-                    </td>
-                    <td style={tdc}>{d.label}</td>
-                    <td style={tdr}>{fmtMoney(d.amt)}</td>
-                    <td style={tdc}>
-                      <label style={{ display: 'flex', gap: '6px', alignItems: 'center', cursor: 'pointer' }}>
-                        <input type="checkbox" checked={v} onChange={e => setDec(k, e.target.checked)} />
-                        {d.kind === 'teamOpt' ? (v ? 'Exercise' : 'Decline') : v ? 'Extend (restricted FA)' : 'Don’t extend (unrestricted)'}
-                      </label>
-                    </td>
-                    <td style={{ ...tdc, ...muted, fontSize: '11.5px', maxWidth: '300px' }}>{d.note}</td>
+      <div className="cap-desk-main">
+        <section className="cap-desk-decisions" aria-label="Cap decisions">
+          <header className="cap-desk-heading">
+            <h3>Decisions</h3>
+            <span>Due when free agency opens</span>
+          </header>
+          {decs.length > 0 && s.phase !== 'fa' ? (
+            <div className="cap-desk-scroll">
+              <table className="table cap-desk-decision-table">
+                <thead>
+                  <tr>
+                    <th>Player / decision</th>
+                    <th className="cap-desk-number">Amount</th>
+                    <th>Your choice</th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                </thead>
+                <tbody>
+                  {decs.map(d => {
+                    const k = (d.kind === 'teamOpt' ? 'opt' : 'qo') + d.pid,
+                      v = dec[k] ?? d.def,
+                      p = P[d.pid];
+                    return (
+                      <tr key={k} data-decision={k}>
+                        <td>
+                          <Link pid={p.id} onClick={() => open(p.id)} style={fullName}>
+                            {p.name}
+                          </Link>
+                          <div className="cap-desk-note">
+                            {p.pos} · Age {p.age} · OVR {p.ovr}
+                          </div>
+                          <div>{d.label}</div>
+                          <p className="cap-desk-note">{d.note}</p>
+                        </td>
+                        <td className="cap-desk-number">{fmtMoney(d.amt)}</td>
+                        <td>
+                          <label className="cap-desk-choice">
+                            <input
+                              type="checkbox"
+                              checked={v}
+                              aria-label={d.label + ' for ' + p.name}
+                              onChange={e => setDec(k, e.target.checked)}
+                            />
+                            <span>
+                              {d.kind === 'teamOpt'
+                                ? v
+                                  ? 'Exercise'
+                                  : 'Decline'
+                                : v
+                                  ? 'Extend (restricted FA)'
+                                  : 'Don’t extend (unrestricted)'}
+                            </span>
+                          </label>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="cap-desk-note">
+              {s.phase === 'fa'
+                ? 'Option and qualifying-offer decisions for this summer have been resolved.'
+                : 'No option or qualifying-offer decisions due.'}
+            </p>
+          )}
+          {sheets.length > 0 && (
+            <div className="cap-desk-offers">
+              <div>
+                <b>
+                  {sheets.length} offer sheet{sheets.length === 1 ? '' : 's'} to answer:
+                </b>{' '}
+                {sheets.map((o, i) => (
+                  <span key={o.id}>
+                    {i ? ', ' : ''}
+                    <Link pid={o.pid} onClick={() => open(o.pid)} style={fullName}>
+                      {P[o.pid]?.name}
+                    </Link>{' '}
+                    ({fmtMoney(o.terms.amt)} × {o.terms.years})
+                  </span>
+                ))}
+                . <span className="cap-desk-note">Match or decline in your Mailbox (matching adds his salary here).</span>
+              </div>
+              <button type="button" className="btn btn-primary" onClick={() => gm.setState({ screen: 'mail' })}>
+                Open the Mailbox
+              </button>
+            </div>
+          )}
+          {holds.length > 0 && (
+            <section className="cap-desk-holds" aria-label="Free-agent cap holds">
+              <h4>Cap holds</h4>
+              <div className="cap-desk-scroll">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Player / rights</th>
+                      <th className="cap-desk-number">Cap hold</th>
+                      <th>Decision</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {holds.map(id => {
+                      const p = P[id];
+                      return (
+                        <tr key={id} data-hold-player={id}>
+                          <td>
+                            <Link pid={id} onClick={() => open(id)} style={fullName}>
+                              {p.name}
+                            </Link>
+                            <div className="cap-desk-note">
+                              {BIRD_LABEL[birdOf(p, tid) || 'non']}
+                              {p.rfa ? ' · RFA, QO ' + fmtMoney(p.rfa.qo) : ''}
+                            </div>
+                          </td>
+                          <td className="cap-desk-number">{fmtMoney(capHold(gm, s, p))}</td>
+                          <td>
+                            <button type="button" className="btn btn-ghost" onClick={() => renounce(gm, id)}>
+                              Renounce
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p className="cap-desk-note">
+                Cap holds count until the player signs or you renounce him. Renouncing clears his hold and gives up his Bird rights.
+              </p>
+            </section>
+          )}
         </section>
-      )}
-
-      <section style={{ marginBottom: '18px' }}>
-        <h4 style={ruleH4}>Exceptions{off ? ' (reset when free agency opens)' : ''}</h4>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: '6px 18px', fontSize: '12.5px' }}>
-          {[
-            [
-              'Non-taxpayer mid-level',
-              exc.used.includes('cap')
-                ? 'Not available (you used cap space)'
-                : exc.used.includes('tpmle')
-                  ? 'Not available (you used the taxpayer MLE)'
-                  : fmtMoney(exc.ntmle) + ' left · 4 yrs · hard cap at 1st apron',
-            ],
-            [
-              'Taxpayer mid-level',
-              exc.used.includes('cap') || exc.used.includes('ntmle')
-                ? 'Not available'
-                : fmtMoney(exc.tpmle) + ' · 2 yrs · hard cap at 2nd apron',
-            ],
-            [
-              'Bi-annual exception',
-              exc.used.includes('cap')
-                ? 'Not available'
-                : cs.baeLast === Y - 1 || cs.baeLast === Y0 - 1
-                  ? 'Used last season (not back-to-back)'
-                  : fmtMoney(exc.bae) + ' left · 2 yrs',
-            ],
-            [
-              'Room exception',
-              exc.used.includes('cap') ? fmtMoney(exc.room) + ' · 2 yrs (after using cap space)' : 'Only after using cap space',
-            ],
-            [
-              'Disabled player exception',
-              s.cap?.[tid]?.dpe
-                ? fmtMoney(s.cap[tid].dpe.amt) +
-                  ' for ' +
-                  P[s.cap[tid].dpe.pid]?.name +
-                  ' · until ' +
-                  gm.fmtS(gm.ruleSlot(DAY.DPE_DEADLINE))
-                : 'None (granted for a season-ending injury)',
-            ],
-            [
-              'Minimum exception',
-              'Always available (below a hard cap): ' + fmtMoney(N.min(0)) + ' to ' + fmtMoney(N.min(10)) + ' by service',
-            ],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <b>{k}</b>
-              <div style={muted}>{v}</div>
-            </div>
-          ))}
-          <div>
-            <b>Traded player exceptions</b>
-            <div style={muted}>
-              {cs.tpe.length ? cs.tpe.map((x: any) => fmtMoney(x.amt) + ' (from ' + x.from + ')').join(' · ') : 'None'}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section style={{ marginBottom: '18px' }}>
-        <h4 style={ruleH4}>
-          Contracts · {std.length} of {rosterMax(s)} standard{tw.length ? ' · ' + tw.length + ' of 3 two-way' : ''}
-        </h4>
-        <div style={{ overflowX: 'auto' }}>
-          <table className="table" style={{ fontSize: '12.5px', minWidth: '760px' }}>
+        <section className="cap-desk-exceptions" aria-label="Exceptions">
+          <header className="cap-desk-heading">
+            <h3>Exceptions</h3>
+            <span>{off ? 'Reset when free agency opens' : 'Remaining this season'}</span>
+          </header>
+          <table className="table">
             <thead>
               <tr>
-                <th style={tdc}>Player</th>
-                <th style={tdc}>Type</th>
-                {years.map(y => (
-                  <th key={y} style={tdr}>
-                    {y - 1}–{String(y).slice(2)}
-                  </th>
-                ))}
-                <th style={tdc}>Bird</th>
-                <th style={tdc}></th>
+                <th>Exception</th>
+                <th>Available</th>
+                <th>Conditions</th>
               </tr>
             </thead>
             <tbody>
-              {ids
-                .slice()
-                .sort((a, b) => sal(P[b], Y0) - sal(P[a], Y0))
-                .map(id => {
-                  const p = P[id];
-                  return (
-                    <tr key={id}>
-                      <td style={tdc}>
-                        <Link pid={id} onClick={() => open(id)}>
-                          {p.name}
-                        </Link>{' '}
-                        <span style={muted}>{p.ovr}</span>
-                      </td>
-                      <td style={{ ...tdc, fontSize: '11.5px' }} title={describeContract(gm, p)}>
-                        {typeTag(p)}
-                        {p.kicker ? ' · kicker' : ''}
-                        {p.ntc ? ' · NTC' : ''}
-                        {p.ctype === 'twoWay' ? ' · ' + (p.twoWay?.games || 0) + '/50 g' : ''}
-                      </td>
-                      {years.map(y => {
-                        const v = sal(p, y);
-                        return (
-                          <td
-                            key={y}
-                            style={{
-                              ...tdr,
-                              color: p.opt?.season === y ? 'var(--color-accent-700)' : v ? undefined : 'var(--color-neutral-500)',
-                            }}
-                          >
-                            {v ? fmtMoney(v) + mark(p, y) : y === p.exp + 1 && qoOk(gm, p) ? 'RFA' : y === p.exp + 1 ? 'UFA' : ''}
-                          </td>
-                        );
-                      })}
-                      <td style={{ ...tdc, fontSize: '11.5px' }}>{(p.yrsWith || 0) >= 3 ? 'Full' : p.yrsWith === 2 ? 'Early' : 'Non'}</td>
-                      <td style={{ ...tdc, whiteSpace: 'nowrap' }}>
-                        {convOptions(p).map(o => (
-                          <button
-                            key={o.to}
-                            className="btn btn-ghost"
-                            style={{ fontSize: '11px', padding: '1px 6px' }}
-                            title={o.label + ': ' + o.why}
-                            onClick={() => convertContract(gm, id, o.to)}
-                          >
-                            {o.short}
-                          </button>
-                        ))}
-                        <button
-                          className="btn btn-ghost"
-                          style={{ fontSize: '11px', padding: '1px 6px' }}
-                          onClick={() => gm.setState({ dialog: { type: 'release', pid: id } })}
-                        >
-                          Release
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              {dead.map((d, i) => (
-                <tr key={'d' + i} style={{ color: 'var(--gm-bad)' }}>
-                  <td style={tdc}>{d.name}</td>
-                  <td style={{ ...tdc, fontSize: '11.5px' }}>
-                    Dead money ({d.mode === 'stretch' ? 'stretched' : d.mode === 'buyout' ? 'buyout' : 'waived'})
-                  </td>
-                  {years.map(y => (
-                    <td key={y} style={tdr}>
-                      {d.amts?.[y] ? fmtMoney(d.amts[y]) : ''}
-                    </td>
-                  ))}
-                  <td />
-                  <td />
+              {exceptionRows.map(row => (
+                <tr key={row.name} data-exception={row.name}>
+                  <td>{row.name}</td>
+                  <td>{row.value}</td>
+                  <td className="cap-desk-note">{row.note}</td>
                 </tr>
               ))}
-              {holds.map(id => {
-                const p = P[id];
-                return (
-                  <tr key={'h' + id} style={muted}>
-                    <td style={tdc}>
-                      <Link pid={id} onClick={() => open(id)}>
-                        {p.name}
-                      </Link>
-                    </td>
-                    <td style={{ ...tdc, fontSize: '11.5px' }}>Cap hold{p.rfa ? ' (RFA, QO ' + fmtMoney(p.rfa.qo) + ')' : ''}</td>
-                    {years.map((y, i) => (
-                      <td key={y} style={tdr}>
-                        {i === 0 ? fmtMoney(capHold(gm, s, p)) : ''}
-                      </td>
-                    ))}
-                    <td style={{ ...tdc, fontSize: '11.5px' }}>
-                      {BIRD_LABEL[birdOf(p, tid) || 'non'].replace(' Bird', '').replace('-Bird', '')}
-                    </td>
-                    <td style={tdc}>
-                      <button className="btn btn-ghost" style={{ fontSize: '11px', padding: '1px 6px' }} onClick={() => renounce(gm, id)}>
-                        Renounce
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-              <tr style={{ fontWeight: 600, borderTop: '1px solid var(--color-text)' }}>
-                <td style={tdc}>Total</td>
-                <td />
-                {years.map(y => (
-                  <td key={y} style={{ ...tdr, color: tot(y) > N.TAX && y === Y0 ? 'var(--gm-bad)' : undefined }}>
-                    {fmtMoney(tot(y))}
-                  </td>
-                ))}
-                <td />
-                <td />
-              </tr>
             </tbody>
           </table>
-        </div>
-        <p style={{ ...muted, fontSize: '11.5px', margin: '6px 0 0' }}>
-          PO / TO = player / team option. Future seasons include 5–8% raises. Two-way salaries don’t count on the cap. Cap holds count until
-          the player signs or you renounce him (renouncing clears the hold and gives up his Bird rights).
-        </p>
-        {s.convMsg && <div style={{ color: 'var(--gm-bad)', fontSize: '12.5px' }}>{s.convMsg}</div>}
+        </section>
+      </div>
+      <section className="cap-desk-reference" aria-label="CBA reference">
+        <button type="button" className="cap-desk-reference-toggle" aria-expanded={ref} onClick={() => setRef(!ref)}>
+          {ref ? '▾' : '▸'} CBA reference <span className="cap-desk-note">(this season’s numbers)</span>
+        </button>
+        {ref && (
+          <div className="cap-desk-scroll">
+            <CbaReference vm={vm} />
+          </div>
+        )}
       </section>
-
-      <section>
-        <h4 style={{ ...ruleH4, cursor: 'pointer' }} onClick={() => setRef(!ref)}>
-          {ref ? '▾' : '▸'} CBA reference (this season’s numbers)
-        </h4>
-        {ref && <CbaReference vm={vm} />}
-      </section>
-    </>
+    </section>
   );
 }
-const qoOk = (g: any, p: any) => !!p.rookieScale || yosOf(g, p) <= 3;
 
 function CbaReference({ vm }: { vm: VM }) {
   const { gm, s } = vm.ctx,
