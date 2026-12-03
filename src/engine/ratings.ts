@@ -321,7 +321,8 @@ export const FEEL_W_V8: Record<string, number> = { G: 6.3, W: 5.9, B: 6.6 };
 // team in 4 leagues × 400 games; worth regressed on his ratings, Feel and wingspan with his personality as a control, held
 // toward the per-rating values in scripts/ratingValues.json, its strength chosen by cross-validation). Guards half the
 // re-fit, half the 2026-11-29 weights (the mix predicted best); wings and bigs the re-fit. Dunks count for more (a
-// finisher's shot choices follow them, which the nudge measurement leaves out), and so do a wing's 3PT, steals and speed and
+// finisher's shot choices, free throws and usage follow them, which the nudge measurement holds fixed; with shot choices
+// and free throw rate refreshed, OVR_TEN=2, it finds half the value), and so do a wing's 3PT, steals and speed and
 // a big's height, free throws and passing; a guard's free throws, a wing's height, handle and passing, a big's 3PT, blocks
 // and rebounding, and wingspan (WNG_W) for less. Predicts a player's worth in games better (cross-validated error 0.230 →
 // 0.223 guards, 0.378 → 0.245 wings, 0.325 → 0.249 bigs; noise 0.15). Before: 2026-11-29, measured again after the
