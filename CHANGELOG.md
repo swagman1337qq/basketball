@@ -5,7 +5,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 ## 2026-12-03
 
 ### Changed
-- **Carrying the offense costs a little more energy.** Sustained self-creation and playmaking now add a small, capped cost to in-game fatigue. Catch-and-shoot scoring costs less, another creator shares the burden, and rest relieves it. Defensive IQ, Steals, Blocks and all other ratings stay unchanged; tired players defend and perform through the existing energy system. No separate defensive penalty is added, and past stats and contracts are untouched.
+- **Carrying the offense can reduce defensive impact.** Sustained shot creation and playmaking now leave less effort for defensive pressure, contests and rotations, alongside the small existing energy cost. Catch-and-shoot scoring costs less, another creator shares the burden, and endurance and rest soften the effect. Defensive IQ, Steals, Blocks and all other ratings stay unchanged. Scoring totals alone do not determine the burden, and past stats and contracts are untouched.
 
 ### Fixed
 - **Finals appearances are no longer accolades.** Championships lists title wins only. Actual awards, including Finals MVP, and season history are unchanged.
