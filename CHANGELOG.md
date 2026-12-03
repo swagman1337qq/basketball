@@ -5,6 +5,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 ## 2026-12-03
 
 ### Changed
+- **Rim-running centers play like it.** Bigs who can't post up or dribble now get their shots from rolls, cuts, lobs and putbacks instead of hooks they can't make, and players who live at the rim draw more fouls. A Rudy Gobert-type center now takes about three-quarters of his shots at the rim and is one of the league's most efficient scorers, as in the NBA.
 - **Carrying the offense costs a little more energy.** Sustained self-creation and playmaking now add a small, capped cost to in-game fatigue. Catch-and-shoot scoring costs less, another creator shares the burden, and rest relieves it. Defensive IQ, Steals, Blocks and all other ratings stay unchanged; tired players defend and perform through the existing energy system. No separate defensive penalty is added, and past stats and contracts are untouched.
 
 ### Fixed
