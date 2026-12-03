@@ -126,13 +126,12 @@ export function AccoladesTab({ vm }: { vm: VM }) {
       if (a.game?.mvp === p.id)
         series.push({ season: +y, key: 'ASMVP', tid: a.game.mvpTid, line: a.game.mvpLine, label: 'All-Star Game MVP', abbr: 'ASG MVP' });
     });
-    // Championships and Finals trips.
+    // Championship wins only; a Finals appearance is season history, not an accolade.
     const titles: Row[] = [];
     (s.history || []).forEach((h: any) => {
       const t = tidIn(h.year, true) ?? tidIn(h.year);
       if (t == null) return; // hurt all playoffs still gets the ring
       if (h.champ === t) titles.push({ season: h.year, key: 'CH', tid: t, label: 'League Champion' });
-      else if (h.runner === t) titles.push({ season: h.year, key: 'RU', tid: t, label: 'Reached the Finals' });
     });
     // League leader in a counting stat (per game, at least 58 games), in seasons the awards were voted.
     const leads: Row[] = [];

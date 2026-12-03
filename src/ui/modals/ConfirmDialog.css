@@ -1,0 +1,22 @@
+.dialog.watched-game-confirm {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  margin: auto;
+  padding: 22px;
+  overflow: auto;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+.watched-game-confirm:not([open]) {
+  display: none;
+}
+.watched-game-confirm::backdrop {
+  background: rgba(0, 0, 0, 0.65);
+}
+.watched-game-confirm .dialog-title {
+  margin: 0;
+}
+.watched-game-confirm .dialog-actions {
+  flex-wrap: wrap;
+}

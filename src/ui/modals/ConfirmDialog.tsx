@@ -1,6 +1,48 @@
+import { useEffect, useRef } from 'react';
 import type { VM } from '../vm';
+import './ConfirmDialog.css';
+
+function WatchedGameLeaveDialog({ vm }: { vm: VM }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      className="dialog watched-game-confirm"
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="watched-game-leave-title"
+      aria-describedby="watched-game-leave-body"
+      onCancel={e => {
+        e.preventDefault();
+        vm.closeDialog();
+      }}
+      onClick={e => {
+        if (e.target === e.currentTarget) vm.closeDialog();
+      }}
+    >
+      <h2 className="dialog-title" id="watched-game-leave-title">
+        {vm.dlg.title}
+      </h2>
+      <div className="dialog-body" id="watched-game-leave-body" aria-live="polite">
+        {vm.dlg.body}
+      </div>
+      <div className="dialog-actions">
+        <button type="button" className="btn btn-secondary" autoFocus disabled={vm.dlg.busy} onClick={vm.closeDialog}>
+          Keep watching
+        </button>
+        <button type="button" className="btn btn-primary" disabled={vm.dlg.busy} onClick={vm.dlg.confirm}>
+          {vm.dlg.cta}
+        </button>
+      </div>
+    </dialog>
+  );
+}
 
 export function ConfirmDialog({ vm }: { vm: VM }) {
+  if (vm.ctx.s.dialog?.type === 'leaveWatchedGame') return <WatchedGameLeaveDialog vm={vm} />;
   return (
     <>
       <div

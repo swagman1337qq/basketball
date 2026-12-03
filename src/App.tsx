@@ -242,22 +242,26 @@ export function GameScreen({
         saveName: open.name,
         saveStatus: 'Saved',
         onExit: async () => {
-          if (!confirmWatchedLeave(game)) return;
-          try {
-            await save(true);
-            onExit();
-          } catch {
-            /* Keep the league open; save status explains the failure. */
-          }
+          const exit = async () => {
+            try {
+              await save(true);
+              onExit();
+            } catch {
+              /* Keep the league open; save status explains the failure. */
+            }
+          };
+          if (confirmWatchedLeave(game, exit)) await exit();
         },
         onSwitch: async (id: string) => {
-          if (!confirmWatchedLeave(game)) return;
-          try {
-            await save(true);
-            onSwitch(id);
-          } catch {
-            /* Keep the league open; save status explains the failure. */
-          }
+          const switchSave = async () => {
+            try {
+              await save(true);
+              onSwitch(id);
+            } catch {
+              /* Keep the league open; save status explains the failure. */
+            }
+          };
+          if (confirmWatchedLeave(game, switchSave)) await switchSave();
         },
         onExport: exportNow,
       }),

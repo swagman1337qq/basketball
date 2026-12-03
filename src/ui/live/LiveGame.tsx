@@ -13,6 +13,7 @@ export interface LiveGameProps {
   norms?: Norms;
   logos?: { home: ReactNode; away: ReactNode; homeSm: ReactNode; awaySm: ReactNode };
   replay: GameReplay;
+  paused?: boolean;
   onFinish: () => void;
   onPlayer: (id: number) => void;
   onTeam: (tid: number) => void;
@@ -32,10 +33,13 @@ export class LiveGame extends Component<LiveGameProps, { running: boolean; speed
   componentWillUnmount() {
     clearTimeout(this.tm);
   }
+  componentDidUpdate(previous: LiveGameProps) {
+    if (previous.paused !== this.props.paused) this.loop();
+  }
 
   loop() {
     clearTimeout(this.tm);
-    if (!this.state.running || this.sim.done) return;
+    if (!this.state.running || this.props.paused || this.sim.done) return;
     this.tm = setTimeout(
       () => {
         this.step();
@@ -45,7 +49,7 @@ export class LiveGame extends Component<LiveGameProps, { running: boolean; speed
     );
   }
   step() {
-    if (this.sim.done) return;
+    if (this.props.paused || this.sim.done) return;
     this.props.replay.step();
     this.setState(x => ({ tick: x.tick + 1, running: x.running && !this.sim.done }));
   }

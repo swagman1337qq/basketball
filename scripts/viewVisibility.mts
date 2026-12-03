@@ -12,6 +12,7 @@ try {
       export {Game} from './src/engine/Game'; export {GameSim} from './src/engine/sim';
       export {BoxScoreModal} from './src/ui/modals/BoxScoreModal'; export {boxSummary} from './src/db/boxArchive'; export {buildView} from './src/ui/viewModel';
       export {ProfileOverview} from './src/ui/modals/ProfileMain';
+      export {AccoladesTab} from './src/ui/modals/AccoladesTab';
       export {ListModal} from './src/ui/modals/ListModal';
       export {renderToString} from 'react-dom/server'; export {createElement} from 'react';
       export {FinancesScreen} from './src/ui/screens/FinancesScreen';
@@ -348,6 +349,28 @@ try {
   assert.equal(txvm().txTeam, 0, 'invalid/deleted team selections fall back to your team');
   txg.setState({ txTeam: undefined, spectator: true, managed: [] });
   assert.equal(txvm().txTeam, 'all', 'spectators start with All teams');
+
+  const ag = m.Game.create(716, [0]),
+    awardPlayer = ag.db.P[ag.state.rosters[0][0]],
+    ay = ag.Y;
+  awardPlayer.stats = [{ season: ay, tid: 0, po: true, gp: 20 }];
+  ag.setState({
+    pid: awardPlayer.id,
+    modal: true,
+    history: [{ year: ay, champ: 1, runner: 0 }],
+    awards: { [ay]: { season: ay, fmvp: { pid: awardPlayer.id, tid: 0, line: 'Finals MVP fixture' } } },
+  });
+  const runnerHistory = JSON.stringify(ag.state.history),
+    accolades = () => m.renderToString(m.createElement(m.AccoladesTab, { vm: m.buildView(ag, { current: null }, extras) }));
+  const runnerHtml = accolades();
+  assert(!runnerHtml.includes('Reached the Finals') && !runnerHtml.includes('Championships'), 'Finals appearances are not accolades');
+  assert(runnerHtml.includes('Finals MVP fixture'), 'a genuine Finals MVP still appears');
+  assert.equal(JSON.stringify(ag.state.history), runnerHistory, 'runner-up season history remains intact');
+  awardPlayer.stats.push({ season: ay - 1, tid: 0, po: true, gp: 20 });
+  ag.setState({ history: [...ag.state.history, { year: ay - 1, champ: 0, runner: 1 }] });
+  const champHtml = accolades();
+  assert(champHtml.includes('Championships') && champHtml.includes('League Champion') && champHtml.includes('>Champion</span>'));
+  assert(!champHtml.includes('Reached the Finals'), 'a champion with a runner-up season only gets the championship accolade');
   console.log(
     'PASS: visible screen data, rendered finance/owner/transactions/scouting/overseas/development/trade screens, hidden profile work and intact shell controls.',
   );

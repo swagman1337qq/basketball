@@ -82,7 +82,14 @@ import { hasStaff, staffCost, staffFxRead } from '../engine/staff';
 import { contractValue, deptView, hasDept, tradeView } from '../engine/analytics';
 import { staffSearchRows } from './staffSearch';
 import { mulberry32 } from '../engine/rng';
-import { confirmWatchedLeave, finishWatching, getWatchedGame, startWatchedGame } from './live/watchedGame';
+import {
+  acceptWatchedLeave,
+  cancelWatchedLeave,
+  confirmWatchedLeave,
+  finishWatching,
+  getWatchedGame,
+  startWatchedGame,
+} from './live/watchedGame';
 import { TACTIC_GROUPS } from '../engine/tactics';
 import type { VM } from './vm';
 
@@ -4370,24 +4377,32 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     dp = dg && P[dg.pid];
   const dlg = !dg
     ? {}
-    : dg.type === 'deletePlayer'
+    : dg.type === 'leaveWatchedGame'
       ? {
-          title: 'Delete ' + (dp?.name || 'this player') + '?',
-          body: 'God Mode: he’s removed from the league for good: from his team or free agency, his draft class, trade offers, watch lists, scouting and his family. Box scores, drafts and awards he already won keep his name, but his profile and stats go. This can’t be undone.',
-          cta: 'Delete player',
-          confirm: () => {
-            if (dp) deletePlayer(gm, dp.id);
-            gm.setState({ dialog: null });
-          },
+          title: 'Leave this game?',
+          body: dg.error || 'Leaving will finish this game automatically. The full result, win/loss and player statistics will count.',
+          cta: dg.busy ? 'Finishing game…' : 'Finish and leave',
+          busy: !!dg.busy,
+          confirm: () => acceptWatchedLeave(gm),
         }
-      : dg.type !== 'abroad'
-        ? {}
-        : {
-            title: 'Release ' + dp.name + ' to play overseas?',
-            body: 'He joins a club abroad, where heavy minutes can rebuild his game. He stays on the overseas market and can be signed back later. His contract comes off your books (no dead money: the club takes it over).',
-            cta: 'Release overseas',
-            confirm: () => gm.confirmDialog(),
-          };
+      : dg.type === 'deletePlayer'
+        ? {
+            title: 'Delete ' + (dp?.name || 'this player') + '?',
+            body: 'God Mode: he’s removed from the league for good: from his team or free agency, his draft class, trade offers, watch lists, scouting and his family. Box scores, drafts and awards he already won keep his name, but his profile and stats go. This can’t be undone.',
+            cta: 'Delete player',
+            confirm: () => {
+              if (dp) deletePlayer(gm, dp.id);
+              gm.setState({ dialog: null });
+            },
+          }
+        : dg.type !== 'abroad'
+          ? {}
+          : {
+              title: 'Release ' + dp.name + ' to play overseas?',
+              body: 'He joins a club abroad, where heavy minutes can rebuild his game. He stays on the overseas market and can be signed back later. His contract comes off your books (no dead money: the club takes it over).',
+              cta: 'Release overseas',
+              confirm: () => gm.confirmDialog(),
+            };
 
   return {
     ctx: {
@@ -4454,7 +4469,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     recordShort: me.w + '–' + me.l,
     seedLine: ord(seed) + ' in the ' + me.conf + ' · ' + strk(me),
     play1: () => {
-      if (!confirmWatchedLeave(gm)) return;
+      if (!confirmWatchedLeave(gm, () => buildView(gm, rootRef, extra).play1())) return;
       if (gm.mailWaiting()) {
         go('mail')();
         return;
@@ -4486,14 +4501,14 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       if (gm.mailWaiting() && !getWatchedGame(gm)) go('mail')();
     },
     quick1: () => {
-      if (!confirmWatchedLeave(gm)) return;
+      if (!confirmWatchedLeave(gm, () => buildView(gm, rootRef, extra).quick1())) return;
       if (gm.mailWaiting()) go('mail')();
       else if (s.phase === 'playin') gm.simPlayin();
       else if (s.phase === 'playoffs') gm.simPo('game');
       else gm.sim(1);
     },
     play7: () => {
-      if (!confirmWatchedLeave(gm)) return;
+      if (!confirmWatchedLeave(gm, () => buildView(gm, rootRef, extra).play7())) return;
       if (gm.mailWaiting()) {
         go('mail')();
         return;
@@ -4665,7 +4680,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       ),
     hasDialog: !!dg,
     dlg,
-    closeDialog: () => gm.setState({ dialog: null }),
+    closeDialog: () => (s.dialog?.type === 'leaveWatchedGame' ? cancelWatchedLeave(gm) : gm.setState({ dialog: null })),
     stop: e => e.stopPropagation(),
   };
 }

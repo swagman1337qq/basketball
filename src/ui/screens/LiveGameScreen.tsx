@@ -7,6 +7,7 @@ export function LiveGameScreen({ vm }: { vm: VM }) {
     <>
       <LiveGame
         replay={vm.live.replay}
+        paused={vm.ctx.s.dialog?.type === 'leaveWatchedGame'}
         logos={vm.live.logos}
         home={vm.live.home}
         away={vm.live.away}

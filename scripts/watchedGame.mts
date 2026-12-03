@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { Game } from '../src/engine/Game';
 import { newLeague, clr } from './lib/headless.mts';
-import { confirmWatchedLeave, finishWatching, getWatchedGame, isWatchingGame, startWatchedGame } from '../src/ui/live/watchedGame';
+import {
+  acceptWatchedLeave,
+  cancelWatchedLeave,
+  confirmWatchedLeave,
+  finishWatching,
+  getWatchedGame,
+  isWatchingGame,
+  startWatchedGame,
+} from '../src/ui/live/watchedGame';
 
 const records = (g: Game) =>
   JSON.stringify({
@@ -16,12 +24,7 @@ try {
   const g: Game = newLeague(631);
   clr(g);
   g.setState({ coachPid: 7, anPid: 8, letterOpen: g.Y - 1, dialog: { type: 'old-dialog' }, modal: true });
-  let accept = false,
-    prompts = 0;
-  const start = await startWatchedGame(g, () => {
-    prompts++;
-    return accept;
-  });
+  const start = await startWatchedGame(g);
   assert(start);
   g.stopSim();
   assert.equal(g.state.screen, 'game');
@@ -33,7 +36,11 @@ try {
   assert(isWatchingGame(g));
   assert.equal(await startWatchedGame(g), start, 'double-click does not create another game');
   g.setState({ screen: 'trade' });
-  assert.equal(g.state.screen, 'game', 'Cancel keeps watching');
+  assert.equal(g.state.screen, 'game', 'navigation waits for an in-game confirmation');
+  assert.equal(g.state.dialog?.type, 'leaveWatchedGame');
+  cancelWatchedLeave(g);
+  assert.equal(g.state.dialog, null);
+  assert(isWatchingGame(g), 'Keep watching preserves the session');
   await start.applied;
   assert.equal(g.state.teams[0].w + g.state.teams[0].l, 1, 'W/L counts before Continue, including Stop before first sim slice');
   const game = g.state.games.find(x => x.h === start.home.tid && x.a === start.away.tid)!;
@@ -56,29 +63,37 @@ try {
   g.setState({ modal: true, pid: g.state.rosters[0][0] });
   assert.equal(g.state.modal, false, 'profile navigation also prompts');
   assert(isWatchingGame(g));
-  accept = true;
+  g.setState({ dialog: null }); // The App's Escape handler follows this path.
+  await acceptWatchedLeave(g);
+  assert.equal(g.state.modal, false, 'Escape discards the pending player link');
   g.setState({ screen: 'roster' });
+  const leaving = acceptWatchedLeave(g);
+  assert.equal(acceptWatchedLeave(g), leaving, 'double-confirm is one operation');
+  await leaving;
   assert.equal(g.state.screen, 'roster');
+  assert.equal(g.state.dialog, null);
   assert.equal(start.replay.sim.done, true);
   assert(!getWatchedGame(g));
   finishWatching(g);
   finishWatching(g);
   assert.equal(records(g), recorded, 'leave and repeated Continue cannot duplicate any statistics');
-  assert.equal(prompts, 3);
+  await acceptWatchedLeave(g);
+  assert.equal(records(g), recorded, 'a stale confirmation cannot act after leaving');
 
   const c: Game = newLeague(633);
   clr(c);
-  const completed = await startWatchedGame(c, () => {
-    throw Error('A final game should not need a leave popup');
-  });
+  const completed = await startWatchedGame(c);
   assert(completed);
   await completed.applied;
   const cRecorded = records(c);
   completed.replay.toEnd();
+  c.setState({ screen: 'trade' });
+  assert.equal(c.state.screen, 'trade', 'a completed replay navigates without a prompt');
+  assert.equal(c.state.dialog, null);
   finishWatching(c);
   finishWatching(c);
   assert.equal(records(c), cRecorded);
-  assert.equal(c.state.screen, 'dash');
+  assert.equal(c.state.screen, 'trade');
 
   const p: Game = newLeague(635);
   clr(p);
@@ -86,7 +101,7 @@ try {
     phase: 'playoffs',
     po: { rounds: [[{ a: 0, b: 1, sa: 1, sb: 2, wa: 0, wb: 0, conf: p.state.teams[0].conf, g: [] }]], champ: null, finals: {} },
   });
-  const playoff = await startWatchedGame(p, () => true);
+  const playoff = await startWatchedGame(p);
   assert(playoff);
   await playoff.applied;
   assert.equal(p.state.po.rounds[0][0].g.length, 1);
@@ -97,6 +112,9 @@ try {
   );
   const pRecorded = records(p);
   p.setState({ screen: 'standings' });
+  assert.equal(p.state.screen, 'game');
+  await acceptWatchedLeave(p);
+  assert.equal(p.state.screen, 'standings');
   finishWatching(p);
   assert.equal(records(p), pRecorded);
 
@@ -127,7 +145,7 @@ try {
     }),
   );
   pi.setState({ phase: 'playin', seeds, playin });
-  const playinView = await startWatchedGame(pi, () => true);
+  const playinView = await startWatchedGame(pi);
   assert(playinView);
   await playinView.applied;
   assert.equal(pi.state.games.filter(x => x.po === 'playin').length, 4);
@@ -136,12 +154,46 @@ try {
   assert.equal(records(pi), piRecorded);
   assert.equal(pi.state.screen, 'playoffs');
 
+  const early: Game = newLeague(637);
+  clr(early);
+  const earlyView = await startWatchedGame(early);
+  assert(earlyView);
+  let release: () => void;
+  const recording = earlyView.applied;
+  earlyView.applied = recording.then(
+    () =>
+      new Promise<void>(resolve => {
+        release = resolve;
+      }),
+  );
+  let exits = 0;
+  assert.equal(
+    confirmWatchedLeave(early, () => {
+      exits++;
+    }),
+    false,
+  );
+  const exiting = acceptWatchedLeave(early);
+  assert.equal(early.state.dialog.busy, true);
+  cancelWatchedLeave(early);
+  early.setState({ dialog: null });
+  assert.equal(early.state.dialog.busy, true, 'Escape/backdrop cannot interrupt the accepted result recording');
+  await recording;
+  await Promise.resolve();
+  assert.equal(exits, 0, 'the requested action waits for the existing result recorder');
+  release!();
+  await exiting;
+  assert.equal(exits, 1, 'the original action resumes exactly once');
+  assert.equal(early.state.teams[0].w + early.state.teams[0].l, 1);
+  assert.equal(early.state.screen, 'dash');
+  assert.equal(early.state.dialog, null);
+
   const held: Game = newLeague(638);
   held.setState({ mailSeq: 4, mailRead: 0 });
   assert.equal(await startWatchedGame(held), null, 'unread mail still blocks starting');
   assert(!getWatchedGame(held));
   console.log(
-    'PASS: watched games record at start; regular/play-in/playoff stats and W/L, Stop safety, double-click, Cancel/leave, profile navigation, save/reload, completed playback, repeated Continue and mail holds.',
+    'PASS: watched games record at start; regular/play-in/playoff stats and W/L, Stop safety, in-game leave/cancel/Escape, deferred destinations, double-confirm, recording waits, profile navigation, save/reload, completed playback, repeated Continue and mail holds.',
   );
 } finally {
   Math.random = original;
