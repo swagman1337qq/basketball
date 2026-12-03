@@ -839,7 +839,14 @@ export function decisionOverall(p: any): number {
 export const DUNK_KNEE = { at: 69, top: 10, k: 20 };
 export const dunkEff = (v: number) =>
   v <= DUNK_KNEE.at ? v : DUNK_KNEE.at + DUNK_KNEE.top * (1 - Math.exp(-(v - DUNK_KNEE.at) / DUNK_KNEE.k));
-function weightedOverall(p: any, weights: typeof OVR_W, feel: typeof FEEL_W, adjustment: typeof OVR_ADJ, dunkCurve = 0): number {
+function weightedOverall(
+  p: any,
+  weights: typeof OVR_W,
+  feel: typeof FEEL_W,
+  adjustment: typeof OVR_ADJ,
+  dunkCurve = 0,
+  wing: Record<string, number> = WNG_W_V1,
+): number {
   const W = weights[p.grp] || weights.W,
     fw = feel[p.grp] ?? 2.5;
   let a = fw * (p.intg?.feel ?? 50),
@@ -851,20 +858,21 @@ function weightedOverall(p: any, weights: typeof OVR_W, feel: typeof FEEL_W, adj
     a += W[k] * (dunkCurve && k === 'dnk' ? dunkEff(x) : x);
     t += W[k];
   }
-  return Math.max(1, Math.min(100, (t ? a / t : 50) + wngBonus(p) - (adjustment[p.grp] ?? 2.5)));
+  return Math.max(1, Math.min(100, (t ? a / t : 50) + wngBonus(p, wing) - (adjustment[p.grp] ?? 2.5)));
 }
 
-export const ovrExact = (p: any) => weightedOverall(p, OVR_W, FEEL_W, OVR_ADJ, 1);
+export const ovrExact = (p: any) => weightedOverall(p, OVR_W, FEEL_W, OVR_ADJ, 1, WNG_W);
 export const ovrExactV7 = (p: any) => weightedOverall(p, OVR_W_V7, FEEL_W_V7, OVR_ADJ_V8);
 // The weights a save's overalls were computed with (2026-11-08). Each save records them (db.ovrW); when OVR_W, FEEL_W
 // or OVR_ADJ change, Game.load recomputes every overall from the recorded ones (Game.migrateOverallWeights), so a new
 // measurement only edits the constants above: no more hand-written iqV steps or kept _V copies.
 // D (2026-11-29): the overall takes Dunks through dunkEff (diminishing past 69); saves without it were made with Dunks as is.
-export type OvrWeights = { W: typeof OVR_W; F: typeof FEEL_W; A: typeof OVR_ADJ; D?: number };
-export const ovrWeights = (): OvrWeights => JSON.parse(JSON.stringify({ W: OVR_W, F: FEEL_W, A: OVR_ADJ, D: 1 }));
+// L (2026-12-03): wingspan per point (WNG_W); saves without it were made with WNG_W_V1.
+export type OvrWeights = { W: typeof OVR_W; F: typeof FEEL_W; A: typeof OVR_ADJ; D?: number; L?: typeof WNG_W };
+export const ovrWeights = (): OvrWeights => JSON.parse(JSON.stringify({ W: OVR_W, F: FEEL_W, A: OVR_ADJ, D: 1, L: WNG_W }));
 export const ovrWeightsV8 = (): OvrWeights => JSON.parse(JSON.stringify({ W: OVR_W_V8, F: FEEL_W_V8, A: OVR_ADJ_V9 }));
 export const sameOvrWeights = (a: OvrWeights, b: OvrWeights) => JSON.stringify(a) === JSON.stringify(b);
-export const overallWith = (p: any, w: OvrWeights) => weightedOverall(p, w.W, w.F, w.A, w.D ?? 0);
+export const overallWith = (p: any, w: OvrWeights) => weightedOverall(p, w.W, w.F, w.A, w.D ?? 0, w.L ?? WNG_W_V1);
 // Recompute the overall from the ratings (after any rating change). movePot: the ceiling moves by the
 // same amount (edits); growth toward the ceiling leaves it alone.
 export function syncOvr(p: any, movePot = false) {
@@ -1043,10 +1051,14 @@ export const inchesOf = (h: any) => {
   const m = String(h || '').match(/(\d+)\D+(\d+)/);
   return m ? +m[1] * 12 + +m[2] : 78;
 };
+// Overall points per point of wingspan rating above 50 (the overall's other part, ratings.ts weightedOverall). 2026-12-03:
+// re-fitted with the rest of the overall from whole-player swap tests; WNG_W_V1 is the weight before (saves record theirs,
+// OvrWeights L).
 export const WNG_W: Record<string, number> = { G: 0.05, W: 0.075, B: 0.095 };
+export const WNG_W_V1: Record<string, number> = { G: 0.05, W: 0.075, B: 0.095 };
 export const wngOf = (wing: number, hIn: number) => Math.round(Math.max(1, Math.min(RMAX, 50 + (wing - hIn - 4) * 6)));
 export const wngRating = (p: any) => wngOf(p.wing ?? inchesOf(p.hgt) + 4, inchesOf(p.hgt));
-export const wngBonus = (p: any) => (wngRating(p) - 50) * (WNG_W[p.grp] ?? 0.06);
+export const wngBonus = (p: any, L: Record<string, number> = WNG_W) => (wngRating(p) - 50) * (L[p.grp] ?? 0.06);
 export function setWing(p: any, inches: number) {
   p.wing = inches;
   syncOvr(p, true);

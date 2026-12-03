@@ -2,11 +2,12 @@
 // ratings.ts OVR_W / FEEL_W / OVR_ADJ change, loading recomputes every overall and moves potential with it, so a new
 // measurement needs no hand-written migration. Checks: a new league records today's weights; a save at today's weights
 // loads unchanged; a save made with other weights is recomputed (overall = today's formula, growth room kept); a save
-// from before db.ovrW is taken as made with the 2026-11-05 weights (ovrWeightsV8) and recomputed the same way.
+// from before db.ovrW is taken as made with the 2026-11-05 weights (ovrWeightsV8) and recomputed the same way; one that
+// records no wingspan weight (before 2026-12-03) was made with WNG_W_V1.
 //
 //   npx tsx scripts/ovrMigration.mts
 import { Game } from '../src/engine/Game';
-import { ovrExact, ovrWeights, ovrWeightsV8, sameOvrWeights, overallWith, type OvrWeights } from '../src/engine/ratings';
+import { ovrExact, ovrWeights, ovrWeightsV8, sameOvrWeights, overallWith, WNG_W_V1, type OvrWeights } from '../src/engine/ratings';
 import { newLeague } from './lib/headless.mts';
 
 const fail: string[] = [],
@@ -67,6 +68,16 @@ function migrates(label: string, w: OvrWeights, recorded: boolean) {
   );
 }
 migrates('a save from before db.ovrW', ovrWeightsV8(), false);
+{
+  // Saves from before the wingspan weight was recorded (2026-12-03) were made with WNG_W_V1.
+  const w = ovrWeights();
+  delete w.L;
+  const ps = migrates('a save from before the wingspan weight was recorded', w, true);
+  ok(
+    ps.every(p => overallWith(p, w) === overallWith(p, { ...w, L: WNG_W_V1 })),
+    'a save that records no wingspan weight was made with the old one (WNG_W_V1)',
+  );
+}
 
 if (fail.length) {
   console.log('FAIL\n  ' + fail.join('\n  '));

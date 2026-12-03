@@ -97,6 +97,7 @@ import {
   syncOvr,
   teamRating,
   wngBonus,
+  WNG_W_V1,
   wngRating,
 } from './ratings';
 import { ensureIntg, gemTick, rollGem } from './intangibles';
@@ -1282,7 +1283,7 @@ export class Game {
           a += W[k] * (v + ((p.rx || {})[k] || 0));
           t += W[k];
         }
-        return Math.max(1, Math.min(100, a / t + wngBonus(p) - (AV[p.grp] ?? 2.5)));
+        return Math.max(1, Math.min(100, a / t + wngBonus(p, WNG_W_V1) - (AV[p.grp] ?? 2.5)));
       };
       (Object.values(g.db.P) as any[]).forEach(p => {
         if (!p?.r || p.gone) return;
@@ -1310,7 +1311,7 @@ export class Game {
           a += W[k] * (v + ((p.rx || {})[k] || 0));
           t += W[k];
         }
-        return Math.max(1, Math.min(100, a / t + wngBonus(p) - (OVR_ADJ_V6[p.grp] ?? 2.5)));
+        return Math.max(1, Math.min(100, a / t + wngBonus(p, WNG_W_V1) - (OVR_ADJ_V6[p.grp] ?? 2.5)));
       };
       (Object.values(g.db.P) as any[]).forEach(p => {
         if (!p?.r || p.gone) return;
@@ -1339,7 +1340,7 @@ export class Game {
           a += W[k] * (v + ((p.rx || {})[k] || 0));
           t += W[k];
         }
-        return Math.max(1, Math.min(100, a / t + wngBonus(p) - (OVR_ADJ_V7[p.grp] ?? 2.5)));
+        return Math.max(1, Math.min(100, a / t + wngBonus(p, WNG_W_V1) - (OVR_ADJ_V7[p.grp] ?? 2.5)));
       };
       (Object.values(g.db.P) as any[]).forEach(p => {
         if (!p?.r || p.gone) return;
