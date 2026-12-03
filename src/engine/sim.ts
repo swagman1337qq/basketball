@@ -12,6 +12,13 @@ import { gamePlan, liveTactics, type CoachPlan, type CoachWay, type LiveMemory, 
 import { roleRamp } from '../data/world';
 import { dunkEff } from './ratings';
 import {
+  observeOffensiveWorkload,
+  offensiveWorkloadExtra,
+  restOffensiveWorkload,
+  OFFENSIVE_WORKLOAD,
+  type OffensiveWorkload,
+} from './offensiveWorkload';
+import {
   closeContestExposure,
   closeDefenseAdjustment,
   rimDenial,
@@ -903,6 +910,7 @@ interface PlayerCache {
   star: boolean;
   q: number;
   cre: number;
+  workload: OffensiveWorkload;
 } // q: his shot-making against the league, over his own shot mix
 type Ev = (ids: number[], text: () => string, sub?: () => string, scoring?: boolean) => void;
 
@@ -932,7 +940,8 @@ export class GameSim {
   // Energy tonight (0–100). It drains on the floor (slower with Endurance, faster for players 33 and up),
   // comes back on the bench and at the breaks, and starts lower for a player worn down by recent heavy
   // minutes (p.fat). A tired player (below about 88) shoots, handles, defends and rebounds worse, and the
-  // rotation brings him out sooner.
+  // rotation brings him out sooner. Sustained offensive creation adds at most
+  // 10% to that drain, using recent possession actions rather than scoring totals.
   en = new Map<SimPlayer, number>(); // read by the live game view
   private tired(p: SimPlayer) {
     return cl((88 - (this.en.get(p) ?? 100)) / 60, 0, 1);
@@ -941,16 +950,27 @@ export class GameSim {
     (['home', 'away'] as Side[]).forEach(k =>
       this.teams[k].players.forEach(p => {
         const e = this.en.get(p) ?? 100,
-          on = this.on[k].includes(p);
+          on = this.on[k].includes(p),
+          workload = this.cache.get(p)!.workload;
         this.en.set(
           p,
-          cl(on ? e - (sec / 60) * 3.7 * (1.55 - p.r.endu / 100) * ((p.age ?? 0) >= 33 ? 1.1 : 1) : e + (sec / 60) * 2.8, 0, 100),
+          cl(
+            on
+              ? e - (sec / 60) * 3.7 * (1.55 - p.r.endu / 100) * ((p.age ?? 0) >= 33 ? 1.1 : 1) * (1 + offensiveWorkloadExtra(workload))
+              : e + (sec / 60) * 2.8,
+            0,
+            100,
+          ),
         );
+        if (!on && workload.load > 0) restOffensiveWorkload(workload, sec);
       }),
     );
   }
   private rest(x: number) {
-    this.en.forEach((e, p) => this.en.set(p, Math.min(100, e + x)));
+    this.en.forEach((e, p) => {
+      this.en.set(p, Math.min(100, e + x));
+      this.cache.get(p)!.workload.load *= OFFENSIVE_WORKLOAD.breakRecovery;
+    });
   }
   private curSt: [[number, number, number], [number, number, number]] = [
     [0, 0, 0],
@@ -1009,6 +1029,7 @@ export class GameSim {
             return a + prof[z] * quality;
           }, 0),
           cre: creSkill(p.r),
+          workload: { load: 0, samples: 0 },
         });
       });
       this.on[k] = this.avail(k).slice(0, 5);
@@ -1212,6 +1233,10 @@ export class GameSim {
       tO = this.tac(offK),
       tD = this.tac(defK);
     const C = (p: SimPlayer) => this.cache.get(p)!;
+    let worker: SimPlayer | null = null,
+      workerCredit = 0,
+      creatorWorker: SimPlayer | null = null,
+      creatorCredit = 0;
     const pbp = !!this.opts.pbp || !!this.opts.record;
     const rebounder = this.orbOwner,
       recycled = this.afterOrb;
@@ -1511,6 +1536,10 @@ export class GameSim {
         keep = true;
       }
     } else if (kind === 'tov') {
+      if (!fb && !putback) {
+        worker = handler;
+        workerCredit = 0.7;
+      }
       O.box[handler.id].tov++;
       const x = Math.random();
       const stealShare = cl(RATE.stealShare * Math.exp(handsD / 160), 0.35, 0.8);
@@ -1840,6 +1869,17 @@ export class GameSim {
       const setter = putback || !cands.length ? null : assistedAction ? creator : wpick(cands, p => ws[cands.indexOf(p)]),
         setupD = setter && !assistedAction ? SETUP_K * aChance * (passQ(setter) - (n.passQ ?? 60)) : 0; // a cut or roll's passer already made the opening (creation): his vision counts once
       const setup = setter && Math.random() < aChance ? setter : null;
+      // Credit the action before its outcome, so missed shots, missed shooting
+      // fouls and passes into misses count too. Catch finishes cost much less
+      // than self-creation; assists themselves and points scored never enter it.
+      // Transition, putbacks, heaves and intentional fouls are not creation load.
+      if (!fb && !putback && rush === 0) {
+        const assistedFinish = close && assistedAction;
+        worker = sh;
+        workerCredit = cre === 'cns' ? 0.25 : assistedFinish ? 0.35 : 1;
+        creatorWorker = setter;
+        creatorCredit = assistedFinish ? 1 : 0.8 * aChance;
+      }
       let pct =
         this.touch[offK] +
         setupD +
@@ -2038,6 +2078,9 @@ export class GameSim {
         }),
       );
     }
+    // Applied after the trip, affecting future energy only. No new random draws,
+    // player edits, extra stat fields or different paths for watched/worker games.
+    onO.forEach(p => observeOffensiveWorkload(C(p).workload, p === worker ? workerCredit : p === creatorWorker ? creatorCredit : 0));
     if (!keep) {
       this.pos = defK;
       this[defK].poss++;

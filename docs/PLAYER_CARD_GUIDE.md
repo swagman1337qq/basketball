@@ -319,6 +319,7 @@ Typical results:
 ### 7.9 Energy and fatigue (Endurance)
 
 - **Energy (0–100) drains on the floor** at about `3.7 × (1.55 − Endurance/100)` per minute: ~3.9 a minute at 50 Endurance, ~2.4 at 90, ~4.6 at 30. Players 33 and older drain 10% faster.
+- **Sustained offensive creation adds a small workload cost** (2026-12-03, `offensiveWorkload.ts`). After eight offensive trips, recent weighted involvement above .35 gradually adds up to 10% to that drain, reaching the cap at .65. Self-created attempts and playmaking count more than catches; unsuccessful creation counts too. Bench rest relieves the burden and breaks halve it. This uses the existing fatigue effects; DIQ, Steals, Blocks and other ratings remain unchanged. Points scored are not used to calculate the cost, and no additional defensive-only penalty is stacked on top.
 - **It recovers** 2.8 a minute on the bench, +6 at quarter breaks and +18 at halftime.
 - **Below about 88 he's tired.** He shoots worse (jump shots most), defends worse, turns it over more and rebounds less. Coaches sub out gassed players sooner.
 - **Heavy minutes over several games** leave him starting games with less energy. Endurance also clears that faster between games.
@@ -568,6 +569,7 @@ P(offensive rebound) = cl(.26 + .0022 × (offense's avg glass skill − defense'
 
 - **Energy** starts at 100 − .35 × season fatigue (− 5 if playing hurt), kept between 55 and 100.
 - **On the floor:** −3.7 × (1.55 − endu/100) per minute (×1.1 at 33+).
+- **Creation workload:** multiply floor drain by 1 + `offensiveWorkloadExtra` (0–.10). This runtime value builds from recent offensive actions, not points or made assists, and does not enter cards, saved ratings or season fatigue. It requires eight observations; bench time reduces its load on a 90-second scale and quarter/halftime breaks halve the load.
 - **On the bench:** +2.8 per minute. Quarter breaks +6, halftime +18.
 - **Tiredness** = cl((88 − energy)/60, 0, 1).
 - **Subs:** each player's "minutes owed" is his target share of the time elapsed minus his minutes played. Subtract 15 minutes for foul trouble, and 8 seconds for each energy point under 66. A bench player comes in when he's owed at least 285 seconds more than the man he replaces.

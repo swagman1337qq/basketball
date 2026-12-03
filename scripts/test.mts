@@ -19,6 +19,7 @@ const SCRIPTS = [
   'mailTeamLinks',
   'rosterControl',
   'gameReplay',
+  'offensiveWorkload',
   'watchedGame',
   'playerPersistence',
   'playerSaveWorker',

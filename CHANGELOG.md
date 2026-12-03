@@ -4,6 +4,9 @@ Every change to Basketball Manager, newest first. The game shows this page under
 
 ## 2026-12-03
 
+### Changed
+- **Carrying the offense costs a little more energy.** Sustained self-creation and playmaking now add a small, capped cost to in-game fatigue. Catch-and-shoot scoring costs less, another creator shares the burden, and rest relieves it. Defensive IQ, Steals, Blocks and all other ratings stay unchanged; tired players defend and perform through the existing energy system. No separate defensive penalty is added, and past stats and contracts are untouched.
+
 ### Fixed
 - **Finals appearances are no longer accolades.** Championships lists title wins only. Actual awards, including Finals MVP, and season history are unchanged.
 - **Leaving a watched game uses an in-game confirmation.** Keep watching and Finish and leave replace the browser popup, using the same dialog style as the draft confirmation. Playback pauses while you choose. Keeping watch or pressing Escape cancels the requested move; finishing takes you to the page or player you clicked. Results still count automatically, and leaving waits for recording to finish without counting the game twice.
