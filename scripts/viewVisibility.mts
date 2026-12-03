@@ -25,6 +25,7 @@ try {
       export {DepthChartScreen} from './src/ui/screens/DepthChartScreen';
       export {ContractsScreen} from './src/ui/screens/ContractsScreen';
       export {CapSheetScreen} from './src/ui/screens/CapSheetScreen';
+      export {TeamHistoryScreen} from './src/ui/screens/TeamHistoryScreen';
     `,
       resolveDir: process.cwd(),
       loader: 'tsx',
@@ -283,6 +284,12 @@ try {
     contractsBefore,
     'viewing Cap desk preserves contracts, ratings and history',
   );
+  cg.setState({ screen: 'history', thFold: { overall: true, seasons: true, titles: true, retired: true, players: true } });
+  const historyHtml = m.renderToString(m.createElement(m.TeamHistoryScreen, { vm: m.buildView(cg, { current: null }, extras) }));
+  for (const title of ['Overall', 'Retired jerseys', 'Championships', 'Seasons', 'Players'])
+    assert(historyHtml.includes('aria-label="' + title + '"'), 'history sections remain visible despite old collapsed preferences');
+  assert(historyHtml.includes('No one has played a game for the team yet.'), 'fresh teams keep the visible player-history empty state');
+  assert(!historyHtml.includes('aria-expanded='), 'history has no folding controls');
   console.log(
     'PASS: visible screen data, rendered finance/owner/transactions/scouting/overseas/development/trade screens, hidden profile work and intact shell controls.',
   );

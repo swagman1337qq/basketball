@@ -1,18 +1,16 @@
 // Team history: a franchise since the league began. Its overall record, every season, retired
 // numbers, championship banners, and every player who has played for it (his regular-season
 // career with the team), colored by where he is now. You retire a former player's number from
-// his row (teams you run; any team in God Mode). Every section folds away, and the league
-// remembers which are folded.
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+// his row (teams you run; any team in God Mode). All sections remain visible; player paging is optional and defaults to All.
+import { cloneElement, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import type { VM } from '../vm';
 import { byLast, useSort } from '../sortable';
 import { alphaTeams, GOD_PINK, godBtn, HL, hlRow, inkOn, kickerStyle, Link, muted, onHL, Ring, Swatch, usePaged } from '../kit';
 import { ChampBanner } from '../ChampBanner';
 import { JERSEY_RE, numsWith, retireJersey, unretireJersey } from '../../engine/jerseys';
 import { titleYears } from '../../engine/hof';
+import './TeamHistoryScreen.css';
 
-const td: CSSProperties = { padding: '4px 8px', borderBottom: '1px solid var(--color-divider)' },
-  tdr: CSSProperties = { ...td, textAlign: 'right', whiteSpace: 'nowrap' };
 const btnS: CSSProperties = { fontSize: '11.5px', padding: '1px 8px', whiteSpace: 'nowrap' };
 // Buttons on a highlighted (light) row: dark text in either theme; God Mode's pink, darkened to read.
 const lbl = (y: number) => y - 1 + '–' + String(y).slice(2);
@@ -39,33 +37,14 @@ const madePO = (fin: string) => /title|finals|semifinals|first round/i.test(fin)
 // you're running, lavender on any other team's.
 const rowBgs = (now: string): Record<string, string> => ({ now, away: HL.active, hof: HL.hof });
 
-function Fold({ vm, k, title, note, children }: { vm: VM; k: string; title: ReactNode; note?: ReactNode; children: ReactNode }) {
-  const { gm, s } = vm.ctx,
-    shut = !!(s.thFold || {})[k];
+function HistorySection({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
   return (
-    <section style={{ marginBottom: 26 }}>
-      <button
-        onClick={() => gm.setState((st: any) => ({ thFold: { ...(st.thFold || {}), [k]: !shut } }))}
-        aria-expanded={!shut}
-        title={shut ? 'Show' : 'Hide'}
-        style={{
-          all: 'unset',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'baseline',
-          gap: 8,
-          width: '100%',
-          boxSizing: 'border-box',
-          borderBottom: '1px solid var(--color-text)',
-          paddingBottom: 4,
-          marginBottom: shut ? 0 : 10,
-        }}
-      >
-        <span style={{ width: 12, fontSize: 11, color: 'var(--color-neutral-600)' }}>{shut ? '▸' : '▾'}</span>
-        <span style={{ fontSize: 18 }}>{title}</span>
-        {note != null && <span style={{ ...muted, fontSize: 12, marginLeft: 'auto' }}>{note}</span>}
-      </button>
-      {!shut && children}
+    <section className="team-history-section" aria-label={title}>
+      <header className="team-history-section-heading">
+        <h3>{title}</h3>
+        {note != null && <span>{note}</span>}
+      </header>
+      {children}
     </section>
   );
 }
@@ -76,13 +55,15 @@ export function TeamHistoryScreen({ vm }: { vm: VM }) {
   const [view, setView] = useState<number>(s.me);
   const [ask, setAsk] = useState<{ pid: number; num: string } | null>(null);
   const [q, setQ] = useState(''),
-    [size, setSize] = useState(25);
+    [size, setSize] = useState(0);
   const tid = T[view] ? view : s.me,
     t = T[tid],
     AT = alphaTeams(T);
   const pick = (x: number) => {
     setView(x);
     setAsk(null);
+    setQ('');
+    setSize(0);
   };
   const step = (d: number) => {
     const i = AT.findIndex(x => x.tid === tid);
@@ -213,7 +194,7 @@ export function TeamHistoryScreen({ vm }: { vm: VM }) {
     [],
   );
   const sort = useSort(shown, keys, ['gp', -1]);
-  const pg = usePaged(sort.rows, 'players', size, sort.sortKey);
+  const pg = usePaged(sort.rows, 'players', size || Math.max(1, sort.rows.length), tid + ':' + sort.sortKey + ':' + q);
   const byId = useMemo(() => new Map(rows.map(r => [r.id, r])), [rows]);
 
   const flag = (p: any) => (
@@ -225,12 +206,20 @@ export function TeamHistoryScreen({ vm }: { vm: VM }) {
     />
   );
   const nameCell = (p: any, lit: boolean) => (
-    <span style={{ display: 'inline-flex', gap: 7, alignItems: 'center' }}>
+    <span className="team-history-person">
       {flag(p)}
       <Link
         pid={p.id}
         onClick={() => open(p.id)}
-        style={{ color: lit ? 'inherit' : 'var(--color-accent-700)', fontWeight: lit ? 600 : 400 }}
+        style={{
+          color: lit ? 'inherit' : 'var(--color-accent-700)',
+          fontWeight: lit ? 600 : 400,
+          display: 'inline',
+          maxWidth: 'none',
+          whiteSpace: 'normal',
+          overflow: 'visible',
+          textOverflow: 'clip',
+        }}
       >
         {p.name}
       </Link>
@@ -268,7 +257,7 @@ export function TeamHistoryScreen({ vm }: { vm: VM }) {
       const ok = JERSEY_RE.test(ask.num),
         set = (num: string) => setAsk({ pid: r.id, num });
       return (
-        <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', whiteSpace: 'nowrap' }}>
+        <span className="team-history-retire-controls">
           No.{' '}
           {r.nums.length > 1 ? (
             <select
@@ -340,110 +329,93 @@ export function TeamHistoryScreen({ vm }: { vm: VM }) {
   };
 
   const ret = retired.slice().sort((a, b) => numKey(a.num) - numKey(b.num) || a.season - b.season);
+  const seasonHalf = Math.ceil(seasons.length / 2);
+  const seasonGroups = seasons.length > 1 ? [seasons.slice(0, seasonHalf), seasons.slice(seasonHalf)] : [seasons];
+  const visibleRows = size === 0 ? sort.rows : pg.rows;
+  const header = (key: string, label: ReactNode, align: 'left' | 'right' = 'left') => {
+    const cell = sort.head(key, label, align, { padding: '5px 4px', fontSize: '11px' });
+    return cloneElement(cell, {
+      tabIndex: 0,
+      role: 'button',
+      'data-history-sort': key,
+      onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          e.currentTarget.click();
+        }
+      },
+    });
+  };
   return (
-    <>
-      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '14px' }}>
-        <button className="btn btn-secondary" onClick={() => step(-1)} style={{ padding: '3px 9px' }} aria-label="Previous team">
-          ‹
-        </button>
-        <button className="btn btn-secondary" onClick={() => step(1)} style={{ padding: '3px 9px' }} aria-label="Next team">
-          ›
-        </button>
-        <select className="input" value={tid} onChange={e => pick(+e.target.value)} style={{ width: 'auto', minWidth: 220 }}>
-          {AT.map(x => (
-            <option key={x.tid} value={x.tid}>
-              {x.region} {x.name}
-              {isMine(x.tid) ? ' (yours)' : ''}
-            </option>
-          ))}
-        </select>
-        {tid !== s.me && (
-          <Link onClick={() => pick(s.me)} style={{ marginLeft: 6, fontSize: '12.5px' }}>
-            Back to my team
-          </Link>
-        )}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-        {logo(tid, 44)}
-        <div style={{ fontFamily: 'var(--font-heading)', fontSize: '24px', lineHeight: 1.1 }}>
+    <section className="team-history-screen" aria-label="Team History">
+      <header className="team-history-top">
+        <span className="team-history-note">Franchise history · {lbl(gm.Y)}</span>
+        <div className="team-history-team-controls">
+          <button type="button" className="btn btn-secondary" onClick={() => step(-1)} aria-label="Previous team">
+            ‹
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => step(1)} aria-label="Next team">
+            ›
+          </button>
+          <select className="input" value={tid} onChange={e => pick(+e.target.value)} aria-label="Team">
+            {AT.map(x => (
+              <option key={x.tid} value={x.tid}>
+                {x.region} {x.name}
+                {isMine(x.tid) ? ' (yours)' : ''}
+              </option>
+            ))}
+          </select>
+          {tid !== s.me && <Link onClick={() => pick(s.me)}>Back to my team</Link>}
+        </div>
+      </header>
+      <div className="team-history-identity">
+        {logo(tid, 48)}
+        <h2>
           {t.region} {t.name}
-        </div>
+        </h2>
       </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', columnGap: 36, alignItems: 'start' }}>
-        <div style={{ minWidth: 0 }}>
-          <Fold
-            vm={vm}
-            k="overall"
-            title="Overall"
-            note={seasons.length ? seasons.length + ' season' + (seasons.length === 1 ? '' : 's') : undefined}
-          >
-            {seasons.length === 0 ? (
-              <p style={{ ...muted, fontStyle: 'italic', margin: 0 }}>The team hasn’t played a game yet.</p>
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(118px, 1fr))', gap: '12px 16px' }}>
-                {tile(
-                  'Record',
-                  W.toLocaleString() + '–' + L.toLocaleString(),
-                  done.length < seasons.length ? 'this season so far included' : undefined,
-                )}
-                {tile('Win %', pct(W, L))}
-                {tile(
-                  'Playoffs',
-                  done.filter(x => madePO(x.fin)).length,
-                  'of ' + done.length + ' finished season' + (done.length === 1 ? '' : 's'),
-                )}
-                {tile('Finals', done.filter(x => madeFinals(x.fin)).length)}
-                {tile('Championships', champYears.length, champYears.length ? champYears.join(', ') : undefined)}
-                {best && tile('Best record', best.w + '–' + best.l, lbl(best.year))}
-                {worst && done.length > 1 && tile('Worst record', worst.w + '–' + worst.l, lbl(worst.year))}
-              </div>
+      <HistorySection title="Overall" note={seasons.length ? seasons.length + ' season' + (seasons.length === 1 ? '' : 's') : undefined}>
+        {seasons.length === 0 ? (
+          <p className="team-history-note">The team hasn’t played a game yet.</p>
+        ) : (
+          <div className="team-history-summary">
+            {tile(
+              'Record',
+              W.toLocaleString() + '–' + L.toLocaleString(),
+              done.length < seasons.length ? 'this season so far included' : undefined,
             )}
-          </Fold>
-          <Fold vm={vm} k="seasons" title="Seasons">
-            {seasons.length === 0 ? (
-              <p style={{ ...muted, fontStyle: 'italic', margin: 0 }}>No seasons yet.</p>
-            ) : (
-              <div style={{ maxHeight: 420, overflowY: 'auto', fontSize: '13.5px', lineHeight: 1.8 }}>
-                {seasons.map(x => (
-                  <div key={x.year} style={{ fontWeight: x.champ ? 700 : 400 }}>
-                    <Link onClick={() => openRoster(x.year)} style={{ color: 'var(--color-accent-700)' }}>
-                      {lbl(x.year)}
-                    </Link>
-                    : {x.w}–{x.l},{' '}
-                    {x.done ? (
-                      <span style={madePO(x.fin) ? { color: 'var(--color-accent-700)' } : muted}>{finText(x.fin)}</span>
-                    ) : (
-                      <span style={muted}>season in progress</span>
-                    )}
-                  </div>
-                ))}
-              </div>
+            {tile('Win %', pct(W, L))}
+            {tile(
+              'Playoffs',
+              done.filter(x => madePO(x.fin)).length,
+              'of ' + done.length + ' finished season' + (done.length === 1 ? '' : 's'),
             )}
-          </Fold>
-        </div>
-        <div style={{ minWidth: 0 }}>
-          <Fold
-            vm={vm}
-            k="retired"
-            title="Retired jerseys"
-            note={ret.length ? ret.length + ' number' + (ret.length === 1 ? '' : 's') : undefined}
-          >
-            {ret.length === 0 ? (
-              <p style={{ ...muted, fontStyle: 'italic', margin: 0 }}>
-                No numbers retired yet.{canEdit ? ' Retire a former player’s number from his row under Players.' : ''}
-              </p>
-            ) : (
-              <table style={{ borderCollapse: 'collapse', fontSize: '13px' }}>
+            {tile('Finals', done.filter(x => madeFinals(x.fin)).length)}
+            {tile('Championships', champYears.length, champYears.length ? champYears.join(', ') : undefined)}
+            {best && tile('Best record', best.w + '–' + best.l, lbl(best.year))}
+            {worst && done.length > 1 && tile('Worst record', worst.w + '–' + worst.l, lbl(worst.year))}
+          </div>
+        )}
+      </HistorySection>
+      <div className="team-history-honors">
+        <HistorySection title="Retired jerseys" note={ret.length ? ret.length + ' number' + (ret.length === 1 ? '' : 's') : undefined}>
+          {ret.length === 0 ? (
+            <p className="team-history-note">
+              No numbers retired yet.{canEdit ? ' Retire a former player’s number from his row under Players.' : ''}
+            </p>
+          ) : (
+            <div className="team-history-scroll">
+              <table className="team-history-table team-history-retired">
                 <thead>
-                  <tr style={{ fontSize: '11.5px', color: 'var(--color-neutral-700)' }}>
-                    <th style={{ ...tdr, borderBottom: 'none' }}>No.</th>
-                    <th style={{ ...td, textAlign: 'left', borderBottom: 'none' }}>Pos</th>
-                    <th style={{ ...td, textAlign: 'left', borderBottom: 'none' }}>Player</th>
-                    <th style={{ ...td, textAlign: 'left', borderBottom: 'none' }} title="Championships with this team">
+                  <tr>
+                    <th className="team-history-number">No.</th>
+                    <th>Pos</th>
+                    <th>Player</th>
+                    <th className="team-history-number" title="Championships with this team">
                       Titles
                     </th>
-                    {canEdit && <th style={{ ...td, borderBottom: 'none' }} />}
+                    <th>Retired</th>
+                    {canEdit && <th>Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -451,19 +423,18 @@ export function TeamHistoryScreen({ vm }: { vm: VM }) {
                     const p = P[x.pid];
                     if (!p) return null;
                     return (
-                      <tr key={x.num + ':' + x.pid}>
-                        <td
-                          style={{ ...tdr, fontFamily: 'var(--font-heading)', fontSize: '20px', minWidth: 44 }}
-                          title={'Retired in ' + lbl(x.season)}
-                        >
+                      <tr key={x.num + ':' + x.pid} data-history-retired={x.pid + ':' + x.num}>
+                        <td className="team-history-number team-history-retired-number" title={'Retired in ' + lbl(x.season)}>
                           {x.num}
                         </td>
-                        <td style={td}>{p.pos}</td>
-                        <td style={td}>{nameCell(p, false)}</td>
-                        <td style={td}>{titlesCell(byId.get(p.id)?.titles || 0)}</td>
+                        <td>{p.pos}</td>
+                        <td>{nameCell(p, false)}</td>
+                        <td className="team-history-number">{titlesCell(byId.get(p.id)?.titles || 0)}</td>
+                        <td>{lbl(x.season)}</td>
                         {canEdit && (
-                          <td style={td}>
+                          <td>
                             <button
+                              type="button"
                               className="btn btn-ghost"
                               onClick={() => unretireJersey(gm, tid, x.pid, x.num)}
                               title={(godOnly ? 'God Mode: ' : '') + 'Put No. ' + x.num + ' back in circulation'}
@@ -478,120 +449,163 @@ export function TeamHistoryScreen({ vm }: { vm: VM }) {
                   })}
                 </tbody>
               </table>
-            )}
-          </Fold>
-          <Fold
-            vm={vm}
-            k="titles"
-            title="Championships"
-            note={champYears.length ? champYears.length + ' title' + (champYears.length === 1 ? '' : 's') : undefined}
-          >
-            {champYears.length === 0 ? (
-              <p style={{ ...muted, fontStyle: 'italic', margin: 0 }}>No championships yet.</p>
-            ) : (
-              <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', paddingTop: 10 }}>
-                {champYears.map(y => (
-                  <ChampBanner key={y} team={t} year={y} width={132} />
-                ))}
-              </div>
-            )}
-          </Fold>
-        </div>
+            </div>
+          )}
+        </HistorySection>
+        <HistorySection
+          title="Championships"
+          note={champYears.length ? champYears.length + ' title' + (champYears.length === 1 ? '' : 's') : undefined}
+        >
+          {champYears.length === 0 ? (
+            <p className="team-history-note">No championships yet.</p>
+          ) : (
+            <div className="team-history-banners">
+              {champYears.map(y => (
+                <ChampBanner key={y} team={t} year={y} width={112} />
+              ))}
+            </div>
+          )}
+        </HistorySection>
       </div>
-
-      <Fold
-        vm={vm}
-        k="players"
-        title="Players"
-        note={rows.length ? rows.length + ' players since ' + lbl(gm.db.firstSeason || 2027) : undefined}
-      >
-        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', fontSize: '12px', margin: '0 0 10px' }}>
+      <HistorySection title="Seasons" note={seasons.length ? seasons.length + ' seasons · select a year to open its roster' : undefined}>
+        {seasons.length === 0 ? (
+          <p className="team-history-note">No seasons yet.</p>
+        ) : (
+          <div className="team-history-seasons">
+            {seasonGroups.map((group, i) => (
+              <div key={i}>
+                <div className="team-history-note team-history-season-range">
+                  {lbl(group[0].year)}
+                  {group.length > 1 ? ' to ' + lbl(group[group.length - 1].year) : ''}
+                </div>
+                <table className="team-history-table team-history-season-table">
+                  <thead>
+                    <tr>
+                      <th>Season</th>
+                      <th className="team-history-number">Record</th>
+                      <th>Finish</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {group.map(x => (
+                      <tr key={x.year} data-history-season={x.year} data-champion={x.champ}>
+                        <td>
+                          <Link onClick={() => openRoster(x.year)}>{lbl(x.year)}</Link>
+                        </td>
+                        <td className="team-history-number">
+                          {x.w}–{x.l}
+                        </td>
+                        <td style={madePO(x.fin) ? { color: 'var(--color-accent-700)' } : muted}>
+                          {x.done ? finText(x.fin) : 'season in progress'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))}
+          </div>
+        )}
+      </HistorySection>
+      <HistorySection title="Players" note={rows.length ? rows.length + ' players since ' + lbl(gm.db.firstSeason || 2027) : undefined}>
+        <div className="team-history-legend">
           {LEGEND.map(([c, l]) => (
-            <span key={l} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+            <span key={l}>
               <Swatch c={c} />
               {l}
             </span>
           ))}
         </div>
         {rows.length === 0 ? (
-          <p style={{ ...muted, fontStyle: 'italic', margin: 0 }}>No one has played a game for the team yet.</p>
+          <p className="team-history-note">No one has played a game for the team yet.</p>
         ) : (
           <>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8, fontSize: '12.5px' }}>
-              <select
-                className="input"
-                value={size}
-                onChange={e => setSize(+e.target.value)}
-                style={{ width: 'auto', padding: '2px 6px' }}
-                aria-label="Players per page"
-              >
-                {[10, 25, 50, 100].map(n => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-              <span style={muted}>per page</span>
+            <div className="team-history-player-tools">
+              <label className="team-history-show">
+                Show{' '}
+                <select className="input" value={size} onChange={e => setSize(+e.target.value)} aria-label="Players per page">
+                  <option value={0}>All players</option>
+                  {[10, 25, 50, 100].map(n => (
+                    <option key={n} value={n}>
+                      {n} per page
+                    </option>
+                  ))}
+                </select>
+                <span className="team-history-note">
+                  {size === 0 ? shown.length + ' of ' + rows.length + ' players shown' : rows.length + ' players'}
+                </span>
+              </label>
               <input
-                className="input"
+                className="input team-history-search"
                 value={q}
                 onChange={e => setQ(e.target.value)}
                 placeholder="Search players"
-                style={{ width: 200, marginLeft: 'auto' }}
+                aria-label="Search players"
               />
             </div>
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <div className="team-history-scroll">
+              <table className="team-history-table team-history-player-table">
+                <colgroup>
+                  <col className="team-history-jersey-col" />
+                  <col className="team-history-name-col" />
+                  <col className="team-history-position-col" />
+                  {Array.from({ length: 7 }, (_, i) => (
+                    <col className="team-history-stat-col" key={i} />
+                  ))}
+                  <col className="team-history-titles-col" />
+                  <col className="team-history-last-col" />
+                  {canEdit && <col className="team-history-action-col" />}
+                </colgroup>
                 <thead>
-                  <tr style={{ fontSize: '11.5px', color: 'var(--color-neutral-700)' }}>
-                    {sort.head('num', '#', 'right')}
-                    {sort.head('name', 'Player')}
-                    {sort.head('pos', 'Pos')}
-                    {sort.head('gp', <span title="Games played for this team">G</span>, 'right')}
-                    {sort.head('min', <span title="Minutes per game">MP</span>, 'right')}
-                    {sort.head('pts', 'PTS', 'right')}
-                    {sort.head('trb', 'TRB', 'right')}
-                    {sort.head('ast', 'AST', 'right')}
-                    {sort.head('per', <span title="Player efficiency rating with this team (15 is average)">PER</span>, 'right')}
-                    {sort.head('ewa', <span title="Estimated wins added for this team">EWA</span>, 'right')}
-                    {sort.head('titles', <Ring title="Championships with this team" />, 'right')}
-                    {sort.head('last', 'Last season', 'right')}
-                    {canEdit && <th style={{ padding: '6px 8px', textAlign: 'left' }}>Actions</th>}
+                  <tr>
+                    {header('num', '#', 'right')}
+                    {header('name', 'Player')}
+                    {header('pos', 'Pos')}
+                    {header('gp', <span title="Games played for this team">G</span>, 'right')}
+                    {header('min', <span title="Minutes per game">MP</span>, 'right')}
+                    {header('pts', 'PTS', 'right')}
+                    {header('trb', 'TRB', 'right')}
+                    {header('ast', 'AST', 'right')}
+                    {header('per', <span title="Player efficiency rating with this team (15 is average)">PER</span>, 'right')}
+                    {header('ewa', <span title="Estimated wins added for this team">EWA</span>, 'right')}
+                    {header('titles', <span title="Championships with this team">Titles</span>, 'right')}
+                    {header('last', 'Last season', 'right')}
+                    {canEdit && <th>Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
-                  {pg.rows.map(r => {
+                  {visibleRows.map(r => {
                     const bg = ROW_BG[r.st],
                       p = r.p,
                       has = r.gp > 0;
                     return (
-                      <tr key={r.id} style={hlRow(bg)}>
+                      <tr key={r.id} data-history-player={r.id} data-status={r.st} style={hlRow(bg)}>
                         <td
-                          style={{ ...tdr, fontFamily: 'var(--font-heading)', fontSize: '14px', width: 30 }}
+                          className="team-history-number team-history-worn-numbers"
                           title={r.nums.length > 1 ? 'Wore ' + r.nums.join(', ') + ' here' : undefined}
                         >
-                          {r.num}
+                          {r.nums.join(', ') || '—'}
                         </td>
-                        <td style={td}>{nameCell(p, !!bg)}</td>
-                        <td style={td}>{r.pos}</td>
-                        <td style={tdr}>{r.gp}</td>
-                        <td style={tdr}>{has ? f1(r.min) : '—'}</td>
-                        <td style={tdr}>{has ? f1(r.pts) : '—'}</td>
-                        <td style={tdr}>{has ? f1(r.trb) : '—'}</td>
-                        <td style={tdr}>{has ? f1(r.ast) : '—'}</td>
-                        <td style={tdr}>{has ? f1(r.per) : '—'}</td>
-                        <td style={tdr}>{has ? f1(r.ewa) : '—'}</td>
-                        <td style={tdr}>{r.titles || ''}</td>
-                        <td style={tdr}>{lbl(r.last)}</td>
-                        {canEdit && <td style={td}>{action(r)}</td>}
+                        <td>{nameCell(p, !!bg)}</td>
+                        <td>{r.pos}</td>
+                        <td className="team-history-number">{r.gp}</td>
+                        <td className="team-history-number">{has ? f1(r.min) : '—'}</td>
+                        <td className="team-history-number">{has ? f1(r.pts) : '—'}</td>
+                        <td className="team-history-number">{has ? f1(r.trb) : '—'}</td>
+                        <td className="team-history-number">{has ? f1(r.ast) : '—'}</td>
+                        <td className="team-history-number">{has ? f1(r.per) : '—'}</td>
+                        <td className="team-history-number">{has ? f1(r.ewa) : '—'}</td>
+                        <td className="team-history-number">{r.titles || ''}</td>
+                        <td className="team-history-number">{lbl(r.last)}</td>
+                        {canEdit && <td>{action(r)}</td>}
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
             </div>
-            {pg.pager}
-            <p style={{ ...muted, fontSize: '11.5px', margin: '4px 0 0' }}>
+            {size !== 0 && pg.pager}
+            <p className="team-history-footnote">
               Regular-season career with the team. Titles count the seasons he was on the roster when the team won the Finals.
               {canEdit
                 ? ' Retiring a number takes it out of circulation: no one new can wear it, though a current player who already does keeps it.'
@@ -599,7 +613,7 @@ export function TeamHistoryScreen({ vm }: { vm: VM }) {
             </p>
           </>
         )}
-      </Fold>
-    </>
+      </HistorySection>
+    </section>
   );
 }
