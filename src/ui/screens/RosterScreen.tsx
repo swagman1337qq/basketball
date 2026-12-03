@@ -30,6 +30,7 @@ import './RosterScreen.css';
 import { seasonAdvanced } from '../../engine/advanced';
 import { rosterSeasonStats, rosterPlayoffAdvanced } from '../rosterSeasonStats';
 import { playerTradeStatus, setPlayerTradeStatus } from '../../engine/tradeStatus';
+import { setRosterControl } from '../rosterControl';
 
 const ROSTER_ADV: [string, string, number?][] = [
   ['per', 'PER'],
@@ -1093,6 +1094,18 @@ export function RosterScreen({ vm }: { vm: VM }) {
           <Link onClick={() => setView({ tid: s.me, season: gm.Y })} style={{ marginLeft: 6, fontSize: '12.5px' }}>
             Back to my team
           </Link>
+        )}
+        {!!s.god && (
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={godBtn}
+            data-roster-control={isMine(tid) ? 'relinquish' : 'take'}
+            disabled={gm.busy}
+            onClick={() => setRosterControl(gm, tid, !isMine(tid))}
+          >
+            {isMine(tid) ? 'Relinquish control' : 'Take Control'}
+          </button>
         )}
       </div>
       {dense && (

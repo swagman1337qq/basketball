@@ -1615,6 +1615,8 @@ export class Game {
   getVersion = () => this.version;
   saveVersion = 0; // advances only for updates that can change persistent league data
   statsVersion = 0; // excludes only known presentation/proposed-trade changes
+  // Optional, transient UI guard (watched-game leave confirmation). Never serialized.
+  navigationGuard?: (patch: any) => boolean;
 
   // Same contract as React's class setState: an object patch or an updater returning one (or null for no change).
   setState(u: any, cb?: () => void) {
@@ -1628,6 +1630,7 @@ export class Game {
       }
     }
     const patch = typeof u === 'function' ? u(this.state) : u;
+    if (patch && this.navigationGuard && !this.navigationGuard(patch)) return;
     if (patch) {
       const prevNotices = this.state.notices,
         prevPhase = this.state.phase;
@@ -7138,7 +7141,7 @@ export class Game {
       if (this.prepareSimulation) await this.prepareSimulation(() => this.stopReq);
       await yieldToBrowser(); // paint the running/Stop control before the first day
       for (let i = 0; i < n; i++) {
-        if (this.stopReq || this.mailWaiting()) break; // finish the current day, then hold for Stop or unread mail
+        if ((this.stopReq || this.mailWaiting()) && !(i === 0 && forced)) break; // a watched game already started must count, even if Stop was pressed before the first yield
         const v = this.version;
         this.dayInProgress = true;
         const pool = this.shotObserver ? null : gamePool(); // background game players (gamePool.ts), where available

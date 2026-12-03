@@ -82,6 +82,7 @@ import { hasStaff, staffCost, staffFxRead } from '../engine/staff';
 import { contractValue, deptView, hasDept, tradeView } from '../engine/analytics';
 import { staffSearchRows } from './staffSearch';
 import { mulberry32 } from '../engine/rng';
+import { confirmWatchedLeave, finishWatching, getWatchedGame, startWatchedGame } from './live/watchedGame';
 import { TACTIC_GROUPS } from '../engine/tactics';
 import type { VM } from './vm';
 
@@ -1917,25 +1918,24 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       }
     : null;
 
-  const onGame = s.screen === 'game',
-    usL = onGame ? gm.simTeam(s, s.me) : null,
-    themL = onGame ? gm.simTeam(s, g.opp) : null,
-    [hT, aT] = g.home ? [s.me, g.opp] : [g.opp, s.me];
-  const live = {
-    home: g.home ? usL : themL,
-    away: g.home ? themL : usL,
-    userSide: g.home ? 'home' : 'away',
-    norms: d.norms,
-    logos: { home: logo(hT, 44), away: logo(aT, 44), homeSm: logo(hT, 22), awaySm: logo(aT, 22) },
-    onPlayer: id => gm.setState({ pid: id, modal: true, ptab: 'overview', extYears: null, extAmt: null, extMsg: null }),
-    onTeam: tid => gm.setState({ teamModal: tid }),
-    onFinish: r => {
-      if (s.phase === 'playin') gm.simPlayin(r);
-      else if (s.phase === 'playoffs') gm.simPo('game', r);
-      else gm.sim(1, r);
-      gm.setState({ screen: s.phase === 'regular' ? 'dash' : 'playoffs' });
-    },
-  };
+  const watched = getWatchedGame(gm);
+  const live = watched
+    ? {
+        home: watched.home,
+        away: watched.away,
+        userSide: watched.userSide,
+        replay: watched.replay,
+        logos: {
+          home: logo(watched.home.tid, 44),
+          away: logo(watched.away.tid, 44),
+          homeSm: logo(watched.home.tid, 22),
+          awaySm: logo(watched.away.tid, 22),
+        },
+        onPlayer: id => gm.setState({ pid: id, modal: true, ptab: 'overview', extYears: null, extAmt: null, extMsg: null }),
+        onTeam: tid => gm.setState({ teamModal: tid }),
+        onFinish: () => finishWatching(gm),
+      }
+    : null;
   const left = s.phase === 'regular' ? Math.max(0, 82 - me.w - me.l) : 0;
   const postLbl = new Map<string, string>(),
     postNext: any[] = [];
@@ -3605,7 +3605,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
   const watch = post
     ? [
         act('Watch your game', () => {
-          if (gm.canPlay()) gm.setState({ screen: 'game', q: '' });
+          void startWatchedGame(gm);
         }),
       ]
     : [];
@@ -4350,6 +4350,10 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     staff: fq.length >= 2 ? staffSearchRows(gm, T) : [],
   });
 
+  if (s.screen === 'game' && watched) {
+    ph.note = 'Game result recorded · watching play by play';
+    ph.actions = [act('Finish watching', () => finishWatching(gm), true)];
+  }
   const dg = s.dialog,
     dp = dg && P[dg.pid];
   const dlg = !dg
@@ -4438,6 +4442,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     recordShort: me.w + '–' + me.l,
     seedLine: ord(seed) + ' in the ' + me.conf + ' · ' + strk(me),
     play1: () => {
+      if (!confirmWatchedLeave(gm)) return;
       if (gm.mailWaiting()) {
         go('mail')();
         return;
@@ -4464,21 +4469,19 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
         go('mail')();
         return;
       }
-      if (!canWatch || !gm.canPlay()) return;
-      if (s.phase === 'regular' && toNext > 1) await gm.sim(toNext - 1);
-      if (gm.mailWaiting()) {
-        go('mail')();
-        return;
-      }
-      if (s.phase !== 'regular' || gm.userGame(gm.state.day, gm.state.me)) gm.setState({ screen: 'game', q: '' });
+      if (!canWatch) return;
+      await startWatchedGame(gm);
+      if (gm.mailWaiting() && !getWatchedGame(gm)) go('mail')();
     },
     quick1: () => {
+      if (!confirmWatchedLeave(gm)) return;
       if (gm.mailWaiting()) go('mail')();
       else if (s.phase === 'playin') gm.simPlayin();
       else if (s.phase === 'playoffs') gm.simPo('game');
       else gm.sim(1);
     },
     play7: () => {
+      if (!confirmWatchedLeave(gm)) return;
       if (gm.mailWaiting()) {
         go('mail')();
         return;

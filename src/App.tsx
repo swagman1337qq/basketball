@@ -5,6 +5,7 @@ import { SaveStatusContext } from './ui/SaveStatus';
 import { SimulationGuard } from './ui/SimulationGuard';
 import { bindGameSave, isStaleSave } from './db/playerArchive';
 import { protectUnsavedLeave } from './ui/unsavedLeave';
+import { confirmWatchedLeave, isWatchingGame } from './ui/live/watchedGame';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { getSave, newSaveId, putSave, summarize, exportSave, type SaveRow } from './db/saves';
 import { adoptLeagueCards, loadCards } from './db/cards';
@@ -179,7 +180,7 @@ export function GameScreen({
     const removeLeaveGuard = protectUnsavedLeave(
       window,
       game,
-      () => lastSaved.current === game.saveVersion,
+      () => lastSaved.current === game.saveVersion && !isWatchingGame(game),
       () => {
         void save(true).catch(() => {});
       },
@@ -241,6 +242,7 @@ export function GameScreen({
         saveName: open.name,
         saveStatus: 'Saved',
         onExit: async () => {
+          if (!confirmWatchedLeave(game)) return;
           try {
             await save(true);
             onExit();
@@ -249,6 +251,7 @@ export function GameScreen({
           }
         },
         onSwitch: async (id: string) => {
+          if (!confirmWatchedLeave(game)) return;
           try {
             await save(true);
             onSwitch(id);

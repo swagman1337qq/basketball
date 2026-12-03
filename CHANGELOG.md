@@ -4,7 +4,11 @@ Every change to Basketball Manager, newest first. The game shows this page under
 
 ## 2026-12-02
 
+### Added
+- **Team control from Roster in God Mode.** Pink Take Control and Relinquish control buttons appear for the appropriate team. Releasing your last team enters Spectator Mode; taking a team back returns to management. Your roster page stays open.
+
 ### Fixed
+- **Watched games count automatically.** Starting Watch your game records the finished game's win/loss, box score and player statistics without requiring Continue. Playback still advances play by play. Leaving midgame asks for confirmation and finishes playback; Cancel keeps you watching. Continue only leaves the viewer, so games never count twice. The result survives saving and reloading before Continue, including play-in and playoff games.
 - **Clickable teams in Mailbox.** Team names and abbreviations in email titles and messages now open that team's roster. Both mailbox layouts keep the existing player and coach links, and shared city names never choose an arbitrary team.
 
 ### Changed

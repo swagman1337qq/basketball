@@ -1,7 +1,8 @@
-// Live Game viewer (HANDOFF.md, "Live Game"). Steps the shared engine on a timer;
-// the finished game is handed back whole, so its box score counts like any other.
+// Live Game viewer (HANDOFF.md, "Live Game"). Replays the resolved game on a timer;
+// the league already has its result, so leaving or Continue cannot lose or duplicate it.
 import { Component, type ReactNode } from 'react';
-import { fmtClock, GameSim, qName, type GameResult, type Norms, type Side, type SimTeam } from '../../engine/sim';
+import { fmtClock, qName, type Norms, type Side, type SimTeam } from '../../engine/sim';
+import type { GameReplay } from './gameReplay';
 import { LiveGameView } from './LiveGameView';
 import { linkNames } from '../kit';
 
@@ -11,7 +12,8 @@ export interface LiveGameProps {
   userSide: Side;
   norms?: Norms;
   logos?: { home: ReactNode; away: ReactNode; homeSm: ReactNode; awaySm: ReactNode };
-  onFinish: (r: GameResult) => void;
+  replay: GameReplay;
+  onFinish: () => void;
   onPlayer: (id: number) => void;
   onTeam: (tid: number) => void;
 }
@@ -19,7 +21,7 @@ export interface LiveGameProps {
 const DELAY = [1400, 800, 420, 160, 40];
 
 export class LiveGame extends Component<LiveGameProps, { running: boolean; speed: number; tick: number }> {
-  sim = new GameSim(this.props.home, this.props.away, { pbp: true, record: true, norms: this.props.norms });
+  sim = this.props.replay.sim;
   nameOf = (id: number) => [...this.props.home.players, ...this.props.away.players].find(p => p.id === id)?.name || '';
   tm: ReturnType<typeof setTimeout> | undefined;
   state = { running: true, speed: 3, tick: 0 };
@@ -44,12 +46,12 @@ export class LiveGame extends Component<LiveGameProps, { running: boolean; speed
   }
   step() {
     if (this.sim.done) return;
-    this.sim.step();
+    this.props.replay.step();
     this.setState(x => ({ tick: x.tick + 1, running: x.running && !this.sim.done }));
   }
   toEnd() {
     clearTimeout(this.tm);
-    this.sim.run();
+    this.props.replay.toEnd();
     this.setState(x => ({ running: false, tick: x.tick + 1 }));
   }
 
@@ -171,7 +173,7 @@ export class LiveGame extends Component<LiveGameProps, { running: boolean; speed
         const v = +e.target.value;
         this.setState({ speed: v }, () => this.loop());
       },
-      finish: () => this.props.onFinish(s.result()),
+      finish: () => this.props.onFinish(),
     };
   }
 }
