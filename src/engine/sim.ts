@@ -365,6 +365,17 @@ export const blockSkill = (r: any) =>
 // 2.6–2.8 a game (NBA 2.0–2.4) and a ready-made card needed Steals 50 to post Kawhi Leonard's 1.8. Now leaders 2.4,
 // tenth 1.9; team steals unchanged (8.3 a game).
 export const STEAL_CREDIT = { exp: 1.1, poa: 1.2, man: 1.2, floor: 24 };
+// Rim-running bigs (2026-12-03). A big's way to the rim follows his game: he posts up as often as his post game (Inside,
+// strength, size) allows and puts it on the floor as often as his handle (Dribbling) allows, each against the league's
+// typical big (post 68, handle 45: his mix is unchanged), at RIM_RUN.lo to RIM_RUN.hi times the usual. And when the
+// defense takes away a roll or a cut, the pass mostly doesn't come: only RIM_RUN.deny of the usual rim denial becomes a
+// shot of his own in the paint (a drive or post-up that's walled off still ends in a hook, floater or short jumper).
+// Before this every big posted up and drove alike and a denied roll became his own hook, so no big took more than about
+// 60% of his shots at the rim (NBA rim-runners 70–85%) and a Rudy Gobert build shot 25% of his shots as 34% hooks.
+export const RIM_RUN = { post0: 68, drive0: 45, k: 12, lo: 0.3, hi: 2, deny: 0.4 };
+const bigWay = (v: number, typical: number) => Math.max(RIM_RUN.lo, Math.min(RIM_RUN.hi, Math.exp((v - typical) / RIM_RUN.k)));
+export const bigPostK = (r: any) => bigWay(r.ins * 0.5 + (r.stre ?? 50) * 0.25 + r.hgt * 0.25, RIM_RUN.post0);
+export const bigDriveK = (r: any) => bigWay(r.drb, RIM_RUN.drive0);
 export const stealSkill = (r: any) => (r.stl ?? r.diq) * 0.7 + (r.acc ?? r.spd) * 0.15 + r.spd * 0.15 + ape(r) * 1.0;
 // A passer's vision: Passing, sharpened a little by Feel and Offensive IQ (who sets up shots, and how good they are).
 export const passQ = (p: { r: any; feel?: number }) => p.r.pss * (1 + ((p.feel ?? 54) - 54) / 300 + (p.r.oiq - 50) / 400);
@@ -1634,10 +1645,11 @@ export class GameSim {
           : egZ === 'three'
             ? 'perimeter'
             : wpick<ShotAction>(['drive', 'cut', 'roll', 'post', 'perimeter'], play => {
-                if (play === 'drive') return rimShare * (sh.grp === 'B' ? 0.45 : 1.2) * (tO.off === 'Dribble drive' ? 1.6 : 1);
+                if (play === 'drive')
+                  return rimShare * (sh.grp === 'B' ? 0.45 * bigDriveK(sh.r) : 1.2) * (tO.off === 'Dribble drive' ? 1.6 : 1);
                 if (play === 'cut') return rimShare * 0.45 * (tO.off === 'Motion' ? 1.5 : 1);
                 if (play === 'roll') return rimShare * (sh.grp === 'B' ? 0.95 : 0.2) * (tO.off === 'Pick and roll' ? 1.8 : 1);
-                if (play === 'post') return rimShare * (sh.grp === 'B' ? 0.85 : 0.15) * (tO.off === 'Post-up' ? 1.8 : 1);
+                if (play === 'post') return rimShare * (sh.grp === 'B' ? 0.85 * bigPostK(sh.r) : 0.15) * (tO.off === 'Post-up' ? 1.8 : 1);
                 return 1 - rimShare;
               });
       const assistedAction = action === 'cut' || action === 'roll';
@@ -1667,7 +1679,7 @@ export class GameSim {
         putback,
       );
       if (!putback && !fb && egZ !== 'three') {
-        const denied = zw.rim * rimDenial(opening, shS, rimShare);
+        const denied = zw.rim * rimDenial(opening, shS, rimShare) * (assistedAction ? RIM_RUN.deny : 1); // a denied roll or cut: the pass mostly doesn't come
         zw.rim -= denied;
         const kickOut = (0.35 * (zw.atb + zw.c3)) / Math.max(1e-6, zw.atb + zw.c3 + zw.mid);
         zw.mid += denied * (1 - kickOut);

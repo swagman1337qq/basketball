@@ -414,16 +414,23 @@ export function sharesFromScores(sc: Partial<Record<TenKey, number>>, roles: str
 const quirks = (p: any) => Object.fromEntries(TEN_KEYS.map(k => [k, quirkOf(p, k)])) as Record<TenKey, number>;
 // His targets: usage and free throw rate as scores, location and creation as shares, quirks included.
 export const automaticFoulAppetite = (v: number) => (v > 50 ? 50 + (v - 50) / 2 : v);
-function naturalTen(p: any, ctx?: number | null | TenCtx, sense = true, softerDrawing = true): Record<TenKey, number> {
+// Contact happens at the rim (2026-12-03): a player's free throw rate also follows how much of his game is there, RIM_DRAW.k
+// points per point of rim share (ra) away from the league's typical 32%. A rim-running big at 85% about 1.5× the trips per
+// shot he drew before, a big who lives on the perimeter about 0.9×, a guard who never gets there about 0.8×. Before this a
+// big's free throw rate didn't depend on where he shot (every big 0.23–0.37 FTA per FGA; NBA rim-runners up to 0.7).
+export const RIM_DRAW = { k: 0.22, mid: 32 };
+function naturalTen(p: any, ctx?: number | null | TenCtx, sense = true, softerDrawing = true, rimDraw = true): Record<TenKey, number> {
   const tg = tenTargets(p, ctx, sense),
     q = quirks(p),
     sc = {} as Record<TenKey, number>;
   TEN_KEYS.forEach(k => (sc[k] = cl(tg[k] + q[k], k === 'dunk' ? 0 : 2, k === 'dunk' ? 100 : 98)));
+  const shares = sharesFromScores(sc, ctxOf(ctx).roles || []),
+    ftr = softerDrawing ? automaticFoulAppetite(Math.round(sc.ftr * 10) / 10) : Math.round(sc.ftr * 10) / 10;
   return {
-    ...sharesFromScores(sc, ctxOf(ctx).roles || []),
+    ...shares,
     usage: Math.round(sc.usage * 10) / 10,
     dom: Math.round(sc.dom * 10) / 10,
-    ftr: softerDrawing ? automaticFoulAppetite(Math.round(sc.ftr * 10) / 10) : Math.round(sc.ftr * 10) / 10,
+    ftr: rimDraw ? Math.round(cl(ftr + RIM_DRAW.k * (shares.ra - RIM_DRAW.mid), 2, 98) * 10) / 10 : ftr,
     dunk: Math.round(sc.dunk * 10) / 10,
     turnovers: 50,
     fouls: 50,
@@ -439,7 +446,7 @@ export function targetTen(p: any, ctx?: number | null | TenCtx): Record<TenKey, 
   const out = naturalTen(p, ctx),
     a = p.tenBase;
   if (!a?.ten || !a?.natural) return out;
-  const now = naturalTen(p, undefined, !!a.sense, !!a.softerDrawing); // compare each authored reference using its original model
+  const now = naturalTen(p, undefined, !!a.sense, !!a.softerDrawing, !!a.rimDraw); // compare each authored reference using its original model
   for (const keys of [ZONE_TEN, CRE_TEN]) {
     const weights = Object.fromEntries(keys.map(k => [k, (Math.max(0, a.ten[k] ?? 0) * (now[k] + 0.1)) / (a.natural[k] + 0.1)]));
     Object.assign(out, round100(weights));
@@ -469,7 +476,7 @@ export function anchorCardStyle(
     ten = { ...style };
   if (ten.dom == null) ten.dom = cardDom(natural.dom, ten.usage);
   ten.dunk = Number.isFinite(ten.dunk) ? cl(ten.dunk, 0, 100) : natural.dunk;
-  p.tenBase = { ten, natural, dunkAuthored, sense: 1, softerDrawing: 1 };
+  p.tenBase = { ten, natural, dunkAuthored, sense: 1, softerDrawing: 1, rimDraw: 1 };
   if (p.ten && style === p.ten) {
     p.ten.dom = ten.dom;
     p.ten.dunk = ten.dunk;
