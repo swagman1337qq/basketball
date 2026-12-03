@@ -19,6 +19,13 @@ import {
   type OffensiveWorkload,
 } from './offensiveWorkload';
 import {
+  DEFENSIVE_WORKLOAD,
+  defensiveWorkloadLoss,
+  observeDefensiveWorkload,
+  restDefensiveWorkload,
+  type DefensiveWorkload,
+} from './defensiveWorkload';
+import {
   closeContestExposure,
   closeDefenseAdjustment,
   rimDenial,
@@ -912,6 +919,27 @@ const FEEL_MID = 54,
 const TIRED0 = 0.13; // a typical player's tiredness on the floor: fatigue effects are measured from it, so league totals hold
 const SUB_MARGIN = 285; // seconds ahead of his minutes target before a bench player comes in
 
+interface DefensiveExecution extends DefensiveWorkload {
+  capacity: number;
+  loss: number;
+  perim0: number;
+  perimEdge: number;
+  perim: number;
+  interior0: number;
+  interiorEdge: number;
+  interior: number;
+  position0: number;
+  positionEdge: number;
+  position: number;
+  contest0: number;
+  contestEdge: number;
+  contest: number;
+  poa0: number;
+  poa: number;
+  rim0: number;
+  rim: number;
+}
+
 interface PlayerCache {
   use: number;
   usageHeadroom: number;
@@ -922,6 +950,7 @@ interface PlayerCache {
   q: number;
   cre: number;
   workload: OffensiveWorkload;
+  defense: DefensiveExecution;
 } // q: his shot-making against the league, over his own shot mix
 type Ev = (ids: number[], text: () => string, sub?: () => string, scoring?: boolean) => void;
 
@@ -957,12 +986,60 @@ export class GameSim {
   private tired(p: SimPlayer) {
     return cl((88 - (this.en.get(p) ?? 100)) / 60, 0, 1);
   }
+  private defensiveExecution(p: SimPlayer): DefensiveExecution {
+    const r = p.r,
+      n = this.norms,
+      perimeter = perimD(r),
+      interior = interiorD(r),
+      contest = blockSkill(r),
+      neutralBlock = blockSkill({ ...r, diq: n.diq ?? 52, blk: n.blk ?? 58 }),
+      poa = roleW(p, 'Point-of-attack defender'),
+      rim = roleW(p, 'Rim protector');
+    return {
+      load: 0,
+      samples: 0,
+      capacity: cl(1 - (r.endu - 60) / 100, 0.65, 1.15),
+      loss: 0,
+      perim0: perimeter,
+      perimEdge: 4 + Math.max(0, r.diq * 0.5 + r.spd * 0.125 + (r.acc ?? r.spd) * 0.125 - ((n.diq ?? 52) * 0.5 + (n.quick ?? 55) * 0.25)),
+      perim: perimeter,
+      interior0: interior,
+      interiorEdge: 4 + Math.max(0, (r.diq - (n.diq ?? 52)) * 0.3 + ((r.blk ?? r.hgt) - (n.blk ?? 58)) * 0.15),
+      interior,
+      position0: r.diq,
+      positionEdge: 4 + Math.max(0, r.diq - (n.diq ?? 52)),
+      position: r.diq,
+      contest0: contest,
+      contestEdge: 2 + Math.max(0, contest - neutralBlock),
+      contest,
+      poa0: poa,
+      poa,
+      rim0: rim,
+      rim,
+    };
+  }
+  // Refresh when work changes, rather than rebuilding defense on every shot.
+  // Height, length and strength remain in the baseline. Only the effort needed
+  // to deliver pressure, contests, help and rotations changes. Event skills and
+  // the IQ used for decisions such as intentional fouls still read raw ratings.
+  private refreshDefense(d: DefensiveExecution) {
+    const loss = defensiveWorkloadLoss(d, d.capacity);
+    if (loss === d.loss) return;
+    d.loss = loss;
+    d.perim = d.perim0 - loss * d.perimEdge;
+    d.interior = d.interior0 - loss * d.interiorEdge;
+    d.position = d.position0 - loss * d.positionEdge;
+    d.contest = d.contest0 - loss * d.contestEdge;
+    d.poa = d.poa0 * (1 - loss);
+    d.rim = d.rim0 * (1 - loss);
+  }
   private drain(sec: number) {
     (['home', 'away'] as Side[]).forEach(k =>
       this.teams[k].players.forEach(p => {
         const e = this.en.get(p) ?? 100,
           on = this.on[k].includes(p),
-          workload = this.cache.get(p)!.workload;
+          cache = this.cache.get(p)!,
+          workload = cache.workload;
         this.en.set(
           p,
           cl(
@@ -973,14 +1050,23 @@ export class GameSim {
             100,
           ),
         );
-        if (!on && workload.load > 0) restOffensiveWorkload(workload, sec);
+        if (!on) {
+          if (workload.load > 0) restOffensiveWorkload(workload, sec);
+          if (cache.defense.load > 0) {
+            restDefensiveWorkload(cache.defense, sec);
+            this.refreshDefense(cache.defense);
+          }
+        }
       }),
     );
   }
   private rest(x: number) {
     this.en.forEach((e, p) => {
       this.en.set(p, Math.min(100, e + x));
-      this.cache.get(p)!.workload.load *= OFFENSIVE_WORKLOAD.breakRecovery;
+      const c = this.cache.get(p)!;
+      c.workload.load *= OFFENSIVE_WORKLOAD.breakRecovery;
+      c.defense.load *= x >= 18 ? DEFENSIVE_WORKLOAD.halftimeRecovery : DEFENSIVE_WORKLOAD.quarterRecovery;
+      this.refreshDefense(c.defense);
     });
   }
   private curSt: [[number, number, number], [number, number, number]] = [
@@ -1041,6 +1127,7 @@ export class GameSim {
           }, 0),
           cre: creSkill(p.r),
           workload: { load: 0, samples: 0 },
+          defense: this.defensiveExecution(p),
         });
       });
       this.on[k] = this.avail(k).slice(0, 5);
@@ -1292,18 +1379,18 @@ export class GameSim {
       (p.adj ? 0.03 : 0) + (p.dtd ? 0.03 : 0) + (p.conf == null ? 0 : cl((50 - p.conf) * 0.0004, -0.012, 0.012));
 
     const handleO = avg(onO, p => p.r.drb * 0.45 + p.r.pss * 0.45 + (p.r.acc ?? p.r.drb) * 0.1),
-      pressD = avg(onD, p => perimD(p.r));
+      pressD = avg(onD, p => C(p).defense.perim);
     // Intangibles: Feel on the floor finds better shots and fewer turnovers (and reads passing lanes
     // on defense); Poise keeps a team steady against pressure.
     const feelO = avg(onO, p => p.feel ?? FEEL_MID),
       feelD = avg(onD, p => p.feel ?? FEEL_MID),
       poiseO = avg(onO, p => p.poise ?? POISE_MID);
     const connectors = onO.reduce((a, p) => a + roleW(p, 'Connector'), 0),
-      poa = onD.reduce((a, p) => a + roleW(p, 'Point-of-attack defender'), 0);
+      poa = onD.reduce((a, p) => a + C(p).defense.poa, 0);
     // Offensive IQ is decision-making (the read, the cut, when to pass, when to shoot); Defensive IQ is
     // positioning and rotations; quick hands (Steals) force turnovers. All relative to the league.
     const oiqO = avg(onO, p => p.r.oiq) - (n.oiq ?? 52),
-      diqD = avg(onD, p => p.r.diq) - (n.diq ?? 52),
+      diqD = avg(onD, p => C(p).defense.position) - (n.diq ?? 52),
       handsD = avg(onD, p => stealSkill(p.r)) - (n.stl ?? 52);
     const gamB = onD.reduce((a, p) => a + gambleB(p.r), 0) - 5 * (n.gamB ?? 2),
       gamS = onD.reduce((a, p) => a + gambleS(p.r), 0) - 5 * (n.gamS ?? 2);
@@ -1592,7 +1679,7 @@ export class GameSim {
               onO,
               p =>
                 (shootingFoul ? foulDrawWeight(p, use(p)) : use(p)) *
-                Math.exp((pressD - perimD(manOf(p).r)) / HUNT_K) *
+                Math.exp((pressD - C(manOf(p)).defense.perim) / HUNT_K) *
                 (eg.need3 ? Math.exp((p.r.tp - 50) / 14) : 1),
             ); // needing a three, it goes to a shooter
       const prof0 = this.profile(sh, tO, fx, fb),
@@ -1628,7 +1715,7 @@ export class GameSim {
         .slice()
         .sort((a, b) => b.r.hgt - a.r.hgt)
         .slice(0, 2);
-      const intD = avg(bigs, p => interiorD(p.r));
+      const intD = avg(bigs, p => C(p).defense.interior);
       const rimShare =
         zw.rim /
         Math.max(
@@ -1660,8 +1747,8 @@ export class GameSim {
       const creation = assistedAction
         ? 0.75 * vision + 0.25 * (sh.r.acc - 55)
         : action === 'post'
-          ? 0.45 * (sh.r.ins - marker.r.diq) + 0.35 * (sh.r.stre - marker.r.stre) + 0.2 * vision
-          : 0.6 * (ownCreation - perimD(marker.r)) + 0.4 * vision;
+          ? 0.45 * (sh.r.ins - C(marker).defense.position) + 0.35 * (sh.r.stre - marker.r.stre) + 0.2 * vision
+          : 0.6 * (ownCreation - C(marker).defense.perim) + 0.4 * vision;
       const helper = bigs.find(p => p !== marker);
       const helpPressure = 0.65 * (intD - n.interiorD) - 150 * (fx?.pct.rim ?? 0);
       const rotation = helper
@@ -1726,9 +1813,9 @@ export class GameSim {
           : help === 'at-rim' || closeRead > opening + 0.24
             ? 'contested'
             : 'pressured'
-        : rush > 0 || perimD(marker.r) - ownCreation > 12
+        : rush > 0 || C(marker).defense.perim - ownCreation > 12
           ? 'contested'
-          : perimD(marker.r) < ownCreation - 8
+          : C(marker).defense.perim < ownCreation - 8
             ? 'open'
             : 'pressured';
       const mix = close
@@ -1761,19 +1848,19 @@ export class GameSim {
           : cre && cre !== 'cns'
             ? CRE_LABEL[cre] + (z === 'mid' ? (cre === 'fade' ? '' : ' jumper') : z === 'c3' ? ' corner three' : ' three')
             : LABEL[z];
-      const rimPro = onD.reduce((a, p) => Math.max(a, roleW(p, 'Rim protector')), 0);
+      const rimPro = onD.reduce((a, p) => Math.max(a, C(p).defense.rim), 0);
       // Rotations (the whole lineup's Defensive IQ) make every shot harder; gamblers leave easier ones.
       const small = z === 'rim' ? cl(1 + (55 - sh.r.hgt) / 100, 0.75, 1.3) : 1; // good rim protection bothers a small finisher more than a big one, who shoots over it
       const blkTop = close
         ? (() => {
-            const b = onD.map(p => blockSkill(p.r)).sort((a, b) => b - a);
+            const b = onD.map(p => C(p).defense.contest).sort((a, b) => b - a);
             return (b[0] + (b[1] ?? b[0])) / 2;
           })()
         : 0;
       const man = manOf(sh),
-        pD = (1 - MATCH_W) * pressD + MATCH_W * perimD(man.r),
-        intM = sh.grp === 'B' ? (1 - MATCH_W) * intD + MATCH_W * interiorD(man.r) : intD,
-        stay = sh.grp === 'B' ? 0 : MATCH_RIM * (perimD(man.r) - pressD);
+        pD = (1 - MATCH_W) * pressD + MATCH_W * C(man).defense.perim,
+        intM = sh.grp === 'B' ? (1 - MATCH_W) * intD + MATCH_W * C(man).defense.interior : intD,
+        stay = sh.grp === 'B' ? 0 : MATCH_RIM * (C(man).defense.perim - pressD);
       const interiorWeight =
         z === 'rim'
           ? 1
@@ -2090,9 +2177,15 @@ export class GameSim {
         }),
       );
     }
-    // Applied after the trip, affecting future energy only. No new random draws,
+    // Applied after the trip, affecting future energy and defensive execution. No new random draws,
     // player edits, extra stat fields or different paths for watched/worker games.
-    onO.forEach(p => observeOffensiveWorkload(C(p).workload, p === worker ? workerCredit : p === creatorWorker ? creatorCredit : 0));
+    onO.forEach(p => {
+      const c = C(p),
+        credit = p === worker ? workerCredit : p === creatorWorker ? creatorCredit : 0;
+      observeOffensiveWorkload(c.workload, credit);
+      observeDefensiveWorkload(c.defense, credit);
+      this.refreshDefense(c.defense);
+    });
     if (!keep) {
       this.pos = defK;
       this[defK].poss++;

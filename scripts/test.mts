@@ -20,6 +20,7 @@ const SCRIPTS = [
   'rosterControl',
   'gameReplay',
   'offensiveWorkload',
+  'defensiveWorkload',
   'watchedGame',
   'playerPersistence',
   'playerSaveWorker',
