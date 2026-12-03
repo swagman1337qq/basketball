@@ -1,6 +1,12 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-sw330rpV.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-XQlY97M3.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
+
+## 2026-12-03
+
+### Fixed
+- **Finals appearances are no longer accolades.** Championships lists title wins only. Actual awards, including Finals MVP, and season history are unchanged.
+- **Leaving a watched game uses an in-game confirmation.** Keep watching and Finish and leave replace the browser popup, using the same dialog style as the draft confirmation. Playback pauses while you choose. Keeping watch or pressing Escape cancels the requested move; finishing takes you to the page or player you clicked. Results still count automatically, and leaving waits for recording to finish without counting the game twice.
 
 ## 2026-12-02
 
