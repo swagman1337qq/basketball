@@ -670,35 +670,36 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
               </div>
             )}
             <div className="trade-board-actions">
-              <button className="btn btn-primary" type="button" onClick={vm.propose} disabled={vm.tr.cantPropose}>
-                Propose trade
-              </button>
-              <button className="btn btn-secondary trade-board-balance" type="button" onClick={vm.balance} disabled={vm.tr.cantBalance}>
-                What would it take?
-              </button>
-              <button className="btn btn-ghost" type="button" onClick={vm.clearTrade}>
-                Clear
-              </button>
-              <button className="btn btn-secondary" type="button" onClick={vm.shopOffers} disabled={!vm.canShop}>
-                Shop around league
-              </button>
-              <button className="btn btn-secondary" type="button" onClick={vm.askOffers} disabled={!vm.canAsk}>
-                Ask what they want
-              </button>
-              <button className="btn btn-ghost" type="button" onClick={vm.tr.askAdvice} disabled={vm.tr.cantBalance}>
-                {s.tAdvice ? 'Hide advice' : 'Ask for advice'}
-              </button>
-              {!!vm.tr.god && (
-                <button
-                  className="btn btn-secondary trade-board-force"
-                  type="button"
-                  onClick={vm.forceAccept}
-                  disabled={vm.tr.cantForce}
-                  style={godBtn}
-                >
-                  ⚡ Force accept
+              <div className="trade-board-action-row" aria-label="Trade proposal actions">
+                <button className="btn btn-primary" type="button" onClick={vm.propose} disabled={vm.tr.cantPropose}>
+                  Propose trade
                 </button>
-              )}
+                <button className="btn btn-secondary trade-board-balance" type="button" onClick={vm.balance} disabled={vm.tr.cantBalance}>
+                  Ask for Counter
+                </button>
+                <button className="btn btn-ghost" type="button" onClick={vm.clearTrade}>
+                  Clear
+                </button>
+              </div>
+              <div className="trade-board-action-row" aria-label="Trade shopping and advice actions">
+                <button className="btn btn-secondary" type="button" onClick={vm.shopOffers} disabled={!vm.canShop}>
+                  Shop around league
+                </button>
+                <button className="btn btn-ghost" type="button" onClick={vm.tr.askAdvice} disabled={vm.tr.cantBalance}>
+                  {s.tAdvice ? 'Hide advice' : 'Ask for advice'}
+                </button>
+                {!!vm.tr.god && (
+                  <button
+                    className="btn btn-secondary trade-board-force"
+                    type="button"
+                    onClick={vm.forceAccept}
+                    disabled={vm.tr.cantForce}
+                    style={godBtn}
+                  >
+                    ⚡ Force accept
+                  </button>
+                )}
+              </div>
             </div>
             <section className="trade-board-direction" aria-label="Team priorities">
               <h4>Team priorities · {text(vm.tr.stratName)}</h4>

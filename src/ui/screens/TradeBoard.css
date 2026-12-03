@@ -517,14 +517,22 @@
 .trade-board .trade-board-actions {
   order: 3;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 5px;
+}
+.trade-board .trade-board-action-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
   gap: 5px;
 }
 .trade-board .trade-board-actions .btn {
   padding: 7px 10px;
   min-height: 0;
+  min-width: 0;
   font-size: 14px;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 .trade-board .trade-advice {
   order: 4;

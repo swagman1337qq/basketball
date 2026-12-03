@@ -10,10 +10,26 @@ export function TransactionsScreen({ vm }: { vm: VM }) {
     teams: r => (r.teamLinks || []).map((k: any) => k.abbr).join(' '),
     text: r => r.text,
   });
-  const pg = usePaged(srt.rows, 'transactions', 40, srt.sortKey);
+  const pg = usePaged(srt.rows, 'transactions', 40, [srt.sortKey, vm.txTeam, vm.txYi, vm.ctx.s.txFilter].join(':'));
   return (
     <>
       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '14px' }}>
+        <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: '13px' }}>
+          Team
+          <select
+            className="input"
+            aria-label="Transaction team"
+            value={vm.txTeam}
+            onChange={e => vm.setTxTeam(e.target.value === 'all' ? 'all' : +e.target.value)}
+            style={{ width: 'auto', maxWidth: '100%', fontSize: '13px' }}
+          >
+            {(vm.txTeamOpts || []).map((o: any) => (
+              <option key={o.v} value={o.v}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <div
           style={{ display: 'inline-flex', border: '1px solid var(--color-divider)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}
         >
@@ -71,6 +87,11 @@ export function TransactionsScreen({ vm }: { vm: VM }) {
           ))}
         </tbody>
       </table>
+      {!rows0.length && (
+        <p role="status" style={{ color: 'var(--color-neutral-700)' }}>
+          No transactions match these filters.
+        </p>
+      )}
       {pg.pager}
       <p style={{ margin: '10px 0 0', color: 'var(--color-neutral-700)', fontSize: '12px' }}>
         Your moves are shaded. Click a column to sort (Date: newest or oldest first). Other teams sign, trade and waive players as days

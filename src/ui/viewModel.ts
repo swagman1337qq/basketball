@@ -1388,7 +1388,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
             gm.setState({
               ...load(ofc),
               offers: null,
-              tMsg: 'Loaded the ' + T[ofc.tid].abbr + ' offer. Adjust it and propose, or ask “What would it take?”',
+              tMsg: 'Loaded the ' + T[ofc.tid].abbr + ' offer. Adjust it and propose, or choose Ask for Counter.',
             });
           },
           close: () => gm.setState({ offers: null }),
@@ -2019,7 +2019,11 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       };
     }),
   ];
-  const { txRows, txSegs, txYearOpts, txYi, setTxYear } = visible('tx')
+  const txTeam: number | 'all' = s.txTeam === 'all' ? 'all' : Number.isInteger(s.txTeam) && T[s.txTeam] ? s.txTeam : spect ? 'all' : s.me;
+  const setTxTeam = (tid: number | 'all') => {
+    if (tid === 'all' || (Number.isInteger(tid) && T[tid])) gm.setState({ txTeam: tid });
+  };
+  const { txRows, txSegs, txYearOpts, txYi, setTxYear, txTeamOpts } = visible('tx')
     ? (() => {
         const typeOf = t => (/^Traded/.test(t) ? 'Trade' : /^Signed/.test(t) ? 'Signing' : /^Released/.test(t) ? 'Release' : 'Draft');
         // This season only: the league year starts when free agency opens (the "salary cap is" line in
@@ -2068,6 +2072,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
         ].sort((x, y) => y._k - x._k || x._i - y._i);
         const txRows = allTx
           .filter(x => s.txFilter === 'All' || x.type === s.txFilter)
+          .filter(x => txTeam === 'all' || String(x.teams).split(' · ').includes(T[txTeam].abbr))
           .map(x => ({
             date: x.date || gm.fmtS(x.day),
             type: x.type,
@@ -2097,9 +2102,13 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
           color: s.txFilter === k ? 'var(--color-accent-700)' : 'var(--color-text)',
           ring: s.txFilter === k ? 'inset 0 0 0 1px var(--color-accent)' : 'none',
         }));
-        return { txRows, txSegs, txYearOpts, txYi, setTxYear };
+        const txTeamOpts = [
+          { v: 'all', label: 'All teams' },
+          ...alphaTeams(T).map(t => ({ v: t.tid, label: t.region + ' ' + t.name + (t.tid === s.me && !spect ? ' (my team)' : '') })),
+        ];
+        return { txRows, txSegs, txYearOpts, txYi, setTxYear, txTeamOpts };
       })()
-    : { txRows: [], txSegs: [], txYearOpts: [], txYi: 0, setTxYear: (i: number) => gm.setState({ txYear: i }) };
+    : { txRows: [], txSegs: [], txYearOpts: [], txYi: 0, setTxYear: (i: number) => gm.setState({ txYear: i }), txTeamOpts: [] };
 
   const teamOf = id => {
     const t = tidOf[id];
@@ -2884,7 +2893,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     var ptabs = [
       ['overview', 'Overview'],
       ['stats', 'Stats'],
-      ...(hasAmateur(gm, pp) ? [['amateur', 'College / Club']] : []),
+      ...(hasAmateur(gm, pp) ? [['amateur', 'College']] : []),
       ['accolades', 'Accolades'],
       ['contract', 'Contract'],
       ['dev', 'Development'],
@@ -4281,7 +4290,10 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     settings: '',
     game: next.oppName,
     schedule: me.w + me.l + ' played · ' + (82 - me.w - me.l) + ' remaining',
-    tx: 'This season · all ' + T.length + ' teams · earlier seasons are on each player’s Transactions tab',
+    tx:
+      (txTeam === 'all' ? 'All teams' : T[txTeam].region + ' ' + T[txTeam].name) +
+      ' · ' +
+      (txYearOpts[txYi]?.label || 'League transactions'),
     short: s.lists.reduce((a, l) => a + l.ids.length, 0) + ' players tracked',
     dash: '',
     standings: me.w + me.l + ' of 82 games played',
@@ -4505,6 +4517,9 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     txYearOpts,
     txYi,
     setTxYear,
+    txTeam,
+    txTeamOpts,
+    setTxTeam,
     shortlists,
     noLists: s.lists.length === 0,
     newList: s.newList,

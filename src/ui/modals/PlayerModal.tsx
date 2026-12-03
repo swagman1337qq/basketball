@@ -28,12 +28,14 @@ export function PlayerModal({ vm }: { vm: VM }) {
           </button>
           <ProfileHeader vm={vm} />
           <div
+            className="player-profile-tabs"
             style={{
               display: 'flex',
-              gap: '22px',
+              flexWrap: 'wrap',
+              gap: '4px 12px',
               alignItems: 'center',
               borderBottom: '1px solid var(--color-divider)',
-              marginBottom: '20px',
+              marginBottom: '14px',
             }}
           >
             {(vm.ptabs || []).map((t: any, i: number) => (
@@ -44,7 +46,9 @@ export function PlayerModal({ vm }: { vm: VM }) {
                 style={{
                   all: 'unset',
                   cursor: 'pointer',
-                  padding: '8px 0 7px',
+                  padding: '6px 0 5px',
+                  whiteSpace: 'nowrap',
+                  flexShrink: 0,
                   fontFamily: 'var(--font-heading)',
                   fontSize: '17px',
                   fontWeight: t.fw,

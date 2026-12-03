@@ -290,6 +290,64 @@ try {
     assert(historyHtml.includes('aria-label="' + title + '"'), 'history sections remain visible despite old collapsed preferences');
   assert(historyHtml.includes('No one has played a game for the team yet.'), 'fresh teams keep the visible player-history empty state');
   assert(!historyHtml.includes('aria-expanded='), 'history has no folding controls');
+  const txg = m.Game.create(714, [0]),
+    txTeams = txg.state.teams;
+  txg.setState({
+    screen: 'tx',
+    modal: false,
+    gmSetup: false,
+    log: [{ day: 50, text: 'Signed my-private-marker' }],
+    lgLog: [
+      { day: 50, type: 'Trade', teams: txTeams[0].abbr + ' · ' + txTeams[1].abbr, text: 'shared-trade-marker' },
+      { day: 49, type: 'Signing', teams: txTeams[1].abbr, text: 'other-signing-marker' },
+      { day: 48, type: 'Signing', teams: txTeams[0].abbr, text: 'my-signing-marker' },
+      { day: 47, type: 'Release', teams: txTeams[2].abbr, text: 'third-release-marker' },
+      { day: 46, type: 'Injury', teams: txTeams[1].abbr, text: 'other-injury-marker' },
+      { day: 45, type: 'Signing', teams: txTeams[0].abbr + 'X', text: 'partial-abbreviation-marker' },
+      { day: 44, type: 'Cap', teams: 'League', text: 'The 2027–28 salary cap is $160M' },
+      { day: 10, type: 'Trade', teams: txTeams[1].abbr + ' · ' + txTeams[2].abbr, text: 'past-trade-marker' },
+      { day: 9, type: 'Signing', teams: txTeams[0].abbr, text: 'past-my-marker' },
+    ],
+  });
+  const txvm = () => m.buildView(txg, { current: null }, extras);
+  const moves = () => txvm().txRows.map((x: any) => x.text);
+  const txPlayersBefore = JSON.stringify(txg.db.P),
+    txLogsBefore = JSON.stringify([txg.state.lgLog, txg.state.log]);
+  assert.equal(txvm().txTeam, 0, 'existing saves default to the active team, including team zero');
+  assert.deepEqual(new Set(moves()), new Set(['Signed my-private-marker', 'shared-trade-marker', 'my-signing-marker']));
+  assert.equal(txvm().txTeamOpts.length, txTeams.length + 1);
+  txvm().setTxTeam(1);
+  assert.deepEqual(new Set(moves()), new Set(['shared-trade-marker', 'other-signing-marker', 'other-injury-marker']));
+  txg.setState({ txFilter: 'Signing' });
+  assert.deepEqual(moves(), ['other-signing-marker']);
+  txg.setState({ txFilter: 'Injury' });
+  assert.deepEqual(moves(), ['other-injury-marker']);
+  txg.setState({ txFilter: 'Trade', txYear: 1 });
+  assert.deepEqual(moves(), ['past-trade-marker']);
+  txvm().setTxTeam(2);
+  assert.deepEqual(moves(), ['past-trade-marker'], 'the same trade belongs to both teams');
+  txg.setState({ txFilter: 'Release' });
+  assert.deepEqual(moves(), []);
+  assert(m.renderToString(m.createElement(m.TransactionsScreen, { vm: txvm() })).includes('No transactions match these filters.'));
+  txvm().setTxTeam('all');
+  txg.setState({ txYear: 0, txFilter: 'All' });
+  assert(
+    moves().includes('other-signing-marker') &&
+      moves().includes('third-release-marker') &&
+      moves().includes('The 2027–28 salary cap is $160M'),
+  );
+  txvm().setTxTeam(1);
+  txg.setState({ screen: 'roster' });
+  txg.setState({ screen: 'tx' });
+  assert.equal(txvm().txTeam, 1, 'chosen team survives navigation');
+  const txReopened = m.Game.load(JSON.parse(JSON.stringify(txg.toSave())));
+  assert.equal(m.buildView(txReopened, { current: null }, extras).txTeam, 1, 'chosen team survives save/reload');
+  assert.equal(JSON.stringify(txg.db.P), txPlayersBefore);
+  assert.equal(JSON.stringify([txg.state.lgLog, txg.state.log]), txLogsBefore, 'filtering never edits transaction history');
+  txg.setState({ txTeam: 99999 });
+  assert.equal(txvm().txTeam, 0, 'invalid/deleted team selections fall back to your team');
+  txg.setState({ txTeam: undefined, spectator: true, managed: [] });
+  assert.equal(txvm().txTeam, 'all', 'spectators start with All teams');
   console.log(
     'PASS: visible screen data, rendered finance/owner/transactions/scouting/overseas/development/trade screens, hidden profile work and intact shell controls.',
   );
