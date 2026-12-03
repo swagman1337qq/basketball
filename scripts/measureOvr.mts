@@ -13,6 +13,8 @@
 //                                                                    creation, dunk share) follow his nudged ratings, as the AI's
 //                                                                    monthly refresh does in a league; without it a rating's
 //                                                                    effect on what he chooses to do isn't measured (Dunks, OIQ)
+//   OVR_TEN=2 ...                                                   (2026-12-03) the same, and his free throw rate too (it
+//                                                                    follows his rim share, tendencies.ts RIM_DRAW)
 import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { spawn } from 'child_process';
 import { tmpdir } from 'os';
@@ -46,7 +48,8 @@ const KEYS = [
   'box',
   'feel',
 ];
-const TEN = process.env.OVR_TEN === '1';
+const TEN = process.env.OVR_TEN === '1' || process.env.OVR_TEN === '2',
+  TEN_FTR = process.env.OVR_TEN === '2';
 const GRPS = ['G', 'W', 'B'],
   NF = GRPS.length * KEYS.length,
   D = 5;
@@ -108,7 +111,7 @@ function work(N: number, seed: number, out: string) {
       saved.forEach(([p]) => {
         if (!p.ten || p.tenLock) return;
         const t = targetTen(p, null);
-        p.ten = { ...p.ten, ...Object.fromEntries([...ZONE_TEN, ...CRE_TEN, 'dunk'].map(k => [k, t[k]])) };
+        p.ten = { ...p.ten, ...Object.fromEntries([...ZONE_TEN, ...CRE_TEN, 'dunk', ...(TEN_FTR ? ['ftr'] : [])].map(k => [k, t[k]])) };
       });
     const old = Math.random;
     Math.random = rnd;

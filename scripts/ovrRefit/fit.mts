@@ -145,7 +145,7 @@ for (const G of ['G', 'W', 'B']) {
     const m = X.reduce((a, r) => a + r[j], 0) / X.length;
     return Math.sqrt(X.reduce((a, r) => a + (r[j] - m) ** 2, 0) / X.length) || 1;
   });
-  const sc = sd.map((s, j) => (process.env.FIXWING && FEAT[j] === 'wing' ? 1e-4 : 1) / s); // penalise in standard-deviation units of each feature (FIXWING: wingspan held at today's WNG_W)
+  const sc = sd.map((s, j) => ((process.env.FIX || '').split(',').includes(FEAT[j]) ? 1e-4 : 1) / s); // penalise in standard-deviation units of each feature (FIXWING: wingspan held at today's WNG_W)
   // 10-fold CV over λ.
   const folds = D.map((_, i) => (i * 7919) % 10);
   const cv = (fn: (tr: number[]) => (x: number[]) => number) => {
