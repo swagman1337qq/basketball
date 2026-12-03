@@ -11,6 +11,7 @@ import { answerAgentCall, answerOfferSheet, callFits } from '../../engine/cbaFlo
 import { fmtMoney } from '../../engine/capModel';
 import { DAY } from '../../engine/cba';
 import { resolveInbox } from '../../engine/frontOffice';
+import { mailTeamLinks } from '../mailTeamLinks';
 
 type Kind = 'agent' | 'request' | 'trade' | 'owner' | 'sheet' | 'shortlist' | 'retire' | 'update';
 interface Item {
@@ -76,7 +77,7 @@ const when = (d: string, season: number) => {
 };
 
 export function MailboxScreen({ vm }: { vm: VM }) {
-  const { gm, s, T, open } = vm.ctx,
+  const { gm, s, T, open, openTeam } = vm.ctx,
     P = gm.db.P,
     Y = gm.Y;
   const [kind, setKind] = useState<Kind | 'all'>('all');
@@ -429,7 +430,7 @@ export function MailboxScreen({ vm }: { vm: VM }) {
   const names = [...coachNames.keys()].filter(name => coachNames.get(name)! >= 0).sort((a, b) => b.length - a.length);
   const escCoach = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const coachPattern = names.length ? new RegExp('(' + names.map(escCoach).join('|') + ')', 'g') : null;
-  const lk = (n: ReactNode): ReactNode => {
+  const linkPeople = (n: ReactNode): ReactNode => {
     if (typeof n !== 'string') return n;
     if (!coachPattern) return linkNames(n, open, { P, revision: gm.saveVersion });
     return n.split(coachPattern).map((part, i) =>
@@ -446,6 +447,8 @@ export function MailboxScreen({ vm }: { vm: VM }) {
       ),
     );
   };
+  const teamsInMail = mailTeamLinks(T, openTeam);
+  const lk = (n: ReactNode): ReactNode => teamsInMail(linkPeople(n));
   const fq = fold(q.trim()),
     hits = fq ? items.filter(x => fold(textOfItem(x, P)).includes(fq)) : items;
   const shown = kind === 'all' ? hits : hits.filter(x => x.kind === kind),

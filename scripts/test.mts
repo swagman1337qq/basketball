@@ -16,6 +16,7 @@ const SCRIPTS = [
   'gamePool',
   'gamePoolRules',
   'dashboardMail',
+  'mailTeamLinks',
   'playerPersistence',
   'playerSaveWorker',
   'profileStatsWorker',

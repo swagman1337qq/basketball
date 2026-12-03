@@ -450,6 +450,8 @@ All in `src/engine/`.
 
 ## Known issues to address
 
+- [x] **Teams mentioned in Mailbox messages were plain text.** Fixed 2026-12-02: `ui/mailTeamLinks.tsx`, used by both `MailboxScreen` layouts, links unambiguous full names, cities, nicknames and abbreviations to the existing `openTeam` roster navigation. Formatted fragments work; existing player/coach/action links stay intact. Whole-word matching and ambiguous-city suppression prevent wrong destinations. Stored mail is unchanged. Regression: `scripts/mailTeamLinks.mts`.
+
 - [x] **Team History needed every section and statistic visible together.** Implemented the approved open-page layout on 2026-12-02, showing all seasons and players by default without folds or tabs. Full original stats, banners, status colors, sort/search, optional paging and jersey controls remain. A local React regression compares all 40 sample players’ career figures and seven overall facts to the previous screen, and checks 37 seasons, actual retirement/unretirement, native-name search, permissions, navigation and empty states.
 
 - [x] **Cap sheet needed larger labels and a clearer live cap position.** Implemented the approved Cap desk on 2026-12-02 with unchanged number sizes, dynamic over/under/at amounts, the shared cap bar, Decisions, Exceptions and the full original CBA reference. Removing the contracts table preserves offseason cap-hold and Renounce access under Decisions.

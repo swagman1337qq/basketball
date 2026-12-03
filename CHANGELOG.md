@@ -4,6 +4,9 @@ Every change to Basketball Manager, newest first. The game shows this page under
 
 ## 2026-12-02
 
+### Fixed
+- **Clickable teams in Mailbox.** Team names and abbreviations in email titles and messages now open that team's roster. Both mailbox layouts keep the existing player and coach links, and shared city names never choose an arbitrary team.
+
 ### Changed
 - **Team History on one open page.** Overall totals sit above retired jerseys and championship banners, with every season in two clear columns and the full player table below. All players show by default, with the existing search, sorting and optional page sizes. Names and all numbers worn stay visible; retirement years are now written in the retired-jersey table. Every statistic, status color, season/profile link and jersey action is retained, including God Mode permissions.
 - **Cap desk.** Larger summary labels sit above the original-size amounts, with live Over, Under and At labels for the cap, tax line, aprons and any active hard cap. The salary-cap bar sits beneath them. Decisions and exceptions share the main workspace, and the full CBA reference is retained. The contracts table has moved out of this page; offseason cap holds and Renounce remain available under Decisions. All amounts and actions use the existing game rules.
