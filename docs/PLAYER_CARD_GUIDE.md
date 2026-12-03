@@ -86,42 +86,42 @@ A card can still carry the real player's name and bio. The card library shows th
 
 **Overall weight** is that rating's share of the overall for a Guard / Wing / Big. Larger numbers move the overall more.
 
-The weights are measured from the game engine itself: every rating was nudged up and down for every rotation player across 160,000 simulated games, and each weight is how much +10 in that rating changes his team's net points per 100 possessions, as a share of the total for his position (minimum 1%). So the overall tracks how much a player actually helps his team win in this engine. Steals and blocks measure at or below zero: raising them past Defensive IQ makes a player gamble, which costs about as much as the extra steals and blocks gain. Since 2026-10-23 the engine has shot creation (section 7): a lineup with a good creator gets easier shots for everyone, so ball handling, burst, speed and Offensive IQ count for much more than before (a guard's handle 1% → 8.5%). Each individual finishing rating is still small (each is a quarter of rim skill), and strength measures close to zero.
+The weights are measured from the game engine itself: every rating was nudged up and down for every rotation player across 160,000 simulated games, and each weight is how much +10 in that rating changes his team's net points per 100 possessions, as a share of the total for his position (minimum 1%). So the overall tracks how much a player actually helps his team win in this engine. Steals and blocks measure at or below zero: raising them past Defensive IQ makes a player gamble, which costs about as much as the extra steals and blocks gain. Since 2026-10-23 the engine has shot creation (section 7): a lineup with a good creator gets easier shots for everyone, so ball handling, burst, speed and Offensive IQ count for much more than before (a guard's handle 1% → 8.5%). Each individual finishing rating is still small (each is a quarter of rim skill), and strength measures close to zero. Since 2026-12-03 the weights are also fitted to whole players: about 500 players (every rotation player of three leagues, plus extreme builds such as a rim-running center, a pure shooter and a pass-first guard) each started for a team over 1,600 games, and the weights are the mix of ratings that best predicts how much each one helped, held close to the nudge measurements. This catches what nudges miss, like a good dunker choosing to dunk more often (Dunks count for more for wings and bigs). Very specialised builds still play a few points off their overall, because a weighted average can't see how a player's strengths fit together: a rim-running center about 2 better (was nearly 4), a pass-first guard about 3 better, a pure shooter about 3 worse.
 
 ### Body
 
 | Key | Rating | What it does in games | Overall weight (G / W / B) |
 |---|---|---|---|
-| `hgt` | Height | Finishing at the rim (13% of rim skill), getting jumpers off over contests, rebounding, rim protection, perimeter contests. Rim finishing also gets a straight bonus for size. | **7.5% / 11% / 14%** |
-| `stre` | Strength | Post game (hooks, fadeaways), drawing fouls (bigs), injury resistance, rebounding floor. | 1.5% / 2% / 2% |
-| `spd` | Speed | Perimeter defense, steals, slashing, fatigue-free pace. | 4.5% / 4.5% / 3% |
-| `acc` | Acceleration | Creating separation (stepbacks), perimeter defense, steals, scoring/usage. | 5% / 5.5% / 5.5% |
-| `jmp` | Jumping | Rim finishing, rebounding, blocks. | 1.5% / 1.5% / 4.5% |
-| `endu` | Endurance | How fast his energy drains on the floor (section 7.9), how quickly fatigue from heavy minutes clears between games, injury risk. | 5% / 6.5% / 5% |
+| `hgt` | Height | Finishing at the rim (13% of rim skill), getting jumpers off over contests, rebounding, rim protection, perimeter contests. Rim finishing also gets a straight bonus for size. | **8% / 8% / 16%** |
+| `stre` | Strength | Post game (hooks, fadeaways), drawing fouls (bigs), injury resistance, rebounding floor. | 1.5% / 1.5% / 3% |
+| `spd` | Speed | Perimeter defense, steals, slashing, fatigue-free pace. | 4% / 6% / 1% |
+| `acc` | Acceleration | Creating separation (stepbacks), perimeter defense, steals, scoring/usage. | 5% / 5.5% / 6.5% |
+| `jmp` | Jumping | Rim finishing, rebounding, blocks. | 2% / 2.5% / 5% |
+| `endu` | Endurance | How fast his energy drains on the floor (section 7.9), how quickly fatigue from heavy minutes clears between games, injury risk. | 5.5% / 4.5% / 4.5% |
 
 ### Scoring
 
 | Key | Rating | What it does | Overall weight (G / W / B) |
 |---|---|---|---|
-| `ins` | Inside | Post scoring and rim finishing (20% of rim skill), drawing fouls. | 1% / 2.5% / 2% |
-| `dnk` | Dunks | The skill of dunking once he's up there (2026-11-29): wanting it and pulling it off, dunk accuracy, going up through contact, not getting blocked, and-ones. Whether he can get up there at all is his body: standing reach (listed height and wingspan) plus lift (Jumping). Past 69 each point adds less than the one before (70 plays like 69.5, 80 like 73, 90 like 75.5, 99 like 77), in the game and in the overall. | 1% / 1% / 1.5% |
-| `lay` | Layups | Rim finishing (25% of rim skill), floaters. | 4% / 3% / 1.5% |
-| `ft` | Free throws | Free-throw %, directly (section 7.5). | 5% / 3% / 3% |
-| `fg` | Mid-range | Mid-range and paint jump shots, fadeaways. | 2% / 1.5% / 2% |
-| `tp` | Three-pointers | Every three (corner and above the break). | 7% / 5% / 5% |
+| `ins` | Inside | Post scoring and rim finishing (20% of rim skill), drawing fouls. | 1% / 1% / 1% |
+| `dnk` | Dunks | The skill of dunking once he's up there (2026-11-29): wanting it and pulling it off, dunk accuracy, going up through contact, not getting blocked, and-ones. Whether he can get up there at all is his body: standing reach (listed height and wingspan) plus lift (Jumping). Past 69 each point adds less than the one before (70 plays like 69.5, 80 like 73, 90 like 75.5, 99 like 77), in the game and in the overall. | 2% / 6.5% / 6% |
+| `lay` | Layups | Rim finishing (25% of rim skill), floaters. | 4.5% / 5% / 2.5% |
+| `ft` | Free throws | Free-throw %, directly (section 7.5). | 3% / 3.5% / 4.5% |
+| `fg` | Mid-range | Mid-range and paint jump shots, fadeaways. | 1.5% / 1% / 1% |
+| `tp` | Three-pointers | Every three (corner and above the break). | 7% / 7.5% / 3.5% |
 
 ### Skill and smarts
 
 | Key | Rating | What it does | Overall weight (G / W / B) |
 |---|---|---|---|
-| `oiq` | Offensive IQ | Decision-making: fewer turnovers, shot selection (the AI's shot mix: which of the shots his game allows he takes, section K), a better shot when the defense keys on him, assists for teammates, avoiding late-game mental mistakes. | 8.5% / 6.5% / 5% |
-| `diq` | Defensive IQ | Positioning and rotations: makes every shot the opponent takes harder, fewer fouls, no defensive three seconds. | **12.5% / 14% / 16%** |
-| `blk` | Blocks | Who gets the block (timing). Above his Defensive IQ he gambles: more blocks, easier shots for everyone else. | 2% / 3% / 5% |
-| `stl` | Steals | Who gets the steal (hands). Gambling works the same way as Blocks. | 4% / 2.5% / 3.5% |
-| `drb` | Ball handling | Shot creation (30% of creation skill: easier shots for his whole lineup), fewer turnovers; part of how assists are shared out (the ball handler makes most plays); pull-ups and stepbacks. | 7% / 6.5% / 2% |
-| `pss` | Passing | Who gets the assist on a teammate's make, and how often his lineup's baskets are assisted. | 8% / 8% / 5% |
-| `reb` | Rebounding | Who grabs the rebound. | 3% / 3% / 7% |
-| `box` | Box out | Team rebounding (keeps the opponent off the glass) without grabbing as many himself. | 3% / 2% / 1.5% |
+| `oiq` | Offensive IQ | Decision-making: fewer turnovers, shot selection (the AI's shot mix: which of the shots his game allows he takes, section K), a better shot when the defense keys on him, assists for teammates, avoiding late-game mental mistakes. | 8% / 8.5% / 4% |
+| `diq` | Defensive IQ | Positioning and rotations: makes every shot the opponent takes harder, fewer fouls, no defensive three seconds. | **12.5% / 13% / 17.5%** |
+| `blk` | Blocks | Who gets the block (timing). Above his Defensive IQ he gambles: more blocks, easier shots for everyone else. | 1.5% / 2% / 3.5% |
+| `stl` | Steals | Who gets the steal (hands). Gambling works the same way as Blocks. | 4% / 4.5% / 2.5% |
+| `drb` | Ball handling | Shot creation (30% of creation skill: easier shots for his whole lineup), fewer turnovers; part of how assists are shared out (the ball handler makes most plays); pull-ups and stepbacks. | 7% / 3.5% / 1.5% |
+| `pss` | Passing | Who gets the assist on a teammate's make, and how often his lineup's baskets are assisted. | 9% / 5% / 7% |
+| `reb` | Rebounding | Who grabs the rebound. | 4% / 4.5% / 6% |
+| `box` | Box out | Team rebounding (keeps the opponent off the glass) without grabbing as many himself. | 2.5% / 1% / 1% |
 
 ### How ratings translate to quality
 
@@ -131,7 +131,7 @@ Across all rotation players, most ratings average about 54–57. As a rough guid
 
 ## 4. The overall, height and wingspan
 
-**Overall** = the weighted average of all 20 ratings and Feel (weights in section 3; Feel, from the intangibles, is 6.2% of a guard's overall, 6.9% of a wing's and 7.7% of a big's) + a wingspan bonus − a position adjustment (G 1.03, W 1.87, B 2.18). The adjustment keeps a typical guard, wing and big on the same scale. Hidden decimal progress counts too, so a player can sit at 57.4.
+**Overall** = the weighted average of all 20 ratings and Feel (weights in section 3; Feel, from the intangibles, is 5.9% of a guard's overall, 5.2% of a wing's and 3.8% of a big's) + a wingspan bonus − a position adjustment (G 1.38, W 1.17, B 2.56). The adjustment keeps a typical guard, wing and big on the same scale. Hidden decimal progress counts too, so a player can sit at 57.4.
 
 **The height rating should match the listed height:**
 
@@ -150,7 +150,7 @@ Across all rotation players, most ratings average about 54–57. As a rough guid
 
 Generated players sit within ±5 of this. A card can go further (a 6′6″ guard who plays like he's 6′9″), but there's no reason to stray far.
 
-**The wingspan rating** comes from the gap between wingspan and height. Height + 4″ = 50, and every inch longer or shorter is 6 points. Its overall bonus is `(wingspan rating − 50) × 0.05` for guards, `× 0.075` for wings and `× 0.095` for bigs. A +12″ big gets about +4.6 overall.
+**The wingspan rating** comes from the gap between wingspan and height. Height + 4″ = 50, and every inch longer or shorter is 6 points. Its overall bonus is `(wingspan rating − 50) × 0.043` for guards, `× 0.033` for wings and `× 0.076` for bigs. A +12″ big gets about +3.6 overall.
 
 **The overall scale in a league:** the very best players are about 78–85, good starters 60–68, the median rotation player about 52, and deep bench 40–45. Draft prospects start at their true potential minus about 22 at 19 (3 less for each year older, at least 7), give or take 4: a top pick is usually 47–58, a late first-rounder 38–45, a second-rounder 30–40.
 

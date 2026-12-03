@@ -317,76 +317,81 @@ export const OVR_W_V8: Record<string, Record<string, number>> = {
 };
 export const OVR_ADJ_V9: Record<string, number> = { G: 1.37, W: 1.86, B: 2.25 };
 export const FEEL_W_V8: Record<string, number> = { G: 6.3, W: 5.9, B: 6.6 };
-// 2026-11-29: measured again (scripts/measureOvr.mts, 160,000 games) after the lineup correction fell from 0.66 to 0.35
-// (sim.ts LINEUP), when shooting started counting for more in games; 60% the measured shares, 40% the previous weights, Dunks
-// for bigs at least as much as Layups. Saves follow on load (Game.migrateOverallWeights). Free throws, passing, a big's
-// rebounding and a wing's defense count for more, height (guards and wings), acceleration and a big's blocks for less.
+// 2026-12-03: re-fitted from whole-player swap tests (each of 489 league players and 45 extreme builds started for a
+// team in 4 leagues × 400 games; worth regressed on his ratings, Feel and wingspan with his personality as a control, held
+// toward the per-rating values in scripts/ratingValues.json, its strength chosen by cross-validation). Guards half the
+// re-fit, half the 2026-11-29 weights (the mix predicted best); wings and bigs the re-fit. Dunks count for more (a
+// finisher's shot choices follow them, which the nudge measurement leaves out), and so do a wing's 3PT, steals and speed and
+// a big's height, free throws and passing; a guard's free throws, a wing's height, handle and passing, a big's 3PT, blocks
+// and rebounding, and wingspan (WNG_W) for less. Predicts a player's worth in games better (cross-validated error 0.230 →
+// 0.223 guards, 0.378 → 0.245 wings, 0.325 → 0.249 bigs; noise 0.15). Before: 2026-11-29, measured again after the
+// lineup correction fell to 0.35 (sim.ts LINEUP). Saves follow on load (Game.migrateOverallWeights).
 export const OVR_W: Record<string, Record<string, number>> = {
   G: {
-    hgt: 7.8,
+    hgt: 8.4,
     stre: 1.5,
-    spd: 4.9,
-    acc: 5.5,
-    jmp: 1.8,
-    endu: 5.3,
+    spd: 4.5,
+    acc: 5.3,
+    jmp: 2.2,
+    endu: 5.7,
     ins: 1.1,
-    dnk: 1.1,
-    lay: 4.5,
-    ft: 5.2,
-    fg: 2.4,
-    tp: 7.5,
-    oiq: 9.2,
-    diq: 13.5,
-    blk: 1.9,
-    stl: 4.3,
-    drb: 7.3,
-    pss: 8.8,
-    reb: 3.3,
-    box: 3.1,
+    dnk: 2.1,
+    lay: 5,
+    ft: 3.1,
+    fg: 1.7,
+    tp: 7.3,
+    oiq: 8.6,
+    diq: 13.4,
+    blk: 1.5,
+    stl: 4.2,
+    drb: 7.7,
+    pss: 9.5,
+    reb: 4.4,
+    box: 2.8,
   },
   W: {
-    hgt: 11.9,
-    stre: 2.3,
-    spd: 4.9,
-    acc: 6.1,
-    jmp: 1.7,
-    endu: 7,
-    ins: 2.7,
-    dnk: 1.3,
-    lay: 3.4,
-    ft: 3.2,
-    fg: 1.7,
-    tp: 5.3,
-    oiq: 7,
-    diq: 15,
-    blk: 3.4,
-    stl: 2.5,
-    drb: 7.1,
-    pss: 8.6,
-    reb: 3,
-    box: 1.9,
+    hgt: 8.5,
+    stre: 1.5,
+    spd: 6.5,
+    acc: 6,
+    jmp: 2.5,
+    endu: 4.5,
+    ins: 1,
+    dnk: 7,
+    lay: 5.5,
+    ft: 3.5,
+    fg: 1,
+    tp: 8,
+    oiq: 9,
+    diq: 13.5,
+    blk: 2,
+    stl: 5,
+    drb: 3.5,
+    pss: 5.5,
+    reb: 5,
+    box: 1,
   },
   B: {
-    hgt: 14.6,
-    stre: 2,
-    spd: 3.4,
-    acc: 5.7,
-    jmp: 4.9,
-    endu: 5.3,
-    ins: 2.3,
-    dnk: 1.8,
-    lay: 1.8,
-    ft: 3.1,
-    fg: 2,
-    tp: 5.2,
-    oiq: 5.5,
-    diq: 17.1,
-    blk: 5.1,
-    stl: 3.8,
-    drb: 2.3,
-    pss: 5.3,
-    reb: 7.3,
-    box: 1.5,
+    hgt: 16.8,
+    stre: 3,
+    spd: 1,
+    acc: 6.6,
+    jmp: 5.1,
+    endu: 4.6,
+    ins: 1,
+    dnk: 6.1,
+    lay: 2.5,
+    ft: 4.6,
+    fg: 1,
+    tp: 3.6,
+    oiq: 4.1,
+    diq: 18.2,
+    blk: 3.6,
+    stl: 2.5,
+    drb: 1.5,
+    pss: 7.1,
+    reb: 6.1,
+    box: 1,
   },
 };
 // Before the 2026-11-01 measurement (with FEEL_W_V6 and OVR_ADJ_V7), for the save migration (Game.load iqV 7):
@@ -817,7 +822,7 @@ export const OVR_ADJ_V4: Record<string, number> = { G: 1.6, W: 1.64, B: 4.38 };
 export const OVR_ADJ_V5: Record<string, number> = { G: -2.2, W: 1.58, B: 3.49 }; // before Feel joined the overall (2026-10-17)
 export const OVR_ADJ_V6: Record<string, number> = { G: -1.49, W: 1.92, B: 3.5 }; // before shot creation (2026-10-23)
 const OVR_ADJ_V8: Record<string, number> = { G: 1.38, W: 1.92, B: 2.7 };
-export const OVR_ADJ: Record<string, number> = { G: 1.41, W: 1.49, B: 2.04 }; // 2026-11-29: re-centred so each group's average overall stays
+export const OVR_ADJ: Record<string, number> = { G: 1.38, W: 1.17, B: 2.56 }; // 2026-12-03: re-centred so each group's average overall stays
 export const OVR_ADJ_V7: Record<string, number> = { G: 1.03, W: 1.87, B: 2.18 }; // before 2026-11-01
 // Feel (intangibles: vision and anticipation) counts too (2026-10-17): it improves shots, turnovers, assists and
 // steals in games. Measured like OVR_W (the same 120,000-game regression with Feel added: +10 Feel is worth about
@@ -825,7 +830,7 @@ export const OVR_ADJ_V7: Record<string, number> = { G: 1.03, W: 1.87, B: 2.18 };
 // (each group's OVR_W adds up to 100): 7.4% of a guard's overall, 9.0% of a wing's, 7.3% of a big's. A player
 // without intangibles yet reads as 50.
 const FEEL_W_V7: Record<string, number> = { G: 6, W: 6, B: 6 };
-export const FEEL_W: Record<string, number> = { G: 6.9, W: 7.4, B: 5.4 };
+export const FEEL_W: Record<string, number> = { G: 6.3, W: 5.5, B: 4 };
 export const FEEL_W_V6: Record<string, number> = { G: 6.5, W: 7, B: 8 }; // before 2026-11-01
 export const FEEL_W_V5: Record<string, number> = { G: 8, W: 9.8, B: 7.8 };
 // AI uses the calibrated level between displayed whole-number ratings.
@@ -1054,7 +1059,7 @@ export const inchesOf = (h: any) => {
 // Overall points per point of wingspan rating above 50 (the overall's other part, ratings.ts weightedOverall). 2026-12-03:
 // re-fitted with the rest of the overall from whole-player swap tests; WNG_W_V1 is the weight before (saves record theirs,
 // OvrWeights L).
-export const WNG_W: Record<string, number> = { G: 0.05, W: 0.075, B: 0.095 };
+export const WNG_W: Record<string, number> = { G: 0.043, W: 0.033, B: 0.076 };
 export const WNG_W_V1: Record<string, number> = { G: 0.05, W: 0.075, B: 0.095 };
 export const wngOf = (wing: number, hIn: number) => Math.round(Math.max(1, Math.min(RMAX, 50 + (wing - hIn - 4) * 6)));
 export const wngRating = (p: any) => wngOf(p.wing ?? inchesOf(p.hgt) + 4, inchesOf(p.hgt));
