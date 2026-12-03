@@ -1,10 +1,12 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-BoFDA_ZY.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-CY-Ntpg6.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
 ## 2026-12-03
 
 ### Changed
+- **Rim-running centers play like it.** Bigs who can't post up or dribble now get their shots from rolls, cuts, lobs and putbacks instead of hooks they can't make, and players who live at the rim draw more fouls. A Rudy Gobert-type center now takes about three-quarters of his shots at the rim and is one of the league's most efficient scorers, as in the NBA.
+- **Overalls follow how whole players actually play.** Every rotation player of three leagues, plus extreme builds, was tested in 1,600 games, and the overall now tracks how much each one helps his team win. Dunkers and rim-running centers rate higher (a Rudy Gobert-type center gains about a point), so do shooting and two-way wings, while pure shooting guards rate lower and wingspan counts for a little less. Most players move 0 or 1 point and each position's average overall is unchanged. AI teams trade, sign and draft by the new overall; your saves update when loaded, and potential moves with the overall.
 - **Carrying the offense costs a little more energy.** Sustained self-creation and playmaking now add a small, capped cost to in-game fatigue. Catch-and-shoot scoring costs less, another creator shares the burden, and rest relieves it. Defensive IQ, Steals, Blocks and all other ratings stay unchanged; tired players defend and perform through the existing energy system. No separate defensive penalty is added, and past stats and contracts are untouched.
 
 ### Fixed
