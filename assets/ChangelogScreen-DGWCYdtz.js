@@ -1,10 +1,11 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-RQZIaBIc.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-DCnPX2v6.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
 ## 2026-12-03
 
 ### Changed
+- **Ratings on the trade rosters.** Both player lists now show sortable OVR and POT columns using the same overall and potential as the roster screen. The roster area is wider to fit them, with the trade summary using the remaining space. Names, portraits, contracts and existing controls stay visible.
 - **Accolades in a clear list.** Existing honors now appear as bullets with their full names, repeat counts and award years. Runs of three or more consecutive years are condensed into ranges. No awards or achievements have been added.
 - **Rim-running centers play like it.** Bigs who can't post up or dribble now get their shots from rolls, cuts, lobs and putbacks instead of hooks they can't make, and players who live at the rim draw more fouls. A Rudy Gobert-type center now takes about three-quarters of his shots at the rim and is one of the league's most efficient scorers, as in the NBA.
 - **Overalls follow how whole players actually play.** Every rotation player of three leagues, plus extreme builds, was tested in 1,600 games, and the overall now tracks how much each one helps his team win. Dunkers and rim-running centers rate higher (a Rudy Gobert-type center gains about a point), so do shooting and two-way wings, while pure shooting guards rate lower and wingspan counts for a little less. Most players move 0 or 1 point and each position's average overall is unchanged. AI teams trade, sign and draft by the new overall; your saves update when loaded, and potential moves with the overall.
