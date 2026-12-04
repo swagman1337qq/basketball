@@ -141,6 +141,8 @@ function PlayerTable({
           <col className="trade-board-player-col" />
           <col className="trade-board-position-col" />
           <col className="trade-board-age-col" />
+          <col className="trade-board-rating-col" />
+          <col className="trade-board-rating-col" />
           <col className="trade-board-salary-col" />
           <col className="trade-board-length-col" />
         </colgroup>
@@ -153,6 +155,8 @@ function PlayerTable({
             {head('name', 'Player')}
             {head('pos', 'Pos')}
             {head('age', 'Age', 'right')}
+            {head('ovr', 'OVR', 'right')}
+            {head('pot', 'POT', 'right')}
             {head('salary', 'Contract $', 'right')}
             {head('length', 'Contract length', 'right')}
           </tr>
@@ -203,6 +207,12 @@ function PlayerTable({
                 <td data-label="Pos">{p.pos || '—'}</td>
                 <td data-label="Age" className="trade-board-number">
                   {p.age ?? '—'}
+                </td>
+                <td data-label="OVR" className="trade-board-number" style={{ color: p.tone, fontWeight: 600 }}>
+                  {p.ovr ?? '—'}
+                </td>
+                <td data-label="POT" className="trade-board-number" style={{ color: p.ptone }}>
+                  {p.pot ?? '—'}
                 </td>
                 <td data-label="Contract $" className="trade-board-number" title={describeContract(gm, p)}>
                   {p.contract}
@@ -386,7 +396,7 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
           side.asset +
           ':' +
           side.visible
-            .map(p => [p.id, p.name, p.pos, p.age, p.injTag, p.contract, p.exp, p.ctype, p.ext?.yrs, p.opt?.kind].join('|'))
+            .map(p => [p.id, p.name, p.pos, p.age, p.ovr, p.pot, p.injTag, p.contract, p.exp, p.ctype, p.ext?.yrs, p.opt?.kind].join('|'))
             .join(';'),
       )
       .join('/'),

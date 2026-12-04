@@ -23,6 +23,8 @@ export function tradePlayerSortKeys(firstSeason: number) {
       return rank < 0 ? null : String(rank);
     },
     age: (p: any) => (Number.isFinite(p.age) ? p.age : null),
+    ovr: (p: any) => (Number.isFinite(p.ovr) ? p.ovr : null),
+    pot: (p: any) => (Number.isFinite(p.pot) ? p.pot : null),
     salary: (p: any) => (Number.isFinite(p.amt) ? p.amt : null),
     length: (p: any) => tradeContractTerm(p, firstSeason).years,
   };

@@ -55,7 +55,7 @@
 }
 .trade-board .trade-board-workspace {
   display: grid;
-  grid-template-columns: minmax(0, 760px) minmax(340px, 1fr);
+  grid-template-columns: minmax(0, 880px) minmax(300px, 1fr);
   gap: 12px;
   align-items: start;
 }
@@ -193,8 +193,8 @@
   overflow-x: auto;
 }
 .trade-board .trade-board-table {
-  width: 740px;
-  min-width: 740px;
+  width: 100%;
+  min-width: 852px;
   table-layout: fixed;
   color: inherit;
   font-size: 14.5px;
@@ -227,6 +227,9 @@
 .trade-board .trade-board-position-col,
 .trade-board .trade-board-age-col {
   width: 60px;
+}
+.trade-board .trade-board-rating-col {
+  width: 56px;
 }
 .trade-board .trade-board-salary-col {
   width: 125px;
@@ -538,7 +541,7 @@
   order: 4;
   margin-top: 0 !important;
 }
-@container (max-width: 1112px) {
+@container (max-width: 1192px) {
   .trade-board .trade-board-workspace {
     grid-template-columns: minmax(0, 1fr);
   }
