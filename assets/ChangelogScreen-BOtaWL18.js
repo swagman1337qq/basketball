@@ -1,10 +1,11 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-DCnPX2v6.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-SMi21yxF.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
 ## 2026-12-03
 
 ### Changed
+- **Bronny’s rookie card, checked over 320,000 games.** More credible inside and dunking ability replaces the extreme floor ratings, with separate low dunk frequency, weak shooting, secondary passing and defensive promise. His 2024–25 NBA production was checked in both authored and AI-managed styles across 20 fresh rosters. Unedited library copies update; existing players, contracts and saved statistics stay as they are.
 - **Ratings on the trade rosters.** Both player lists now show sortable OVR and POT columns using the same overall and potential as the roster screen. The roster area is wider to fit them, with the trade summary using the remaining space. Names, portraits, contracts and existing controls stay visible.
 - **Accolades in a clear list.** Existing honors now appear as bullets with their full names, repeat counts and award years. Runs of three or more consecutive years are condensed into ranges. No awards or achievements have been added.
 - **Rim-running centers play like it.** Bigs who can't post up or dribble now get their shots from rolls, cuts, lobs and putbacks instead of hooks they can't make, and players who live at the rim draw more fouls. A Rudy Gobert-type center now takes about three-quarters of his shots at the rim and is one of the league's most efficient scorers, as in the NBA.
