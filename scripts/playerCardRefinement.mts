@@ -11,7 +11,9 @@ const realism = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_REALISM_
 // so it posts the steals it was reviewed with. The shipped build is the review's with that one rating changed.
 const steals = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_STEALS_2026-11-30.json', import.meta.url), 'utf8'));
 const clone = (value: any) => structuredClone(value);
+const bronny = JSON.parse(fs.readFileSync(new URL('../docs/BRONNY_JAMES_CARD_2026-12-03.json', import.meta.url), 'utf8'));
 const shipped = (card: any, label: string) => {
+  if (label === bronny.label) return clone(bronny.finalCard);
   const refit = steals.cards.find((x: any) => x.label === label);
   return refit ? { ...clone(card), r: { ...card.r, stl: refit.after } } : card;
 };
@@ -30,7 +32,23 @@ for (const record of audit.cards) {
     card,
     record.label + ' downloadable build matches shipped template',
   );
-  assert.deepEqual(card.historical, record.revised.historical, record.label + ' exact references preserved');
+  assert.deepEqual(
+    card.historical,
+    record.index === 15 ? bronny.finalCard.historical : record.revised.historical,
+    record.label + ' exact references preserved',
+  );
+  if (record.index === 15) {
+    assert.equal(bronny.totalGames, 320000);
+    assert.equal(bronny.fitPassed, true);
+    assert.equal(bronny.integrityPassed, true);
+    assert.deepEqual(bronny.issues, []);
+    assert.equal(card.r.ins, 20);
+    assert.equal(card.r.dnk, 40);
+    assert.equal(card.historical.totals.min, 181);
+    const { min, minutesApproximate, ...actual } = card.historical.totals;
+    const { min: oldMin, minutesApproximate: oldApprox, ...expected } = record.revised.historical.totals;
+    assert.deepEqual(actual, expected, 'All other Bronny historical season totals are retained');
+  }
   assert.equal(Object.keys(card.r).length, 20, record.label + ' all ratings');
   assert.ok(Object.values(card.r).every(v => Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 99));
   assert.ok(

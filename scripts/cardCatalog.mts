@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { db } from '../src/db/saves';
 import { PRESET_CARDS } from '../src/engine/playerCard';
 import type { CardRow } from '../src/db/cards';
+import { cardChoices, cardTitle } from '../src/ui/cardChoices';
 
 type CardLibrary = typeof import('../src/db/cards');
 const originalPresetCount = 33,
@@ -23,6 +24,57 @@ assert.deepEqual(
   PRESET_CARDS[originalPresetCount + 1],
   { label: kawhi.label, card: kawhi },
   'The library offers the exact prime Kawhi card',
+);
+
+// The current catalogue stays selectable even when a saved preset was edited
+// or deleted. Building the menu must never overwrite those saved decisions.
+const menuInput = clone(presetRows),
+  editedBronny = menuInput.find(row => row.id === 'preset15')!;
+editedBronny.card.r.ins = 1;
+editedBronny.card.pers.work = 99;
+editedBronny.card.notes = 'Keep my custom rookie';
+menuInput.splice(
+  menuInput.findIndex(row => row.id === mkgId),
+  1,
+);
+const menuSnapshot = clone(menuInput),
+  menu = cardChoices(menuInput),
+  currentBronny = menu.ready.find(row => row.key === 'ready:15')!;
+assert.equal(menu.ready.length, PRESET_CARDS.length, 'Every current ready-made card remains selectable');
+assert.deepEqual(currentBronny.card, presetRows[15].card, 'Bronny opens the exact reviewed build');
+assert(currentBronny.title.startsWith('James, Bronny'), 'Bronny is listed under James');
+assert.equal(currentBronny.savedId, undefined, 'Opening current Bronny creates a separate draft from an edited preset');
+assert.deepEqual(menu.saved.find(row => row.savedId === 'preset15')!.card, editedBronny.card, 'Edited Bronny stays selectable unchanged');
+assert(
+  menu.ready.some(row => row.key === 'ready:33' && !row.savedId),
+  'A deleted saved card is still available as a current template',
+);
+assert.deepEqual(menuInput, menuSnapshot, 'Constructing the menu never mutates saved cards or resurrects deleted rows');
+assert.equal(cardChoices(presetRows).saved.length, 0, 'Unedited saved presets appear once in the current group');
+assert.equal(cardChoices([]).ready.length, PRESET_CARDS.length, 'An empty saved library can still open every current template');
+assert.equal(
+  cardTitle({ first: 'Michael', last: 'Kidd-Gilchrist', name: 'Michael Kidd-Gilchrist', label: mkg.label }),
+  mkg.label.replace('Michael Kidd-Gilchrist', 'Kidd-Gilchrist, Michael'),
+);
+assert.equal(
+  cardTitle({ first: 'Gary', last: 'Payton', name: 'Gary Payton II', label: 'Gary Payton II – Rookie' }),
+  'Payton, Gary II – Rookie',
+);
+assert.equal(
+  cardTitle({ first: 'Juan', last: 'de la Cruz', name: 'Juan de la Cruz', label: 'My custom guard' }),
+  'de la Cruz, Juan — My custom guard',
+);
+assert.equal(cardTitle({ name: 'Nguyen Van Hung', familyFirst: true }), 'Nguyen, Van Hung');
+const sorted = cardChoices([
+  { id: 'z', card: { name: 'Mark Zeller', last: '' } },
+  { id: 'b', card: { first: 'Bronny', last: 'James', name: 'Bronny James' } },
+  { id: 'a', card: { first: 'Bam', last: 'Adebayo', name: 'Bam Adebayo' } },
+  { id: 'c', card: { first: 'LeBron', last: 'James', name: 'LeBron James' } },
+]).saved;
+assert.deepEqual(
+  sorted.map(row => row.savedId),
+  ['a', 'b', 'c', 'z'],
+  'Saved cards sort by surname, then given name, with a missing-surname fallback',
 );
 
 // Keep both legacy inline players and archived players in storage. Merely opening

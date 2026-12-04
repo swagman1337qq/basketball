@@ -19,6 +19,8 @@ record.revised = latest.revised;
 // The shipped build: the review's with its 2026-11-30 Steals refit (steal credit, sim.ts STEAL_CREDIT).
 const refit = steals.cards.find((x: any) => x.label === record.label);
 if (refit) record.revised = { ...record.revised, r: { ...record.revised.r, stl: refit.after } };
+if (index === 15)
+  record.revised = JSON.parse(fs.readFileSync(new URL('../docs/BRONNY_JAMES_CARD_2026-12-03.json', import.meta.url), 'utf8')).finalCard;
 const options = record.revised.validation.options,
   college = record.revised.historical.league === 'NCAA';
 const compare = (card: any) => {

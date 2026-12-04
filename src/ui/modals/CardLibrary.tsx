@@ -1,7 +1,7 @@
 // God Mode card library: player cards you can build from scratch (a blank template), fill from any
 // player, edit field by field with a live overall and badges, save, download, and apply to a
 // player. Cards are shared by every league (db/cards.ts); the ready-made ones are ordinary editable cards.
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { cardLib, cardsVersion, loadCards, setCardLib, subscribeCards } from '../../db/cards';
 import type { VM } from '../vm';
 import { Combo, CountryPicker, FtInInput, muted, NumInput, ruleH4 } from '../kit';
@@ -10,6 +10,7 @@ import { badgesOf, ovrExact } from '../../engine/ratings';
 import { TRAITS } from '../../engine/traits';
 import { TendencyEditor } from '../TendencyEditor';
 import { targetTen } from '../../engine/tendencies';
+import { cardChoices } from '../cardChoices';
 
 // The card's ratings in three blocks, like a scouting sheet.
 const BLOCKS: [string, [string, string][]][] = [
@@ -92,8 +93,11 @@ export function CardLibrary({ vm, p }: { vm: VM; p: any | null }) {
   const { gm, s } = vm.ctx,
     C = gm.db.C,
     lib = cardsOf(s);
+  const choices = useMemo(() => cardChoices(lib), [lib]),
+    allChoices = [...choices.ready, ...choices.saved];
   const [who, setWho] = useState(''),
     [sel, setSel] = useState(''),
+    [choice, setChoice] = useState(''),
     [draft, setDraft] = useState<any>(null),
     [msg, setMsg] = useState(''),
     [paste, setPaste] = useState('');
@@ -113,8 +117,9 @@ export function CardLibrary({ vm, p }: { vm: VM; p: any | null }) {
     gm.enforceRetirement();
     say('✓ Applied ' + label + ' to this player: ' + p.name + ', ' + p.ovr + ' overall / ' + p.pot + ' potential.');
   };
-  const open = (id: string, card: any) => {
+  const open = (id: string, card: any, key = 'saved:' + id) => {
     setSel(id);
+    setChoice(key);
     setDraft(clone(card));
     setMsg('');
   };
@@ -127,7 +132,9 @@ export function CardLibrary({ vm, p }: { vm: VM; p: any | null }) {
         ? lib.map(x => (x.id === sel ? { id: sel, card: { ...clone(draft), label } } : x))
         : [...lib, { id: sel || newId(), card: { ...clone(draft), label } }];
     saveLib(next);
-    if (i < 0 && !sel) setSel(next[next.length - 1].id);
+    const savedId = i >= 0 ? sel : next[next.length - 1].id;
+    setSel(savedId);
+    setChoice('saved:' + savedId);
     say('✓ Saved “' + label + '”.');
   };
   const download = (card: any) => {
@@ -175,19 +182,34 @@ export function CardLibrary({ vm, p }: { vm: VM; p: any | null }) {
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
         <select
           className="input"
-          value={sel && lib.some(x => x.id === sel) ? sel : ''}
+          aria-label="Player card"
+          value={allChoices.find(x => x.key === choice)?.key || allChoices.find(x => x.savedId === sel)?.key || ''}
           onChange={e => {
-            const x = lib.find(c => c.id === e.target.value);
-            if (x) open(x.id, x.card);
+            const x = allChoices.find(c => c.key === e.target.value);
+            if (x) {
+              open(x.savedId || newId(), x.card, x.key);
+              if (!x.savedId) say('Opened the current ready-made card. Save to keep a separate copy.');
+            }
           }}
-          style={{ width: 'auto', maxWidth: 260 }}
+          style={{ width: 'auto', maxWidth: 'min(440px, 100%)' }}
         >
-          <option value="">Your cards ({lib.length})…</option>
-          {lib.map(x => (
-            <option key={x.id} value={x.id}>
-              {x.card.label || x.card.name}
-            </option>
-          ))}
+          <option value="">Choose a card…</option>
+          <optgroup label="Ready-made cards · current">
+            {choices.ready.map(x => (
+              <option key={x.key} value={x.key}>
+                {x.title}
+              </option>
+            ))}
+          </optgroup>
+          {choices.saved.length > 0 && (
+            <optgroup label="Your saved cards">
+              {choices.saved.map(x => (
+                <option key={x.key} value={x.key}>
+                  {x.title}
+                </option>
+              ))}
+            </optgroup>
+          )}
         </select>
         <button
           className="btn btn-secondary"
@@ -612,6 +634,7 @@ export function CardLibrary({ vm, p }: { vm: VM; p: any | null }) {
                   saveLib(lib.filter(x => x.id !== sel));
                   setDraft(null);
                   setSel('');
+                  setChoice('');
                   say('Deleted.');
                 }}
               >
@@ -624,6 +647,7 @@ export function CardLibrary({ vm, p }: { vm: VM; p: any | null }) {
               onClick={() => {
                 setDraft(null);
                 setSel('');
+                setChoice('');
               }}
             >
               Close
