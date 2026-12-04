@@ -20,6 +20,7 @@ import {
 } from './offensiveWorkload';
 import {
   DEFENSIVE_WORKLOAD,
+  defensiveCredit,
   defensiveWorkloadLoss,
   observeDefensiveWorkload,
   restDefensiveWorkload,
@@ -406,18 +407,52 @@ export const MATCH_W = 0.3,
 // Matchups for two lineups: by size (tallest on tallest), then the defense's best perimeter defender (a guard or
 // wing) takes the offense's main perimeter scorer if he's much better (STOP_GAP) than the one who had him. (At a
 // gap of 4 and HUNT_K 50 stars were held down too much: 7 players a season scored 25+ instead of 12.)
-export function matchups(onO: SimPlayer[], onD: SimPlayer[], useOf: (p: SimPlayer) => number): Map<SimPlayer, SimPlayer> {
+// Hiding a creator (2026-12-04): with `exec` (a defender's delivered perimeter defense and his defensive workload
+// loss, GameSim.defensiveExecution), the stopper is picked on delivered defense and is never a defender carrying the
+// offense (loss HIDE.loss or more), and such a defender guarding one of the offense's two main options swaps with
+// the teammate of his size guarding its least-used player of the same size. The offense still hunts him: shot
+// choice follows the man's delivered defense (HUNT_K), so the player he hides on shoots a little more.
+export const HIDE = { loss: 0.2 };
+export function matchups(
+  onO: SimPlayer[],
+  onD: SimPlayer[],
+  useOf: (p: SimPlayer) => number,
+  exec?: (p: SimPlayer) => { perim: number; loss: number },
+): Map<SimPlayer, SimPlayer> {
   const o = onO.slice().sort((a, b) => a.r.hgt - b.r.hgt),
     d = onD.slice().sort((a, b) => a.r.hgt - b.r.hgt),
-    m = new Map<SimPlayer, SimPlayer>();
+    m = new Map<SimPlayer, SimPlayer>(),
+    per = (p: SimPlayer) => (exec ? exec(p).perim : perimD(p.r)),
+    hidden = (p: SimPlayer) => !!exec && exec(p).loss >= HIDE.loss;
   o.forEach((p, i) => m.set(p, d[Math.min(i, d.length - 1)]));
   const star = onO.filter(p => p.grp !== 'B').sort((a, b) => useOf(b) - useOf(a))[0],
-    stop = onD.filter(p => p.grp !== 'B').sort((a, b) => perimD(b.r) - perimD(a.r))[0];
-  if (star && stop && m.get(star) !== stop && perimD(stop.r) - perimD(m.get(star)!.r) > STOP_GAP) {
+    stop = onD.filter(p => p.grp !== 'B' && !hidden(p)).sort((a, b) => per(b) - per(a))[0];
+  if (star && stop && m.get(star) !== stop && per(stop) - per(m.get(star)!) > STOP_GAP) {
     const was = m.get(star)!,
       other = [...m.entries()].find(([, v]) => v === stop)?.[0];
     m.set(star, stop);
     if (other) m.set(other, was);
+  }
+  if (exec) {
+    const byUse = onO.slice().sort((a, b) => useOf(b) - useOf(a)),
+      main = byUse.slice(0, 2),
+      big = (p: SimPlayer) => p.grp === 'B';
+    for (const def of onD) {
+      if (!hidden(def)) continue;
+      const his = main.find(x => m.get(x) === def);
+      if (!his) continue;
+      const spot = byUse
+        .slice()
+        .reverse()
+        .find(x => {
+          const t = m.get(x);
+          return !main.includes(x) && big(x) === big(his) && !!t && t !== def && !hidden(t) && big(t) === big(def);
+        });
+      if (spot) {
+        m.set(his, m.get(spot)!);
+        m.set(spot, def);
+      }
+    }
   }
   return m;
 }
@@ -996,7 +1031,7 @@ export class GameSim {
       poa = roleW(p, 'Point-of-attack defender'),
       rim = roleW(p, 'Rim protector');
     return {
-      load: 0,
+      load: DEFENSIVE_WORKLOAD.prior,
       samples: 0,
       capacity: cl(1 - (r.endu - 60) / 100, 0.65, 1.15),
       loss: 0,
@@ -1450,13 +1485,19 @@ export class GameSim {
       const i = onO.indexOf(p);
       return i < 0 ? useBase(p) * useMood(p) : uw[i] * (i === ui ? uF : 1);
     };
-    const mk = kO + '|' + kD,
+    // Matchups follow the defenders' workload (hiding a creator, matchups above) in steps of .1 of execution loss.
+    const mk = kO + '|' + kD + '|' + onD.map(p => Math.floor(C(p).defense.loss * 10)).join(''),
       M =
         this.mCache.get(mk) ||
         this.mCache
           .set(
             mk,
-            matchups(onO, onD, p => C(p).use),
+            matchups(
+              onO,
+              onD,
+              p => C(p).use,
+              p => C(p).defense,
+            ),
           )
           .get(mk)!,
       manOf = (p: SimPlayer) => M.get(p) || onD[0];
@@ -2183,7 +2224,7 @@ export class GameSim {
       const c = C(p),
         credit = p === worker ? workerCredit : p === creatorWorker ? creatorCredit : 0;
       observeOffensiveWorkload(c.workload, credit);
-      observeDefensiveWorkload(c.defense, credit);
+      observeDefensiveWorkload(c.defense, defensiveCredit(credit, p === worker));
       this.refreshDefense(c.defense);
     });
     if (!keep) {

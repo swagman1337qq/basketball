@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { GameSim, perimD, stealSkill, blockSkill, type SimTeam, type ShotEvent } from '../src/engine/sim';
+import { GameSim, perimD, stealSkill, blockSkill, matchups, HIDE, type SimTeam, type ShotEvent } from '../src/engine/sim';
 import {
   DEFENSIVE_WORKLOAD as W,
   observeDefensiveWorkload as observe,
   defensiveWorkloadLoss as loss,
+  defensiveCredit,
 } from '../src/engine/defensiveWorkload';
 import { newLeague } from './lib/headless.mts';
 import { mulberry32 } from '../src/engine/rng';
@@ -17,10 +18,15 @@ try {
   assert(loss(w, 1) > 0 && loss(w, 1) < W.response, 'the effect starts gradually');
   for (let i = 0; i < 10000; i++) observe(w, 1);
   assert.equal(w.samples, W.window, 'workload history remains bounded');
-  assert(loss(w, 1.15) <= W.maxResponse && loss(w, 0.65) < loss(w, 1.15));
+  assert(loss(w, 1.15) <= W.maxResponse * 1.15 && loss(w, 0.65) < loss(w, 1.15), 'endurance softens it, even at the cap');
   const catchOnly = { load: 0, samples: 0 };
   for (let i = 0; i < 100; i++) observe(catchOnly, 0.05);
   assert.equal(loss(catchOnly, 1), 0, 'low creation involvement has no added execution cost');
+  assert.equal(defensiveCredit(0.25, true), 0, 'a catch-and-shoot attempt is not creation');
+  assert.equal(defensiveCredit(0.35, true), 0, "finishing a teammate's pass is not creation");
+  assert.equal(defensiveCredit(1, true), 1, 'his own shot creation counts in full');
+  assert.equal(defensiveCredit(0.7, true), 0.7, "a ball handler's turnover counts");
+  assert.equal(defensiveCredit(0.4, false), 0.4, 'setting a teammate up counts');
 
   const g = newLeague(1638),
     targets = [36, 33, 31, 29, 27, 24, 21, 18, 13, 8];
@@ -75,11 +81,20 @@ try {
   assert(d.perim < d.perim0 && d.interior < d.interior0 && d.position < d.position0 && d.contest < d.contest0);
   assert.deepEqual(p.r, ratings, 'execution changes never edit DIQ or other attributes');
   assert.deepEqual([perimD(p.r), stealSkill(p.r), blockSkill(p.r)], skills, 'raw ability helpers retain the same values');
-  sim.rest(6);
-  assert(d.loss < heavy, 'a quarter break relieves recent creation');
+  // A moderate role: breaks relieve part of it (a role lasts the game), halftime more than a quarter break.
+  const ms = make(),
+    mp = ms.teams.home.players[0],
+    md = burden(ms, mp, 0.12),
+    moderate = md.loss;
+  ms.rest(6);
+  const afterQuarter = md.loss;
+  assert(afterQuarter < moderate && afterQuarter > 0, 'a quarter break relieves part of recent creation');
+  burden(ms, mp, 0.12);
+  ms.rest(18);
+  assert(md.loss < afterQuarter, 'halftime relieves more than a quarter break');
   burden(sim, p, 0.3);
-  sim.rest(18);
-  assert.equal(d.loss, 0, 'halftime clears ordinary heavy-stint pressure');
+  sim.rest(6);
+  assert(d.loss > 0.8 * heavy, 'a quarter break barely changes a heavy creator');
   burden(sim, p, 0.3);
   sim.on.home = sim.teams.home.players.slice(1, 6);
   sim.drain(1);
@@ -106,6 +121,30 @@ try {
     bd = burden(b, bp);
   assert(Math.abs(bd.perim - ad.perim - (bd.perim0 - ad.perim0)) < 1e-9, 'height and wingspan contest advantages remain intact');
   assert(Math.abs(bd.interior - ad.interior - (bd.interior0 - ad.interior0)) < 1e-9, 'strength and size advantages remain intact');
+
+  // Hiding a creator (sim.ts matchups): the stopper is never a defender carrying the offense, and such a defender on
+  // one of the two main options moves to the least-used player of the same size.
+  {
+    const mkP = (id: number, grp: string, hgt: number, diq: number) => ({ id, grp, r: { hgt, diq, spd: 60, acc: 60, ape: 4 } }) as any;
+    const O = [mkP(1, 'G', 40, 50), mkP(2, 'G', 45, 50), mkP(3, 'W', 55, 50), mkP(4, 'B', 65, 50), mkP(5, 'B', 70, 50)],
+      Dd = [mkP(11, 'G', 41, 90), mkP(12, 'G', 46, 50), mkP(13, 'W', 56, 70), mkP(14, 'B', 66, 50), mkP(15, 'B', 71, 50)];
+    const useO: Record<number, number> = { 1: 10, 2: 1, 3: 6, 4: 2, 5: 1 },
+      use = (q: any) => useO[q.id] ?? 0;
+    const fresh = (q: any) => ({ perim: perimD(q.r), loss: 0 }),
+      tired = (q: any) => (q.id === 11 ? { perim: perimD(q.r) - 8, loss: HIDE.loss + 0.1 } : fresh(q));
+    const base = matchups(O, Dd, use, fresh);
+    assert.equal(base.get(O[0])!.id, 11, 'a fresh lockdown guard takes the main scorer');
+    const hid = matchups(O, Dd, use, tired);
+    const onStar = hid.get(O[0])!.id,
+      on11 = [...hid.entries()].find(([, v]) => v.id === 11)![0];
+    assert(onStar !== 11, 'a defender carrying the offense is not the stopper');
+    assert(use(on11) <= 2 && on11.grp !== 'B', 'he hides on a little-used player of his size');
+    assert.deepEqual(
+      [...matchups(O, Dd, use).entries()].map(([a, b]) => [a.id, b.id]),
+      [...base.entries()].map(([a, b]) => [a.id, b.id]),
+      'without workload the matchups are unchanged',
+    );
+  }
 
   let probabilityIncrease = 0,
     compared = 0;
