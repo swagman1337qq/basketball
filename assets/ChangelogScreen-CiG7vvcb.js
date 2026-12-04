@@ -1,6 +1,11 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-SMi21yxF.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-CQVc5cKV.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
+
+## 2026-12-04
+
+### Changed
+- **Player cards listed by last name.** Card choices now read Last name, First name and sort alphabetically by surname. The current ready-made cards have their own list, including **James, Bronny – Rookie year (2024–25)**, so an older edited or deleted library copy cannot hide the reviewed version. Saved edits stay available separately; opening the current version preserves them.
 
 ## 2026-12-03
 
