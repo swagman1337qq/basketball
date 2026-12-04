@@ -7,7 +7,7 @@ import { Link, muted, ruleH4 } from '../kit';
 
 const ORD = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const TEAM_N = ['First', 'Second', 'Third', 'Fourth', 'Fifth'];
-const TEAM_AB: Record<string, string> = { ALL: 'All-League', DEF: 'All-Def', ALR: 'All-Rookie' }; // team awards in the summary chips: "3× All-League 1st"
+const TEAM_AB: Record<string, string> = { ALL: 'All-League', DEF: 'All-Def', ALR: 'All-Rookie' }; // existing short names attached to award rows
 // Joke awards (the defaults, plus any you add with a name like these) go in their own box.
 const DUBIOUS = new Set(['LVP', 'AVG', 'LIP', 'LEP', 'WDP']),
   dubious = (sn: string, name: string) => DUBIOUS.has(sn) || /least|worst|perfectly average/i.test(name);
@@ -34,7 +34,7 @@ interface Row {
   line?: string;
   key: string;
   abbr?: string;
-} // abbr: the summary chip's short name
+} // abbr: the award's existing short name
 
 export function AccoladesTab({ vm }: { vm: VM }) {
   const { gm, s } = vm.ctx,
@@ -168,137 +168,95 @@ export function AccoladesTab({ vm }: { vm: VM }) {
     no1 = p.dr?.rd === 1 && p.dr?.pick === 1,
     L = p.legacy;
 
-  // The summary chips: "7× MVP", short names (All-Star stays spelled out), biggest honors first; the full
-  // name and the seasons are in the tooltip and the tables below.
+  // Group the same existing honors, using full names instead of summary chips.
   const count = (rows: Row[]) => {
-    const m = new Map<string, { label: string; ab: string; n: number; years: number[] }>();
-    rows.forEach(r => {
-      const e = m.get(r.label) || { label: r.label, ab: r.abbr || r.label, n: 0, years: [] };
-      e.n++;
-      e.years.push(r.season);
-      m.set(r.label, e);
-    });
-    return [...m.values()];
+    const groups = new Map<string, { label: string; years: number[]; rows: Row[] }>();
+    for (const r of rows) {
+      const group = groups.get(r.label) || { label: r.label, years: [], rows: [] };
+      group.years.push(r.season);
+      group.rows.push(r);
+      groups.set(r.label, group);
+    }
+    return [...groups.values()];
   };
-  const champs = titles.filter(t => t.key === 'CH');
-  const chips = [
-    ...(champs.length ? [{ label: 'League Champion', ab: 'Champion', n: champs.length, years: champs.map(c => c.season) }] : []),
+  // Three or more consecutive award years form a range; pairs stay separate.
+  const yearsText = (years: number[]) => {
+    const sorted = [...new Set(years)].sort((a, b) => a - b),
+      parts: string[] = [];
+    for (let i = 0; i < sorted.length;) {
+      let end = i;
+      while (end + 1 < sorted.length && sorted[end + 1] === sorted[end] + 1) end++;
+      if (end - i >= 2) parts.push(sorted[i] + '–' + sorted[end]);
+      else for (let j = i; j <= end; j++) parts.push(String(sorted[j]));
+      i = end + 1;
+    }
+    return parts.join(', ');
+  };
+  const honors = [
+    ...count(titles),
     ...count(won),
     ...count(allStar),
     ...count(series),
-    ...count(teams),
-    ...count(leads),
+    ...count(teams).map(c => ({ ...c, label: c.label.replace(/^(First|Second|Third|Fourth|Fifth) Team (.+)$/, '$2 $1 Team') })),
+    ...count(leads).map(c => ({
+      ...c,
+      label: c.label.replace(/^Led the league in (.+)$/, (_, name: string) => name[0].toUpperCase() + name.slice(1) + ' leader'),
+    })),
   ];
-
-  const Team = ({ tid }: { tid?: number }) =>
-    tid != null && T[tid] ? (
-      <Link onClick={() => gm.setState({ teamModal: tid, modal: false })}>{T[tid].abbr}</Link>
-    ) : (
-      <span style={muted}>—</span>
-    );
-  const Table = ({ title, rows, note }: { title: string; rows: Row[]; note?: ReactNode }) =>
+  const listStyle = { margin: '0 0 18px', paddingLeft: 24, fontSize: 15, lineHeight: 1.65, listStyleType: 'disc' };
+  const HonorList = ({ groups }: { groups: ReturnType<typeof count> }) => (
+    <ul className="accolades-list" style={listStyle}>
+      {groups.map((c, i) => (
+        <li
+          key={i}
+          style={{ marginBottom: 4, overflowWrap: 'anywhere' }}
+          title={c.rows.map(r => [lbl(r.season), r.tid != null ? T[r.tid]?.abbr : '', r.line].filter(Boolean).join(' · ')).join('\n')}
+        >
+          {(c.rows.length > 1 ? c.rows.length + '× ' : '') + c.label + ' (' + yearsText(c.years) + ')'}
+        </li>
+      ))}
+    </ul>
+  );
+  const Section = ({ title, rows, note }: { title: string; rows: Row[]; note?: ReactNode }) =>
     rows.length ? (
       <section style={{ marginBottom: 18 }}>
         <h4 style={ruleH4}>{title}</h4>
-        <table className="table" style={{ fontSize: '13px', tableLayout: 'fixed', width: '100%' }}>
-          <colgroup>
-            <col style={{ width: 80 }} />
-            <col style={{ width: '42%' }} />
-            <col style={{ width: 60 }} />
-            <col />
-          </colgroup>
-          <tbody>
-            {[...rows]
-              .sort((a, b) => b.season - a.season)
-              .map((r, i) => (
-                <tr key={i}>
-                  <td style={{ padding: '4px 8px', whiteSpace: 'nowrap' }}>{lbl(r.season)}</td>
-                  <td style={{ padding: '4px 8px', fontWeight: 600 }}>{r.label}</td>
-                  <td style={{ padding: '4px 8px' }}>
-                    <Team tid={r.tid} />
-                  </td>
-                  <td style={{ padding: '4px 8px', ...muted, fontSize: '12px' }}>{r.line || ''}</td>
-                </tr>
-              ))}
-          </tbody>
-        </table>
-        {note && <p style={{ ...muted, fontSize: '11.5px', margin: '4px 0 0' }}>{note}</p>}
+        <HonorList groups={count(rows)} />
+        {note && <p style={{ ...muted, fontSize: '11.5px', margin: '-12px 0 0' }}>{note}</p>}
       </section>
     ) : null;
 
-  const nothing = !chips.length && !allStar.length && !votes.length && !dub.length && !hof && !no1 && !L && !titles.length;
+  const nothing = !honors.length && !votes.length && !dub.length && !hof && !no1 && !L;
   return (
-    <div style={{ marginTop: 22 }}>
-      {chips.length > 0 && (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
-          {chips.map(c => (
-            <span
-              key={c.label}
-              title={
-                c.label +
-                ': ' +
-                [...c.years]
-                  .sort((a, b) => a - b)
-                  .map(lbl)
-                  .join(', ')
-              }
-              style={{
-                padding: '4px 10px',
-                borderRadius: 999,
-                border: '1px solid var(--gm-elite, var(--color-accent))',
-                color: 'var(--gm-elite, var(--color-accent-700))',
-                fontSize: '12.5px',
-                fontWeight: 600,
-              }}
-            >
-              {c.n > 1 ? c.n + '× ' : ''}
-              {c.ab}
-            </span>
-          ))}
-        </div>
-      )}
+    <div style={{ marginTop: 18 }}>
+      {honors.length > 0 && <HonorList groups={honors} />}
       {(hof || no1 || L) && (
         <section style={{ marginBottom: 18 }}>
           <h4 style={ruleH4}>Career milestones</h4>
-          <div style={{ fontSize: '13px', display: 'grid', gap: 4 }}>
+          <ul style={listStyle}>
             {hof && (
-              <div>
-                🏛️ <b>Hall of Fame</b>, class of {hof.year}
-                {hof.firstBallot ? ' (first ballot)' : ''}
+              <li>
+                Hall of Fame ({hof.year}){hof.firstBallot ? ' · First ballot' : ''}
                 {hof.honors ? <span style={muted}> · {hof.honors}</span> : ''}
-              </div>
+              </li>
             )}
             {no1 && (
-              <div>
-                🥇 <b>No. 1 overall pick</b> in the {p.draft} draft
-                {p.draftTid != null && T[p.draftTid] ? ' by ' + T[p.draftTid].region + ' ' + T[p.draftTid].name : ''}
-              </div>
+              <li>
+                No. 1 overall pick ({p.draft})
+                {p.draftTid != null && T[p.draftTid] ? ' · ' + T[p.draftTid].region + ' ' + T[p.draftTid].name : ''}
+              </li>
             )}
             {L && (
-              <div>
-                📜 Before this league: {L.seasons} seasons, {L.pts} pts · {L.reb} reb · {L.ast} ast
+              <li>
+                Before this league: {L.seasons} seasons, {L.pts} pts · {L.reb} reb · {L.ast} ast
                 {L.allStar ? ', ' + L.allStar + '× All-Star' : ''}
-              </div>
+              </li>
             )}
-          </div>
+          </ul>
         </section>
       )}
-      <Table title="Championships" rows={titles} />
-      <Table title="Awards" rows={won} />
-      <Table
-        title="All-Star selections"
-        rows={allStar}
-        note="Twelve per conference at mid-season: five starters (the fan vote) and seven reserves (the coaches)."
-      />
-      <Table title="Series and All-Star Game MVPs" rows={series} />
-      <Table title="All-League teams" rows={teams} />
-      <Table
-        title="League leader"
-        rows={leads}
-        note={'Per game, among players with at least ' + MIN_GP + ' games (70% of the season), like the NBA’s stat titles.'}
-      />
-      <Table title="Award voting" rows={votes} note="Finishes in the media vote without winning (100 voters)." />
-      <Table title="Dubious honors" rows={dub} note="The joke awards from your award formulas." />
+      <Section title="Award voting" rows={votes} note="Finishes in the media vote without winning (100 voters)." />
+      <Section title="Dubious honors" rows={dub} note="The joke awards from your award formulas." />
       {nothing && <p style={{ ...muted, fontStyle: 'italic' }}>No accolades yet. Awards are voted at the end of each regular season.</p>}
       <p style={{ ...muted, fontSize: '11.5px', marginTop: 10 }}>
         Awards come from your award formulas (

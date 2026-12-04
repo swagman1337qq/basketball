@@ -369,7 +369,7 @@ try {
   awardPlayer.stats.push({ season: ay - 1, tid: 0, po: true, gp: 20 });
   ag.setState({ history: [...ag.state.history, { year: ay - 1, champ: 0, runner: 1 }] });
   const champHtml = accolades();
-  assert(champHtml.includes('Championships') && champHtml.includes('League Champion') && champHtml.includes('>Champion</span>'));
+  assert(champHtml.includes('class="accolades-list"') && champHtml.includes('League Champion (' + (ay - 1) + ')'));
   assert(!champHtml.includes('Reached the Finals'), 'a champion with a runner-up season only gets the championship accolade');
   console.log(
     'PASS: visible screen data, rendered finance/owner/transactions/scouting/overseas/development/trade screens, hidden profile work and intact shell controls.',
