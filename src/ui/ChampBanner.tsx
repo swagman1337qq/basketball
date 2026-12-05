@@ -68,7 +68,18 @@ export function ChampBanner({
       >
         <div style={{ fontFamily: 'var(--font-heading)', fontSize: Math.round(width * 0.2), lineHeight: 1 }}>{year}</div>
         <TeamLogo team={team} size={Math.round(width * 0.46)} />
-        <div style={{ fontSize: Math.max(10, Math.round(width * 0.085)), lineHeight: 1.1, whiteSpace: 'nowrap' }}>{label}</div>
+        {/* Wraps onto two lines ("League / Champions") rather than running past the pennant's edges on small banners. */}
+        <div
+          style={{
+            fontSize: Math.max(10, Math.round(width * 0.085)),
+            lineHeight: 1.05,
+            maxWidth: Math.round(width * 0.7),
+            overflowWrap: 'normal',
+            textWrap: 'balance',
+          }}
+        >
+          {label}
+        </div>
       </div>
     </div>
   );

@@ -80,7 +80,15 @@ export function MailboxScreen({ vm }: { vm: VM }) {
   const { gm, s, T, open, openTeam } = vm.ctx,
     P = gm.db.P,
     Y = gm.Y;
-  const [kind, setKind] = useState<Kind | 'all'>('all');
+  const [kind, setKind] = useState<Kind | 'all'>(() => s.mailKind || 'all');
+  // Opened for one kind of message (the phase bar's Answer offer sheets / Answer agent calls, 2026-12-05): show that
+  // kind, its newest message open, then forget the request so a later visit starts on Everything.
+  useEffect(() => {
+    if (!s.mailKind) return;
+    setKind(s.mailKind);
+    setSel(null);
+    gm.setState({ mailKind: null });
+  }, [s.mailKind]);
   const [q, setQ] = useState(''); // search: any message whose words contain these letters (2026-11-28)
   const [readTo] = useState<number>(() => s.mailRead || 0); // what was new when you opened the Mailbox stays marked
   const [sel, setSel] = useState<string | null>(null); // Hadrian's Lover: the message open in the right-hand pane

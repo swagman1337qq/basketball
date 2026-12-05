@@ -322,6 +322,39 @@ export function SettingsScreen({ vm }: { vm: VM }) {
             borderBottom: '1px solid var(--color-divider)',
           }}
         >
+          <div style={{ fontFamily: 'var(--font-heading)', fontSize: '17px', fontWeight: '600' }}>Mail stops the sim</div>
+          <div>
+            <div>
+              {vm.mailStopSet.v === 'all'
+                ? 'Every new message'
+                : vm.mailStopSet.v === 'none'
+                  ? 'Never: the sim runs on and mail waits in the Mailbox'
+                  : 'Only mail that needs your answer'}
+            </div>
+            <div style={{ fontSize: '12px', color: 'var(--color-neutral-700)' }}>
+              {vm.mailStopSet.v === 'none'
+                ? 'Trade offers, agents’ calls and the owner’s questions can expire while you sim. Free agency still stops for offer sheets and agents’ calls.'
+                : vm.mailStopSet.v === 'all'
+                  ? 'News from around the league, awards and updates stop the sim too, until you open the Mailbox.'
+                  : 'A trade offer, an agent’s call, a player’s request, an owner’s question or payroll order, and the owner’s year-end letter stop the sim. News and updates wait in the Mailbox.'}
+            </div>
+          </div>
+          <select className="input" value={vm.mailStopSet.v} onChange={e => vm.mailStopSet.set(e.target.value)} style={{ width: 'auto' }}>
+            <option value="decisions">Decisions only</option>
+            <option value="all">All mail</option>
+            <option value="none">Nothing</option>
+          </select>
+        </div>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '180px minmax(0,1fr) auto',
+            gap: '16px',
+            alignItems: 'center',
+            padding: '12px 0',
+            borderBottom: '1px solid var(--color-divider)',
+          }}
+        >
           <div style={{ fontFamily: 'var(--font-heading)', fontSize: '17px', fontWeight: '600' }}>Easy contracts</div>
           <div>
             <div>{vm.easyContractsSet.on ? 'On: simple contracts for the whole league' : 'Off: full NBA contracts'}</div>

@@ -103,17 +103,33 @@ export function DashboardScreen({ vm }: { vm: VM }) {
             >
               {vm.next.line}
             </div>
-            <div style={{ display: 'flex', gap: '6px' }}>
-              <button className="btn btn-primary" onClick={vm.watch1} style={{ flex: '1' }}>
-                Watch game
-              </button>
-              <button className="btn btn-secondary" onClick={vm.quick1} style={{ whiteSpace: 'nowrap', flex: 'none' }}>
-                Quick sim
-              </button>
-              <button className="btn btn-secondary" onClick={vm.play7} style={{ whiteSpace: 'nowrap', flex: 'none' }}>
-                Week
-              </button>
-            </div>
+            {vm.postBtns ? (
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <button className="btn btn-primary" onClick={vm.quick1} style={{ flex: '1' }}>
+                  Sim game
+                </button>
+                <button className="btn btn-secondary" onClick={vm.watch1} style={{ whiteSpace: 'nowrap', flex: 'none' }}>
+                  Watch
+                </button>
+                {vm.roundLabel && (
+                  <button className="btn btn-secondary" onClick={vm.playRound} style={{ whiteSpace: 'nowrap', flex: 'none' }}>
+                    {vm.roundLabel}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: '6px' }}>
+                <button className="btn btn-primary" onClick={vm.watch1} style={{ flex: '1' }}>
+                  Watch game
+                </button>
+                <button className="btn btn-secondary" onClick={vm.quick1} style={{ whiteSpace: 'nowrap', flex: 'none' }}>
+                  Quick sim
+                </button>
+                <button className="btn btn-secondary" onClick={vm.play7} style={{ whiteSpace: 'nowrap', flex: 'none' }}>
+                  Week
+                </button>
+              </div>
+            )}
           </section>
           <section>
             <h4 style={{ margin: '0 0 4px', fontSize: '19px' }}>Recent results</h4>
@@ -385,15 +401,29 @@ function DashboardDense({ vm }: { vm: VM }) {
               <span style={{ color: 'var(--color-neutral-700)', fontWeight: 400, fontSize: '12px' }}>{vm.next.oppRec}</span>
             </span>
           </div>
-          <button className="btn btn-primary" onClick={vm.watch1} style={{ fontSize: '12.5px', padding: '4px 12px' }}>
-            Watch
+          <button
+            className="btn btn-primary"
+            onClick={vm.postBtns ? vm.quick1 : vm.watch1}
+            style={{ fontSize: '12.5px', padding: '4px 12px' }}
+          >
+            {vm.postBtns ? 'Sim game' : 'Watch'}
           </button>
-          <button className="btn btn-secondary" onClick={vm.quick1} style={{ fontSize: '12.5px', padding: '4px 10px' }}>
-            Quick sim
+          <button
+            className="btn btn-secondary"
+            onClick={vm.postBtns ? vm.watch1 : vm.quick1}
+            style={{ fontSize: '12.5px', padding: '4px 10px' }}
+          >
+            {vm.postBtns ? 'Watch' : 'Quick sim'}
           </button>
-          <button className="btn btn-secondary" onClick={vm.play7} style={{ fontSize: '12.5px', padding: '4px 10px' }}>
-            Week
-          </button>
+          {(!vm.postBtns || vm.roundLabel) && (
+            <button
+              className="btn btn-secondary"
+              onClick={vm.postBtns ? vm.playRound : vm.play7}
+              style={{ fontSize: '12.5px', padding: '4px 10px' }}
+            >
+              {vm.postBtns ? vm.roundLabel : 'Week'}
+            </button>
+          )}
         </div>
       </section>
       {vm.mailNew > 0 && (

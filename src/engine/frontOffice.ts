@@ -285,9 +285,15 @@ export const OWNER_FIRE: Record<string, string[]> = {
   'Meddling Micromanager': ['Benching his favorite player for 35+ games', 'Job security below 10'],
 };
 
+// The owner's favorite: the highest-potential player among the team's eight best, so a raw project at the end of
+// the bench is never the player he wants started.
 export function ownerFavorite(g: Game, s: any, tid: number) {
-  const P = g.db.P;
-  return s.rosters[tid].slice().sort((x, y) => P[y].pot - P[x].pot)[0];
+  const P = g.db.P,
+    top = (s.rosters[tid] || [])
+      .filter(id => P[id])
+      .sort((x, y) => P[y].ovr - P[x].ovr)
+      .slice(0, 8);
+  return top.sort((x, y) => P[y].pot - P[x].pot || P[y].ovr - P[x].ovr)[0];
 }
 
 export function ownerReview(g: Game, s: any, tid: number) {
@@ -305,7 +311,10 @@ export function ownerReview(g: Game, s: any, tid: number) {
   const avgAge = ids.reduce((a, id) => a + P[id].age, 0) / Math.max(1, ids.length),
     bestOvr = Math.max(...ids.map(id => P[id].ovr));
   const fav = ownerFavorite(g, s, tid),
-    favBench = (s.favBench || {})[tid] || 0;
+    favBench = (s.favBench || {})[tid] || 0,
+    up = (id: number) => !P[id]?.inj || P[id].inj.dtd,
+    favOut = fav != null && !up(fav),
+    favStarts = ids.filter(up).slice(0, 5).includes(fav);
   const pctS = t => g.pct(t).toFixed(3).replace(/^0/, '');
   const st3 = (ok, risk) => (ok ? 'Met' : risk ? 'At risk' : 'Failing');
   const DEM: Record<string, [string, string, string][]> = {
@@ -329,8 +338,8 @@ export function ownerReview(g: Game, s: any, tid: number) {
     'Meddling Micromanager': [
       [
         'Start ' + (P[fav]?.name || 'his favorite'),
-        (ids.indexOf(fav) < 5 ? 'Starting' : 'Bench') + ' · benched ' + favBench + ' games',
-        st3(ids.indexOf(fav) < 5 && favBench < 10, favBench < 20),
+        (favOut ? 'Injured' : favStarts ? 'Starting' : 'Bench') + ' · benched ' + favBench + ' games',
+        st3((favOut || favStarts) && favBench < 10, favBench < 20),
       ],
       ['Win at least half your games', pctS(me), st3(g.pct(me) >= 0.5, g.pct(me) >= 0.45)],
     ],

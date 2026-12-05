@@ -3,7 +3,7 @@
 // It uses the same conditions as the owner review, so its verdict is the real one.
 import type { Game } from './Game';
 import { fmtMoney } from './capModel';
-import { fireReasons, ownerReview } from './frontOffice';
+import { fireReasons, ownerFavorite, ownerReview } from './frontOffice';
 import { contractDecision, contractOf } from './gmCareer';
 
 const money = fmtMoney;
@@ -51,6 +51,8 @@ export interface OwnerLetter {
   record: string;
 }
 
+// Lowercase only a demand's first letter, so player names keep their capitals.
+const lc1 = (d: string) => d.charAt(0).toLowerCase() + d.slice(1);
 export function yearEndLetter(g: Game, s: any, tid: number, fin: string): OwnerLetter {
   const T = s.teams,
     me = T[tid],
@@ -99,8 +101,8 @@ export function yearEndLetter(g: Game, s: any, tid: number, fin: string): OwnerL
   if (proj - me.w >= 5) wrong.push('This roster should have won about ' + proj + ' games. We won ' + me.w + '.');
   // The owner's written demands.
   rv.demands.forEach(([d, cur, st]) => {
-    if (st === 'Met') right.push('You met my demand: ' + d.toLowerCase() + ' (' + cur + ').');
-    else wrong.push((st === 'Failing' ? 'You failed my demand: ' : 'You’re at risk on my demand: ') + d.toLowerCase() + ' (' + cur + ').');
+    if (st === 'Met') right.push('You met my demand: ' + lc1(d) + ' (' + cur + ').');
+    else wrong.push((st === 'Failing' ? 'You failed my demand: ' : 'You’re at risk on my demand: ') + lc1(d) + ' (' + cur + ').');
     if (st !== 'Met') next.push(d);
   });
   // Money and the building.
@@ -112,13 +114,7 @@ export function yearEndLetter(g: Game, s: any, tid: number, fin: string): OwnerL
   else if (F.full < 0.8) wrong.push('Only ' + Math.round(F.full * 100) + '% of the seats were filled. Empty seats are a message.');
   if ((s.mandateFails || {})[tid]) wrong.push('You ignored my payroll deadline, and I had to order a fire sale myself.');
   if (me.arch === 'Meddling Micromanager' && rv.favBench >= 10)
-    wrong.push(
-      'You benched ' +
-        (P[ids.slice().sort((a, b) => P[b].pot - P[a].pot)[0]]?.name || 'my guy') +
-        ' for ' +
-        rv.favBench +
-        ' games. I noticed every one.',
-    );
+    wrong.push('You benched ' + (P[ownerFavorite(g, s, tid)]?.name || 'my guy') + ' for ' + rv.favBench + ' games. I noticed every one.');
   // Players: awards and growth.
   const aw = (s.awards || {})[Y] || {};
   (

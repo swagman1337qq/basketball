@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "deploy": "bash scripts/deploy-pages.sh",
     "test": "tsx scripts/test.mts",
+    "test:quick": "tsx scripts/test.mts --quick",
     "realism": "tsx scripts/realism.mts",
     "test:league": "tsx scripts/realism.mts --seeds 11,12 --seasons 3",
     "test:league:easy": "tsx scripts/realism.mts --seeds 11,12 --seasons 3 --easy-contracts",

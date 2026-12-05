@@ -3560,6 +3560,11 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     v: s.capEasy ? 'hard' : s.capRules === 'classic' ? 'classic' : 'aprons',
     set: (v: string) => gm.setState(v === 'hard' ? { capEasy: true } : { capEasy: false, capRules: v }),
   };
+  // Mail stops the sim (Game.mailWaiting, 2026-12-05): decisions only (default), every message, or nothing.
+  const mailStopSet = {
+    v: s.mailStop === 'all' || s.mailStop === 'none' ? s.mailStop : 'decisions',
+    set: (v: string) => gm.setState({ mailStop: v === 'decisions' ? undefined : v }),
+  };
   // Easy contracts (cba.ts easyK): turning it on ends restricted free agency now (qualifying offers and offer sheets lapse).
   const easyContractsSet = {
     on: !!s.easyContracts,
@@ -3694,7 +3699,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     const left = gm.playinPending(s.playin).length;
     ph.note = left ? 'Play-in · ' + left + ' game' + (left === 1 ? '' : 's') + ' next' : 'Play-in complete · seeds 7 and 8 are set';
     ph.actions = left
-      ? [...watch, act('Sim play-in games', () => gm.simPlayin(), true)]
+      ? [act('Sim play-in games', () => gm.simPlayin(), true), ...watch]
       : [
           act(
             'Start the playoffs',
@@ -3708,11 +3713,12 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
   } else if (s.phase === 'playoffs') {
     if (s.po.champ == null) {
       ph.note = 'Best-of-7 series · East and West, then the Finals';
+      // Simming is the default step in the postseason; watching your game is the second choice (2026-12-05).
       ph.actions = [
+        act('Sim a game', () => gm.simPo('game'), true),
         ...watch,
-        act('Sim a game', () => gm.simPo('game')),
         act('Sim round', () => gm.simPo('round')),
-        act('Sim entire playoffs', () => gm.simPo('all'), true),
+        act('Sim entire playoffs', () => gm.simPo('all')),
       ];
     } else {
       ph.note = T[s.po.champ].region + ' ' + T[s.po.champ].name + ' are champions';
@@ -3795,20 +3801,31 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
             ];
     }
   } else if (s.phase === 'fa') {
+    // Offer sheets and agents' calls each get their own button, which opens the Mailbox on that kind (2026-12-05).
     const os = (s.offerSheets || []).length + (s.agentCalls || []).length,
       ac = (s.agentCalls || []).length,
+      mailOf = (k: string) => () => {
+        go('mail')();
+        gm.setState({ mailKind: k });
+      },
+      answer = [
+        ...(os - ac ? [act('Answer offer sheet' + (os - ac > 1 ? 's' : ''), mailOf('sheet'), true)] : []),
+        ...(ac ? [act('Answer agent call' + (ac > 1 ? 's' : ''), mailOf('agent'), true)] : []),
+      ],
       fd = gm.faDayOf(s),
       end = fd >= Game.FA_END,
       dd = gm.faDate(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     ph.note = ac
-      ? 'An agent is waiting on your answer (Mailbox)'
+      ? (ac > 1 ? ac + ' agents are' : 'An agent is') +
+        ' waiting on your answer' +
+        (os - ac ? ', and ' + (os - ac) + ' offer sheet' + (os - ac > 1 ? 's' : '') : '') +
+        ' (Mailbox)'
       : os
         ? os + ' offer sheet' + (os === 1 ? '' : 's') + ' to answer in your Mailbox'
         : 'Free agency day ' + fd + ' · ' + dd + ' · ' + s.fa.length + ' unsigned';
     ph.actions = end
       ? [
-          ...(os - ac ? [act('Answer offer sheets', go('mail'), true)] : []),
-          ...(ac ? [act('Answer your agent call' + (ac > 1 ? 's' : ''), go('mail'), true)] : []),
+          ...answer,
           {
             ...act(
               'Open training camp',
@@ -3848,7 +3865,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
                 },
               ]
             : []),
-          ...(os ? [act('Answer offer sheets', go('mail'), true)] : []),
+          ...answer,
           {
             ...act(
               'Sim to training camp (Sep 30)',
@@ -4507,6 +4524,15 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       else gm.sim(toNext);
     },
     play1Label: spect ? (s.phase === 'regular' && gp < 82 ? 'Sim a day' : 'Next step') : 'Play next game',
+    // The Dashboard's next-game buttons: in the play-in and playoffs, Sim game leads and Watch follows; the third
+    // button sims the playoff round instead of a week, which does nothing there (the play-in has no third button).
+    postBtns: !spect && (s.phase === 'playin' || s.phase === 'playoffs'),
+    roundLabel: s.phase === 'playoffs' ? 'Round' : '',
+    playRound: () => {
+      if (!confirmWatchedLeave(gm, () => buildView(gm, rootRef, extra).playRound())) return;
+      if (gm.mailWaiting()) go('mail')();
+      else if (s.phase === 'playoffs') gm.simPo('round');
+    },
     play7Label: spect
       ? s.phase === 'regular' && gp < 82
         ? 'Sim a week'
@@ -4678,6 +4704,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     injuries,
     salesSet,
     capRulesSet,
+    mailStopSet,
     easyContractsSet,
     isGod: !!s.god,
     ph,

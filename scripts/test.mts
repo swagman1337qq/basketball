@@ -1,6 +1,8 @@
-// `npm test` (2026-11-08): every fast check, four at a time, in about two minutes: the unit tests and each regression
-// script. Exits 1 if any fails. The slow guards stay separate: `npm run test:league` (3 seasons with offseasons,
-// about 3 minutes) and `npm run test:ratings` (100,000 games, about 8 minutes).
+// `npm test` (2026-11-08): every fast check, four at a time, in about two and a half minutes: the unit tests and each
+// regression script. Exits 1 if any fails. `npm run test:quick` (--quick, 2026-12-05) skips the slowest scripts (SLOW,
+// 12 seconds or more each) for a check in about a minute while you work; run the full `npm test` before every push.
+// The slow guards stay separate: `npm run test:league` (3 seasons with offseasons, about 3 minutes) and
+// `npm run test:ratings` (100,000 games, about 8 minutes).
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -90,7 +92,26 @@ const SCRIPTS = [
   'cardCatalog',
   'kawhiCard',
   'draftScouting',
+  'ownerFavorite',
+  'mailStops',
+  'preFAAcceptAll',
 ];
+const SLOW = new Set([
+  'gamePoolRules',
+  'simulationYield',
+  'profileHistoryCache',
+  'playerPersistence',
+  'hardCapRoster',
+  'ratingCeilings',
+  'gamePool',
+  'shopSweeteners',
+  'starTradeSearch',
+  'fullPortraits',
+  'watchedGame',
+  'staffContracts',
+  'analyticsReports',
+]);
+const quick = process.argv.includes('--quick');
 const run = (name: string) =>
   new Promise<{ name: string; ok: boolean; s: number; tail: string }>(done => {
     const t0 = Date.now(),
@@ -104,7 +125,7 @@ const run = (name: string) =>
   });
 const t0 = Date.now(),
   results: Awaited<ReturnType<typeof run>>[] = [],
-  queue = SCRIPTS.slice();
+  queue = SCRIPTS.filter(n => !quick || !SLOW.has(n));
 await Promise.all(
   Array.from({ length: 4 }, async () => {
     while (queue.length) {
@@ -116,7 +137,7 @@ await Promise.all(
 );
 const bad = results.filter(r => !r.ok);
 console.log(
-  (bad.length ? 'FAIL: ' + bad.map(r => r.name).join(', ') : 'PASS: all ' + results.length + ' checks') +
+  (bad.length ? 'FAIL: ' + bad.map(r => r.name).join(', ') : 'PASS: all ' + results.length + (quick ? ' quick' : '') + ' checks') +
     ' in ' +
     ((Date.now() - t0) / 1000).toFixed(0) +
     's',

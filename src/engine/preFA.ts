@@ -317,3 +317,19 @@ export function preFAChoose(g: Game, pid: number, k: string) {
     return { decide: d };
   });
 }
+
+// Accept all ★ (2026-12-05): every undecided row takes its recommended choice. Re-signing now needs a negotiation,
+// so a player recommended for that keeps his rights to re-sign in free agency instead (you can still open his
+// contract before June 30). Returns how many rows it decided.
+export function preFAAcceptRecs(g: Game, tid: number): number {
+  let n = 0;
+  for (const r of preFARows(g, g.state, tid)) {
+    if (r.decided) continue;
+    let c = r.choices.find(x => x.rec);
+    if (c?.k === 'resignNow') c = r.choices.find(x => x.k === 'resignFA') || r.choices.find(x => x.k === 'qo');
+    if (!c) continue;
+    preFAChoose(g, r.pid, c.k);
+    n++;
+  }
+  return n;
+}

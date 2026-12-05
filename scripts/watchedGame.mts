@@ -189,7 +189,7 @@ try {
   assert.equal(early.state.dialog, null);
 
   const held: Game = newLeague(638);
-  held.setState({ mailSeq: 4, mailRead: 0 });
+  held.setState({ mailStop: 'all', mailSeq: 4, mailRead: 0 }); // every message holds the game with All mail (Settings)
   assert.equal(await startWatchedGame(held), null, 'unread mail still blocks starting');
   assert(!getWatchedGame(held));
   console.log(

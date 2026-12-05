@@ -2,7 +2,7 @@
 // you decide team options, qualifying offers, which expiring contracts to keep and which to let
 // go, and who to extend once the July 6 window opens. Free agency waits until it's all decided.
 import type { VM } from '../vm';
-import { preFAChoose, preFARows, type PreRow } from '../../engine/preFA';
+import { preFAAcceptRecs, preFAChoose, preFARows, type PreRow } from '../../engine/preFA';
 import { fmtMoney } from '../../engine/capModel';
 import { Link, muted, ratingTier, ruleH4 } from '../kit';
 
@@ -35,6 +35,7 @@ export function PreFAScreen({ vm }: { vm: VM }) {
     );
   const rows = preFARows(gm, s, s.me),
     left = rows.filter(r => r.required && !r.decided).length,
+    recLeft = rows.filter(r => !r.decided && r.choices.some(c => c.rec)).length,
     easy = !!s.easy?.cap;
   const opts = (s.preFA?.opts || []).filter((o: any) => o.tid === s.me);
   const openContract = (id: number) => {
@@ -61,6 +62,17 @@ export function PreFAScreen({ vm }: { vm: VM }) {
               : 'Pre-Free Agency opens after the draft. You can set team options and qualifying offers early; player options are decided by the players when it opens.'}{' '}
           Recommended choices are marked ★.
         </div>
+        {recLeft > 0 && (
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 10 }}>
+            <button className="btn btn-primary" onClick={() => preFAAcceptRecs(gm, s.me)}>
+              Accept all ★ ({recLeft})
+            </button>
+            <span style={{ ...muted, fontSize: '12px' }}>
+              Every undecided player gets the recommended choice. Anyone recommended to re-sign now keeps his rights to re-sign in free
+              agency instead; you can still change any choice.
+            </span>
+          </div>
+        )}
       </div>
 
       {live && (

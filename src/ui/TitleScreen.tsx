@@ -146,6 +146,15 @@ export function TitleScreen({
     setMessage('');
     setIsError(false);
   };
+  // A first visit (no saved leagues) says Welcome, not Welcome back, and opens straight on the new-league setup.
+  const first = saves !== null && saves.length === 0;
+  const autoNew = useRef(false);
+  useEffect(() => {
+    if (first && !autoNew.current) {
+      autoNew.current = true;
+      newLeague();
+    }
+  }, [first]);
   const exportSelected = async () => {
     if (selected)
       try {
@@ -159,14 +168,18 @@ export function TitleScreen({
     <div ref={rootRef} className="title-screen" data-theme={dark ? 'dark' : 'light'}>
       <div className="title-page" data-view={showNew ? 'new' : 'library'}>
         <header className="title-masthead">
-          <span className="title-wordmark">Basketball GM</span>
+          <span className="title-wordmark">Basketball Manager</span>
         </header>
         <header className="title-heading">
           <div>
-            <div className="title-kicker">{showNew ? 'Build your franchise' : 'Welcome back'}</div>
+            <div className="title-kicker">{showNew ? 'Build your franchise' : first ? 'Welcome' : 'Welcome back'}</div>
             <h1>{showNew ? 'New league' : 'Your leagues'}</h1>
             <p className="title-muted">
-              {showNew ? 'Choose your world, your team and your starting situation.' : 'Pick up where you left off.'}
+              {showNew
+                ? 'Choose your world, your team and your starting situation.'
+                : first
+                  ? 'Start your first league, or import a save.'
+                  : 'Pick up where you left off.'}
             </p>
           </div>
           {showNew ? (

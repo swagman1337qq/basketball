@@ -310,6 +310,7 @@ const DIAS = ['BR', 'NG', 'SN', 'CM', 'CD', 'DO', 'GR', 'IT', 'PH', 'ML', 'JP', 
 // Browsing does not change league data. It is saved with the next real change or explicit flush.
 const NAVIGATION_KEYS = new Set([
   'screen',
+  'mailKind',
   'modal',
   'pid',
   'ptab',
@@ -439,6 +440,7 @@ export class Game {
     } // salaries keep this season's pay scale by rank (priceOvr), read on the unsqueezed scale the pay curve was made for (potential.ts squeezeTop)
     g.db.potV = 1; // its ceilings already compressed (potential.ts compressT)
     g.db.slV = 1; // Summer League keeps no stats on profiles (summerLeague.ts)
+    g.db.favV = 1; // the owner's favorite counts benched games, not days (Game.ts simDaySteps)
     settleAbroad(g, g.state.overseas || [], false);
     g.db.osV = 1; // players abroad: their price (cbaFlow.ts); their NBA years and draft were set with the world
     g.db.payOpen = +(
@@ -686,6 +688,12 @@ export class Game {
       if (g.state.sl && !g.state.sl.games)
         g.state.sl = { y: g.state.sl.y, rec: g.state.sl.rec || {}, champ: g.state.sl.champ, games: [], done: true };
       g.db.slV = 1;
+    }
+    // 2026-12-05: the owner's favorite was counted as benched every calendar day, injured or not. Those counts
+    // were wrong, so they start again from zero.
+    if (!g.db.favV) {
+      g.state.favBench = {};
+      g.db.favV = 1;
     }
     if (!g.state.tstats) g.state.tstats = {};
     // Legacy overseas pick payments left an asset with no NBA owner. Restore its original franchise.
@@ -1738,8 +1746,27 @@ export class Game {
   }
   // Mail you haven't read (new Mailbox items, an unopened owner letter) holds the game: no sims, no next
   // phase, until you open the Mailbox. Not in Spectator Mode.
+  // What holds the sim (s.mailStop, Settings → Mail stops the sim, 2026-12-05): by default only unread mail that
+  // needs your answer (a live trade offer, an agent's call, a player's request, an owner's question or payroll order)
+  // and the owner's year-end letter; 'all' stops for every new message, 'none' for nothing.
   mailWaiting(s = this.state): number {
-    return s.spectator ? 0 : Math.max(0, (s.mailSeq || 0) - (s.mailRead || 0)) + (s.letterUnread ? 1 : 0);
+    if (s.spectator || s.mailStop === 'none') return 0;
+    const unread = Math.max(0, (s.mailSeq || 0) - (s.mailRead || 0)),
+      letter = s.letterUnread ? 1 : 0;
+    if (s.mailStop === 'all' || !unread) return unread + letter;
+    let n = 0;
+    for (const m of s.mail || []) if ((m.seq || 0) > (s.mailRead || 0) && this.mailNeedsAnswer(s, m)) n++;
+    return n + letter;
+  }
+  mailNeedsAnswer(s: any, m: any): boolean {
+    if (m.offerId) return (s.inOffers || []).some((o: any) => o.id === m.offerId);
+    if (m.callId) return (s.agentCalls || []).some((c: any) => c.id === m.callId);
+    if (m.reqPid != null) return true;
+    if (m.inboxItem) {
+      const live = this.clubOf(s, m.inboxTid)?.inbox?.find((x: any) => x.mailId === m.id) || m.inboxItem;
+      return !live.done || (live.kind === 'mandate' && !live.resolved);
+    }
+    return false;
   }
   private stopReq = false;
   stopSim() {
@@ -7460,8 +7487,12 @@ export class Game {
     s.managed.forEach(t => {
       const Tm = s.teams[t],
         c0 = this.clubOf({ ...s, ...patch, clubs }, t);
-      if (Tm.arch === 'Meddling Micromanager' && rosters[t].indexOf(ownerFavorite(this, { ...s, rosters }, t)) >= 5)
-        favBench[t] = (favBench[t] || 0) + 1;
+      // A benched game counts only when the team played and the favorite was healthy but outside the healthy five.
+      if (Tm.arch === 'Meddling Micromanager' && playing.has(t)) {
+        const fav = ownerFavorite(this, { ...s, rosters }, t),
+          up = (id: number) => !this.db.P[id]?.inj || this.db.P[id].inj.dtd;
+        if (fav != null && up(fav) && !rosters[t].filter(up).slice(0, 5).includes(fav)) favBench[t] = (favBench[t] || 0) + 1;
+      }
       let inbox = c0?.inbox || [],
         changed = false;
       // Payroll orders and fire sales happen only in the offseason (offseasonMandates / openingNightFireSales).

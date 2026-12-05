@@ -41,7 +41,9 @@ try {
   );
   g.setState({ inbox: news });
   assert.equal(g.state.mailSeq, startSeq + news.length, 'Every kind of dashboard notice is unread mail, including informational items');
-  assert.equal(g.mailWaiting(), news.length);
+  // By default only the ones waiting on an answer (and the open payroll order) hold the sim: the fire sale is news.
+  assert.equal(g.mailWaiting(), news.length - 1);
+  assert.equal(g.mailWaiting({ ...g.state, mailStop: 'all' }), news.length, 'With All mail every notice holds the sim');
   assert(
     news.every(x => !x.mailId),
     'Archiving does not mutate the producer records',

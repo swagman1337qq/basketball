@@ -82,6 +82,9 @@ try {
     const a = load(snapshot),
       b = load(snapshot);
     if (mode === 'mail') {
+      // An informational notice holds the game only with Settings → Mail stops the sim → All mail.
+      a.setState({ mailStop: 'all' });
+      b.setState({ mailStop: 'all' });
       const notice = { id: 'simulation-mail-stop', tone: 'info', title: 'Test incoming offer', lines: ['Test'] };
       const day = a.simDay.bind(a),
         steps = b.simDaySteps.bind(b);
