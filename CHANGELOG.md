@@ -18,6 +18,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 ### Fixed
 - **The meddling owner's favorite player is counted fairly.** "Start his favorite" now counts benched games, not every day of the season, and never while the player is hurt. His favorite is the most promising of your eight best players, not a raw project at the end of the bench. The owner's letter spells the player's name with its capitals. Benched counts in existing saves were wrong, so they start again from zero.
 - **Championship banners fit their label.** "League Champions" wraps onto two lines instead of running past the edges of smaller banners.
+- **Efficient scorers draw more attention at the rim.** Help defense now considers a player's shot-making ability as well as his share of the offense. Dangerous finishers get fewer uncontested chances without an artificial ceiling on their percentages. Ratings, shot tendencies and stored statistics stay intact; the estimate is cached once per game.
 - **Accolades show their seasons again.** Each honor in the list opens to show every season it was won: the season, the team (click it to open that team's roster) and that season's stat line, which had only been in a hover tooltip that touch screens couldn't reach. The notes on how All-Stars are picked and who qualifies for league-leader titles are back under the list.
 
 ## 2026-12-04
