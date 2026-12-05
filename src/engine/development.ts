@@ -218,7 +218,7 @@ export function skillChange(p: any, target: number, sw: Weights, frac = 1): Reco
     SKILLS.forEach(k => {
       const top = ratingLimit(p, k),
         hi = Math.min(workCap, Math.max(0, top - v(k))),
-        lo = 4 - v(k);
+        lo = Math.min(4, top) - v(k);
       if (out[k] > hi) {
         spill += W[k] * (out[k] - hi);
         out[k] = hi;
@@ -235,8 +235,9 @@ export function skillChange(p: any, target: number, sw: Weights, frac = 1): Reco
   // Apply the 88+ slowdown after redistribution, so spill cannot give the lost work
   // straight back to highly rated skills. Personal ceilings still take priority.
   SKILLS.forEach(k => {
-    const v = p.r[k] + ((p.rx || {})[k] || 0);
-    out[k] = Math.max(4 - v, limitGrowth(p, k, ratingGrowthGain(v, Math.min(workCap, out[k]), p.gen === k)));
+    const v = p.r[k] + ((p.rx || {})[k] || 0),
+      floor = v < 4 ? Math.min(4, ratingLimit(p, k)) : 4;
+    out[k] = Math.max(floor - v, limitGrowth(p, k, ratingGrowthGain(v, Math.min(workCap, out[k]), p.gen === k)));
   });
   return out;
 }
@@ -340,9 +341,10 @@ export function applyChange(p: any, dl: Record<string, number>) {
     if (k === 'hgt' || !dl[k]) continue;
     const x = (p.rx[k] || 0) + limitGrowth(p, k, dl[k]),
       whole = Math.trunc(x + Math.sign(x) * 1e-9),
-      r = p.r[k] + whole;
-    if (r > RMAX || r < 4) {
-      p.r[k] = cl(r, 4, RMAX);
+      r = p.r[k] + whole,
+      floor = r < 4 ? Math.min(4, Math.floor(ratingLimit(p, k))) : 4;
+    if (r > RMAX || r < floor) {
+      p.r[k] = cl(r, floor, RMAX);
       p.rx[k] = 0;
     } else {
       p.r[k] = r;

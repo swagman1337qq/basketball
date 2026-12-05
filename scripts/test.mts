@@ -46,6 +46,7 @@ const SCRIPTS = [
   'midSeason',
   'prospectPathways',
   'ratingCeilings',
+  'lowRatingCeilings',
   'upperTail',
   'boxScoreDetails',
   'teamSeasonStats',

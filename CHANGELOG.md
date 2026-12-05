@@ -22,6 +22,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 ### Fixed
 - **Hard-capped teams keep room to finish their rosters.** Trades reserve pending qualifying offers, camp only accepts an offer if minimum roster spots still fit, and roster filling never signs past a hard cap. One-year veteran minimums use their proper cap charge. Easy Contracts keeps its intentional minimum-salary exception; existing contracts and statistics stay intact.
 - **Rookie awards follow the first NBA season.** Players who debut years after their draft can be considered for Rookie of the Year and All-Rookie teams. Zero-game history rows do not disqualify them, while players with earlier NBA appearances or service remain veterans. Existing award results and statistics are not rewritten.
+- **Very low skill ceilings stay binding.** The usual rating floor of 4 no longer pushes a skill above a personal ceiling below 4. Fractional progress stays separate from whole ratings. God Mode can still edit a rating above its ceiling, but normal development cannot raise that edited rating further or erase its ceiling.
 
 ## 2026-12-03
 
