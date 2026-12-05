@@ -96,6 +96,7 @@ const SCRIPTS = [
   'ownerFavorite',
   'mailStops',
   'preFAAcceptAll',
+  'longSaves',
 ];
 const SLOW = new Set([
   'gamePoolRules',

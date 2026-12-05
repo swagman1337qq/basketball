@@ -152,7 +152,7 @@ import { acceptance, aiTerms, applySigning, buyoutBlocked, validateSigning, waiv
 import { capGrowthFor, fmtMoney } from './capModel';
 import { assignNumbers, numsWith, retiredNums } from './jerseys';
 import { gLeagueTick, placeInGLeague } from './gleague';
-import { dropOldSplits, removeUnplayed, slimRetired, trimLeagueLog } from './prune';
+import { compactRatingHistory, dropOldSplits, removeUnplayed, shrinkGone, slimRetired, trimLeagueLog } from './prune';
 import { decodeDb, decodeState, encodeDb, encodeState } from './saveCodec';
 import { ccpNewSeason, ccpPlay, ccpPlaySteps, ccpRefreshClubs, ccpTopUp, dnOf } from './ccp';
 import { bestTactics, easyCuts, easyFreeAgency, easyLineups, easyMatch } from './easy';
@@ -1143,7 +1143,7 @@ export class Game {
     }
     // Older saves: give everyone Feel and Poise, and young players their chance at being a hidden gem.
     (Object.values(g.db.P) as any[]).forEach(p => {
-      if (!p.intg) {
+      if (!p.intg && !p.gone) {
         ensureIntg(p);
         rollGem(p, seeded(p.id * 31 + 5), 0.05);
       }
@@ -1170,6 +1170,8 @@ export class Game {
     removeUnplayed(g, g.state);
     slimRetired(g);
     dropOldSplits(g);
+    compactRatingHistory(g);
+    shrinkGone(g);
     g.state.lgLog = trimLeagueLog(g.state.lgLog || []); // older saves: remove retirees who never played here, trim the rest and the league log
     // Saves from before the CCP: set up this season's (played to date) unless it's the summer.
     if (!g.state.ccp && !['fa', 'preseason'].includes(g.state.phase)) {
@@ -5944,6 +5946,8 @@ export class Game {
       removeUnplayed(this, s);
       slimRetired(this);
       dropOldSplits(this); // this summer's retirees: remove those who never played here, trim the rest
+      compactRatingHistory(this); // ratings two or more seasons back keep only what the year-by-year table shows
+      shrinkGone(this); // name-only records three seasons on keep just what old draft results and transactions read
       {
         const st = { ...s, ...box };
         this.db.payOpen = +(s.teams.reduce((a, t) => a + teamSalary(this, st, t.tid), 0) / s.teams.length / this.CAP).toFixed(4);

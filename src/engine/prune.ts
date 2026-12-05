@@ -106,7 +106,7 @@ function movesOf(o: any, next: any): [string, number][] {
 export function slimRetired(g: Game) {
   let n = 0;
   (Object.values(g.db.P) as any[]).forEach(p => {
-    if (!p.retired || (p.slim || 0) >= SLIM) return;
+    if (!p.retired || p.gone || (p.slim || 0) >= SLIM) return; // (name-only records have nothing to slim)
     DEV_ONLY.forEach(k => delete p[k]);
     (p.stats || []).forEach((r: any) => {
       delete r.h;
@@ -156,6 +156,40 @@ export function slimRetired(g: Game) {
     p.slim = SLIM;
     n++;
   });
+  return n;
+}
+
+// Active players' rating history (2026-12-05): the ▲▼ arrows read only the last two seasons' full ratings
+// (progress.ts baseline), so a season two or more back keeps what the year-by-year table shows, as a retired
+// player's does: opening-night overall and potential, that year's biggest moves (h.mv) and the end-of-season
+// overall (for the in-season and summer changes). Runs once a season (db.rhY) and on load.
+export function compactRatingHistory(g: Game) {
+  const Y = g.Y;
+  if ((g.db.rhY ?? 0) >= Y) return 0;
+  let n = 0;
+  (Object.values(g.db.P) as any[]).forEach(p => {
+    const rh = p?.rh;
+    if (!rh || p.retired) return;
+    const ys = Object.keys(rh)
+      .map(Number)
+      .filter(y => y <= Y - 2 && rh[y]?.o?.r)
+      .sort((a, b) => a - b);
+    if (!ys.length) return;
+    ys.forEach(y => {
+      const h = rh[y];
+      if (!h.mv) {
+        const mv = movesOf(h.o, (rh[y + 1]?.o?.r ? rh[y + 1].o : null) ?? h.e);
+        if (mv.length) h.mv = mv;
+      }
+    });
+    ys.forEach(y => {
+      const h = rh[y];
+      h.o = { ovr: h.o.ovr, ovrI: h.o.ovrI, pot: h.o.pot };
+      if (h.e) h.e = { ovr: h.e.ovr };
+    });
+    n++;
+  });
+  g.db.rhY = Y;
   return n;
 }
 
@@ -227,6 +261,29 @@ export function removeUnplayed(g: Game, s: any) {
   clean(s);
   Object.values(s.clubs || {}).forEach(clean);
   return gone.size;
+}
+
+// Name-only records three or more seasons after they left (2026-12-05): nothing shows them but old draft results,
+// mock drafts, news and transactions (by name, position and ratings), and the coaching pipeline and the retirement
+// lists have long since read why they left. They keep their name, position, age, ratings, flag and the season they
+// left; the reason, heritage text and intangibles go. About half their size: ~800 of them join every season.
+export const GONE_KEEP = 3;
+const GONE_KEYS = ['id', 'name', 'native', 'pos', 'grp', 'age', 'ovr', 'pot', 'her', 'retired', 'gone', 'stats', 'family'];
+export function shrinkGone(g: Game) {
+  const Y = g.Y;
+  if ((g.db.goneY ?? 0) >= Y) return 0;
+  let n = 0;
+  (Object.values(g.db.P) as any[]).forEach(p => {
+    if (!p?.gone || (p.retired?.season ?? Y) > Y - GONE_KEEP || (p.family || []).length) return;
+    if (!p.retired.why && Object.keys(p).every(k => GONE_KEYS.includes(k))) return; // already small
+    for (const k of Object.keys(p)) if (!GONE_KEYS.includes(k)) delete p[k];
+    if (!p.native) delete p.native;
+    p.retired = { season: p.retired.season, tid: p.retired.tid ?? -1 };
+    p.stats = [];
+    n++;
+  });
+  g.db.goneY = Y;
+  return n;
 }
 
 // The league's transaction log keeps its last LOG_SEASONS seasons. Its seasons run from one summer's
