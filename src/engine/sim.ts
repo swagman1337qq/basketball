@@ -978,6 +978,7 @@ interface DefensiveExecution extends DefensiveWorkload {
 interface PlayerCache {
   use: number;
   usageHeadroom: number;
+  scoringThreat: number;
   prof: Record<Zone, number>;
   skill: Record<Zone, number>;
   role: boolean;
@@ -1009,6 +1010,22 @@ export class GameSim {
   teams: Record<Side, SimTeam>;
   norms: Norms;
   private cache = new Map<SimPlayer, PlayerCache>();
+  private lineupCache: Partial<Record<Side, { players: SimPlayer[]; key: string; caches: PlayerCache[] }>> = {};
+  private lineup(k: Side) {
+    const players = this.on[k],
+      previous = this.lineupCache[k];
+    // Rotations can return a fresh array with the same players. Compare the ordered
+    // membership, including short-handed lineups, before reusing keys and live caches.
+    if (previous && previous.players.length === players.length && players.every((p, i) => p === previous.players[i])) return previous;
+    return (this.lineupCache[k] = {
+      players: players.slice(),
+      key: players
+        .map(p => p.id)
+        .sort((a, b) => a - b)
+        .join(','),
+      caches: players.map(p => this.cache.get(p)!),
+    });
+  }
   private afterOrb = false;
   private orbOwner: SimPlayer | null = null;
   private streak = new Map<number, number>(); // makes (+) or misses (−) in a row tonight, for heat checks and frustration
@@ -1142,6 +1159,32 @@ export class GameSim {
           rel = use / this.norms.usage;
         const prof = shotProfile(p, this.norms),
           skill = zoneSkill(p.r);
+        // Expected field-shot points: defenses notice an efficient scoring threat even
+        // at ordinary usage. Share the quality loop; no career stats, game-night form,
+        // FT accuracy, extra random draws or saved player fields enter this estimate.
+        let scoringThreat = 0;
+        let q = 0;
+        for (const z of ZONES) {
+          const pf = p.tend?.pf ?? PAINT_SHARE;
+          const quality =
+            z === 'rim'
+              ? finishMean(p, 'rim', this.norms.finish) - BASE.zone.rim.pct
+              : z === 'mid'
+                ? pf * (finishMean(p, 'paint', this.norms.finish) - (BASE.zone.mid.pct + PAINT_D)) +
+                  (1 - pf) * (curve('jumper', skill.mid) + this.norms.offset.mid)
+                : curve(CURVE_OF[z], skill[z]) + this.norms.offset[z];
+          const chance = cl(
+            BASE.zone[z].pct +
+              quality +
+              CAL[z] +
+              (this.norms.adj?.[z] ?? 0) +
+              (z === 'rim' ? RIM_FOCUS.back + RIM_SIZE * (p.r.hgt - (this.norms.rimHgt ?? 55)) : 0),
+            0.01,
+            0.99,
+          );
+          scoringThreat += prof[z] * chance * (z === 'c3' || z === 'atb' ? 3 : 2);
+          q += prof[z] * quality;
+        }
         this.cache.set(p, {
           use,
           usageHeadroom: scorerUsageHeadroom(p.r),
@@ -1149,17 +1192,8 @@ export class GameSim {
           skill,
           role: rel < 0.9 && mental(p.r) < 62,
           star: rel >= 1.25 || mental(p.r) >= 65,
-          q: ZONES.reduce((a, z) => {
-            const pf = p.tend?.pf ?? PAINT_SHARE;
-            const quality =
-              z === 'rim'
-                ? finishMean(p, 'rim', this.norms.finish) - BASE.zone.rim.pct
-                : z === 'mid'
-                  ? pf * (finishMean(p, 'paint', this.norms.finish) - (BASE.zone.mid.pct + PAINT_D)) +
-                    (1 - pf) * (curve('jumper', skill.mid) + this.norms.offset.mid)
-                  : curve(CURVE_OF[z], skill[z]) + this.norms.offset[z];
-            return a + prof[z] * quality;
-          }, 0),
+          q,
+          scoringThreat: Math.max(0.1, scoringThreat),
           cre: creSkill(p.r),
           workload: { load: 0, samples: 0 },
           defense: this.defensiveExecution(p),
@@ -1375,14 +1409,10 @@ export class GameSim {
       recycled = this.afterOrb;
     const putback = recycled && rebounder != null && onO.includes(rebounder) && Math.random() < 0.55;
     this.orbOwner = null;
-    const kO = onO
-        .map(p => p.id)
-        .sort((a, b) => a - b)
-        .join(','),
-      kD = onD
-        .map(p => p.id)
-        .sort((a, b) => a - b)
-        .join(','),
+    const lineupO = this.lineup(offK),
+      lineupD = this.lineup(defK);
+    const kO = lineupO.key,
+      kD = lineupD.key,
       stO = ((O.stO ||= {})[kO] ||= [0, 0, 0]),
       stD = ((D.stD ||= {})[kD] ||= [0, 0, 0]); // this trip's two lineups
     if (this.newPoss) {
@@ -1735,7 +1765,16 @@ export class GameSim {
       // A high-usage player can't live on spot-up threes: the defense keys on him and his shots come off
       // the dribble, at the rim and from mid-range too. The more of the offense he carries, the more a
       // three-heavy mix (over 48% threes) bends back: 20+ shots a night at 75% threes becomes about 55%.
-      const shS = use(sh) / onO.reduce((a, p) => a + use(p), 0),
+      // Reuse these totals below instead of repeating lineup usage reductions.
+      let totalUse = 0,
+        totalThreat = 0;
+      for (let i = 0; i < onO.length; i++) {
+        const weight = uw[i] * (i === ui ? uF : 1);
+        totalUse += weight;
+        totalThreat += weight * lineupO.caches[i].scoringThreat;
+      }
+      const shUse = use(sh);
+      const shS = shUse / totalUse,
         s3 = prof.c3 + prof.atb,
         sAll = s3 + prof.rim + prof.mid,
         f3 = sAll > 0 ? s3 / sAll : 0,
@@ -1763,6 +1802,9 @@ export class GameSim {
           1e-6,
           ZONES.reduce((sum, zone) => sum + zw[zone], 0),
         );
+      // Shot volume still follows raw usage. Rim help also follows the share of
+      // expected scoring: a dangerous finisher cannot keep getting role-player space.
+      const rimAttention = Math.max(shS, (shUse * C(sh).scoringThreat) / totalThreat);
       const ownCreation = 0.45 * sh.r.drb + 0.35 * (sh.r.acc ?? sh.r.spd) + 0.2 * sh.r.oiq;
       const marker = manOf(sh);
       const spacing = avg(teammates, p => p.r.tp) - 55;
@@ -1801,13 +1843,13 @@ export class GameSim {
         creation,
         helpPressure + (help === 'at-rim' ? 9 : help === 'in-lane' ? 1 : -5),
         spacing,
-        shS,
+        rimAttention,
         rimShare,
         fb,
         putback,
       );
       if (!putback && !fb && egZ !== 'three') {
-        const denied = zw.rim * rimDenial(opening, shS, rimShare) * (assistedAction ? RIM_RUN.deny : 1); // a denied roll or cut: the pass mostly doesn't come
+        const denied = zw.rim * rimDenial(opening, rimAttention, rimShare) * (assistedAction ? RIM_RUN.deny : 1); // a denied roll or cut: the pass mostly doesn't come
         zw.rim -= denied;
         const kickOut = (0.35 * (zw.atb + zw.c3)) / Math.max(1e-6, zw.atb + zw.c3 + zw.mid);
         zw.mid += denied * (1 - kickOut);
@@ -1933,10 +1975,10 @@ export class GameSim {
       // him, so a heavy-usage star's shots get a little harder (the NBA's well-known trade-off).
       // A smart player keyed on by the defense makes the read and gets a better shot; an alpha (or a hot
       // hand) chucks it over the double team anyway.
-      const normalShare = use(sh) / onO.reduce((a, p) => a + use(p), 0),
+      const normalShare = shS,
         // Attention follows both ordinary attempts and attacks earning trips.
         // Use expected opportunities, rather than hot scoring or FT accuracy.
-        foulShare = foulDrawWeight(sh, use(sh)) / Math.max(1e-6, drawO * onO.reduce((a, p) => a + use(p), 0)),
+        foulShare = foulDrawWeight(sh, shUse) / Math.max(1e-6, drawO * totalUse),
         tripShare = cl(pTrip, 0, 1),
         shShare = scoringAttentionShare(normalShare, foulShare, tripShare),
         oiqSh = sh.r.oiq - (n.oiq ?? 52);
@@ -2051,7 +2093,7 @@ export class GameSim {
         condPen(sh) +
         (z === 'rim'
           ? RIM_SIZE * (sh.r.hgt - (n.rimHgt ?? 55)) -
-            RIM_FOCUS.pct * Math.max(0, shShare - RIM_FOCUS.knee) * rimShare -
+            RIM_FOCUS.pct * Math.max(0, Math.max(shShare, rimAttention) - RIM_FOCUS.knee) * rimShare -
             (sh.grp !== 'B' && !putback ? 0.15 * cl((55 - Math.max(sh.r.tp, sh.r.fg)) / 100, 0, 0.4) : 0) +
             0.0006 *
               (avg(
