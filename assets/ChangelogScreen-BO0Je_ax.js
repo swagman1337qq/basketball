@@ -1,4 +1,4 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-CDSIvwWp.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-DHBzebLj.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
@@ -11,6 +11,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **The classic NBA salary cap is the new default; the aprons are a challenge you can turn on.** New leagues play by the NBA's rules from before 2023: go as far over the luxury tax as your owner will pay for, with the tax and repeater tax. There's one apron, and it only matters as a hard cap: using the full mid-level or the bi-annual hard-caps you there for the season, and above it you get the smaller taxpayer mid-level (3 years, no hard cap). Over the cap, trades take back 175% of the salary you send (125% once you're over the tax), any team can combine salaries, no picks are frozen, anyone can sign bought-out players, and veteran extensions start at up to 120% of salary. The exceptions use that era's sizes. Want the current rules? Settings → Salary cap rules → Aprons (challenge). Leagues you've already started keep the aprons, and you can switch either way at any time; the one-hard-cap option is in the same menu.
 
 ### Fixed
+- **Efficient scorers draw more attention at the rim.** Help defense now considers a player's shot-making ability as well as his share of the offense. Dangerous finishers get fewer uncontested chances without an artificial ceiling on their percentages. Ratings, shot tendencies and stored statistics stay intact; the estimate is cached once per game.
 - **Accolades show their seasons again.** Each honor in the list opens to show every season it was won: the season, the team (click it to open that team's roster) and that season's stat line, which had only been in a hover tooltip that touch screens couldn't reach. The notes on how All-Stars are picked and who qualifies for league-leader titles are back under the list.
 
 ## 2026-12-04
