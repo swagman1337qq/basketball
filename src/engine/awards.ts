@@ -124,7 +124,10 @@ export function computeAwards(g: Game, s: any): SeasonAwards {
     defs = awardDefs(s);
   const adv = seasonAdvanced(g, s, Y).byPid,
     prevAdv = seasonAdvanced(g, s, Y - 1).byPid;
-  const rookie = (p: any) => p.draft === Y - 1 && !(p.stats || []).some(r => r.season < Y && !r.po);
+  // The first NBA regular season can come years after the draft. Zero-game rows do not use eligibility;
+  // service from before stored NBA histories still excludes the generated/legacy veterans.
+  const rookie = (p: any) =>
+    (p.yos0 ?? (p.cls ? 0 : Math.max(0, 2026 - (p.draft || 2026)))) === 0 && !(p.stats || []).some(r => r.season < Y && !r.po && r.gp > 0);
   const cands = Object.keys(adv).map(Number);
   const list: Record<string, AwardEntry[]> = {},
     teams: Record<string, number[][]> = {};
