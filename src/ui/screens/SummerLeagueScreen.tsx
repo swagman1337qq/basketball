@@ -7,6 +7,15 @@ import { useMemo, useState } from 'react';
 import type { VM } from '../vm';
 import { Link, muted, Seg, td, th } from '../kit';
 import {
+  nextSummerSort,
+  sortSummerRows,
+  summerPlayerRow,
+  summerPreferences,
+  type SummerPosition,
+  type SummerTab,
+} from '../summerLeagueView';
+import { SummerPlayerName, SummerPlayerTable } from './SummerLeaguePlayers';
+import {
   SL_DAYS,
   SL_INV,
   SL_KIND,
@@ -26,26 +35,28 @@ import {
 import './SummerLeagueScreen.css';
 
 const f1 = (v: number) => (isFinite(v) ? v.toFixed(1) : '—');
-const pct = (m: number, a: number) => (a ? ((100 * m) / a).toFixed(1) : '—');
 const dayLabel = (d: number) =>
   new Date(2026, 5, 30 + SL_DAYS[d]).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 const stage = (d: number) => (d < SL_ROUNDS ? 'Group games' : d === SL_ROUNDS ? 'Semifinals and placement games' : 'Championship');
 
-type Tab = 'games' | 'standings' | 'teams' | 'leaders' | 'invites';
-
 export function SummerLeagueScreen({ vm }: { vm: VM }) {
+  return <SummerLeagueSeason key={vm.ctx.gm.Y} vm={vm} />;
+}
+
+function SummerLeagueSeason({ vm }: { vm: VM }) {
   const { gm, s, T } = vm.ctx;
   const Y = gm.Y,
     cur = s.sl?.y === Y ? s.sl : null,
     last = !cur && s.sl?.done ? s.sl : null,
     open = slOpen(gm, s),
     started = !!cur;
-  const [tab, setTab] = useState<Tab>(open ? 'invites' : started ? 'games' : 'standings');
-  const tabs: [Tab, string][] = [
-    ...(started ? ([['games', 'Games']] as [Tab, string][]) : []),
-    ...(started || last ? ([['standings', 'Standings']] as [Tab, string][]) : []),
+  const preferences = summerPreferences(gm.db, Y);
+  const [tab, setTab] = useState<SummerTab>(preferences.tab ?? (open ? 'invites' : started ? 'games' : 'standings'));
+  const tabs: [SummerTab, string][] = [
+    ...(started ? ([['games', 'Games']] as [SummerTab, string][]) : []),
+    ...(started || last ? ([['standings', 'Standings']] as [SummerTab, string][]) : []),
     ['teams', 'Teams'],
-    ...(started ? ([['leaders', 'Leaders']] as [Tab, string][]) : []),
+    ...(started ? ([['leaders', 'Leaders']] as [SummerTab, string][]) : []),
     ['invites', 'Your invites'],
   ];
   const t = tabs.some(x => x[0] === tab) ? tab : tabs[0][0];
@@ -81,7 +92,15 @@ export function SummerLeagueScreen({ vm }: { vm: VM }) {
     <div className="sl-screen">
       <p className="sl-status">{status}</p>
       <div className="sl-tabs">
-        <Seg value={t} options={tabs} onChange={setTab} browse />
+        <Seg
+          value={t}
+          options={tabs}
+          onChange={value => {
+            preferences.tab = value;
+            setTab(value);
+          }}
+          browse
+        />
       </div>
       {t === 'games' && cur && <Games vm={vm} sl={cur} />}
       {t === 'standings' && (cur || last) && <Standings vm={vm} sl={cur || last} />}
@@ -208,10 +227,9 @@ function BoxScore({ vm, i, g }: { vm: VM; i: number; g: SlGame }) {
               {rows.map(({ p, b }) => (
                 <tr key={p.id}>
                   <td style={td()}>
-                    <Link pid={p.id} onClick={() => vm.ctx.open(p.id)}>
-                      {p.name}
-                    </Link>{' '}
-                    <span style={muted}>{p.pos}</span>
+                    <SummerPlayerName vm={vm} p={p} tid={tid}>
+                      <span style={muted}>{p.pos}</span>
+                    </SummerPlayerName>
                   </td>
                   {(b.min || 0) > 0 ? (
                     <>
@@ -387,73 +405,58 @@ function Teams({ vm }: { vm: VM }) {
     [cur, s.fa, s.rosters, invites.join(','), gm.Y],
   );
   const tids = Object.keys(ros).map(Number);
-  const [tid, setTid] = useState<number>(tids.includes(s.me) ? s.me : tids[0]);
+  const preferences = summerPreferences(gm.db, gm.Y);
+  const [tid, setTid] = useState<number>(
+    preferences.tid != null && tids.includes(preferences.tid) ? preferences.tid : tids.includes(s.me) ? s.me : tids[0],
+  );
+  const [sort, setSort] = useState(preferences.rosterSort);
+  const selectedTid = tids.includes(tid) ? tid : tids.includes(s.me) ? s.me : tids[0];
   if (!tids.length) return <p style={muted}>Summer League rosters are set in July, after the draft.</p>;
-  const ids = (ros[tid] || []).slice().sort((a, b) => (P[b]?.ovr ?? 0) - (P[a]?.ovr ?? 0));
   const how = (id: number) =>
-    invites.includes(id) && isMine(tid)
+    invites.includes(id) && isMine(selectedTid)
       ? 'Your invite'
       : (s.fa || []).includes(id)
         ? 'Invite'
         : P[id]?.ctype === 'twoWay'
           ? 'Two-way'
           : 'Roster';
+  const rows = sortSummerRows(
+    (ros[selectedTid] || []).filter(id => P[id]).map(id => summerPlayerRow(P[id], vm.ctx.potOf(P[id]), how(id), slLine(gm, s, id))),
+    sort,
+  );
   return (
     <div className="sl-teams">
-      <label className="sl-pick">
-        Team{' '}
-        <select className="input" value={tid} onChange={e => setTid(+e.target.value)} style={{ width: 'auto' }}>
-          {tids.map(t => (
-            <option key={t} value={t}>
-              {T[t].region + ' ' + T[t].name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="sl-scroll">
-        <table className="table">
-          <thead>
-            <tr>
-              <th style={th()}>Player</th>
-              <th style={th()}>Pos</th>
-              <th style={th('right')}>Age</th>
-              <th style={th('right')}>OVR</th>
-              <th style={th('right')}>POT</th>
-              <th style={th()}>Status</th>
-              <th style={th('right')}>GP</th>
-              <th style={th('right')}>PTS</th>
-              <th style={th('right')}>REB</th>
-              <th style={th('right')}>AST</th>
-              <th style={th('right')}>FG%</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ids.map(id => {
-              const p = P[id],
-                L = slLine(gm, s, id);
-              return (
-                <tr key={id}>
-                  <td style={td()}>
-                    <Link pid={id} onClick={() => vm.ctx.open(id)}>
-                      {p.name}
-                    </Link>
-                  </td>
-                  <td style={td()}>{p.pos}</td>
-                  <td style={td('right')}>{p.age}</td>
-                  <td style={td('right')}>{p.ovr}</td>
-                  <td style={td('right')}>{vm.ctx.potOf(p)}</td>
-                  <td style={td()}>{how(id)}</td>
-                  <td style={td('right')}>{L?.gp ?? '—'}</td>
-                  <td style={td('right')}>{L ? f1(L.pts / L.gp) : '—'}</td>
-                  <td style={td('right')}>{L ? f1((L.orb + L.drb) / L.gp) : '—'}</td>
-                  <td style={td('right')}>{L ? f1(L.ast / L.gp) : '—'}</td>
-                  <td style={td('right')}>{L ? pct(L.fgm, L.fga) : '—'}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <div className="sl-roster-toolbar">
+        <label className="sl-pick">
+          Team{' '}
+          <select
+            className="input"
+            aria-label="Summer League team"
+            value={selectedTid}
+            onChange={e => {
+              preferences.tid = +e.target.value;
+              setTid(preferences.tid);
+            }}
+            style={{ width: 'auto' }}
+          >
+            {tids.map(t => (
+              <option key={t} value={t}>
+                {T[t].region + ' ' + T[t].name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <span className="sl-note">{rows.length} players</span>
       </div>
+      <SummerPlayerTable
+        vm={vm}
+        rows={rows}
+        sort={sort}
+        tid={selectedTid}
+        label={T[selectedTid].region + ' ' + T[selectedTid].name + ' Summer League roster'}
+        onSort={key => setSort(current => (preferences.rosterSort = nextSummerSort(current, key)))}
+      />
+      <p className="sl-note">PTS, REB and AST are per game.</p>
     </div>
   );
 }
@@ -493,10 +496,9 @@ function Leaders({ vm }: { vm: VM }) {
                 .map(({ p, L }) => (
                   <tr key={p.id}>
                     <td style={td()}>
-                      <Link pid={p.id} onClick={() => vm.ctx.open(p.id)}>
-                        {p.name}
-                      </Link>{' '}
-                      <span style={muted}>{T[L.tid]?.abbr}</span>
+                      <SummerPlayerName vm={vm} p={p} tid={L.tid}>
+                        <span style={muted}>{T[L.tid]?.abbr}</span>
+                      </SummerPlayerName>
                     </td>
                     <td style={td('right')}>{fmt(f(L))}</td>
                   </tr>
@@ -515,17 +517,21 @@ function Invites({ vm }: { vm: VM }) {
   const P = gm.db.P,
     open = slOpen(gm, s),
     mine = slInvites(gm, s);
+  const preferences = summerPreferences(gm.db, gm.Y);
   const [msg, setMsg] = useState(''),
-    [pos, setPos] = useState<'all' | 'G' | 'W' | 'B'>('all');
-  const pool = useMemo(
-    () =>
-      (s.fa || [])
-        .filter((id: number) => slEligible(gm, s, P[id]))
-        .sort((a: number, b: number) => P[b].ovr * 0.6 + P[b].pot * 0.4 - (P[a].ovr * 0.6 + P[a].pot * 0.4)),
-    [s.fa, gm.Y],
-  );
+    [pos, setPos] = useState<SummerPosition>(preferences.position);
+  const [sort, setSort] = useState(preferences.inviteSort);
+  const pool = useMemo(() => (s.fa || []).filter((id: number) => slEligible(gm, s, P[id])), [s.fa, s.gv, gm.Y]);
   const toggle = (id: number, on: boolean) => setMsg(slInvite(gm, s, id, on));
-  const shown = pool.filter((id: number) => pos === 'all' || P[id].grp === pos).slice(0, 60);
+  const rows = sortSummerRows(
+    pool
+      .filter((id: number) => pos === 'all' || P[id].grp === pos)
+      .map((id: number) =>
+        summerPlayerRow(P[id], vm.ctx.potOf(P[id]), mine.includes(id) ? 'Invited' : 'Available', null, mine.includes(id)),
+      ),
+    sort,
+  );
+  const shown = rows.slice(0, 60);
   if (!open)
     return (
       <p style={muted}>
@@ -550,49 +556,26 @@ function Invites({ vm }: { vm: VM }) {
             ['W', 'Wings'],
             ['B', 'Bigs'],
           ]}
-          onChange={setPos}
+          onChange={value => {
+            preferences.position = value;
+            setPos(value);
+          }}
           browse
         />
       </div>
-      <div className="sl-scroll">
-        <table className="table">
-          <thead>
-            <tr>
-              <th style={th()}>Free agent</th>
-              <th style={th()}>Pos</th>
-              <th style={th('right')}>Age</th>
-              <th style={th('right')}>OVR</th>
-              <th style={th('right')}>POT</th>
-              <th style={th('right')}></th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((id: number) => {
-              const p = P[id],
-                on = mine.includes(id);
-              return (
-                <tr key={id} className={on ? 'sl-mine' : undefined}>
-                  <td style={td()}>
-                    <Link pid={id} onClick={() => vm.ctx.open(id)}>
-                      {p.name}
-                    </Link>
-                  </td>
-                  <td style={td()}>{p.pos}</td>
-                  <td style={td('right')}>{p.age}</td>
-                  <td style={td('right')}>{p.ovr}</td>
-                  <td style={td('right')}>{vm.ctx.potOf(p)}</td>
-                  <td style={td('right')}>
-                    <button className={'btn ' + (on ? 'btn-secondary' : 'btn-primary')} onClick={() => toggle(id, !on)}>
-                      {on ? 'Remove' : 'Invite'}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      {pool.length > shown.length && <p className="sl-note">The best 60 shown; filter by position for more.</p>}
+      <SummerPlayerTable
+        vm={vm}
+        rows={shown}
+        sort={sort}
+        label="Summer League free agent invites"
+        invite={toggle}
+        onSort={key => setSort(current => (preferences.inviteSort = nextSummerSort(current, key)))}
+      />
+      {rows.length > shown.length && (
+        <p className="sl-note">
+          Showing the first 60 of {rows.length} matching players in the selected order. Filter by position to narrow the list.
+        </p>
+      )}
     </div>
   );
 }

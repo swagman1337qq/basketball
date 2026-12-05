@@ -40,6 +40,7 @@ const SCRIPTS = [
   'keepSmall',
   'workouts',
   'summerLeague',
+  'summerLeagueView',
   'injuryReturn',
   'retirement',
   'coachWay',
