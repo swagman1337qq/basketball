@@ -1,6 +1,6 @@
 {
   "name": "Basketball Manager",
-  "short_name": "Basketball GM",
+  "short_name": "Basketball Manager",
   "description": "A single-player basketball GM and head-coach simulation. Plays offline.",
   "start_url": "./",
   "scope": "./",
