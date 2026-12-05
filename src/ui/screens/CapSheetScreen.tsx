@@ -2,6 +2,9 @@
 import { useState } from 'react';
 import type { VM } from '../vm';
 import {
+  capLineName,
+  capLines,
+  capRules,
   BIRD_LABEL,
   birdOf,
   campMax,
@@ -49,22 +52,35 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
   const taxH = (cs as any).taxHist || s.cap?.[tid]?.taxHist || [],
     repeater = taxH.slice(-4).filter(Boolean).length >= 3,
     bill = taxBill(gm, pay, repeater);
+  const rules = capRules(gm);
   const status =
-    payS > N.AP2
+    rules === 'classic' && payS > N.AP1
       ? [
-          'Above the 2nd apron',
-          'No mid-level, no aggregating salaries or taking back more in trades, no cash in trades, the pick seven years out is frozen; 3 of 5 seasons here and your first-rounder drops to 30th.',
+          'Above the apron',
+          'Taxpayer mid-level only (up to 3 years, no hard cap); the full mid-level and the bi-annual would hard-cap you below here. You pay the luxury tax; trades take back 125% + ' +
+            fmtMoney(N.TRADE_BUF) +
+            '.',
         ]
-      : payS > N.AP1
+      : (rules === 'hard' || rules === 'simple') && payS >= N.AP2 - 0.005
         ? [
-            'Above the 1st apron',
-            'Taxpayer mid-level only; can’t take back more than 100% of outgoing salary, sign-and-trades or bought-out players who earned over the mid-level.',
+            rules === 'hard' ? 'At the hard cap' : 'At the payroll ceiling',
+            'No team can go over it: minimum deals only' + (rules === 'hard' ? ', and trades can’t add salary.' : '.'),
           ]
-        : payS > N.TAX
-          ? ['Taxpayer', 'You pay the luxury tax on the amount over the tax line.']
-          : payS > N.CAP
-            ? ['Over the cap', 'Sign with exceptions (mid-level, bi-annual, minimum) and Bird rights; match salaries in trades.']
-            : ['Under the cap', 'Sign free agents into cap space; absorb salary in trades.'];
+        : rules === 'aprons' && payS > N.AP2
+          ? [
+              'Above the 2nd apron',
+              'No mid-level, no aggregating salaries or taking back more in trades, no cash in trades, the pick seven years out is frozen; 3 of 5 seasons here and your first-rounder drops to 30th.',
+            ]
+          : rules === 'aprons' && payS > N.AP1
+            ? [
+                'Above the 1st apron',
+                'Taxpayer mid-level only; can’t take back more than 100% of outgoing salary, sign-and-trades or bought-out players who earned over the mid-level.',
+              ]
+            : payS > N.TAX
+              ? ['Taxpayer', 'You pay the luxury tax on the amount over the tax line.']
+              : payS > N.CAP
+                ? ['Over the cap', 'Sign with exceptions (mid-level, bi-annual, minimum) and Bird rights; match salaries in trades.']
+                : ['Under the cap', 'Sign free agents into cap space; absorb salary in trades.'];
   const sheets = (s.offerSheets || []).filter(o => s.managed.includes(o.to));
   const decs = decisionsFor(gm, s, tid),
     dec = s.decide || {};
@@ -94,7 +110,7 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
         ? 'You used cap space.'
         : exc.used.includes('tpmle')
           ? 'You used the taxpayer MLE.'
-          : 'Up to 4 years · hard cap at 1st apron.',
+          : 'Up to 4 years · hard cap at ' + capLineName(gm, 'AP1') + '.',
     },
     {
       name: 'Taxpayer mid-level',
@@ -102,7 +118,9 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
       note:
         exc.used.includes('cap') || exc.used.includes('ntmle')
           ? 'Unavailable after using cap space or the non-taxpayer MLE.'
-          : 'Up to 2 years · hard cap at 2nd apron.',
+          : rules === 'classic'
+            ? 'Up to 3 years · for a team over the apron · no hard cap.'
+            : 'Up to 2 years · hard cap at 2nd apron.',
     },
     {
       name: 'Bi-annual exception',
@@ -115,7 +133,7 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
         ? 'You used cap space.'
         : cs.baeLast === Y - 1 || cs.baeLast === Y0 - 1
           ? 'Not available in back-to-back seasons.'
-          : 'Up to 2 years.',
+          : 'Up to 2 years' + (rules === 'classic' ? ' · hard cap at the apron.' : '.'),
     },
     {
       name: 'Room exception',
@@ -140,20 +158,7 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
       note: '',
     },
   ];
-  const marks: [string, number][] = s.capEasy
-    ? [
-        ['Floor', N.FLOOR],
-        ['Cap', N.CAP],
-        ['Tax', N.TAX],
-        ['Hard cap', N.AP2],
-      ]
-    : [
-        ['Floor', N.FLOOR],
-        ['Cap', N.CAP],
-        ['Tax', N.TAX],
-        ['1st apron', N.AP1],
-        ['2nd apron', N.AP2],
-      ];
+  const marks: [string, number][] = [['Floor', N.FLOOR], ...capLines(gm).map(([label, v]): [string, number] => [label, v])];
   return (
     <section className="cap-desk" aria-label="Cap desk">
       <div className="cap-desk-metrics" aria-label="Salary and cap position">
@@ -190,18 +195,29 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
             Tax line {fmtMoney(N.TAX)} · {pay > N.TAX ? 'bill ' + fmtMoney(bill) + (repeater ? ' (repeater)' : '') : 'no tax bill'}
           </>,
         )}
-        {distance('apron1', '1st apron', N.AP1, pay, '1st apron ' + fmtMoney(N.AP1))}
-        {distance('apron2', '2nd apron', N.AP2, pay, '2nd apron ' + fmtMoney(N.AP2))}
-        {cs.hardCap
+        {rules === 'aprons' && distance('apron1', '1st apron', N.AP1, pay, '1st apron ' + fmtMoney(N.AP1))}
+        {rules === 'aprons' && distance('apron2', '2nd apron', N.AP2, pay, '2nd apron ' + fmtMoney(N.AP2))}
+        {rules === 'classic' && distance('apron1', 'the apron', N.AP1, pay, 'Apron ' + fmtMoney(N.AP1))}
+        {rules === 'hard' || rules === 'simple'
           ? distance(
               'hard',
-              'hard cap',
-              cs.hardCap === 'AP1' ? N.AP1 : N.AP2,
+              rules === 'hard' ? 'hard cap' : 'ceiling',
+              N.AP2,
               pay,
-              (cs.hardCap === 'AP1' ? '1st apron ' + fmtMoney(N.AP1) : '2nd apron ' + fmtMoney(N.AP2)) +
-                ' · triggered by an exception you used',
+              (rules === 'hard' ? 'Hard cap ' : 'Ceiling ') + fmtMoney(N.AP2),
             )
-          : box('hard', 'Hard cap', 'None', 'Using the NT-MLE, BAE or sign-and-trade triggers one')}
+          : cs.hardCap
+            ? distance(
+                'hard',
+                'hard cap',
+                cs.hardCap === 'AP1' ? N.AP1 : N.AP2,
+                pay,
+                capLineName(gm, cs.hardCap).replace(/^the (.)/, (_, c: string) => c.toUpperCase()) +
+                  ' ' +
+                  fmtMoney(cs.hardCap === 'AP1' ? N.AP1 : N.AP2) +
+                  ' · triggered by an exception you used',
+              )
+            : box('hard', 'Hard cap', 'None', 'Using the non-taxpayer mid-level or the bi-annual triggers one')}
       </div>
       <div className="cap-desk-bar">
         <CapBar gm={gm} s={s} tid={tid} compact style={{ marginBottom: 6 }} />
@@ -399,20 +415,33 @@ function CbaReference({ vm }: { vm: VM }) {
   const { gm, s } = vm.ctx,
     N = nums(gm),
     M = fmtMoney,
-    mx = seasonMax(s);
+    mx = seasonMax(s),
+    rules = capRules(gm),
+    classic = rules === 'classic';
+  const lines =
+    rules === 'classic'
+      ? ', apron ' + M(N.AP1)
+      : rules === 'aprons'
+        ? ', 1st apron ' + M(N.AP1) + ', 2nd apron ' + M(N.AP2)
+        : ', hard cap ' + M(N.AP2);
   const rows: [string, string][] = [
+    [
+      'Cap rules',
+      rules === 'classic'
+        ? 'Classic soft cap: the NBA’s rules before the 2023 CBA (Settings → Salary cap rules).'
+        : rules === 'aprons'
+          ? 'Aprons: the 2023 CBA with both aprons, the challenge setting (Settings → Salary cap rules).'
+          : 'One hard cap at ' + M(N.AP2) + ' for every team (Settings → Salary cap rules).',
+    ],
     [
       'Salary cap',
       M(N.CAP) +
         '. Follows the league’s cap outlook (League → Cap outlook); up to +10% a year. Tax line ' +
         M(N.TAX) +
-        ', 1st apron ' +
-        M(N.AP1) +
-        ', 2nd apron ' +
-        M(N.AP2) +
+        lines +
         ', salary floor ' +
         M(N.FLOOR) +
-        '.',
+        ' (a team under it pays its players the difference).',
     ],
     [
       'Maximum salary',
@@ -466,15 +495,29 @@ function CbaReference({ vm }: { vm: VM }) {
     ],
     [
       'Mid-level exceptions',
-      'Non-taxpayer ' +
-        M(N.NTMLE) +
-        ' (4 years; hard-caps you at the 1st apron). Taxpayer ' +
-        M(N.TPMLE) +
-        ' (2 years; hard cap at the 2nd apron; not available above it). Room ' +
-        M(N.ROOM) +
-        ' (2 years) for teams that used cap space.',
+      classic
+        ? 'Non-taxpayer ' +
+          M(N.NTMLE) +
+          ' (4 years, for a team under the apron; using it hard-caps you there for the season). Taxpayer ' +
+          M(N.TPMLE) +
+          ' (3 years, for a team over the apron or ending over it; no hard cap). One or the other each season. Room ' +
+          M(N.ROOM) +
+          ' (2 years) for teams that used cap space.'
+        : 'Non-taxpayer ' +
+          M(N.NTMLE) +
+          ' (4 years; hard-caps you at the 1st apron). Taxpayer ' +
+          M(N.TPMLE) +
+          ' (2 years; hard cap at the 2nd apron; not available above it). Room ' +
+          M(N.ROOM) +
+          ' (2 years) for teams that used cap space.',
     ],
-    ['Bi-annual exception', M(N.BAE) + ', up to 2 years; not in consecutive seasons; hard cap at the 1st apron; not for teams above it.'],
+    [
+      'Bi-annual exception',
+      M(N.BAE) +
+        ', up to 2 years; not in consecutive seasons; hard cap at the ' +
+        (classic ? 'apron' : '1st apron') +
+        '; not for teams above it.',
+    ],
     [
       'Disabled player exception',
       'For a season-ending injury (before ' +
@@ -526,7 +569,9 @@ function CbaReference({ vm }: { vm: VM }) {
     ['Over-38 rule', 'Contracts of 4+ years can’t run past his 38th birthday (in effect: fewer years for older players).'],
     [
       'Extensions',
-      'Rookie scale: in the offseason before his final season until opening night, up to 5 years. Veterans: 2 years after signing, with 2 or fewer years left; first year up to 140% of his salary or of the average salary; 4 years (5 for supermax).',
+      'Rookie scale: in the offseason before his final season until opening night, up to 5 years. Veterans: 2 years after signing, with 2 or fewer years left; first year up to ' +
+        (classic ? '120%' : '140%') +
+        ' of his salary or of the average salary; 4 years (5 for supermax).',
     ],
     [
       'Waivers',
@@ -534,21 +579,39 @@ function CbaReference({ vm }: { vm: VM }) {
     ],
     [
       'Trades',
-      'Over the cap you may take back 200% + ' +
-        M(N.TRADE_BUF) +
-        ' for up to ' +
-        M(N.TRADE_SMALL) +
-        ' out, outgoing + ' +
-        M(N.TRADE_SMALL) +
-        ' up to ' +
-        M(N.TRADE_BIG) +
-        ', then 125% + ' +
-        M(N.TRADE_BUF) +
-        '. Above the 1st apron: 100%. Above the 2nd apron: no aggregating. Newly signed players wait (' +
-        gm.fmtS(gm.ruleSlot(DAY.SIGNEE_TRADE)) +
-        ' for offseason signings; ~3 months in season). Deadline ' +
-        gm.fmtS(gm.ruleSlot(DAY.TRADE_DEADLINE)) +
-        '. Stepien rule: never without a first-rounder in consecutive future drafts.',
+      classic
+        ? 'Over the cap you may take back 175% + ' +
+          M(N.TRADE_BUF) +
+          ' for up to ' +
+          M(N.TRADE_SMALL) +
+          ' out, outgoing + ' +
+          M(N.TRADE_ADD) +
+          ' up to ' +
+          M(N.TRADE_BIG) +
+          ', then 125% + ' +
+          M(N.TRADE_BUF) +
+          '; a team over the tax after the trade takes back 125% + ' +
+          M(N.TRADE_BUF) +
+          '. Any team may combine salaries. A hard-capped team can’t end above the apron. Newly signed players wait (' +
+          gm.fmtS(gm.ruleSlot(DAY.SIGNEE_TRADE)) +
+          ' for offseason signings; ~3 months in season). Deadline ' +
+          gm.fmtS(gm.ruleSlot(DAY.TRADE_DEADLINE)) +
+          '. Stepien rule: never without a first-rounder in consecutive future drafts.'
+        : 'Over the cap you may take back 200% + ' +
+          M(N.TRADE_BUF) +
+          ' for up to ' +
+          M(N.TRADE_SMALL) +
+          ' out, outgoing + ' +
+          M(N.TRADE_ADD) +
+          ' up to ' +
+          M(N.TRADE_BIG) +
+          ', then 125% + ' +
+          M(N.TRADE_BUF) +
+          '. Above the 1st apron: 100%. Above the 2nd apron: no aggregating. Newly signed players wait (' +
+          gm.fmtS(gm.ruleSlot(DAY.SIGNEE_TRADE)) +
+          ' for offseason signings; ~3 months in season). Deadline ' +
+          gm.fmtS(gm.ruleSlot(DAY.TRADE_DEADLINE)) +
+          '. Stepien rule: never without a first-rounder in consecutive future drafts.',
     ],
     [
       'Traded player exception',
@@ -560,10 +623,27 @@ function CbaReference({ vm }: { vm: VM }) {
         M(N.TAX_STEP) +
         ', then $1.75, $2.50, $3.25, and +$0.50 per bracket after. Repeaters (taxpayers in 3 of the previous 4 seasons) pay $1 more per bracket.',
     ],
-    [
-      '2nd apron penalties',
-      'Above it: the first-round pick furthest out is frozen in trades; above it in 3 of 5 seasons, your first-rounder moves to the end of the round.',
-    ],
+    ...((rules === 'aprons'
+      ? [
+          [
+            '1st apron limits',
+            'Above it: no non-taxpayer mid-level or bi-annual, trades take back at most 100% of outgoing salary, a traded player exception can’t absorb salary, and you can’t sign a player waived this season who earned more than the non-taxpayer mid-level.',
+          ],
+          [
+            '2nd apron penalties',
+            'Above it: no taxpayer mid-level, no combining salaries in trades, the first-round pick furthest out is frozen in trades; above it in 3 of 5 seasons, your first-rounder moves to the end of the round.',
+          ],
+        ]
+      : classic
+        ? [
+            [
+              'Hard cap',
+              'Using the non-taxpayer mid-level or the bi-annual hard-caps you at the apron (' +
+                M(N.AP1) +
+                ') until the next league year: no signing or trade may take you over it, with room kept to fill the roster with minimum deals. Otherwise there is no ceiling: teams pay the tax instead.',
+            ],
+          ]
+        : []) as [string, string][]),
   ];
   return (
     <table className="table" style={{ fontSize: '12.5px' }}>

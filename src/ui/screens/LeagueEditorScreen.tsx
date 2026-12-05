@@ -485,7 +485,7 @@ export function LeagueEditorScreen({ vm }: { vm: VM }) {
       <section style={{ marginTop: '26px' }}>
         <h4 style={ruleH4}>Force a trade</h4>
         <p style={{ ...muted, fontSize: '12px', margin: '0 0 8px' }}>
-          Swap any two players between any two teams, AI-run or yours, with no salary matching or apron rules.
+          Swap any two players between any two teams, AI-run or yours, with no salary matching or other cap rules.
         </p>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ display: 'inline-flex', gap: '6px', alignItems: 'center' }}>

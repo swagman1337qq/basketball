@@ -101,8 +101,12 @@ try {
     pay = p.amt;
   const future = m.numsForSeason(g, 2035),
     max = future.max(9, 'super');
+  g.state.capRules = 'aprons'; // the screenshot's league: the 2023 CBA's 140% (the classic cap allows 120%)
   let rules = m.extensionRules(g, g.state, p, 0);
   assert.ok(Math.abs(rules.ordinaryMax - 93.74) < 0.01, 'screenshot ordinary ceiling reproduced');
+  g.state.capRules = 'classic';
+  assert.ok(Math.abs(m.extensionRules(g, g.state, p, 0).ordinaryMax - (93.74 / 1.4) * 1.2) < 0.02, 'classic cap: 120%');
+  g.state.capRules = 'aprons';
   assert.equal(rules.maxFirst, max, 'eligible supermax bypasses 140%');
   assert.equal(rules.defaultYears, 5, 'one year left requires five new seasons');
   assert.equal(rules.minFirst, future.max(9, 'rose'), 'designated deal has the 30% minimum');

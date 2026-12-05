@@ -78,6 +78,7 @@ const SCRIPTS = [
   'analyticsProspects',
   'collegeEdit',
   'hardCapTrade',
+  'capRules',
   'staffSearch',
   'shopSweeteners',
   'rimFocus',

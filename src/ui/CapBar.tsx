@@ -1,7 +1,8 @@
-// Salary-cap indicator: team salary against the floor, cap, tax line and both aprons.
+// Salary-cap indicator: team salary against the floor, cap, tax line and the league's apron or hard cap lines
+// (cba.ts capLines: one apron under the classic cap, two under the 2023 apron rules).
 import type { Game } from '../engine/Game';
 import type { CSSProperties } from 'react';
-import { capState, nums, teamSalary } from '../engine/cba';
+import { capLineName, capLines, capRules, capState, nums, teamSalary } from '../engine/cba';
 import { fmtMoney } from '../engine/capModel';
 
 // delta: a hypothetical change (a trade being built): the bar and numbers show payroll after it,
@@ -27,33 +28,28 @@ export function CapBar({
     payH0 = offseason ? teamSalary(gm, s, tid, { holds: true }) : pay0,
     pay = pay0 + delta,
     payH = payH0 + delta;
-  const max = Math.max(N.AP2 * 1.08, payH * 1.04),
+  const rules = capRules(gm),
+    lines = capLines(gm),
+    top = lines[lines.length - 1][1],
+    max = Math.max(top * 1.08, payH * 1.04),
     x = (v: number) => (Math.min(v, max) / max) * 100;
   const state =
-    payH > N.AP2
-      ? [s.capEasy ? 'Over the hard cap' : 'Above the 2nd apron', 'var(--gm-bad)']
-      : payH > N.AP1
+    rules === 'aprons' && payH > N.AP2
+      ? ['Above the 2nd apron', 'var(--gm-bad)']
+      : rules === 'aprons' && payH > N.AP1
         ? ['Above the 1st apron', 'var(--gm-bad)']
-        : payH > N.TAX
-          ? ['Taxpayer', 'var(--color-accent-800)']
-          : payH > N.CAP
-            ? ['Over the cap', 'var(--color-accent-700)']
-            : ['Under the cap', 'var(--gm-good)'];
-  const easy = !!s.capEasy,
-    marks: [string, number][] = easy
-      ? [
-          ['Floor', N.FLOOR],
-          ['Cap', N.CAP],
-          ['Tax', N.TAX],
-          ['Hard cap', N.AP2],
-        ]
-      : [
-          ['Floor', N.FLOOR],
-          ['Cap', N.CAP],
-          ['Tax', N.TAX],
-          ['1st apron', N.AP1],
-          ['2nd apron', N.AP2],
-        ];
+        : (rules === 'hard' || rules === 'simple') && payH > N.AP2
+          ? [rules === 'hard' ? 'Over the hard cap' : 'Over the ceiling', 'var(--gm-bad)']
+          : rules === 'classic' && payH > N.AP1
+            ? ['Above the apron', 'var(--color-accent-900)']
+            : payH > N.TAX
+              ? ['Taxpayer', 'var(--color-accent-800)']
+              : payH > N.CAP
+                ? ['Over the cap', 'var(--color-accent-700)']
+                : ['Under the cap', 'var(--gm-good)'];
+  const marks: [string, number][] = [['Floor', N.FLOOR], ...lines.map(([l, v]): [string, number] => [l, v])],
+    last = lines[lines.length - 1],
+    lastName = last[2] === 'AP1' || last[2] === 'AP2' ? capLineName(gm, last[2]) : '';
   const room = N.CAP - payH;
   return (
     <div data-tour="capbar" style={{ marginTop: 0, marginRight: 0, marginBottom: compact ? 12 : 16, marginLeft: 0, ...style }}>
@@ -74,15 +70,11 @@ export function CapBar({
         <span style={{ color: 'var(--color-neutral-700)' }}>
           {room >= 0 ? fmtMoney(room) + ' in cap room' : fmtMoney(-room) + ' over the cap'} ·{' '}
           {payH <= N.TAX ? fmtMoney(N.TAX - payH) + ' under the tax' : fmtMoney(payH - N.TAX) + ' over the tax'} ·{' '}
-          {s.capEasy
-            ? payH <= N.AP2
-              ? fmtMoney(N.AP2 - payH) + ' under the hard cap'
-              : fmtMoney(payH - N.AP2) + ' over the hard cap'
-            : payH <= N.AP1
-              ? fmtMoney(N.AP1 - payH) + ' under the 1st apron'
-              : payH <= N.AP2
-                ? fmtMoney(N.AP2 - payH) + ' under the 2nd apron'
-                : fmtMoney(payH - N.AP2) + ' over the 2nd apron'}
+          {rules === 'aprons' && payH <= N.AP1
+            ? fmtMoney(N.AP1 - payH) + ' under the 1st apron'
+            : payH <= last[1]
+              ? fmtMoney(last[1] - payH) + ' under ' + lastName
+              : fmtMoney(payH - last[1]) + ' over ' + lastName}
         </span>
       </div>
       <div
@@ -93,7 +85,7 @@ export function CapBar({
           borderRadius: 3,
           overflow: 'visible',
         }}
-        title="Team salary against the floor, cap, tax line and aprons"
+        title={'Team salary against the floor, cap, tax line and ' + (rules === 'aprons' ? 'aprons' : lastName.replace(/^the /, ''))}
       >
         <div
           style={{
@@ -163,7 +155,10 @@ export function capLeft(gm: Game, s: any, tid: number, pay: number): { label: st
   const add = (label: string, line: number, hard = false) => rows.push({ label, v: Math.abs(line - pay), over: pay > line, hard });
   add('the cap', N.CAP);
   add('the luxury tax', N.TAX);
-  if (s.capEasy) add('the hard cap', N.AP2, true);
+  const rules = capRules(gm);
+  if (rules === 'hard') add('the hard cap', N.AP2, true);
+  else if (rules === 'simple') add('the payroll ceiling', N.AP2, true);
+  else if (rules === 'classic') add('the apron', N.AP1, !!hc);
   else {
     add('the 1st apron', N.AP1, hc === 'AP1');
     add('the 2nd apron', N.AP2, hc === 'AP2');
@@ -180,7 +175,7 @@ export function CapLeft({ gm, s, tid, pay }: { gm: Game; s: any; tid: number; pa
           <span style={{ color: 'var(--color-neutral-700)' }}>
             {r.over ? 'Over ' : 'Until '}
             {r.label}
-            {r.hard && r.label !== 'the hard cap' ? ' (your hard cap)' : ''}
+            {r.hard && r.label.includes('apron') ? ' (your hard cap)' : ''}
           </span>
           <b
             style={{
@@ -192,9 +187,9 @@ export function CapLeft({ gm, s, tid, pay }: { gm: Game; s: any; tid: number; pa
           </b>
         </div>
       ))}
-      {hc && !s.capEasy && (
+      {hc && (capRules(gm) === 'aprons' || capRules(gm) === 'classic') && (
         <div style={{ color: 'var(--color-neutral-700)', fontSize: '11px' }}>
-          You’re hard-capped at the {hc === 'AP1' ? '1st' : '2nd'} apron this season: payroll can’t go past it.
+          You’re hard-capped at {capLineName(gm, hc)} this season: payroll can’t go past it.
         </div>
       )}
     </div>

@@ -5,7 +5,7 @@
 import { useEffect } from 'react';
 import type { VM } from './vm';
 import { EASY } from '../engine/easy';
-import { nums } from '../engine/cba';
+import { capRules, nums } from '../engine/cba';
 import { fmtMoney } from '../engine/capModel';
 
 interface Step {
@@ -82,10 +82,14 @@ function quickSteps(vm: VM): Step[] {
     },
     {
       section: 'Money',
-      title: 'Tax and aprons',
+      title: capRules(gm) === 'aprons' ? 'Tax and aprons' : 'The luxury tax',
       lines: [
         'Past ' + M(N.TAX) + ' the owner pays a luxury tax.',
-        'Past the aprons (' + M(N.AP1) + ', ' + M(N.AP2) + ') your options shrink.',
+        capRules(gm) === 'aprons'
+          ? 'Past the aprons (' + M(N.AP1) + ', ' + M(N.AP2) + ') your options shrink.'
+          : capRules(gm) === 'classic'
+            ? 'Past the apron (' + M(N.AP1) + ') you get the smaller taxpayer mid-level; there’s no other ceiling.'
+            : 'No team can go past the hard cap (' + M(N.AP2) + ').',
       ],
       screen: 'roster',
       target: 'capbar',
@@ -454,25 +458,42 @@ function deepSteps(vm: VM): Step[] {
       ],
       screen: 'capsheet',
     },
-    {
-      section: 'The salary cap',
-      title: 'The first apron',
-      lines: [
-        'Above ' +
-          M(N.AP1) +
-          ': only the smaller taxpayer mid-level exception, and in trades you can’t take back more salary than you send.',
-      ],
-      screen: 'capsheet',
-    },
-    {
-      section: 'The salary cap',
-      title: 'The second apron',
-      lines: [
-        'Above ' + M(N.AP2) + ': no mid-level at all, no combining salaries in trades, your pick seven years out is frozen.',
-        'Three seasons of five above it and your first-round pick moves to the end of the round.',
-      ],
-      screen: 'capsheet',
-    },
+    ...(capRules(gm) === 'aprons'
+      ? [
+          {
+            section: 'The salary cap',
+            title: 'The first apron',
+            lines: [
+              'Above ' +
+                M(N.AP1) +
+                ': only the smaller taxpayer mid-level exception, and in trades you can’t take back more salary than you send.',
+            ],
+            screen: 'capsheet',
+          },
+          {
+            section: 'The salary cap',
+            title: 'The second apron',
+            lines: [
+              'Above ' + M(N.AP2) + ': no mid-level at all, no combining salaries in trades, your pick seven years out is frozen.',
+              'Three seasons of five above it and your first-round pick moves to the end of the round.',
+            ],
+            screen: 'capsheet',
+          },
+        ]
+      : capRules(gm) === 'classic'
+        ? [
+            {
+              section: 'The salary cap',
+              title: 'The apron',
+              lines: [
+                'Above ' + M(N.AP1) + ': the smaller taxpayer mid-level instead of the full one, and no bi-annual.',
+                'Using the full mid-level or the bi-annual hard-caps you at the apron for the rest of the season.',
+                'Want a tougher cap? Turn on the aprons in Settings → Salary cap rules.',
+              ],
+              screen: 'capsheet',
+            },
+          ]
+        : []),
     {
       section: 'The salary cap',
       title: 'Bird rights',
@@ -696,7 +717,7 @@ function Chooser({ vm }: { vm: VM }) {
       <div style={{ fontSize: '20px', fontWeight: 600, margin: '0 0 4px' }}>How much do you want to learn?</div>
       <p style={{ margin: '0 0 10px', fontSize: '13.5px' }}>Pick a tour. You can stop at any point.</p>
       {opt('quick', 'Quick tour', q + ' short steps: just enough to start playing.')}
-      {opt('deep', 'In-depth tour', d + ' steps: every tab and every rule, from the second apron to the CCP.')}
+      {opt('deep', 'In-depth tour', d + ' steps: every tab and every rule, from the luxury tax to the CCP.')}
       <button className="btn btn-ghost" onClick={() => gm.setState({ tour: null, tourMode: null })} style={{ width: '100%' }}>
         No thanks
       </button>

@@ -29,6 +29,8 @@ import {
   BIRD_LABEL,
   birdOf,
   capHold,
+  capLines,
+  capRules,
   checkTrade,
   describeContract,
   exceptionsOf,
@@ -1792,38 +1794,40 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     const fin = {
       payroll: money(payroll),
       payW: pos(payroll),
-      status: s.capEasy
-        ? payroll > gm.AP2
-          ? 'Over the hard cap: you can’t add salary.'
-          : payroll > gm.TAX
-            ? 'In the tax: paying ' + money(taxBill) + ' this season; ' + money(gm.AP2 - payroll) + ' left until the hard cap.'
-            : payroll > gm.CAP
-              ? 'Over the cap, ' + money(gm.TAX - payroll) + ' under the tax.'
-              : money(capRoom) + ' in cap space.'
-        : payroll > gm.AP2
-          ? 'Above the 2nd apron: heavy trade and signing restrictions.'
-          : payroll > gm.AP1
-            ? 'Above the 1st apron: no mid-level, trades must match 100%.'
+      status:
+        capRules(gm) === 'hard' || capRules(gm) === 'simple'
+          ? payroll > gm.AP2
+            ? 'Over the ' + (capRules(gm) === 'hard' ? 'hard cap' : 'payroll ceiling') + ': you can’t add salary.'
             : payroll > gm.TAX
-              ? 'In the tax: paying ' + money(taxBill) + ' this season.'
+              ? 'In the tax: paying ' +
+                money(taxBill) +
+                ' this season; ' +
+                money(gm.AP2 - payroll) +
+                ' left until the ' +
+                (capRules(gm) === 'hard' ? 'hard cap.' : 'ceiling.')
               : payroll > gm.CAP
-                ? 'Over the cap, ' + money(gm.TAX - payroll) + ' under the tax and ' + money(gm.AP1 - payroll) + ' under the 1st apron.'
-                : money(capRoom) + ' in cap space.',
-      marks: (s.capEasy
-        ? [
-            ['Minimum', gm.MINP, 1],
-            ['Cap', gm.CAP, 0],
-            ['Tax', gm.TAX, 1],
-            ['Hard cap', gm.AP2, 0],
-          ]
-        : [
-            ['Minimum', gm.MINP, 1],
-            ['Cap', gm.CAP, 0],
-            ['Tax', gm.TAX, 1],
-            ['1st apron', gm.AP1, 0],
-            ['2nd apron', gm.AP2, 1],
-          ]
-      ).map(([label, v, below]) => ({ label, val: money(v), left: pos(v), top: below ? '28px' : '-20px' })),
+                ? 'Over the cap, ' + money(gm.TAX - payroll) + ' under the tax.'
+                : money(capRoom) + ' in cap space.'
+          : capRules(gm) === 'classic'
+            ? payroll > gm.AP1
+              ? 'Above the apron: the taxpayer mid-level only; paying ' + money(taxBill) + ' in tax this season.'
+              : payroll > gm.TAX
+                ? 'In the tax: paying ' + money(taxBill) + ' this season; ' + money(gm.AP1 - payroll) + ' under the apron.'
+                : payroll > gm.CAP
+                  ? 'Over the cap, ' + money(gm.TAX - payroll) + ' under the tax and ' + money(gm.AP1 - payroll) + ' under the apron.'
+                  : money(capRoom) + ' in cap space.'
+            : payroll > gm.AP2
+              ? 'Above the 2nd apron: heavy trade and signing restrictions.'
+              : payroll > gm.AP1
+                ? 'Above the 1st apron: no mid-level, trades must match 100%.'
+                : payroll > gm.TAX
+                  ? 'In the tax: paying ' + money(taxBill) + ' this season.'
+                  : payroll > gm.CAP
+                    ? 'Over the cap, ' + money(gm.TAX - payroll) + ' under the tax and ' + money(gm.AP1 - payroll) + ' under the 1st apron.'
+                    : money(capRoom) + ' in cap space.',
+      marks: ([['Minimum', gm.MINP, 1]].concat(capLines(gm).map(([label, v], i) => [label, v, i % 2])) as [string, number, number][]).map(
+        ([label, v, below]) => ({ label, val: money(v), left: pos(v), top: below ? '28px' : '-20px' }),
+      ),
       rev: rev.map(([name, v]) => ({ name, v: money(v) })),
       exp: exp.map(([name, v]) => ({ name, v: money(v) })),
       net: money(net),
@@ -3538,7 +3542,12 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       },
       open: openC(c),
     }));
-  const capEasySet = { on: !!s.capEasy, toggle: () => gm.setState(st => ({ capEasy: !st.capEasy })) };
+  // Salary cap rules (2026-12-05, cba.ts capRules): the classic soft cap, the 2023 aprons (a challenge) or one hard cap
+  // (cap easy mode). Easy contracts is its own setting and overrides them.
+  const capRulesSet = {
+    v: s.capEasy ? 'hard' : s.capRules === 'classic' ? 'classic' : 'aprons',
+    set: (v: string) => gm.setState(v === 'hard' ? { capEasy: true } : { capEasy: false, capRules: v }),
+  };
   // Easy contracts (cba.ts easyK): turning it on ends restricted free agency now (qualifying offers and offer sheets lapse).
   const easyContractsSet = {
     on: !!s.easyContracts,
@@ -4654,7 +4663,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     god,
     injuries,
     salesSet,
-    capEasySet,
+    capRulesSet,
     easyContractsSet,
     isGod: !!s.god,
     ph,

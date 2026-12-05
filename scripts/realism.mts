@@ -9,6 +9,7 @@
 //   npm run realism -- --seeds 11,12 --seasons 3
 //   npm run test:league                   the same with seeds 11, 12 and 3 seasons (offseasons included)
 //   npm run test:league:easy              the same with Settings → Easy contracts on
+//   npm run realism -- --aprons           the 2023 apron rules instead of the classic soft cap (Settings → Salary cap rules)
 //
 // A band is where real seasons sit with some room for a game league's spread; a failure means "look at this",
 // not always "this is wrong". Bands live in BANDS below.
@@ -27,6 +28,7 @@ if (shotReport) writeFileSync(shotReport, '');
 const contractReport = arg('contracts', '');
 if (contractReport) writeFileSync(contractReport, '');
 const easy = process.argv.includes('--easy-contracts'), // Settings → Easy contracts (cba.ts easyK)
+  aprons = process.argv.includes('--aprons'), // Settings → Salary cap rules: the 2023 aprons (cba.ts capRules)
   seeds = arg('seeds', '11,12,13').split(',').map(Number),
   seasons = Math.max(1, +arg('seasons', '1'));
 
@@ -254,6 +256,7 @@ const t0 = Date.now();
 for (const seed of seeds) {
   const g: any = newLeague(seed);
   if (easy) g.setState({ easyContracts: true });
+  if (aprons) g.setState({ capRules: 'aprons' });
   const start = rostered(g),
     mean0 = start.reduce((a, p) => a + p.ovr, 0) / start.length,
     top0 = start.filter(p => p.ovr >= 60).length;

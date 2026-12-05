@@ -9,7 +9,7 @@ import { runCombine } from './workouts';
 import { hasStaff, notify, staffBudget, staffCost } from './staff';
 import type { Game } from './Game';
 import { fmtMoney } from './capModel';
-import { capState, nums, rosterMin, seasonMax, stdIds, taxBill as cbaTax, teamSalary } from './cba';
+import { apronRules, capState, nums, rosterMin, seasonMax, stdIds, taxBill as cbaTax, teamSalary } from './cba';
 import { contractDecision, gmSalary } from './gmCareer';
 import { addTx, recordTrade } from './txlog';
 import { namePools, OWNER_ARCHETYPES, OWNER_SURNAMES } from '../data/world';
@@ -266,7 +266,7 @@ export function financesOf(g: Game, s: any, tid: number) {
 
 // ── Owner expectations ───────────────────────────────────────────────────────────
 export const OWNER_DESC: Record<string, string> = {
-  'Win-Now Spender': 'Wants a contender now and will pay for it, up to the 2nd apron.',
+  'Win-Now Spender': 'Wants a contender now and will pay for it, deep into the luxury tax.',
   'Frugal Profit-Seeker': 'Expects a profit every season and will not pay the luxury tax.',
   'Asset Hoarder': 'Protects draft picks and young talent; hates giving up firsts.',
   'Hype Focus': 'Cares about buzz: a full arena and a marquee star.',
@@ -311,7 +311,7 @@ export function ownerReview(g: Game, s: any, tid: number) {
   const DEM: Record<string, [string, string, string][]> = {
     'Win-Now Spender': [
       ['Make the playoffs (top 6, or through the play-in)', ord(seed) + ' in the ' + me.conf, st3(seed <= 6, seed <= 10)],
-      ['Keep payroll under the 2nd apron', money(payroll), st3(payroll <= g.AP2, false)],
+      ['Keep payroll under ' + (apronRules(g) ? 'the 2nd apron' : money(g.AP2)), money(payroll), st3(payroll <= g.AP2, false)],
     ],
     'Frugal Profit-Seeker': [
       ['Turn a profit of at least $10M', money(fin.net), st3(fin.net >= 10, fin.net >= 0)],
@@ -347,9 +347,15 @@ export function ownerReview(g: Game, s: any, tid: number) {
     ]);
   const fails = (s.mandateFails || {})[tid] || 0;
   const LIM: Record<string, string[]> = {
-    'Win-Now Spender': ['Payroll ceiling: ' + money(ceiling) + ' (2nd apron)', 'No profit requirement'],
+    'Win-Now Spender': [
+      'Payroll ceiling: ' + money(ceiling) + (apronRules(g) ? ' (2nd apron)' : ' (deep in the tax)'),
+      'No profit requirement',
+    ],
     'Frugal Profit-Seeker': ['Payroll ceiling: ' + money(ceiling) + ' (tax line)', 'Minimum profit: $10.0M'],
-    'Asset Hoarder': ['Payroll ceiling: ' + money(ceiling) + ' (1st apron)', 'Needs approval to trade any first-round pick'],
+    'Asset Hoarder': [
+      'Payroll ceiling: ' + money(ceiling) + (apronRules(g) ? ' (1st apron)' : ' (the apron)'),
+      'Needs approval to trade any first-round pick',
+    ],
     'Hype Focus': ['Payroll ceiling: ' + money(ceiling), 'Ticket price may not drop below $90'],
     'Meddling Micromanager': ['Payroll ceiling: ' + money(ceiling), 'Signs off on every trade'],
   };

@@ -5,7 +5,7 @@ import type { VM } from '../vm';
 import { useSort } from '../sortable';
 import { ExpYear, godBtn } from '../kit';
 import { CapBar } from '../CapBar';
-import { describeContract, nums, teamSalary } from '../../engine/cba';
+import { capLines, describeContract, nums, teamSalary } from '../../engine/cba';
 import { parseCmp } from '../SearchFilter';
 import type { TradeText } from './TradeNameLinks';
 import { tradeAssetTabs, type AssetTab } from '../tradeAssetTabs';
@@ -402,20 +402,7 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
       .join('/'),
   );
   const N = nums(gm);
-  const capMarks: [string, number][] = s.capEasy
-    ? [
-        ['Floor', N.FLOOR],
-        ['Cap', N.CAP],
-        ['Tax', N.TAX],
-        ['Hard cap', N.AP2],
-      ]
-    : [
-        ['Floor', N.FLOOR],
-        ['Cap', N.CAP],
-        ['Tax', N.TAX],
-        ['1st apron', N.AP1],
-        ['2nd apron', N.AP2],
-      ];
+  const capMarks: [string, number][] = [['Floor', N.FLOOR], ...capLines(gm).map(([label, v]): [string, number] => [label, v])];
   return (
     <section className="trade-board" aria-label="Trade builder" ref={boardRef}>
       <div className="trade-board-cap">

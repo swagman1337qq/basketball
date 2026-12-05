@@ -8,6 +8,8 @@ import type { VM } from '../vm';
 import {
   BIRD_LABEL,
   birdOf,
+  capLineName,
+  capRules,
   capState,
   deadSchedule,
   easyK,
@@ -104,16 +106,21 @@ function Sign({ vm }: { vm: VM }) {
     cs = capState(s, tid);
   const bird = birdOf(p, tid),
     ntcOk = yos >= 8 && m.key === 'bird' && (p.yrsWith || 0) >= 4;
-  const status =
-    after > N.AP2
-      ? 'above the 2nd apron'
-      : after > N.AP1
-        ? 'above the 1st apron'
-        : after > N.TAX
-          ? 'over the tax line'
-          : after > N.CAP
-            ? 'over the cap'
-            : 'under the cap';
+  const rules = capRules(gm),
+    status =
+      rules === 'aprons' && after > N.AP2
+        ? 'above the 2nd apron'
+        : rules === 'aprons' && after > N.AP1
+          ? 'above the 1st apron'
+          : rules === 'classic' && after > N.AP1
+            ? 'above the apron'
+            : rules === 'hard' && after > N.AP2
+              ? 'over the hard cap'
+              : after > N.TAX
+                ? 'over the tax line'
+                : after > N.CAP
+                  ? 'over the cap'
+                  : 'under the cap';
   const Y1 = ['fa', 'draft', 'lottery', 'playoffs', 'playin'].includes(s.phase) ? gm.Y + 1 : gm.Y;
   const sched = Array.from(
     { length: Math.max(1, years) },
@@ -288,8 +295,10 @@ function Sign({ vm }: { vm: VM }) {
             {fmtMoney(hit)} · team salary after {fmtMoney(after)}
             {ez ? ' (ceiling ' + fmtMoney(N.AP2) + ')' : ' (' + status + ')'}
             {!ez && (cs.hardCap || m.hardCap)
-              ? ' · hard cap at the ' +
-                ((m.hardCap || cs.hardCap) === 'AP1' ? '1st apron ' + fmtMoney(N.AP1) : '2nd apron ' + fmtMoney(N.AP2))
+              ? ' · hard cap at ' +
+                capLineName(gm, (m.hardCap || cs.hardCap) as 'AP1' | 'AP2') +
+                ' ' +
+                fmtMoney((m.hardCap || cs.hardCap) === 'AP1' ? N.AP1 : N.AP2)
               : ''}
           </div>
           {p.abroad && (

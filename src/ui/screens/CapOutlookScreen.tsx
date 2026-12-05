@@ -100,7 +100,7 @@ export function CapOutlookScreen({ vm }: { vm: VM }) {
           Solid: the real cap. Dashed: the projection this league follows. Each season’s growth = inflation (2.3%) + real revenue growth
           that fades as the league matures + new national media deals every 11 years (next in 2036-37, spread over three seasons by the
           CBA’s 10% yearly limit) − a soft final year before each deal + recessions about once a decade and the odd boom. Everything tied to
-          the cap (tax line, aprons, exceptions, max and min salaries) moves with it; league revenue grows with it too.
+          the cap (tax line, apron lines, exceptions, max and min salaries) moves with it; league revenue grows with it too.
         </p>
       </section>
       <section>

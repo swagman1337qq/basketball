@@ -4,6 +4,9 @@ import type { Game } from './Game';
 import { addTx } from './txlog';
 import { callUpNote } from './gleague';
 import {
+  apronRules,
+  capLineName,
+  rulesOf,
   birdOf,
   capRoom,
   capState,
@@ -162,7 +165,7 @@ export function applySigning(
   }
   if (t.method === 'bae') cap.baeLast = Y1;
   if (t.method === 'ntmle' || t.method === 'bae') cap.hardCap = 'AP1';
-  if (t.method === 'tpmle' && cap.hardCap !== 'AP1') cap.hardCap = 'AP2';
+  if (t.method === 'tpmle' && cap.hardCap !== 'AP1' && apronRules(g)) cap.hardCap = 'AP2'; // the classic taxpayer mid-level doesn't hard-cap
   if (t.method === 'dpe') cap.dpe = null;
   cap.exc = exc;
   box.cap[tid] = cap;
@@ -247,8 +250,10 @@ export function validateSigning(g: Game, s: any, tid: number, p: any, t: Terms):
       (s.rosters[tid] || []).reduce((a, id) => a + (g.db.P[id].inc || []).filter(x => !x.likely).reduce((n, x) => n + x.amt, 0), 0) +
       (t.method === 'twoWay' ? 0 : t.amt + unlikely),
     hc = m.hardCap || cs.hardCap;
-  if (hc === 'AP1' && after > N.AP1) return { ok: false, why: 'This would put you over the 1st apron, where you’re hard-capped.', m };
-  if (hc === 'AP2' && after > N.AP2) return { ok: false, why: 'This would put you over the 2nd apron, where you’re hard-capped.', m };
+  if (hc === 'AP1' && after > N.AP1)
+    return { ok: false, why: 'This would put you over ' + capLineName(g, 'AP1') + ', where you’re hard-capped.', m };
+  if (hc === 'AP2' && after > N.AP2)
+    return { ok: false, why: 'This would put you over ' + capLineName(g, 'AP2') + ', where you’re hard-capped.', m };
   return { ok: true, m };
 }
 
@@ -395,10 +400,16 @@ export function waivePlayer(
 }
 
 // Players waived during the season (buyout market): teams over the 1st apron can't sign
-// anyone whose pre-waiver salary exceeded the non-taxpayer mid-level.
+// anyone whose pre-waiver salary exceeded the non-taxpayer mid-level. An apron rule (2023 CBA) only.
 export function buyoutBlocked(g: Game, s: any, tid: number, p: any) {
   const N = nums(g);
-  return s.phase === 'regular' && p.waived?.season === g.Y && p.waived.prevAmt > N.NTMLE && teamSalary(g, s, tid) > N.AP1;
+  return (
+    rulesOf(s) === 'aprons' &&
+    s.phase === 'regular' &&
+    p.waived?.season === g.Y &&
+    p.waived.prevAmt > N.NTMLE &&
+    teamSalary(g, s, tid) > N.AP1
+  );
 }
 
 export { DAY, exceptionsOf };

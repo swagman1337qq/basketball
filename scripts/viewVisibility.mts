@@ -275,7 +275,12 @@ try {
   );
   cg.setState({ screen: 'capsheet' });
   const capHtml = m.renderToString(m.createElement(m.CapSheetScreen, { vm: m.buildView(cg, { current: null }, extras) }));
-  assert.equal((capHtml.match(/data-cap-metric=/g) || []).length, 6, 'six live cap-position metrics');
+  assert.equal((capHtml.match(/data-cap-metric=/g) || []).length, 5, 'five live cap-position metrics under the classic cap (one apron)');
+  cg.setState({ capRules: 'aprons' });
+  const apronHtml = m.renderToString(m.createElement(m.CapSheetScreen, { vm: m.buildView(cg, { current: null }, extras) }));
+  assert.equal((apronHtml.match(/data-cap-metric=/g) || []).length, 6, 'six with the aprons (1st and 2nd)');
+  assert(apronHtml.includes('2nd apron') && !capHtml.includes('2nd apron'), 'the 2nd apron appears only under the apron rules');
+  cg.setState({ capRules: 'classic' });
   assert(capHtml.includes('data-tour="capbar"'), 'reuses the salary cap bar');
   assert(capHtml.includes('aria-label="Cap decisions"') && capHtml.includes('aria-label="Exceptions"'));
   assert(capHtml.includes('CBA reference'));

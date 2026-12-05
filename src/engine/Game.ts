@@ -111,6 +111,7 @@ import {
   deadSchedule,
   inSeasonPhase,
   nums,
+  rulesOf,
   extensionFirst,
   contractSeason,
   yosForSeason,
@@ -676,6 +677,7 @@ export class Game {
       g.setState({ notices: n });
     } // pop-ups from older saves go to the Mailbox
     if ((g.db.v || 1) < 2) g.migrateV1();
+    if (g.state.capRules == null) g.state.capRules = 'aprons'; // 2026-12-05: leagues made before the classic cap keep their aprons
     if (!g.state.tstats) g.state.tstats = {};
     // Legacy overseas pick payments left an asset with no NBA owner. Restore its original franchise.
     g.state.assets = (g.state.assets || []).map(a => (a.owner === -1 && a.rd === 2 ? { ...a, owner: a.orig } : a));
@@ -2667,6 +2669,7 @@ export class Game {
     const box0 = { rosters: rosters0, fa: fa0, overseas: [], cap: {} },
       st0 = {
         ...base,
+        capRules: 'classic', // new leagues use the classic soft cap; the aprons are a challenge in Settings (cba.ts capRules)
         teams: d.teams,
         phase: 'preseason',
         day: 0,
@@ -2694,6 +2697,7 @@ export class Game {
       overseas: d.os.slice(),
       listModal: null,
       god: false,
+      capRules: 'classic', // the classic soft cap; the aprons are a challenge in Settings (cba.ts capRules)
       phase: 'regular',
       season: 2027,
       po: null,
@@ -3961,7 +3965,7 @@ export class Game {
         const pay = teamSalary(this, s, t.tid),
           c = { ...(cap[t.tid] || {}) };
         c.taxHist = [...(c.taxHist || []), pay > this.TAX];
-        c.ap2Hist = [...(c.ap2Hist || []), pay > this.AP2];
+        c.ap2Hist = [...(c.ap2Hist || []), rulesOf(s) === 'aprons' && pay > this.AP2]; // only seasons under the apron rules count
         cap[t.tid] = c;
       });
       return { phase: 'playin', seeds, playin, cap, awards: { ...(s.awards || {}), [this.Y]: aw }, lgLog, news };
@@ -4495,8 +4499,8 @@ export class Game {
           exp: +expectedPick(odds).toFixed(1),
         };
       });
-      // Teams above the 2nd apron in 3 of the last 5 seasons pick last in the first round.
-      const demoted = r1.filter(t => (s.cap?.[t]?.ap2Hist || []).slice(-5).filter(Boolean).length >= 3);
+      // Teams above the 2nd apron in 3 of the last 5 seasons pick last in the first round (apron rules only).
+      const demoted = rulesOf(s) === 'aprons' ? r1.filter(t => (s.cap?.[t]?.ap2Hist || []).slice(-5).filter(Boolean).length >= 3) : [];
       const first = [...r1.filter(t => !demoted.includes(t)), ...demoted],
         second = s.teams.map(t => t.tid).sort((a, b) => byW(a, b) || a - b);
       const picks = [
@@ -6844,7 +6848,11 @@ export class Game {
     return (s?.cap?.[tid]?.taxHist || []).slice(-4).filter(Boolean).length >= 3;
   }
   taxWeary(s: any, tid: number) {
-    return !!s?.teams && !this.isUser(s, tid) && (this.repeater(s, tid) || !!(s.cap?.[tid]?.ap2Hist || []).slice(-1)[0]);
+    return (
+      !!s?.teams &&
+      !this.isUser(s, tid) &&
+      (this.repeater(s, tid) || (rulesOf(s) === 'aprons' && !!(s.cap?.[tid]?.ap2Hist || []).slice(-1)[0]))
+    );
   }
   // The overall weights changed since this save was made (ratings.ts OVR_W / FEEL_W / OVR_ADJ, re-measured from the
   // engine): every overall is recomputed with today's weights, and true potential, God Mode potential and the
@@ -6981,7 +6989,7 @@ export class Game {
         terms = aiTerms(this, st, t, p);
       if (!terms || (s.day >= this.ruleSlot(DAY.TEN_DAY_START) && p.ovr < 45)) return null;
       if (terms.method !== 'min' && teamSalary(this, st, t) + terms.amt > this.teamCeiling(T[t])) return null;
-      if (p.waived?.season === this.Y && p.waived.prevAmt > nums(this).NTMLE && teamSalary(this, st, t) > this.AP1) return null;
+      if (buyoutBlocked(this, st, t, p)) return null;
       return { day, type: 'Signing', teams: T[t].abbr, pids: [id], text: applySigning(this, st, box, t, p, terms) };
     }
     // Trades for a reason (tradeLogic.ts): a contender fills a hole from a seller, a team over the tax
