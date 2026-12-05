@@ -4,6 +4,7 @@
 import { useMemo, type ReactNode } from 'react';
 import type { VM } from '../vm';
 import { Link, muted, ruleH4 } from '../kit';
+import './AccoladesTab.css';
 
 const ORD = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const TEAM_N = ['First', 'Second', 'Third', 'Fourth', 'Fifth'];
@@ -204,15 +205,31 @@ export function AccoladesTab({ vm }: { vm: VM }) {
     })),
   ];
   const listStyle = { margin: '0 0 18px', paddingLeft: 24, fontSize: 15, lineHeight: 1.65, listStyleType: 'disc' };
+  const Team = ({ tid }: { tid?: number }) =>
+    tid != null && T[tid] ? (
+      <Link onClick={() => gm.setState({ teamModal: tid, modal: false })}>{T[tid].abbr}</Link>
+    ) : (
+      <span style={muted}>—</span>
+    );
+  // Each grouped honor opens to its seasons (newest first): the season, the team (a link) and the stat line.
   const HonorList = ({ groups }: { groups: ReturnType<typeof count> }) => (
     <ul className="accolades-list" style={listStyle}>
       {groups.map((c, i) => (
-        <li
-          key={i}
-          style={{ marginBottom: 4, overflowWrap: 'anywhere' }}
-          title={c.rows.map(r => [lbl(r.season), r.tid != null ? T[r.tid]?.abbr : '', r.line].filter(Boolean).join(' · ')).join('\n')}
-        >
-          {(c.rows.length > 1 ? c.rows.length + '× ' : '') + c.label + ' (' + yearsText(c.years) + ')'}
+        <li key={i} style={{ marginBottom: 4, overflowWrap: 'anywhere' }}>
+          <details className="accolades-honor">
+            <summary>{(c.rows.length > 1 ? c.rows.length + '× ' : '') + c.label + ' (' + yearsText(c.years) + ')'}</summary>
+            <ul className="accolades-seasons">
+              {[...c.rows]
+                .sort((a, b) => b.season - a.season)
+                .map((r, j) => (
+                  <li key={j}>
+                    <span>{lbl(r.season)}</span>
+                    <Team tid={r.tid} />
+                    <span className="accolades-line">{r.line || ''}</span>
+                  </li>
+                ))}
+            </ul>
+          </details>
         </li>
       ))}
     </ul>
@@ -230,6 +247,16 @@ export function AccoladesTab({ vm }: { vm: VM }) {
   return (
     <div style={{ marginTop: 18 }}>
       {honors.length > 0 && <HonorList groups={honors} />}
+      {(allStar.length > 0 || leads.length > 0) && (
+        <div className="accolades-notes">
+          {allStar.length > 0 && (
+            <p>All-Star selections: twelve per conference at mid-season, five starters (the fan vote) and seven reserves (the coaches).</p>
+          )}
+          {leads.length > 0 && (
+            <p>League leaders: per game, among players with at least {MIN_GP} games (70% of the season), like the NBA’s stat titles.</p>
+          )}
+        </div>
+      )}
       {(hof || no1 || L) && (
         <section style={{ marginBottom: 18 }}>
           <h4 style={ruleH4}>Career milestones</h4>

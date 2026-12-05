@@ -2,6 +2,11 @@
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
+## 2026-12-05
+
+### Fixed
+- **Accolades show their seasons again.** Each honor in the list opens to show every season it was won: the season, the team (click it to open that team's roster) and that season's stat line, which had only been in a hover tooltip that touch screens couldn't reach. The notes on how All-Stars are picked and who qualifies for league-leader titles are back under the list.
+
 ## 2026-12-04
 
 ### Changed

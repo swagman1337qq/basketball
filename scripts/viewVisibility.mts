@@ -371,6 +371,21 @@ try {
   const champHtml = accolades();
   assert(champHtml.includes('class="accolades-list"') && champHtml.includes('League Champion (' + (ay - 1) + ')'));
   assert(!champHtml.includes('Reached the Finals'), 'a champion with a runner-up season only gets the championship accolade');
+  // Each honor opens to its seasons: the season, a team link and the stat line (2026-12-05).
+  const titleSeason = ay - 2 + '–' + String(ay - 1).slice(2);
+  assert(champHtml.includes('<details class="accolades-honor"'), 'honors are expandable rows');
+  assert(
+    champHtml.includes(titleSeason) && champHtml.includes('>' + ag.state.teams[0].abbr + '<'),
+    'a title row shows its season and team link',
+  );
+  assert(champHtml.includes('Finals MVP fixture'), 'the stat line stays visible in the open row');
+  ag.setState({ allStars: { [ay]: { East: { starters: [awardPlayer.id], reserves: [] }, West: { starters: [], reserves: [] } } } });
+  const starHtml = accolades();
+  assert(
+    starHtml.includes('All-Star (' + ay + ')') && starHtml.includes('East starter'),
+    'an All-Star selection with its conference and role',
+  );
+  assert(starHtml.includes('All-Star selections: twelve per conference'), 'the All-Star explanation note returns');
   console.log(
     'PASS: visible screen data, rendered finance/owner/transactions/scouting/overseas/development/trade screens, hidden profile work and intact shell controls.',
   );
