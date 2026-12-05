@@ -152,7 +152,7 @@ import { acceptance, aiTerms, applySigning, buyoutBlocked, validateSigning, waiv
 import { capGrowthFor, fmtMoney } from './capModel';
 import { assignNumbers, numsWith, retiredNums } from './jerseys';
 import { gLeagueTick, placeInGLeague } from './gleague';
-import { compactRatingHistory, dropOldSplits, removeUnplayed, shrinkGone, slimRetired, trimLeagueLog } from './prune';
+import { compactRatingHistory, dropOldSplits, removeUnplayed, repairGoneCoaches, shrinkGone, slimRetired, trimLeagueLog } from './prune';
 import { decodeDb, decodeState, encodeDb, encodeState } from './saveCodec';
 import { ccpNewSeason, ccpPlay, ccpPlaySteps, ccpRefreshClubs, ccpTopUp, dnOf } from './ccp';
 import { bestTactics, easyCuts, easyFreeAgency, easyLineups, easyMatch } from './easy';
@@ -440,6 +440,7 @@ export class Game {
     } // salaries keep this season's pay scale by rank (priceOvr), read on the unsqueezed scale the pay curve was made for (potential.ts squeezeTop)
     g.db.potV = 1; // its ceilings already compressed (potential.ts compressT)
     g.db.slV = 1; // Summer League keeps no stats on profiles (summerLeague.ts)
+    g.db.coachFixV = 1; // nothing to repair in a new league (prune.ts repairGoneCoaches)
     g.db.favV = 1; // the owner's favorite counts benched games, not days (Game.ts simDaySteps)
     settleAbroad(g, g.state.overseas || [], false);
     g.db.osV = 1; // players abroad: their price (cbaFlow.ts); their NBA years and draft were set with the world
@@ -1171,6 +1172,7 @@ export class Game {
     slimRetired(g);
     dropOldSplits(g);
     compactRatingHistory(g);
+    repairGoneCoaches(g);
     shrinkGone(g);
     g.state.lgLog = trimLeagueLog(g.state.lgLog || []); // older saves: remove retirees who never played here, trim the rest and the league log
     // Saves from before the CCP: set up this season's (played to date) unless it's the summer.

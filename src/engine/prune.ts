@@ -268,21 +268,48 @@ export function removeUnplayed(g: Game, s: any) {
 // lists have long since read why they left. They keep their name, position, age, ratings, flag and the season they
 // left; the reason, heritage text and intangibles go. About half their size: ~800 of them join every season.
 export const GONE_KEEP = 3;
-const GONE_KEYS = ['id', 'name', 'native', 'pos', 'grp', 'age', 'ovr', 'pot', 'her', 'retired', 'gone', 'stats', 'family'];
+// (coachRoll: the coaching pipeline's mark that it has looked at him, coachCareer.ts coachPipeline; without it he was
+// looked at again every summer, with a quarter's chance each time of becoming a coach)
+const GONE_KEYS = ['id', 'name', 'native', 'pos', 'grp', 'age', 'ovr', 'pot', 'her', 'retired', 'gone', 'stats', 'family', 'coachRoll'];
 export function shrinkGone(g: Game) {
   const Y = g.Y;
   if ((g.db.goneY ?? 0) >= Y) return 0;
   let n = 0;
   (Object.values(g.db.P) as any[]).forEach(p => {
     if (!p?.gone || (p.retired?.season ?? Y) > Y - GONE_KEEP || (p.family || []).length) return;
-    if (!p.retired.why && Object.keys(p).every(k => GONE_KEYS.includes(k))) return; // already small
+    if (!p.retired.why && p.coachRoll && Object.keys(p).every(k => GONE_KEYS.includes(k))) return; // already small
     for (const k of Object.keys(p)) if (!GONE_KEYS.includes(k)) delete p[k];
     if (!p.native) delete p.native;
     p.retired = { season: p.retired.season, tid: p.retired.tid ?? -1 };
     p.stats = [];
+    p.coachRoll = 1;
     n++;
   });
   g.db.goneY = Y;
+  return n;
+}
+
+// Repair (2026-12-05, db.coachFixV): shrinkGone's first version dropped the coaching pipeline's mark, so every
+// name-only record three seasons on was looked at again each summer and a quarter of them became coaches. The mark goes
+// back on every name-only record, and the coaches made that way who were never hired and never coached are removed
+// (any a team hired stay: they're part of the league's story now). Returns how many were removed.
+export function repairGoneCoaches(g: Game) {
+  const d: any = g.db;
+  if (d.coachFixV) return 0;
+  const P = d.P;
+  (Object.values(P) as any[]).forEach(p => {
+    if (p?.gone) p.coachRoll = 1;
+  });
+  let n = 0;
+  const C = d.coaches || {};
+  (Object.values(C) as any[]).forEach(c => {
+    const p = c?.pid != null ? P[c.pid] : null;
+    if (!p?.gone || c.tid != null || (c.h || []).length || (c.coy || []).length) return;
+    if ((c.since ?? 0) < (p.retired?.season ?? 0) + GONE_KEEP) return;
+    delete C[c.id];
+    n++;
+  });
+  d.coachFixV = 1;
   return n;
 }
 
