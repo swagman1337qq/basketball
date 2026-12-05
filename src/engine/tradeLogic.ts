@@ -462,34 +462,38 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
     if (buyer == null) return null;
     const need = needOf(g, s, buyer),
       fifth = (s.rosters[buyer] || []).map((id: number) => P[id].ovr).sort((a: number, b: number) => b - a)[4] ?? 45;
-    const seller = pick(ai.filter(t => t !== buyer && (strat[t] === 'rebuild' || (strat[t] === 'middle' && rnd() < 0.4))));
-    if (seller == null) return null;
-    const targets = (s.rosters[seller] || [])
-      .map((id: number) => P[id])
-      .filter((p: any) => p.age >= 24 && p.ovr >= fifth + 2 && (!need || p.grp === need))
-      .sort((a: any, b: any) => b.ovr - a.ovr)
-      .slice(0, 3);
-    for (const t of targets) {
-      const idea = buildPackage(
-        g,
-        s,
-        buyer,
-        seller,
-        [t.id],
-        [],
-        4,
-        T[buyer].abbr +
-          ' (' +
-          (strat[buyer] === 'contend' ? 'contending' : 'on the rise') +
-          (need ? ', needed a ' + GRP_WORD[need] : '') +
-          ') bought from ' +
-          T[seller].abbr +
-          ' (' +
-          (strat[seller] === 'rebuild' ? 'rebuilding' : 'selling') +
-          ')',
-        rnd,
-      );
-      if (idea) return idea;
+    // (2026-12-05: up to four sellers in turn, not one, so a call that finds nobody to deal with is rarer)
+    const sellers = ai
+      .filter(t => t !== buyer && (strat[t] === 'rebuild' || (strat[t] === 'middle' && rnd() < 0.4)))
+      .sort(() => rnd() - 0.5);
+    for (const seller of sellers.slice(0, 4)) {
+      const targets = (s.rosters[seller] || [])
+        .map((id: number) => P[id])
+        .filter((p: any) => p.age >= 24 && p.ovr >= fifth + 2 && (!need || p.grp === need))
+        .sort((a: any, b: any) => b.ovr - a.ovr)
+        .slice(0, 3);
+      for (const t of targets) {
+        const idea = buildPackage(
+          g,
+          s,
+          buyer,
+          seller,
+          [t.id],
+          [],
+          4,
+          T[buyer].abbr +
+            ' (' +
+            (strat[buyer] === 'contend' ? 'contending' : 'on the rise') +
+            (need ? ', needed a ' + GRP_WORD[need] : '') +
+            ') bought from ' +
+            T[seller].abbr +
+            ' (' +
+            (strat[seller] === 'rebuild' ? 'rebuilding' : 'selling') +
+            ')',
+          rnd,
+        );
+        if (idea) return idea;
+      }
     }
     return null;
   }
@@ -550,35 +554,38 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
   const a = pick(ai),
     na = needOf(g, s, a);
   if (!na) return null;
-  const b = pick(ai.filter(t => t !== a && needOf(g, s, t) && needOf(g, s, t) !== na)),
-    nb = b != null ? needOf(g, s, b) : null;
-  if (b == null || !nb) return null;
-  const pa = (s.rosters[a] || [])
-      .map((id: number) => P[id])
-      .filter((p: any) => p.grp === nb)
-      .sort((x: any, y: any) => y.ovr - x.ovr)
-      .slice(1, 4),
-    pb = (s.rosters[b] || [])
-      .map((id: number) => P[id])
-      .filter((p: any) => p.grp === na)
-      .sort((x: any, y: any) => y.ovr - x.ovr)
-      .slice(1, 4);
+  // (2026-12-05: up to six partners in turn, not one)
+  const partners = ai.filter(t => t !== a && needOf(g, s, t) && needOf(g, s, t) !== na).sort(() => rnd() - 0.5);
   const gd = { ...s, god: false };
-  for (const x of pa)
-    for (const y of pb) {
-      if (Math.abs(x.ovr - y.ovr) > 4) continue;
-      if (teamGain(g, s, a, [y.id], [x.id], [], [], AI_M) < 0 || teamGain(g, s, b, [x.id], [y.id], [], [], AI_M) < 0) continue;
-      if (!checkTrade(g, gd, a, b, [x.id], [y.id], [], []).ok) continue;
-      return {
-        a,
-        b,
-        aP: [x.id],
-        bP: [y.id],
-        aK: [],
-        bK: [],
-        why: 'need for need: ' + T[a].abbr + ' wanted a ' + GRP_WORD[na] + ', ' + T[b].abbr + ' a ' + GRP_WORD[nb],
-      };
-    }
+  for (const b of partners.slice(0, 6)) {
+    const nb = needOf(g, s, b);
+    if (!nb) continue;
+    const pa = (s.rosters[a] || [])
+        .map((id: number) => P[id])
+        .filter((p: any) => p.grp === nb)
+        .sort((x: any, y: any) => y.ovr - x.ovr)
+        .slice(1, 4),
+      pb = (s.rosters[b] || [])
+        .map((id: number) => P[id])
+        .filter((p: any) => p.grp === na)
+        .sort((x: any, y: any) => y.ovr - x.ovr)
+        .slice(1, 4);
+    for (const x of pa)
+      for (const y of pb) {
+        if (Math.abs(x.ovr - y.ovr) > 4) continue;
+        if (teamGain(g, s, a, [y.id], [x.id], [], [], AI_M) < 0 || teamGain(g, s, b, [x.id], [y.id], [], [], AI_M) < 0) continue;
+        if (!checkTrade(g, gd, a, b, [x.id], [y.id], [], []).ok) continue;
+        return {
+          a,
+          b,
+          aP: [x.id],
+          bP: [y.id],
+          aK: [],
+          bK: [],
+          why: 'need for need: ' + T[a].abbr + ' wanted a ' + GRP_WORD[na] + ', ' + T[b].abbr + ' a ' + GRP_WORD[nb],
+        };
+      }
+  }
   return null;
 }
 
