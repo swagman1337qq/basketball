@@ -2636,7 +2636,8 @@ export class Game {
     this.draftLevel(p, T, (rnd() + rnd() + rnd() - 1.5) * 5.3);
     // His ceilings sit above his expected peak (potential.ts) and the league's read of them is a few points
     // off either way. Returns that read.
-    rollPerr(p, 3.5);
+    // International club players are harder to read than college players the whole league watches (2026-12-05).
+    rollPerr(p, p.pth?.k === 'club' ? 5 : 3.5);
     refreshPot(p);
     return p.pot;
   }
@@ -2661,8 +2662,12 @@ export class Game {
     const want = this.draftNightLevel(lift ? T : compressT(T), p.dAge ?? 19, noise);
     if (lift && want < ovrExact(p) + 0.5) return false;
     shiftOvr(p, want);
-    const o = ovrExact(p),
-      peak = o + Math.max(0, T - o) * TYPICAL;
+    // A hidden gem (intangibles.ts rollGem) is extra ceiling the scouts can't see: it isn't in his draft-night level,
+    // but it is in the ceiling fitted here (2026-12-05: this refit used to drop it, so a drafted gem only read
+    // lower, slipped down the board and never bloomed).
+    const hidden = lift ? 0 : (p.gem && p.gem.left) || 0,
+      o = ovrExact(p),
+      peak = o + Math.max(0, T + hidden - o) * TYPICAL;
     if (!lift) {
       bodyAhead(p, peak - p.ovr);
       syncOvr(p);
@@ -4823,11 +4828,12 @@ export class Game {
         easyFreeAgency(this, st, box, lgLog);
         done++;
         // The summer trade market (tradeLogic.ts): AI teams deal for a reason here too.
-        if (Math.random() < 0.3) {
+        // (2026-12-05: busier, about half the days with six tries, up from 30% with four)
+        if (Math.random() < 0.5) {
           const bx: any = box;
           bx.assets = bx.assets || s.assets;
           const st3 = { ...st, rosters: box.rosters, cap: box.cap, assets: bx.assets };
-          for (let i = 0; i < 4; i++) {
+          for (let i = 0; i < 6; i++) {
             const x = aiTradeIdea(this, st3);
             if (x) {
               lgLog.unshift(this.execTrade(st3, bx, x, st.day));
@@ -7376,6 +7382,24 @@ export class Game {
       t.seq.push(win);
     };
     let news = s.news || [];
+    // The deadline rush (2026-12-05): in the last two weeks before the trade deadline teams work the phones every day,
+    // on top of the usual moves, as the NBA's deals bunch up there.
+    const toDeadline = this.ruleSlot(DAY.TRADE_DEADLINE) - day;
+    if (routineDay && toDeadline > 0 && toDeadline <= 14 && Math.random() < 0.6) {
+      const ai = s.teams.filter(t => !this.isUser(s, t.tid));
+      if (ai.length) {
+        const bx: any = box;
+        bx.assets = bx.assets || s.assets;
+        const st2 = { ...s, day, rosters: box.rosters, fa: box.fa, cap: box.cap, assets: bx.assets };
+        for (let i = 0; i < 8; i++) {
+          const x = aiTradeIdea(this, st2);
+          if (x) {
+            lgLog.unshift(this.execTrade(st2, bx, x, day));
+            break;
+          }
+        }
+      }
+    }
     if (routineDay && Math.random() < 0.35) {
       const e = this.aiMove(box, day, s);
       if (e) {
