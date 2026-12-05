@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict';
 import { Game } from '../src/engine/Game';
 import { baseline, yearByYear } from '../src/engine/progress';
-import { compactRatingHistory, GONE_KEEP, removeUnplayed, shrinkGone, slimRetired } from '../src/engine/prune';
+import { compactRatingHistory, GONE_KEEP, removeUnplayed, repairGoneCoaches, shrinkGone, slimRetired } from '../src/engine/prune';
+import { coachPipeline } from '../src/engine/coachCareer';
 import { mulberry32 } from '../src/engine/rng';
 
 Math.random = mulberry32(909);
@@ -110,5 +111,29 @@ assert.deepEqual(done(after), done(was), 'a retired player keeps his seasons, mo
     fa.slice(0, 2).every((id: number) => !h2.db.P[id].intg && !h2.db.P[id].gem),
     'loading adds no intangibles to them',
   );
+  // The coaching pipeline has already looked at them: summer after summer, none becomes a coach.
+  h2.db.coachPipeY = Y2 - GONE_KEEP; // (as in a long league: the pipeline looks at everyone since the league began)
+  const nC = Object.keys(h2.db.coaches).length;
+  for (let k = 0; k < 12; k++) {
+    delete h2.db.goneY; // each summer: the trim, then the coaching pipeline
+    shrinkGone(h2);
+    coachPipeline(h2, h2.state);
+  }
+  assert.ok(
+    Object.values(h2.db.coaches).every((c: any) => !fa.slice(0, 2).includes(c.pid)),
+    'a shrunk record never turns into a coach later (' + (Object.keys(h2.db.coaches).length - nC) + ' new coaches)',
+  );
+  // Repair for leagues that ran a summer with the bug: unhired coaches made from shrunk records go; hired ones stay.
+  const C: any = h2.db.coaches,
+    proto: any = Object.values(C)[0],
+    mk = (id: number, pid: number, tid: number | null) =>
+      (C[id] = { ...structuredClone(proto), id, pid, tid, since: Y2 + 1, h: [], coy: [] });
+  mk(900001, fa[0], null);
+  mk(900002, fa[1], 3);
+  delete h2.db.P[fa[0]].coachRoll;
+  delete h2.db.coachFixV;
+  assert.equal(repairGoneCoaches(h2), 1);
+  assert.ok(!C[900001] && C[900002], 'the unhired one is removed, the hired one stays');
+  assert.equal(h2.db.P[fa[0]].coachRoll, 1, 'and the mark is back');
 }
 console.log('longSaves: ok');
