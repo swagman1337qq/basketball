@@ -4832,11 +4832,12 @@ export class Game {
         easyFreeAgency(this, st, box, lgLog);
         done++;
         // The summer trade market (tradeLogic.ts): AI teams deal for a reason here too.
-        if (Math.random() < 0.3) {
+        // (2026-12-05: about half the days with six tries, up from 30% with four)
+        if (Math.random() < 0.5) {
           const bx: any = box;
           bx.assets = bx.assets || s.assets;
           const st3 = { ...st, rosters: box.rosters, cap: box.cap, assets: bx.assets };
-          for (let i = 0; i < 4; i++) {
+          for (let i = 0; i < 6; i++) {
             const x = aiTradeIdea(this, st3);
             if (x) {
               lgLog.unshift(this.execTrade(st3, bx, x, st.day));
@@ -7052,7 +7053,7 @@ export class Game {
     // ahead by their own read, and the league office must approve; no deal, no trade.
     if (r < 0.85 && box.assets && day < this.ruleSlot(DAY.TRADE_DEADLINE)) {
       const st2 = { ...st, assets: box.assets };
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 6; i++) {
         const x = aiTradeIdea(this, st2);
         if (x) return this.execTrade(st2, box, x, day);
       }
@@ -7388,13 +7389,13 @@ export class Game {
     // The deadline rush (2026-12-05): in the last two weeks before the trade deadline teams work the phones every day,
     // on top of the usual moves, as the NBA's deals bunch up there.
     const toDeadline = this.ruleSlot(DAY.TRADE_DEADLINE) - day;
-    if (routineDay && toDeadline > 0 && toDeadline <= 14 && Math.random() < 0.5) {
+    if (routineDay && toDeadline > 0 && toDeadline <= 14 && Math.random() < 0.8) {
       const ai = s.teams.filter(t => !this.isUser(s, t.tid));
       if (ai.length) {
         const bx: any = box;
         bx.assets = bx.assets || s.assets;
         const st2 = { ...s, day, rosters: box.rosters, fa: box.fa, cap: box.cap, assets: bx.assets };
-        for (let i = 0; i < 4; i++) {
+        for (let i = 0; i < 6; i++) {
           const x = aiTradeIdea(this, st2);
           if (x) {
             lgLog.unshift(this.execTrade(st2, bx, x, day));
