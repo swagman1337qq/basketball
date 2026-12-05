@@ -14,7 +14,7 @@ import { hgtFromInches, inchesOf } from '../../engine/ratings';
 import { Bar, GOD_PINK, Kicker, Link, muted, pctS, ruleH4, td, th } from '../kit';
 import { AN_ROLE_LABEL, anCovered, anKind, askAnalytics, contractValue, deptView, fitWith, hasDept } from '../../engine/analytics';
 import { woOpen, worked } from '../../engine/workouts';
-import { slGmSc, type SlLine } from '../../engine/summerLeague';
+import { slGmSc, slLine } from '../../engine/summerLeague';
 import { liftRamp, rampLine } from '../../engine/injuryReturn';
 import { CombineGrid, WorkoutBlock } from '../screens/DraftWorkout';
 
@@ -125,12 +125,12 @@ export function CombineView({ vm }: { vm: VM }) {
   );
 }
 
-// His Summer League lines (summerLeague.ts), the last three summers.
+// His Summer League this summer (summerLeague.ts), while it's kept: from July until training camp (no stats are kept after).
 export function SummerLeagueView({ vm }: { vm: VM }) {
-  const { s } = vm.ctx,
+  const { gm, s } = vm.ctx,
     { p } = useP(vm);
-  const ls: SlLine[] = p?.sl || [];
-  if (!ls.length) return null;
+  const L = p ? slLine(gm, s, p.id) : undefined;
+  if (!L || !L.gp) return null;
   const f1 = (v: number) => v.toFixed(1);
   return (
     <section>
@@ -146,23 +146,21 @@ export function SummerLeagueView({ vm }: { vm: VM }) {
           </tr>
         </thead>
         <tbody>
-          {ls
-            .slice()
-            .reverse()
-            .map(L => (
-              <tr key={L.y} style={{ borderTop: '1px solid var(--color-divider)' }}>
-                <td style={td()}>{L.y}</td>
-                <td style={td('right')}>{s.teams[L.tid]?.abbr}</td>
-                <td style={td('right')}>{L.gp}</td>
-                <td style={td('right')}>{f1(L.pts / L.gp)}</td>
-                <td style={td('right')}>{f1((L.orb + L.drb) / L.gp)}</td>
-                <td style={td('right')}>{f1(L.ast / L.gp)}</td>
-                <td style={td('right')}>{L.fga ? Math.round((100 * L.fgm) / L.fga) + '%' : '—'}</td>
-                <td style={td('right')}>{f1(slGmSc(L))}</td>
-              </tr>
-            ))}
+          <tr style={{ borderTop: '1px solid var(--color-divider)' }}>
+            <td style={td()}>{L.y}</td>
+            <td style={td('right')}>{s.teams[L.tid]?.abbr}</td>
+            <td style={td('right')}>{L.gp}</td>
+            <td style={td('right')}>{f1(L.pts / L.gp)}</td>
+            <td style={td('right')}>{f1((L.orb + L.drb) / L.gp)}</td>
+            <td style={td('right')}>{f1(L.ast / L.gp)}</td>
+            <td style={td('right')}>{L.fga ? Math.round((100 * L.fgm) / L.fga) + '%' : '—'}</td>
+            <td style={td('right')}>{f1(slGmSc(L))}</td>
+          </tr>
         </tbody>
       </table>
+      <p style={{ color: 'var(--color-neutral-700)', fontSize: '11.5px', margin: '4px 0 0' }}>
+        Every game is on the Summer League tab. Summer League stats aren’t kept after training camp.
+      </p>
     </section>
   );
 }

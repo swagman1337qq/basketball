@@ -405,6 +405,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     ['trade', 'Trade', 'Management'],
     ['prefa', 'Pre-Free Agency', 'Management'],
     ['fa', 'Free agency', 'Management'],
+    ['summer', 'Summer League', 'Management'],
     ['ccp', 'CCP', 'Management'],
     ['draft', 'Draft', 'Management'],
     ['short', 'Shortlist', 'Management'],
@@ -443,6 +444,17 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     fin: ['M12 2v20', 'M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6'],
     trade: ['M8 3 4 7l4 4', 'M4 7h16', 'm16 21 4-4-4-4', 'M20 17H4'],
     fa: ['M12 20h9', 'M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z'],
+    summer: [
+      'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+      'M12 2v2',
+      'M12 20v2',
+      'm4.93 4.93 1.41 1.41',
+      'm17.66 17.66 1.41 1.41',
+      'M2 12h2',
+      'M20 12h2',
+      'm6.34 17.66-1.41 1.41',
+      'm19.07 4.93-1.41 1.41',
+    ],
     draft: ['M10 6h11', 'M10 12h11', 'M10 18h11', 'M4 6h1v4', 'M4 10h2', 'M6 18H4c0-1 2-2 2-3s-1-1.5-2-1'],
     dev: ['m22 7-8.5 8.5-5-5L2 17', 'M16 7h6v6'],
     staff: [
@@ -4258,6 +4270,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     fin: 'Finances',
     trade: 'Trade',
     fa: 'Free agency',
+    summer: 'Summer League',
     draft: 'Draft',
   };
   const metas = {
@@ -4279,6 +4292,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     stats: 'Players, teams, league and history',
     leaders: 'The top 10 in every stat',
     capsheet: 'Decisions, exceptions and the CBA',
+    summer: 'Las Vegas in July: invites, scores, box scores and leaders',
     contracts: 'Upcoming free agents, options, Bird rights and extensions',
     history:
       'Records, titles, retired numbers and every player since ' +

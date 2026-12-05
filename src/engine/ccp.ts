@@ -271,9 +271,12 @@ export function simSide(g: Game, tid: number, name: string, abbr: string, ids: n
 // tenth of the full engine while the box scores and season lines still look like basketball.
 // Settings can switch CCP games to the full engine.
 const Q_FOUL: Record<Zone, number> = { rim: 0.27, mid: 0.1, c3: 0.025, atb: 0.025 };
-export function ccpQuickGame(g: Game, hT: any, aT: any) {
+// qs (Summer League's box scores, 2026-12-05): when given, the score at the end of each quarter and overtime is pushed
+// onto it. The game plays the same trips in the same order either way, so a CCP game (no qs) is unchanged. norms: the
+// league baselines to play under (Summer League keeps the summer's, so a replay after reloading is the same game).
+export function ccpQuickGame(g: Game, hT: any, aT: any, qs?: number[][], norms?: Norms) {
   const R = Math.random,
-    n: Norms = g.db.norms || DEFAULT_NORMS,
+    n: Norms = norms || g.db.norms || DEFAULT_NORMS,
     gauss = () => (R() + R() + R() + R() - 2) * 1.7;
   const cl = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
   const pick = (w: number[], tot: number) => {
@@ -519,10 +522,19 @@ export function ccpQuickGame(g: Game, hT: any, aT: any) {
       as += trip(A, H, false, as - hs);
     }
   };
-  period(Math.round(BASE.pace + gauss() * 2));
+  const trips = Math.round(BASE.pace + gauss() * 2);
+  if (qs)
+    for (let q = 1, done = 0; q <= 4; q++) {
+      const k = Math.round((trips * q) / 4) - done;
+      period(k);
+      done += k;
+      qs.push([hs, as]);
+    }
+  else period(trips);
   while (hs === as && ot < 6) {
     ot++;
     period(Math.round((BASE.pace * 5) / 48 + R()));
+    if (qs) qs.push([hs, as]);
   }
   if (hs === as) hs++; // six overtimes and still level: settle it
   const mins = 240 + 25 * ot;

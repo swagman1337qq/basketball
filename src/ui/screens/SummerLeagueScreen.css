@@ -1,0 +1,143 @@
+/* The Summer League tab (SummerLeagueScreen.tsx). */
+.sl-screen {
+  display: grid;
+  gap: 14px;
+  font-size: 13.5px;
+}
+.sl-status {
+  margin: 0;
+  font-size: 15px;
+}
+.sl-note {
+  margin: 0;
+  color: var(--color-neutral-700);
+  font-size: 12px;
+}
+.sl-scroll {
+  overflow-x: auto;
+}
+.sl-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.sl-mine {
+  background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+}
+.sl-days {
+  display: grid;
+  gap: 16px;
+}
+.sl-day h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.sl-games {
+  display: grid;
+  gap: 4px;
+}
+.sl-game {
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+}
+.sl-game-row {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) 70px 18px 70px minmax(70px, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.sl-game-row:disabled {
+  cursor: default;
+}
+.sl-game-row:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.sl-kind {
+  color: var(--color-neutral-700);
+  font-size: 12px;
+}
+.sl-side:nth-child(2) {
+  text-align: right;
+}
+.sl-won {
+  font-weight: 700;
+}
+.sl-box {
+  display: grid;
+  gap: 12px;
+  padding: 8px 10px 12px;
+  border-top: 1px solid var(--color-divider);
+}
+.sl-box h4 {
+  margin: 0 0 4px;
+}
+.sl-line {
+  width: auto;
+}
+.sl-box-table {
+  font-size: 12.5px;
+  min-width: 640px;
+}
+.sl-totals td {
+  font-weight: 600;
+  border-top: 1px solid var(--color-divider);
+}
+.sl-box-missing {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--color-neutral-700);
+}
+.sl-bracket {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.sl-bracket-game {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.sl-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sl-leaders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px 20px;
+}
+.sl-leaders .sl-note {
+  grid-column: 1 / -1;
+}
+.sl-leader h4 {
+  margin: 0 0 4px;
+}
+.sl-msg {
+  margin: 0;
+  color: var(--color-accent-700);
+}
+.sl-link {
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  margin: 0 0 12px;
+  font-size: 12.5px;
+}
+@media (max-width: 560px) {
+  .sl-game-row {
+    grid-template-columns: 1fr 18px 1fr;
+  }
+  .sl-game-row > span:last-child,
+  .sl-game-row > .sl-kind {
+    display: none;
+  }
+}

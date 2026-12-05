@@ -4,6 +4,9 @@ Every change to Basketball Manager, newest first. The game shows this page under
 
 ## 2026-12-05
 
+### Added
+- **A Summer League tab.** Summer League has moved out of Free agency into its own tab under Management. Before July 10 you invite up to 6 free agents 25 and under (AI teams invite too, filling their needs by position), and you can see every team's summer roster. Then it runs Las Vegas style, day by day as free agency goes on: four group games each (July 10–14), the top four play the semifinals while everyone else plays a placement game (July 16), and the final is July 17. Every game has a score, quarter-by-quarter line and full box score you can open, plus standings, the bracket and league leaders. No stats are kept: once training camp opens only the standings and champion remain, so your save gets a little smaller. It runs slightly faster than the old Summer League.
+
 ### Changed
 - **The classic NBA salary cap is the new default; the aprons are a challenge you can turn on.** New leagues play by the NBA's rules from before 2023: go as far over the luxury tax as your owner will pay for, with the tax and repeater tax. There's one apron, and it only matters as a hard cap: using the full mid-level or the bi-annual hard-caps you there for the season, and above it you get the smaller taxpayer mid-level (3 years, no hard cap). Over the cap, trades take back 175% of the salary you send (125% once you're over the tax), any team can combine salaries, no picks are frozen, anyone can sign bought-out players, and veteran extensions start at up to 120% of salary. The exceptions use that era's sizes. Want the current rules? Settings → Salary cap rules → Aprons (challenge). Leagues you've already started keep the aprons, and you can switch either way at any time; the one-hard-cap option is in the same menu.
 

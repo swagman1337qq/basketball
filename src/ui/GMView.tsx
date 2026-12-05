@@ -12,6 +12,7 @@ import { DepthChartScreen } from './screens/DepthChartScreen';
 import { StandingsScreen } from './screens/StandingsScreen';
 import { TradeScreen } from './screens/TradeScreen';
 import { FreeAgencyScreen } from './screens/FreeAgencyScreen';
+import { SummerLeagueScreen } from './screens/SummerLeagueScreen';
 import { CardsScreen } from './screens/CardsScreen';
 import { DraftClassesScreen } from './screens/DraftClassesScreen';
 import { DraftScreen } from './screens/DraftScreen';
@@ -209,6 +210,7 @@ export function GMView({ vm }: { vm: VM }) {
                     {!!vm.is.trade && <TradeScreen vm={vm} />}
                     {!!vm.is.prefa && <PreFAScreen vm={vm} />}
                     {!!vm.is.fa && <FreeAgencyScreen vm={vm} />}
+                    {!!vm.is.summer && <SummerLeagueScreen vm={vm} />}
                     {!!vm.is.cards && <CardsScreen vm={vm} />}
                     {!!vm.is.draftClasses && <DraftClassesScreen vm={vm} />}
                     {!!vm.is.daily && <DailyScheduleScreen vm={vm} />}

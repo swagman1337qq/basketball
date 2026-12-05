@@ -187,7 +187,7 @@ import {
   TYPICAL,
 } from './potential';
 import { runCombine, woPot, worked } from './workouts';
-import { SL_DAY, summerLeague } from './summerLeague';
+import { slAdvance, slEnd } from './summerLeague';
 import { rampCap, rampRisk, rampTick, startRamp } from './injuryReturn';
 import { envOf, envWhy, roleLead, ROLE_NOUN, roleReps, teamBudget } from './environment';
 import { devMinutes, draftValue, pickCut, rosterValue, rotationValue } from './rosterAI';
@@ -438,6 +438,7 @@ export class Game {
       g.db.priceQ0 = q.map(unsqueezeTop);
     } // salaries keep this season's pay scale by rank (priceOvr), read on the unsqueezed scale the pay curve was made for (potential.ts squeezeTop)
     g.db.potV = 1; // its ceilings already compressed (potential.ts compressT)
+    g.db.slV = 1; // Summer League keeps no stats on profiles (summerLeague.ts)
     settleAbroad(g, g.state.overseas || [], false);
     g.db.osV = 1; // players abroad: their price (cbaFlow.ts); their NBA years and draft were set with the world
     g.db.payOpen = +(
@@ -678,6 +679,14 @@ export class Game {
     } // pop-ups from older saves go to the Mailbox
     if ((g.db.v || 1) < 2) g.migrateV1();
     if (g.state.capRules == null) g.state.capRules = 'aprons'; // 2026-12-05: leagues made before the classic cap keep their aprons
+    // 2026-12-05: Summer League keeps no stats: drop the lines profiles kept (p.sl, up to three summers) and close an
+    // old-format summer (no schedule).
+    if (!g.db.slV) {
+      for (const p of Object.values(g.db.P) as any[]) if (p?.sl) delete p.sl;
+      if (g.state.sl && !g.state.sl.games)
+        g.state.sl = { y: g.state.sl.y, rec: g.state.sl.rec || {}, champ: g.state.sl.champ, games: [], done: true };
+      g.db.slV = 1;
+    }
     if (!g.state.tstats) g.state.tstats = {};
     // Legacy overseas pick payments left an asset with no NBA owner. Restore its original franchise.
     g.state.assets = (g.state.assets || []).map(a => (a.owner === -1 && a.rd === 2 ? { ...a, owner: a.orig } : a));
@@ -4761,7 +4770,6 @@ export class Game {
   }
   advanceFA(days) {
     if (this.mailWaiting()) return;
-    const slBefore = this.faDayOf();
     this.setState(s => {
       if (s.phase !== 'fa' || (s.offerSheets || []).length || (s.agentCalls || []).length) return null;
       const fd0 = this.faDayOf(s),
@@ -4941,17 +4949,23 @@ export class Game {
       };
     });
     offseasonMandates(this); // the owner's payroll order follows your payroll through the summer
-    if (this.state.phase === 'fa' && slBefore < SL_DAY && this.faDayOf() >= SL_DAY) this.runSummerLeague();
+    if (this.state.phase === 'fa') this.runSummerLeague(); // Summer League days now due (none before July 10: a quick check)
   }
-  // Summer League (summerLeague.ts): mid-July, once a summer. Rosters, games, lines, standouts' two-way deals.
+  // Summer League (summerLeague.ts): the July days now due (games, then at the final the standouts' two-ways, your
+  // notes, the champion and your scouts' intel).
   runSummerLeague() {
-    const s = this.state;
-    if (s.phase !== 'fa' || s.sl?.y === this.Y) return;
-    const r = summerLeague(this, s);
+    const r = slAdvance(this, this.state);
+    if (!r) return;
     this.setState(st => {
       let notices = st.notices;
       r.notices.forEach(n => (notices = addNotice({ notices }, n)));
-      return { ...r.box, notices, intel: r.intel, sl: r.sl, lgLog: [...r.lgLog.map(x => ({ ...x, day: st.day })), ...(st.lgLog || [])] };
+      return {
+        ...(r.box || {}),
+        notices,
+        ...(r.intel ? { intel: r.intel } : {}),
+        sl: r.sl,
+        lgLog: [...r.lgLog.map(x => ({ ...x, day: st.day })), ...(st.lgLog || [])],
+      };
     });
   }
   startPreseason() {
@@ -5687,6 +5701,7 @@ export class Game {
         mandateFails: {},
         season: Y,
         phase: 'preseason',
+        sl: slEnd(s), // Summer League keeps no stats past training camp: standings, bracket scores and the champion only
         rosters,
         fa,
         teams,

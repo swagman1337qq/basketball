@@ -13,6 +13,7 @@ try {
       export {BoxScoreModal} from './src/ui/modals/BoxScoreModal'; export {boxSummary} from './src/db/boxArchive'; export {buildView} from './src/ui/viewModel';
       export {ProfileOverview} from './src/ui/modals/ProfileMain';
       export {AccoladesTab} from './src/ui/modals/AccoladesTab';
+      export {SummerLeagueScreen} from './src/ui/screens/SummerLeagueScreen';
       export {ListModal} from './src/ui/modals/ListModal';
       export {renderToString} from 'react-dom/server'; export {createElement} from 'react';
       export {FinancesScreen} from './src/ui/screens/FinancesScreen';
@@ -391,6 +392,19 @@ try {
     'an All-Star selection with its conference and role',
   );
   assert(starHtml.includes('All-Star selections: twelve per conference'), 'the All-Star explanation note returns');
+  // The Summer League tab (2026-12-05) during the summer: games with scores, standings, leaders.
+  {
+    const h: any = m.Game.create(62, [0]);
+    h.setState({ phase: 'fa', faStart: h.state.day, gmSetup: false });
+    h.setState({ day: h.state.faStart + 14, screen: 'summer' });
+    h.runSummerLeague();
+    const html = m.renderToString(m.createElement(m.SummerLeagueScreen, { vm: m.buildView(h, { current: null }, extras) }));
+    assert(
+      html.includes('Games') && html.includes('Standings') && html.includes('Leaders') && html.includes('Group games'),
+      'Summer League tab',
+    );
+    assert(html.includes('Final') && html.includes('of about 76 games played'), 'Summer League scores');
+  }
   console.log(
     'PASS: visible screen data, rendered finance/owner/transactions/scouting/overseas/development/trade screens, hidden profile work and intact shell controls.',
   );
