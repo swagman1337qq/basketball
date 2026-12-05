@@ -854,7 +854,8 @@ export function checkTrade(g: Game, s: any, a: number, b: number, fromA: number[
     // trade took the room a mid-level signing had kept for the 14th player, and opening night's fill went over).
     const std = stdIds(g, s.rosters[tid] || []).length - stdIds(g, out).length + stdIds(g, inn).length,
       lim = rosterMax(s),
-      owed = Math.max(0, rosterMin(s) - std) * N.min(0);
+      qos = cs.hardCap ? (s.fa || []).map((id: number) => P[id]).filter((p: any) => p?.rfa?.tid === tid) : [],
+      owed = qos.reduce((sum: number, p: any) => sum + p.rfa.qo, 0) + Math.max(0, rosterMin(s) - std - qos.length) * N.min(0);
     if (cs.hardCap === 'AP1' && after + owed > N.AP1 && !capEasy(g))
       errs.push(
         nm +

@@ -19,6 +19,9 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **Carrying the offense now really costs on defense, and coaches hide tired creators.** A player who creates most of his team's offense loses about a fifth of his defensive edge (pressure, contests, help and rotations) on average, double what it was, while catch-and-shoot shooters and finishers barely feel it. The burden lasts the game, so quarter breaks and halftime only partly restore it; bench rest and Endurance still help. Coaches react: a worn-down creator stops guarding the other team's best scorer and is hidden on its least-used player (he guards one of its top two options 15% of the time instead of 46%), and the offense goes after whoever he's guarding. A heavy creator now costs his team up to about two-thirds of a point per 100 possessions on defense, and teams score about half a point more a game. Ratings, stats and contracts are unchanged.
 - **Player cards listed by last name.** Card choices now read Last name, First name and sort alphabetically by surname. The current ready-made cards have their own list, including **James, Bronny – Rookie year (2024–25)**, so an older edited or deleted library copy cannot hide the reviewed version. Saved edits stay available separately; opening the current version preserves them.
 
+### Fixed
+- **Hard-capped teams keep room to finish their rosters.** Trades reserve pending qualifying offers, camp only accepts an offer if minimum roster spots still fit, and roster filling never signs past a hard cap. One-year veteran minimums use their proper cap charge. Easy Contracts keeps its intentional minimum-salary exception; existing contracts and statistics stay intact.
+
 ## 2026-12-03
 
 ### Changed

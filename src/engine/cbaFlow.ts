@@ -1397,15 +1397,17 @@ export function pendingQOs(g: Game, s: any, tid: number): any[] {
 
 // Restricted free agents nobody signed take their one-year qualifying offer.
 export function acceptQualifyingOffers(g: Game, s: any, box: Box, lgLog: any[], by: Record<number, string[]>) {
-  const P = g.db.P;
+  const P = g.db.P,
+    N = nums(g);
   box.fa.slice().forEach(id => {
     const p = P[id];
     if (!p.rfa) return;
     const t = p.rfa.tid;
-    // A hard-capped team can't take him over its apron (2026-11-08): the offer is withdrawn and he's an unrestricted free agent.
+    // Keep room for the minimum roster too: accepting a QO must not force illegal minimum signings at camp.
     const hc = capState({ ...s, cap: box.cap }, t).hardCap,
-      lim = hc === 'AP1' ? nums(g).AP1 : hc === 'AP2' ? nums(g).AP2 : Infinity;
-    if (teamSalary(g, { ...s, rosters: box.rosters, cap: box.cap, fa: box.fa }, t) + p.rfa.qo > lim) {
+      lim = hc === 'AP1' ? N.AP1 : hc === 'AP2' ? N.AP2 : Infinity,
+      reserve = lim < Infinity ? Math.max(0, rosterMin(s) - stdIds(g, box.rosters[t]).length - 1) * N.min(0) : 0;
+    if (teamSalary(g, { ...s, rosters: box.rosters, cap: box.cap, fa: box.fa }, t) + p.rfa.qo + reserve > lim + 1e-6) {
       const qo = p.rfa.qo;
       delete p.rfa;
       p.birdTid = null;
@@ -1429,7 +1431,7 @@ export function acceptQualifyingOffers(g: Game, s: any, box: Box, lgLog: any[], 
             qo.toFixed(2) +
             'M qualifying offer to ' +
             p.name +
-            ' would put you over the hard cap: it was withdrawn and he’s an unrestricted free agent.',
+            ' would leave too little room under the hard cap to fill your roster: it was withdrawn and he’s an unrestricted free agent.',
         );
       return;
     }
@@ -1525,18 +1527,16 @@ export function fillRoster(g: Game, s: any, box: Box, tid: number, lgLog: any[],
   const P = g.db.P,
     N = nums(g),
     signed: string[] = [];
-  // A hard-capped team fills its spots with players whose minimum fits under its apron (2026-11-28: it signed the best
-  // free agent left at his veteran's minimum, $2.6M, and went over; signings only keep room for rookie minimums).
+  // Every minimum must fit and leave room for the remaining spots. One-year veteran minimums count at the
+  // two-year cap charge (applySigning). If no legal deal fits, never bypass the hard cap with a fallback signing.
   const hc = capState({ ...s, cap: box.cap }, tid).hardCap,
-    lim = hc === 'AP1' ? N.AP1 : hc === 'AP2' ? N.AP2 : Infinity,
+    lim = easyK(g) ? Infinity : hc === 'AP1' ? N.AP1 : hc === 'AP2' ? N.AP2 : Infinity,
     room = () => lim - teamSalary(g, { ...s, rosters: box.rosters, cap: box.cap, fa: box.fa }, tid);
   while (stdIds(g, box.rosters[tid]).length < to && box.fa.length) {
     const free = box.fa.filter(x => !P[x].rfa),
-      minOf = (x: number) => N.min(yosForContract(g, P[x])),
-      fits = lim < Infinity ? free.filter(x => minOf(x) <= room() + 1e-6) : free;
-    const id = (
-      fits.length ? fits.sort((a, b) => P[b].ovr - P[a].ovr) : free.sort((a, b) => minOf(a) - minOf(b) || P[b].ovr - P[a].ovr)
-    )[0];
+      budget = lim < Infinity ? room() - Math.max(0, to - stdIds(g, box.rosters[tid]).length - 1) * N.min(0) : Infinity,
+      fits = lim < Infinity ? free.filter(x => N.min(Math.min(2, yosForContract(g, P[x]))) <= budget + 1e-6) : free;
+    const id = fits.sort((a, b) => P[b].ovr - P[a].ovr)[0];
     if (id == null) break;
     const p = P[id];
     lgLog.unshift({
