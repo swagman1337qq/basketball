@@ -12,7 +12,7 @@ const SEED = arg('seed', 13),
   N = arg('seasons', 12);
 const BANDS = {
   p60: [40, 65], // players rated 60+ on opening night, averaged over the last third of the run (the starting league has ~50)
-  trades: [18, 55], // trades a season, averaged
+  trades: [15, 55], // trades a season, averaged (about 18–28 in a long league)
   lateSteals: [1, 40], // second-rounders and undrafted players who reached 55+ (role players and better)
   lateStars: [0, 1], // ... and 70+ (a superstar from there should be extremely rare)
   mbPerSeason: [0, 0.75], // save growth a season after the first

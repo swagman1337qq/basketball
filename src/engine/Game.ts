@@ -2631,9 +2631,9 @@ export class Game {
       gen = rnd() < 0.01 ? 7 : 0; // older draftees: a little less ceiling
     // The top of the scale stretches: a one-in-a-hundred prospect becomes a 75+ superstar.
     const room = Math.max(1, 6 - Math.max(0, (p.dAge ?? 19) - 19)); // a polished senior has less growth left than a teenager
-    // 2026-12-05: centred at 50 (was 47). At 47 a class grew about five players into 60+ and a long league thinned
-    // to about 35 of them; the starting league has about 55 (scripts/longLeague.mts keeps it in 45–60).
-    const pot = Math.round(this.cl(Math.max(50 + 8 * z + (z > 1.2 ? (z - 1.2) * 9 : 0) + gen, p.ovr + room), 40, 95));
+    // 2026-12-05: centred at 52 (was 47). At 47 a class grew about five players into 60+ and a long league thinned
+    // to about 35 of them; at 52 three 12-season leagues held 48–53 (the starting league has about 55; npm run test:long).
+    const pot = Math.round(this.cl(Math.max(52 + 8 * z + (z > 1.2 ? (z - 1.2) * 9 : 0) + gen, p.ovr + room), 40, 95));
     // True potential as before (from the raw build mkProspect made), so the league's ceilings are unchanged.
     const o0 = ovrExact(p),
       T = Math.round(Math.min(99, Math.max(p.ovr, o0 + Math.max(0, pot - o0) / TYPICAL)));
@@ -4832,8 +4832,8 @@ export class Game {
         easyFreeAgency(this, st, box, lgLog);
         done++;
         // The summer trade market (tradeLogic.ts): AI teams deal for a reason here too.
-        // (2026-12-05: about half the days with six tries, up from 30% with four)
-        if (Math.random() < 0.5) {
+        // (2026-12-05: most days with six tries, up from 30% with four)
+        if (Math.random() < 0.7) {
           const bx: any = box;
           bx.assets = bx.assets || s.assets;
           const st3 = { ...st, rosters: box.rosters, cap: box.cap, assets: bx.assets };
