@@ -2,6 +2,11 @@
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
+## 2026-12-09
+
+### Fixed
+- **Older leagues resume without the country-flag crash.** Former prospects kept only as names in the archive no longer break a saved shortlist or last-viewed player. Active players and retired NBA players stay on your lists, and old draft picks still show their names when their country data is no longer available.
+
 ## 2026-12-05
 
 ### Added

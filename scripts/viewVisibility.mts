@@ -10,6 +10,7 @@ try {
     stdin: {
       contents: `
       export {Game} from './src/engine/Game'; export {GameSim} from './src/engine/sim';
+      export {removeUnplayed, shrinkGone} from './src/engine/prune';
       export {BoxScoreModal} from './src/ui/modals/BoxScoreModal'; export {boxSummary} from './src/db/boxArchive'; export {buildView} from './src/ui/viewModel';
       export {ProfileOverview} from './src/ui/modals/ProfileMain';
       export {AccoladesTab} from './src/ui/modals/AccoladesTab';
@@ -392,6 +393,66 @@ try {
     'an All-Star selection with its conference and role',
   );
   assert(starHtml.includes('All-Star selections: twelve per conference'), 'the All-Star explanation note returns');
+  // A resumed long save can retain a shortlisted or last-viewed prospect after his full profile is trimmed.
+  {
+    const h: any = m.Game.create(910, [0]),
+      archivedId = h.state.fa[0],
+      retiredId = h.state.fa[1],
+      activeId = h.state.rosters[0][0],
+      p = h.db.P[archivedId],
+      veteran = h.db.P[retiredId];
+    p.retired = { season: h.Y - 3, age: 27, tid: -1, why: 'Left the league (signed abroad)' };
+    p.stats = [];
+    veteran.retired = { season: h.Y - 1, age: 37, tid: 0, why: 'Retired' };
+    veteran.stats = [{ season: h.Y - 1, tid: 0, gp: 60, gs: 20, min: 1200, pts: 500 }];
+    h.state.fa = h.state.fa.filter((id: number) => id !== archivedId && id !== retiredId);
+    h.state.lists = [
+      { id: 'mixed', name: 'Mixed shortlist', ids: [archivedId, 99999999, activeId, retiredId] },
+      { id: 'archived', name: 'Old shortlist', ids: [archivedId] },
+    ];
+    h.state.pid = archivedId;
+    m.removeUnplayed(h, h.state);
+    delete h.db.goneY;
+    m.shrinkGone(h);
+    assert.equal(h.db.P[archivedId].rep, undefined, 'fixture matches old trimmed saves with no country code');
+    const resumed: any = m.Game.load(JSON.parse(JSON.stringify(h.toSave()))),
+      listsBefore = JSON.stringify(resumed.state.lists),
+      recordsBefore = JSON.stringify([activeId, retiredId, archivedId].map(id => resumed.db.P[id])),
+      rostersBefore = JSON.stringify(resumed.state.rosters),
+      rngBefore = resumed.db.rs;
+    const current = m.buildView(resumed, { current: null }, extras),
+      mixed = current.shortlists.find((l: any) => l.id === 'mixed'),
+      old = current.shortlists.find((l: any) => l.id === 'archived');
+    assert.deepEqual(
+      mixed.rows.map((r: any) => r.id),
+      [activeId, retiredId],
+      'live players and real NBA retirees stay listed',
+    );
+    assert.equal(mixed.count, '2 players');
+    assert.equal(mixed.empty, false);
+    assert.deepEqual(old.rows, [], 'name-only archives and missing ids cannot reach the full player renderer');
+    assert.equal(old.count, '0 players');
+    assert.equal(old.empty, true);
+    assert.equal(current.pl.id, activeId, 'a stale last-viewed player falls back to a complete roster player');
+    assert.equal(current.pl.flag, resumed.flag(resumed.db.P[activeId].rep));
+    assert.equal(JSON.stringify(resumed.state.lists), listsBefore, 'displaying a shortlist does not rewrite saved choices');
+    assert.equal(JSON.stringify([activeId, retiredId, archivedId].map(id => resumed.db.P[id])), recordsBefore);
+    assert.equal(JSON.stringify(resumed.state.rosters), rostersBefore, 'resuming changes no team assignments');
+    assert.equal(resumed.db.rs, rngBefore, 'displaying old shortlists consumes no simulation randomness');
+    // Old draft classes intentionally include name-only records; they can still show the name without inventing a flag.
+    const draftYear = resumed.Y - 5;
+    resumed.db.pickUsed = { [draftYear + '-1-0']: { n: 18, pid: archivedId, tid: 0 } };
+    resumed.state.listModal = { type: 'class', year: draftYear };
+    const archivedClass = m.buildView(resumed, { current: null }, extras).lm,
+      archivedRow = archivedClass.rows.find((r: any) => r.id === archivedId);
+    assert(archivedRow, 'a named archival draft pick still appears');
+    assert.equal(archivedRow.name, p.name);
+    assert.equal(archivedRow.flag, undefined, 'no flag is requested for missing country metadata');
+    assert.equal(archivedRow.cname, 'Unknown country');
+    // Saving again does not bring the stale selection crash back.
+    const again: any = m.Game.load(JSON.parse(JSON.stringify(resumed.toSave())));
+    assert.equal(m.buildView(again, { current: null }, extras).pl.id, activeId);
+  }
   // The Summer League tab (2026-12-05) during the summer: games with scores, standings, leaders.
   {
     const h: any = m.Game.create(62, [0]);

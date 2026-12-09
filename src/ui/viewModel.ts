@@ -345,8 +345,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       topBadges: knownBadges(gm, s, p).list.slice(0, 3),
       native: p.native || '',
       injTag: p.inj ? 'Out ' + gm.injText(p, true) + ' · ' + p.inj.name : '',
-      flag: gm.flag(p.rep),
-      cname: C[p.rep].n,
+      flag: C[p.rep]?.iso ? gm.flag(p.rep) : undefined,
+      cname: C[p.rep]?.n || 'Unknown country',
       tone: tone(p.ovr),
       ptone: tone(potOf(p, id)),
       open: open(id),
@@ -845,7 +845,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     { label: 'International', value: String(intl), sub: 'Represent a country other than the US' },
   ];
 
-  const pp = P[s.pid] || P[mine[0]],
+  // A former prospect can become a name-only archive while his id is still the last-viewed player.
+  const pp = (P[s.pid] && !P[s.pid].gone ? P[s.pid] : null) || P[mine[0]],
     ptid = tidOf[pp.id];
   const pk = s.picks.find(x => x.pid === pp.id);
   const status =
@@ -2384,25 +2385,29 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       lists: [...st.lists.map(l => ({ ...l, ids: l.ids.filter(x => x !== pp.id) })), { id: 'l' + Date.now(), name: nm, ids: [pp.id] }],
     }));
   };
-  const shortlists = s.lists.map(l => ({
-    id: l.id,
-    name: l.name,
-    count: l.ids.length + (l.ids.length === 1 ? ' player' : ' players'),
-    empty: l.ids.length === 0,
-    del: () => gm.setState(st => ({ lists: st.lists.filter(x => x.id !== l.id) })),
-    rows: l.ids.map(id => ({
-      ...pBase(id),
-      team: teamOf(id),
-      openT: openTeam(tidOf[id] ?? -1),
-      money: tidOf[id] === -1 ? 'Asking ' + money(P[id].ask) : P[id].cls && tidOf[id] === undefined ? '—' : money(P[id].amt),
-      moneySort: tidOf[id] === -1 ? P[id].ask : P[id].cls && tidOf[id] === undefined ? null : P[id].amt,
-      contractEnd: tidOf[id] >= 0 ? P[id].exp : null,
-      remove: e => {
-        e.stopPropagation();
-        togList(l.id, id)();
-      },
-    })),
-  }));
+  const shortlists = s.lists.map(l => {
+    // Name-only archives have no playable profile; old saves can still have them (or missing ids) on a list.
+    const ids = l.ids.filter(id => P[id] && !P[id].gone);
+    return {
+      id: l.id,
+      name: l.name,
+      count: ids.length + (ids.length === 1 ? ' player' : ' players'),
+      empty: ids.length === 0,
+      del: () => gm.setState(st => ({ lists: st.lists.filter(x => x.id !== l.id) })),
+      rows: ids.map(id => ({
+        ...pBase(id),
+        team: teamOf(id),
+        openT: openTeam(tidOf[id] ?? -1),
+        money: tidOf[id] === -1 ? 'Asking ' + money(P[id].ask) : P[id].cls && tidOf[id] === undefined ? '—' : money(P[id].amt),
+        moneySort: tidOf[id] === -1 ? P[id].ask : P[id].cls && tidOf[id] === undefined ? null : P[id].amt,
+        contractEnd: tidOf[id] >= 0 ? P[id].exp : null,
+        remove: e => {
+          e.stopPropagation();
+          togList(l.id, id)();
+        },
+      })),
+    };
+  });
   {
     const m = pp.pers.mot,
       conf = T.filter(t => t.conf === me.conf).sort(byPct),
