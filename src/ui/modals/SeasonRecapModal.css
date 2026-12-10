@@ -1,0 +1,126 @@
+.season-recap-dialog {
+  width: min(1480px, calc(100vw - 40px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  box-sizing: border-box;
+  padding: 0;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+}
+.season-recap-dialog {
+  font-family: var(--font-body);
+}
+.season-recap-dialog:not([open]) {
+  display: none;
+}
+.season-recap-dialog::backdrop {
+  background: rgb(0 0 0 / 70%);
+}
+.season-recap-dialog > header,
+.season-recap-dialog > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 22px;
+  background: var(--color-bg);
+}
+.season-recap-dialog > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 1px solid var(--color-divider);
+}
+.season-recap-dialog > footer {
+  border-top: 1px solid var(--color-divider);
+}
+.season-recap-dialog > header span {
+  color: var(--color-neutral-700);
+  font-size: 12px;
+}
+.season-recap-dialog h2 {
+  margin: 2px 0 0;
+  font-size: 25px;
+}
+.season-recap-columns {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 32px;
+  padding: 18px 22px;
+}
+.season-recap-columns section {
+  margin-bottom: 25px;
+}
+.season-recap-columns h3 {
+  margin: 0 0 12px;
+  font-size: 23px;
+  line-height: 1.2;
+}
+.season-recap-columns h4 {
+  margin: 18px 0 9px;
+  font-size: 17px;
+}
+.season-recap-columns .btn-ghost {
+  padding: 0;
+  min-height: 0;
+  font-size: inherit;
+  text-align: left;
+  white-space: normal;
+  color: var(--color-accent-700);
+}
+.season-recap-columns .season-recap-champion {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+.season-recap-player {
+  padding: 3px 5px;
+  margin: 0 -5px 5px;
+  border-radius: 3px;
+  break-inside: avoid;
+}
+.season-recap-player > div:first-child > button:first-of-type {
+  font-weight: 650;
+}
+.season-recap-line {
+  margin: 3px 0 0 14px;
+  color: var(--color-text);
+  font-size: 13px;
+}
+.season-recap-team + .season-recap-team {
+  margin-top: 27px;
+}
+@media (max-width: 950px) {
+  .season-recap-columns {
+    gap: 18px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .season-recap-columns > div:first-child {
+    grid-column: 1 / -1;
+    columns: 2;
+    column-gap: 24px;
+  }
+  .season-recap-columns section {
+    break-inside: avoid;
+  }
+}
+@media (max-width: 620px) {
+  .season-recap-dialog {
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+  .season-recap-columns {
+    grid-template-columns: 1fr;
+  }
+  .season-recap-columns > div:first-child {
+    columns: auto;
+  }
+  .season-recap-columns h3 {
+    font-size: 21px;
+  }
+}

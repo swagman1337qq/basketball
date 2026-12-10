@@ -1,0 +1,259 @@
+/* The draft desk keeps the available board and every pick open together. */
+.draft-board.draft-desk .draft-strip-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.draft-board.draft-desk .draft-prospects {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-column: 1;
+  grid-row: 1 / span 3;
+}
+.draft-board.draft-desk .draft-results {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+.draft-board.draft-desk .draft-table-controls {
+  align-self: stretch;
+}
+.draft-board.draft-desk .draft-results .draft-table-controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.draft-board.draft-desk .draft-order-overview,
+.draft-board.draft-desk .draft-selected-prospect,
+.draft-board.draft-desk .draft-staff-disclosure {
+  grid-column: 1 / -1;
+  grid-row: auto;
+}
+.draft-board.draft-desk[data-future='true'] .draft-strip-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.draft-board.draft-desk[data-future='true'] .draft-prospects {
+  grid-area: auto;
+  display: block;
+}
+.draft-board.draft-desk .draft-prospects[data-view='mock'] {
+  display: block;
+}
+.draft-board.draft-desk .draft-table-wrap {
+  max-height: min(72dvh, 780px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.draft-board.draft-desk table {
+  font-size: 13px;
+}
+.draft-board.draft-desk .draft-table {
+  width: 100%;
+  min-width: 620px;
+}
+.draft-board.draft-desk thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-bg);
+}
+.draft-board.draft-desk .draft-table td,
+.draft-board.draft-desk .draft-table th {
+  padding: 5px;
+}
+.draft-board.draft-desk .draft-prospect-face {
+  width: 26px;
+  height: 34px;
+  flex: 0 0 26px;
+}
+.draft-board.draft-desk .draft-prospect-identity {
+  gap: 6px;
+}
+.draft-board.draft-desk .draft-table .draft-name-cell {
+  width: auto;
+  min-width: 150px;
+}
+.draft-board.draft-desk .draft-prospect-name > .btn {
+  font-size: 13px;
+}
+.draft-board.draft-desk .draft-player-meta {
+  font-size: 11px;
+}
+.draft-board.draft-desk .draft-table .draft-action-cell {
+  width: 120px;
+  min-width: 120px;
+  white-space: nowrap;
+}
+.draft-board.draft-desk .draft-row-draft {
+  padding: 3px 5px;
+  font-size: 11px;
+  min-height: 26px;
+}
+.draft-board.draft-desk .draft-row-draft + .draft-row-draft {
+  margin-left: 3px;
+}
+.draft-desk .draft-desk-next {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0 14px;
+  font-size: 13px;
+}
+.draft-desk-next > span {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+}
+.draft-desk .draft-results-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.draft-desk .draft-results-heading h2 {
+  font-size: 20px;
+  margin: 0;
+}
+.draft-desk .draft-results-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+.draft-desk .draft-results-search .input {
+  width: min(260px, 100%);
+}
+.draft-desk .draft-results-table {
+  width: 100%;
+  min-width: 610px;
+}
+.draft-desk .draft-results-table th {
+  text-align: left;
+  white-space: nowrap;
+}
+.draft-desk .draft-results-table th > button {
+  all: unset;
+  cursor: pointer;
+  font-weight: 650;
+}
+.draft-desk .draft-results-table th > button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.draft-desk .draft-results-table td,
+.draft-desk .draft-results-table th {
+  padding: 6px 5px;
+}
+.draft-desk .draft-results-table td:nth-child(n + 4) {
+  text-align: right;
+  white-space: nowrap;
+  width: 32px;
+}
+.draft-desk .draft-results-table tbody tr:nth-child(odd) {
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+}
+.draft-desk .draft-results-table tbody tr[data-on-clock='true']:not([data-user-pick='true']) {
+  background: var(--color-neutral-200);
+  box-shadow: inset 3px 0 var(--color-neutral-600);
+}
+.draft-desk .draft-results-table tbody tr[data-on-clock='true'][data-user-pick='true'] {
+  box-shadow: inset 3px 0 var(--color-accent);
+}
+.draft-desk .draft-result-team,
+.draft-desk .draft-result-player,
+.draft-desk .draft-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+.draft-desk .draft-result-team {
+  flex-wrap: nowrap;
+}
+.draft-desk .draft-result-team > :first-child {
+  flex: 0 0 16px;
+}
+.draft-desk .draft-result-player {
+  flex-wrap: nowrap;
+  min-width: 150px;
+}
+.draft-desk .draft-result-player small {
+  display: block;
+  font-size: 10px;
+}
+.draft-desk .draft-result-face {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 29px;
+  overflow: hidden;
+  display: block;
+}
+.draft-desk .draft-result-face > * {
+  width: 100%;
+  height: 100%;
+}
+.draft-desk .draft-results .btn {
+  font-size: 11px;
+  padding: 3px 5px;
+  min-height: 25px;
+  white-space: normal;
+}
+.draft-desk .draft-result-player .btn-ghost,
+.draft-desk .draft-result-team .btn-ghost {
+  padding: 0;
+  min-height: 0;
+  font-size: 13px;
+  text-align: left;
+}
+.draft-desk .draft-direct-sorts {
+  display: flex;
+  gap: 5px;
+}
+.draft-desk .draft-direct-sorts .btn {
+  font-size: 11px;
+  padding: 3px 5px;
+}
+.draft-board.draft-desk .draft-stat-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.draft-board.draft-desk .draft-stat-group > .btn {
+  min-width: 0;
+  font-size: 11px;
+  padding: 4px 7px;
+}
+.draft-desk .draft-staff-disclosure > h3 {
+  margin: 0;
+  font-size: 16px;
+}
+@media (max-width: 1100px) {
+  .draft-board.draft-desk .draft-strip-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .draft-board.draft-desk .draft-results,
+  .draft-board.draft-desk .draft-prospects {
+    grid-column: 1;
+    grid-row: auto;
+    display: block;
+  }
+  .draft-board.draft-desk .draft-table-wrap {
+    max-height: 580px;
+  }
+}
+@media (pointer: coarse) {
+  .draft-board.draft-desk .draft-row-draft,
+  .draft-board.draft-desk .draft-results .btn {
+    min-height: 40px;
+  }
+}

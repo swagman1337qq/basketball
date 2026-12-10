@@ -69,6 +69,7 @@ import { PreFAScreen } from './screens/PreFAScreen';
 import { BoxScoreModal } from './modals/BoxScoreModal';
 import { SimMenu } from './SimMenu';
 import { GMSetupModal } from './modals/GMSetupModal';
+import { SeasonRecapModal } from './modals/SeasonRecapModal';
 import type { VM } from './vm';
 
 export function GMView({ vm }: { vm: VM }) {
@@ -265,6 +266,7 @@ export function GMView({ vm }: { vm: VM }) {
         {!!vm.ctx.s.letterOpen && !vm.spec.on && <OwnerLetterModal vm={vm} />}
         {!!vm.ctx.s.specPick && vm.spec.on && <SpectatorPicker vm={vm} />}
         {!!vm.ctx.s.gmSetup && <GMSetupModal vm={vm} />}
+        <SeasonRecapModal vm={vm} />
         {vm.ctx.s.tour != null && (
           <Suspense fallback={null}>
             <TourOverlay vm={vm} />

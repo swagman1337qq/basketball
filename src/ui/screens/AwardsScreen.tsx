@@ -232,6 +232,11 @@ export function AwardsScreen({ vm }: { vm: VM }) {
             gm.setState({ awardsYear: null });
           }}
         />
+        {(s.history || []).some((h: any) => h.year === yr && h.champ != null) && (
+          <button className="btn btn-secondary" onClick={() => gm.setState({ seasonRecapOpen: yr })}>
+            Season recap
+          </button>
+        )}
         <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: '12px', whiteSpace: 'nowrap' }}>
           <Swatch c={meColor} />
           Your players ({T[s.me].abbr})

@@ -13,10 +13,12 @@ import { LoadDraftClass } from '../LoadDraftClass';
 import { scoutReport } from '../../engine/scoutReport';
 import { DraftProspectCard } from './DraftProspectCard';
 import { DraftOrderStrip } from './DraftOrderStrip';
+import { DraftResults } from './DraftResults';
 import { teamWash } from '../teamTint';
 import { CombineGrid, WorkoutBlock } from './DraftWorkout';
 import { combineOf, ftIn, WO_MAX, woOpen, woUsed, worked } from '../../engine/workouts';
 import './DraftScreen.css';
+import './DraftDesk.css';
 
 // Small buttons on each pick: trade for it / trade it, or open a trade with its owner.
 type DraftPreferences = {
@@ -51,7 +53,7 @@ function DraftBoard({ vm }: { vm: VM }) {
   // College / club stats on the board (2026-10-30): each prospect's latest season he played, traditional or advanced, in place of where he plays and his height.
   const clsIds: number[] = gm.db.cls?.[cls] || [];
   const [selected, setSelected] = useState<number | null>(remembered.selected ?? null);
-  const needAmateur = stats && stMode !== 'cmb';
+  const needAmateur = (stats && stMode !== 'cmb') || selected != null;
   const am = useMemo(() => (needAmateur ? classStats(gm, cls, clsIds, s.gv || 0) : {}), [needAmateur, gm, cls, clsIds.length, s.gv, gm.Y]);
   const last = (id: number) => (am[id] || []).filter((x: any) => x.gp > 0).slice(-1)[0];
   // Your analytics department's own board for the class (analytics.ts): numbers only, ranked by the ceiling they see.
@@ -170,7 +172,7 @@ function DraftBoard({ vm }: { vm: VM }) {
   const sortSt = (k: string) => setStSort(cur => (cur && cur[0] === k ? [k, -cur[1]] : [k, k === 'analytics' ? 1 : -1]));
   const activeSort = stSort && (stSort[0] === 'analytics' ? anOn : stats) ? stSort : null;
   const cols = (vm.draftCols || []).filter((c: any) =>
-    (stats ? ['rank', 'name', 'age', 'ovr', 'pot'] : ['rank', 'name', 'age', 'hgt', 'ovr', 'pot']).includes(c.key),
+    (stats ? ['rank', 'name', 'pos', 'age', 'ovr', 'pot'] : ['rank', 'name', 'pos', 'age', 'hgt', 'ovr', 'pot']).includes(c.key),
   );
   const sf = useSearchFilter({ separateAge: true }),
     rows0 = (vm.draftRows || []).filter(byTrait(vm, tk)).filter(sf.test);
@@ -185,7 +187,7 @@ function DraftBoard({ vm }: { vm: VM }) {
       vm,
       boardRows.map((p: any) => p.id),
     );
-  const pg = usePaged<any>(boardRows, 'prospects', 8, cls);
+  const pg = usePaged<any>(boardRows, 'prospects', 25, cls);
   const preview = selected === null ? null : boardRows.find((p: any) => p.id === selected) || pg.rows[0] || null;
   const previewSeason = preview ? last(preview.id) : null;
   const report = useMemo(() => (preview ? scoutReport(gm, s, preview.id) : null), [gm, s, preview?.id]);
@@ -257,6 +259,8 @@ function DraftBoard({ vm }: { vm: VM }) {
     );
   const showDraftAction = vm.dr.isCurrent;
   const clockPick = (vm.dr.order || []).find((pick: any) => pick.onClock);
+  const nextPick = (vm.dr.order || []).find((pick: any) => !pick.pid && (!clockPick || pick.n > clockPick.n));
+  const yourNext = (vm.dr.order || []).find((pick: any) => pick.mine && !pick.pid);
   const boardHead = (c: any) => (
     <th key={c.key} className={c.key === 'name' ? 'draft-name-cell' : 'draft-number' + (c.key === 'pot' ? ' draft-potential-cell' : '')}>
       <button
@@ -284,7 +288,7 @@ function DraftBoard({ vm }: { vm: VM }) {
       </th>
     ));
   return (
-    <section className="draft-board draft-ledger draft-order-strip" aria-label="Draft board">
+    <section className="draft-board draft-ledger draft-order-strip draft-desk" data-future={!!vm.dr.isFuture} aria-label="Draft board">
       {head}
       <div className="draft-ledger-header">
         <div
@@ -356,122 +360,175 @@ function DraftBoard({ vm }: { vm: VM }) {
           )}
         </div>
       </div>
-      <div className="draft-strip-layout">
-        <DraftOrderStrip vm={vm} />
-        <section className="draft-prospects" aria-label="Prospect workspace">
-          {vm.dr.isCurrent && (
-            <div className="draft-board-view">
-              <Seg<'board' | 'mock'>
-                value={view}
-                options={[
-                  ['board', 'Big board'],
-                  ['mock', 'Mock drafts'],
-                ]}
-                onChange={setView}
+      {vm.dr.isCurrent && (
+        <div className="draft-desk-next">
+          <span>
+            <b>Next pick:</b>{' '}
+            {nextPick ? (
+              <>
+                {nextPick.logo} #{nextPick.n} · {nextPick.team}
+              </>
+            ) : (
+              'None'
+            )}
+          </span>
+          <strong>
+            {clockPick?.mine
+              ? 'You’re up now'
+              : yourNext
+                ? 'You’re up in ' + Math.max(0, yourNext.n - (clockPick?.n || 1)) + ' picks · #' + yourNext.n
+                : 'No remaining picks'}
+          </strong>
+        </div>
+      )}
+      {(view !== 'mock' || !vm.dr.isCurrent) && preview && report && (
+        <section className="draft-selected-prospect" id="draft-selected-card" aria-label="Selected prospect">
+          {preview && report ? (
+            <div id={'draft-card-' + cls + '-' + preview.id} role="region" aria-label={preview.name + ' prospect card'}>
+              <DraftProspectCard
+                vm={vm}
+                player={preview}
+                report={report}
+                season={previewSeason}
+                advanced={stMode === 'adv'}
+                compact={false}
+                values={(stats && stMode !== 'cmb' ? ST : [MPG, ...TRAD]).map(([label, description, fn, dg]) => ({
+                  label,
+                  description,
+                  value: previewSeason ? f1(fn(previewSeason), dg ?? 1) : '—',
+                }))}
+                onShortlist={sc.onContext(preview.id)}
+                onCollapse={() => {
+                  setSelected(null);
+                  document.getElementById('draft-name-' + preview.id)?.focus({ preventScroll: true });
+                }}
               />
+              {(hasCmb || cls === gm.Y) && (
+                <section className="draft-workout-details" key={preview.id}>
+                  <h3>Combine &amp; workout</h3>
+                  {hasCmb ? (
+                    <CombineGrid p={gm.db.P[preview.id]} />
+                  ) : (
+                    <p className="draft-muted">
+                      The combine is held after the season review, before the lottery: the class’s top 70 are measured.
+                    </p>
+                  )}
+                  <WorkoutBlock vm={vm} p={gm.db.P[preview.id]} />
+                </section>
+              )}
             </div>
+          ) : (
+            <p className="draft-empty-preview draft-muted">
+              {boardRows.length ? 'Select a prospect to see his scouting report and draft options.' : 'No prospects match these filters.'}
+            </p>
           )}
+        </section>
+      )}
+      {vm.dr.isCurrent && (
+        <div className="draft-board-view">
+          <Seg<'board' | 'mock'>
+            value={view}
+            options={[
+              ['board', 'Big board'],
+              ['mock', 'Mock drafts'],
+            ]}
+            onChange={setView}
+          />
+        </div>
+      )}
+      <div className="draft-strip-layout">
+        {vm.dr.isFuture && <DraftOrderStrip vm={vm} />}
+        <section className="draft-prospects" data-view={view} aria-label="Prospect workspace">
           {view === 'mock' && vm.dr.isCurrent ? (
             <MockDrafts vm={vm} />
           ) : (
             <>
-              <div className="draft-prospect-heading">
-                <h2>Available prospects</h2>
-                <span className="draft-muted">{boardRows.length} prospects</span>
-              </div>
-              <div className="draft-view-controls draft-stat-tabs">
-                <button
-                  type="button"
-                  className={!stats ? 'btn btn-primary' : 'btn btn-secondary'}
-                  onClick={() => setStMode('')}
-                  aria-pressed={!stats}
-                >
-                  Overview
-                </button>
-                <button
-                  type="button"
-                  className={stMode === 'trad' ? 'btn btn-primary' : 'btn btn-secondary'}
-                  onClick={() => pickMode('trad')}
-                  aria-pressed={stMode === 'trad'}
-                >
-                  Show traditional stats
-                </button>
-                <button
-                  type="button"
-                  className={stMode === 'adv' ? 'btn btn-primary' : 'btn btn-secondary'}
-                  onClick={() => pickMode('adv')}
-                  aria-pressed={stMode === 'adv'}
-                >
-                  Show advanced stats
-                </button>
-                {hasCmb && (
+              <div className="draft-table-controls">
+                <div className="draft-prospect-heading">
+                  <h2>Undrafted players</h2>
+                  <span className="draft-muted">{boardRows.length} prospects</span>
+                </div>
+                <div className="draft-view-controls draft-stat-tabs">
                   <button
                     type="button"
-                    className={stMode === 'cmb' ? 'btn btn-primary' : 'btn btn-secondary'}
-                    onClick={() => pickMode('cmb')}
-                    aria-pressed={stMode === 'cmb'}
-                    title="The draft combine: heights, wingspans, reach and athletic testing for the class's top prospects"
+                    className={!stats ? 'btn btn-primary' : 'btn btn-secondary'}
+                    onClick={() => setStMode('')}
+                    aria-pressed={!stats}
                   >
-                    Combine
+                    Overview
                   </button>
-                )}
-                <label className="draft-extra-sort">
-                  Sort
-                  <select
-                    className="input"
-                    value=""
-                    aria-label="Sort prospects"
-                    onChange={e => {
-                      if (e.target.value === 'analytics') {
-                        sortSt('analytics');
-                        return;
-                      }
-                      const c = (vm.draftCols || []).find((c: any) => c.key === e.target.value);
-                      if (c) {
-                        setStSort(null);
-                        c.onClick();
-                      }
-                    }}
+                  <button
+                    type="button"
+                    className={stMode === 'trad' ? 'btn btn-primary' : 'btn btn-secondary'}
+                    onClick={() => pickMode('trad')}
+                    aria-pressed={stMode === 'trad'}
                   >
-                    <option value="">Choose column…</option>
-                    {(vm.draftCols || []).map((c: any) => (
-                      <option key={c.key} value={c.key}>
-                        {c.label}
-                        {c.arrow}
-                      </option>
+                    Show traditional stats
+                  </button>
+                  <button
+                    type="button"
+                    className={stMode === 'adv' ? 'btn btn-primary' : 'btn btn-secondary'}
+                    onClick={() => pickMode('adv')}
+                    aria-pressed={stMode === 'adv'}
+                  >
+                    Show advanced stats
+                  </button>
+                  {hasCmb && (
+                    <button
+                      type="button"
+                      className={stMode === 'cmb' ? 'btn btn-primary' : 'btn btn-secondary'}
+                      onClick={() => pickMode('cmb')}
+                      aria-pressed={stMode === 'cmb'}
+                      title="The draft combine: heights, wingspans, reach and athletic testing for the class's top prospects"
+                    >
+                      Combine
+                    </button>
+                  )}
+                  <div className="draft-direct-sorts" aria-label="Additional prospect sorts">
+                    {(vm.draftCols || [])
+                      .filter((c: any) => c.key === 'fromT' || (stats && c.key === 'hgt'))
+                      .map((c: any) => (
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          key={c.key}
+                          onClick={() => {
+                            setStSort(null);
+                            c.onClick();
+                          }}
+                        >
+                          Sort by {c.label}
+                          {c.arrow}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+                {stMode === 'adv' && (
+                  <div className="draft-stat-group" role="group" aria-label="Advanced stat group">
+                    {ADV_PAGES.map(([title], index) => (
+                      <button
+                        key={title}
+                        type="button"
+                        className={'btn ' + (advPg === index ? 'btn-primary' : 'btn-secondary')}
+                        aria-pressed={advPg === index}
+                        onClick={() => turn(index - advPg)}
+                      >
+                        {title}
+                      </button>
                     ))}
-                    {anOn && (
-                      <option value="analytics">Analytics{activeSort?.[0] === 'analytics' ? (activeSort[1] > 0 ? ' ↑' : ' ↓') : ''}</option>
-                    )}
-                  </select>
-                </label>
+                  </div>
+                )}
+                <div className="draft-age-filter">{sf.age}</div>
+                <details className="draft-filters">
+                  <summary>Other filters{sf.otherActive || tk ? ' · active' : ''}</summary>
+                  <div className="draft-view-controls">
+                    <TraitFilter value={tk} onChange={setTk} />
+                  </div>
+                  {sf.bar}
+                </details>
+                {sc.bar(true)}
+                {sc.Menu()}
               </div>
-              {stMode === 'adv' && (
-                <div className="draft-stat-group" role="group" aria-label="Advanced stat group">
-                  <button type="button" className="btn btn-ghost" aria-label="Previous stat group" onClick={() => turn(-1)}>
-                    ‹
-                  </button>
-                  <span role="status" aria-live="polite">
-                    {ADV_PAGES[advPg][0]}
-                    <small>
-                      {advPg + 1} / {ADV_PAGES.length}
-                    </small>
-                  </span>
-                  <button type="button" className="btn btn-ghost" aria-label="Next stat group" onClick={() => turn(1)}>
-                    ›
-                  </button>
-                </div>
-              )}
-              <div className="draft-age-filter">{sf.age}</div>
-              <details className="draft-filters">
-                <summary>Other filters{sf.otherActive || tk ? ' · active' : ''}</summary>
-                <div className="draft-view-controls">
-                  <TraitFilter value={tk} onChange={setTk} />
-                </div>
-                {sf.bar}
-              </details>
-              {sc.bar(true)}
-              {sc.Menu()}
               <div className="draft-table-wrap">
                 <table className="table draft-table" aria-label="Draft prospects">
                   <thead>
@@ -565,6 +622,9 @@ function DraftBoard({ vm }: { vm: VM }) {
                                 </div>
                               </div>
                             </td>
+                            <td className="draft-number" data-label="Pos">
+                              {p.pos}
+                            </td>
                             <td className="draft-number" data-label="Age">
                               {p.age}
                             </td>
@@ -642,6 +702,20 @@ function DraftBoard({ vm }: { vm: VM }) {
                                 >
                                   Draft player
                                 </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary draft-row-draft"
+                                  disabled={p.cant}
+                                  aria-label={'Draft ' + p.name + ' and sim to your next pick'}
+                                  onClick={event => {
+                                    event.stopPropagation();
+                                    const before = s.pi;
+                                    p.draft();
+                                    if (gm.state.pi > before) vm.simToMine();
+                                  }}
+                                >
+                                  and sim
+                                </button>
                               </td>
                             )}
                           </tr>
@@ -651,63 +725,23 @@ function DraftBoard({ vm }: { vm: VM }) {
                   </tbody>
                 </table>
               </div>
-              {stMode === 'adv' && advPg === 2 && (
-                <p className="draft-board-note">EPM, LEBRON and DARKO are box-score estimates for amateur seasons.</p>
-              )}
-              <p className="draft-board-note">
-                Click a row or its arrow to inspect the prospect below the board. Names open full profiles. Use checkboxes or
-                drag/shift-click to scout or shortlist several players.
-              </p>
-              {pg.pager}
+              <div className="draft-table-footer">
+                {stMode === 'adv' && advPg === 2 && (
+                  <p className="draft-board-note">EPM, LEBRON and DARKO are box-score estimates for amateur seasons.</p>
+                )}
+                <p className="draft-board-note">
+                  Click a row or its arrow to inspect the prospect above the tables. Names open full profiles. Use checkboxes or
+                  drag/shift-click to scout or shortlist several players.
+                </p>
+                {pg.pager}
+              </div>
             </>
           )}
         </section>
-        {(view !== 'mock' || !vm.dr.isCurrent) && preview && report && (
-          <section className="draft-selected-prospect" id="draft-selected-card" aria-label="Selected prospect">
-            {preview && report ? (
-              <div id={'draft-card-' + cls + '-' + preview.id} role="region" aria-label={preview.name + ' prospect card'}>
-                <DraftProspectCard
-                  vm={vm}
-                  player={preview}
-                  report={report}
-                  season={previewSeason}
-                  advanced={stMode === 'adv'}
-                  compact={!stats || stMode === 'cmb'}
-                  values={(stats && stMode !== 'cmb' ? ST : [MPG, ...TRAD]).map(([label, description, fn, dg]) => ({
-                    label,
-                    description,
-                    value: previewSeason ? f1(fn(previewSeason), dg ?? 1) : '—',
-                  }))}
-                  onShortlist={sc.onContext(preview.id)}
-                  onCollapse={() => {
-                    setSelected(null);
-                    document.getElementById('draft-name-' + preview.id)?.focus({ preventScroll: true });
-                  }}
-                />
-                {(hasCmb || cls === gm.Y) && (
-                  <details className="draft-workout-details" key={preview.id}>
-                    <summary>Combine &amp; workout</summary>
-                    {hasCmb ? (
-                      <CombineGrid p={gm.db.P[preview.id]} />
-                    ) : (
-                      <p className="draft-muted">
-                        The combine is held after the season review, before the lottery: the class’s top 70 are measured.
-                      </p>
-                    )}
-                    <WorkoutBlock vm={vm} p={gm.db.P[preview.id]} />
-                  </details>
-                )}
-              </div>
-            ) : (
-              <p className="draft-empty-preview draft-muted">
-                {boardRows.length ? 'Select a prospect to see his scouting report and draft options.' : 'No prospects match these filters.'}
-              </p>
-            )}
-          </section>
-        )}
+        {vm.dr.isCurrent && <DraftResults vm={vm} />}
         {vm.dr.isCurrent && (
-          <details className="draft-staff-disclosure" open={vm.dr.hasAdvice || undefined}>
-            <summary>Staff recommendations</summary>
+          <section className="draft-staff-disclosure">
+            <h3>Staff recommendations</h3>
             <section className="draft-staff-card">
               {vm.dr.hasAdvice && (
                 <div className="draft-advice">
@@ -730,7 +764,7 @@ function DraftBoard({ vm }: { vm: VM }) {
               )}
               {!vm.dr.hasAdvice && <p className="draft-muted">Ask your scouts or assistant GM for a recommendation from this board.</p>}
             </section>
-          </details>
+          </section>
         )}
       </div>
       {confirmAutoDraft && (

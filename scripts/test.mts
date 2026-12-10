@@ -31,6 +31,7 @@ const SCRIPTS = [
   'saveSummaries',
   'lazyBoxArchive',
   'viewVisibility',
+  'seasonRecapDraft',
   'staffContracts',
   'coachCarousel',
   'staffInterviews',

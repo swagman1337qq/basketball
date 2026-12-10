@@ -1,5 +1,6 @@
 import { canOfferSwap, toggleTradePick } from '../engine/pickRules';
 import { tradePickLabel } from './tradePickLabel';
+import { simToDraftPick } from './draftDesk';
 import { naturalDepthPositions } from './depthChart';
 import { openDraftPickTrade } from './tradeAssetTabs';
 import { excludePicks, excludePlayers, pickExcluded, playerExcluded } from '../engine/tradeExclusions';
@@ -1732,6 +1733,13 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
         via: ow !== x.orig ? 'via ' + T[x.orig].abbr : '',
         onClock: s.phase === 'draft' && i === s.pi && !x.pid,
         pid: x.pid,
+        tid: ow,
+        pos: x.pid ? P[x.pid]?.pos : null,
+        age: x.pid ? P[x.pid]?.age : null,
+        ovr: x.pid && P[x.pid] ? est(P[x.pid], 0) : null,
+        pot: x.pid && P[x.pid] ? est(P[x.pid], 1) : null,
+        canSim: s.phase === 'draft' && !x.pid && i > s.pi && !spect,
+        simTo: () => simToDraftPick(gm, i),
         pmeta: x.pid ? P[x.pid].pos + ' · ' + P[x.pid].ovr + '/' + P[x.pid].pot + ' · ' + (P[x.pid].from?.team || '') : '',
         openP: x.pid ? open(x.pid) : null,
         mine: mine2(ow),
@@ -4655,7 +4663,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     draftCols,
     draftRows,
     pastDrafts: [...new Set(Object.keys(d.pickUsed || {}).map(k => +k.split('-')[0]))].filter(y => y < gm.Y).sort((a, b) => b - a),
-    simToMine: () => gm.aiDraft(true),
+    simToMine: () => simToDraftPick(gm, gm.state.picks.length),
     simOne: () => gm.aiDraft(true, 1),
     simAll: () => gm.aiDraft(false),
     askScouts: () => gm.setState(st => ({ adv: { ...st.adv, scouts: true } })),
