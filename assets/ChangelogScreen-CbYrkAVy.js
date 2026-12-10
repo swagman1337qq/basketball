@@ -1,6 +1,14 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-Bfc2ysTK.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-BPFvoRt6.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
+
+## 2026-12-10
+
+### Added
+- **The season ends with a full awards recap.** Once the champion is decided, an in-game recap opens with the champions, Finals and Conference Finals MVPs, conference-best records, your existing individual awards and every All-League, All-Defensive and All-Rookie selection with statistics. Names and teams are clickable. Continue dismisses it for that season; reopen it from Awards whenever you want.
+
+### Changed
+- **The draft board and results stay open together.** Undrafted players and the complete pick-by-pick results sit side by side with portraits, separate position/age/overall/potential columns, clickable names and sortable results. The current team, next team and your next turn are visible above them. Start with 25 prospects visible; inspect a complete scouting card, college statistics and workouts on the same page. Trade or simulate to individual picks directly, and use Draft and sim to reach your next turn. Simulation stops before any team you control picks, including when automatic drafting is enabled.
 
 ## 2026-12-09
 
