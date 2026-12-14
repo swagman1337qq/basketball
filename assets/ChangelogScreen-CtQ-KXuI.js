@@ -1,6 +1,11 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-BPFvoRt6.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{D as t,p as n}from"./index-Ch9k3PMe.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
+
+## 2026-12-14
+
+### Fixed
+- **Draft players and stats stay visible.** The shared table-row layout could collapse the undrafted-player table, leaving only its controls and pagination. The prospect board and draft results now keep independent heights and scroll areas, with their headers still aligned. Traditional stats, all advanced groups and sorting remain on the same page.
 
 ## 2026-12-10
 
