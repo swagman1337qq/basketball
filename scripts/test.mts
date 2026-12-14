@@ -32,6 +32,7 @@ const SCRIPTS = [
   'lazyBoxArchive',
   'viewVisibility',
   'seasonRecapDraft',
+  'draftStats',
   'staffContracts',
   'coachCarousel',
   'staffInterviews',

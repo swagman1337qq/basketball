@@ -25,17 +25,19 @@ export function DraftResults({ vm }: { vm: VM }) {
   ];
   return (
     <section className="draft-results" aria-label="Draft results and pick order">
-      <div className="draft-table-controls">
-        <div className="draft-results-heading">
-          <h2>{s.phase === 'draft' || all.some((p: any) => p.pid) ? 'Draft results' : 'Projected pick order'}</h2>
-          <span className="draft-muted">
-            {all.filter((p: any) => p.pid).length} of {all.length} selected
-          </span>
+      <div className="draft-controls-slot">
+        <div className="draft-table-controls">
+          <div className="draft-results-heading">
+            <h2>{s.phase === 'draft' || all.some((p: any) => p.pid) ? 'Draft results' : 'Projected pick order'}</h2>
+            <span className="draft-muted">
+              {all.filter((p: any) => p.pid).length} of {all.length} selected
+            </span>
+          </div>
+          <label className="draft-results-search">
+            Search results
+            <input className="input" value={query} onChange={e => setQuery(e.target.value)} placeholder="Team, player or pick" />
+          </label>
         </div>
-        <label className="draft-results-search">
-          Search results
-          <input className="input" value={query} onChange={e => setQuery(e.target.value)} placeholder="Team, player or pick" />
-        </label>
       </div>
       <div className="draft-table-wrap draft-results-wrap">
         <table className="table draft-results-table" aria-label="Draft results">

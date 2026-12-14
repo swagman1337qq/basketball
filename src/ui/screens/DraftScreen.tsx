@@ -14,6 +14,7 @@ import { scoutReport } from '../../engine/scoutReport';
 import { DraftProspectCard } from './DraftProspectCard';
 import { DraftOrderStrip } from './DraftOrderStrip';
 import { DraftResults } from './DraftResults';
+import { DraftDeskLayout } from './DraftDeskLayout';
 import { teamWash } from '../teamTint';
 import { CombineGrid, WorkoutBlock } from './DraftWorkout';
 import { combineOf, ftIn, WO_MAX, woOpen, woUsed, worked } from '../../engine/workouts';
@@ -436,98 +437,100 @@ function DraftBoard({ vm }: { vm: VM }) {
           />
         </div>
       )}
-      <div className="draft-strip-layout">
+      <DraftDeskLayout layoutKey={cls + '|' + view + '|' + stMode}>
         {vm.dr.isFuture && <DraftOrderStrip vm={vm} />}
         <section className="draft-prospects" data-view={view} aria-label="Prospect workspace">
           {view === 'mock' && vm.dr.isCurrent ? (
             <MockDrafts vm={vm} />
           ) : (
             <>
-              <div className="draft-table-controls">
-                <div className="draft-prospect-heading">
-                  <h2>Undrafted players</h2>
-                  <span className="draft-muted">{boardRows.length} prospects</span>
-                </div>
-                <div className="draft-view-controls draft-stat-tabs">
-                  <button
-                    type="button"
-                    className={!stats ? 'btn btn-primary' : 'btn btn-secondary'}
-                    onClick={() => setStMode('')}
-                    aria-pressed={!stats}
-                  >
-                    Overview
-                  </button>
-                  <button
-                    type="button"
-                    className={stMode === 'trad' ? 'btn btn-primary' : 'btn btn-secondary'}
-                    onClick={() => pickMode('trad')}
-                    aria-pressed={stMode === 'trad'}
-                  >
-                    Show traditional stats
-                  </button>
-                  <button
-                    type="button"
-                    className={stMode === 'adv' ? 'btn btn-primary' : 'btn btn-secondary'}
-                    onClick={() => pickMode('adv')}
-                    aria-pressed={stMode === 'adv'}
-                  >
-                    Show advanced stats
-                  </button>
-                  {hasCmb && (
+              <div className="draft-controls-slot">
+                <div className="draft-table-controls">
+                  <div className="draft-prospect-heading">
+                    <h2>Undrafted players</h2>
+                    <span className="draft-muted">{boardRows.length} prospects</span>
+                  </div>
+                  <div className="draft-view-controls draft-stat-tabs">
                     <button
                       type="button"
-                      className={stMode === 'cmb' ? 'btn btn-primary' : 'btn btn-secondary'}
-                      onClick={() => pickMode('cmb')}
-                      aria-pressed={stMode === 'cmb'}
-                      title="The draft combine: heights, wingspans, reach and athletic testing for the class's top prospects"
+                      className={!stats ? 'btn btn-primary' : 'btn btn-secondary'}
+                      onClick={() => setStMode('')}
+                      aria-pressed={!stats}
                     >
-                      Combine
+                      Overview
                     </button>
-                  )}
-                  <div className="draft-direct-sorts" aria-label="Additional prospect sorts">
-                    {(vm.draftCols || [])
-                      .filter((c: any) => c.key === 'fromT' || (stats && c.key === 'hgt'))
-                      .map((c: any) => (
+                    <button
+                      type="button"
+                      className={stMode === 'trad' ? 'btn btn-primary' : 'btn btn-secondary'}
+                      onClick={() => pickMode('trad')}
+                      aria-pressed={stMode === 'trad'}
+                    >
+                      Show traditional stats
+                    </button>
+                    <button
+                      type="button"
+                      className={stMode === 'adv' ? 'btn btn-primary' : 'btn btn-secondary'}
+                      onClick={() => pickMode('adv')}
+                      aria-pressed={stMode === 'adv'}
+                    >
+                      Show advanced stats
+                    </button>
+                    {hasCmb && (
+                      <button
+                        type="button"
+                        className={stMode === 'cmb' ? 'btn btn-primary' : 'btn btn-secondary'}
+                        onClick={() => pickMode('cmb')}
+                        aria-pressed={stMode === 'cmb'}
+                        title="The draft combine: heights, wingspans, reach and athletic testing for the class's top prospects"
+                      >
+                        Combine
+                      </button>
+                    )}
+                    <div className="draft-direct-sorts" aria-label="Additional prospect sorts">
+                      {(vm.draftCols || [])
+                        .filter((c: any) => c.key === 'fromT' || (stats && c.key === 'hgt'))
+                        .map((c: any) => (
+                          <button
+                            type="button"
+                            className="btn btn-ghost"
+                            key={c.key}
+                            onClick={() => {
+                              setStSort(null);
+                              c.onClick();
+                            }}
+                          >
+                            Sort by {c.label}
+                            {c.arrow}
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                  {stMode === 'adv' && (
+                    <div className="draft-stat-group" role="group" aria-label="Advanced stat group">
+                      {ADV_PAGES.map(([title], index) => (
                         <button
+                          key={title}
                           type="button"
-                          className="btn btn-ghost"
-                          key={c.key}
-                          onClick={() => {
-                            setStSort(null);
-                            c.onClick();
-                          }}
+                          className={'btn ' + (advPg === index ? 'btn-primary' : 'btn-secondary')}
+                          aria-pressed={advPg === index}
+                          onClick={() => turn(index - advPg)}
                         >
-                          Sort by {c.label}
-                          {c.arrow}
+                          {title}
                         </button>
                       ))}
-                  </div>
+                    </div>
+                  )}
+                  <div className="draft-age-filter">{sf.age}</div>
+                  <details className="draft-filters">
+                    <summary>Other filters{sf.otherActive || tk ? ' · active' : ''}</summary>
+                    <div className="draft-view-controls">
+                      <TraitFilter value={tk} onChange={setTk} />
+                    </div>
+                    {sf.bar}
+                  </details>
+                  {sc.bar(true)}
+                  {sc.Menu()}
                 </div>
-                {stMode === 'adv' && (
-                  <div className="draft-stat-group" role="group" aria-label="Advanced stat group">
-                    {ADV_PAGES.map(([title], index) => (
-                      <button
-                        key={title}
-                        type="button"
-                        className={'btn ' + (advPg === index ? 'btn-primary' : 'btn-secondary')}
-                        aria-pressed={advPg === index}
-                        onClick={() => turn(index - advPg)}
-                      >
-                        {title}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <div className="draft-age-filter">{sf.age}</div>
-                <details className="draft-filters">
-                  <summary>Other filters{sf.otherActive || tk ? ' · active' : ''}</summary>
-                  <div className="draft-view-controls">
-                    <TraitFilter value={tk} onChange={setTk} />
-                  </div>
-                  {sf.bar}
-                </details>
-                {sc.bar(true)}
-                {sc.Menu()}
               </div>
               <div className="draft-table-wrap">
                 <table className="table draft-table" aria-label="Draft prospects">
@@ -766,7 +769,7 @@ function DraftBoard({ vm }: { vm: VM }) {
             </section>
           </section>
         )}
-      </div>
+      </DraftDeskLayout>
       {confirmAutoDraft && (
         <dialog
           ref={autoDraftDialog}
