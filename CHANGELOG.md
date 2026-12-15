@@ -2,6 +2,11 @@
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
+## 2026-12-15
+
+### Changed
+- **A little more room for available draft players.** The prospect board is wider and the results pane is narrower. Results use tighter columns and two-line player entries, keeping portraits, full names, schools, trade actions, position, age, overall and potential.
+
 ## 2026-12-14
 
 ### Fixed
