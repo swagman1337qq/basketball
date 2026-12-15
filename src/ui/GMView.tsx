@@ -1,6 +1,6 @@
 // Rarely visited screens load on demand (a smaller first download).
 import { godFill } from './kit';
-import { Fragment, lazy, Suspense } from 'react';
+import { Fragment, lazy, Suspense, useEffect } from 'react';
 import { AlmanacSidebar } from './shell/AlmanacSidebar';
 import { DeskRail } from './shell/DeskRail';
 import { BroadsheetMasthead } from './shell/BroadsheetMasthead';
@@ -69,10 +69,17 @@ import { PreFAScreen } from './screens/PreFAScreen';
 import { BoxScoreModal } from './modals/BoxScoreModal';
 import { SimMenu } from './SimMenu';
 import { GMSetupModal } from './modals/GMSetupModal';
-import { SeasonRecapModal } from './modals/SeasonRecapModal';
+import { SeasonRecapScreen } from './screens/SeasonRecapScreen';
+import { automaticSeasonRecap, pendingSeasonRecapYear } from './seasonRecap';
 import type { VM } from './vm';
 
 export function GMView({ vm }: { vm: VM }) {
+  const { gm, s } = vm.ctx;
+  const recapPending = pendingSeasonRecapYear(s, gm.Y) != null;
+  useEffect(() => {
+    const next = automaticSeasonRecap(gm.state, gm.Y);
+    if (next) gm.setState(next);
+  }, [gm, s]);
   return (
     <>
       <div
@@ -225,6 +232,7 @@ export function GMView({ vm }: { vm: VM }) {
                     {!!vm.is.playin && <PlayinScreen vm={vm} />}
                     {!!vm.is.lottery && <LotteryScreen vm={vm} />}
                     {!!vm.is.awards && <AwardsScreen vm={vm} />}
+                    {!!vm.is.seasonRecap && <SeasonRecapScreen vm={vm} />}
                     {!!vm.is.teams && <MyTeamsScreen vm={vm} />}
                     {!!vm.is.tactics && <TacticsScreen vm={vm} />}
                     {!!vm.is.scouting && <ScoutingScreen vm={vm} />}
@@ -263,10 +271,9 @@ export function GMView({ vm }: { vm: VM }) {
           (vm.ctx.s.dialog.type === 'sign' || vm.ctx.s.dialog.type === 'release' ? <ContractDialog vm={vm} /> : <ConfirmDialog vm={vm} />)}
         {vm.ctx.s.coachPid != null && <CoachProfile vm={vm} />}
         {vm.ctx.s.anPid != null && <AnalystProfile vm={vm} />}
-        {!!vm.ctx.s.letterOpen && !vm.spec.on && <OwnerLetterModal vm={vm} />}
+        {!!vm.ctx.s.letterOpen && !vm.spec.on && !recapPending && !vm.is.seasonRecap && <OwnerLetterModal vm={vm} />}
         {!!vm.ctx.s.specPick && vm.spec.on && <SpectatorPicker vm={vm} />}
         {!!vm.ctx.s.gmSetup && <GMSetupModal vm={vm} />}
-        <SeasonRecapModal vm={vm} />
         {vm.ctx.s.tour != null && (
           <Suspense fallback={null}>
             <TourOverlay vm={vm} />

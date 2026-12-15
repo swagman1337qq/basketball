@@ -1,6 +1,7 @@
 // Season awards: individual honors with the top of the voting, and the All-League teams. The players
 // of the team you're running now (and you, for Coach of the Year) are highlighted in its color.
 import { useState } from 'react';
+import { openSeasonRecap } from '../seasonRecap';
 import type { VM } from '../vm';
 import { h4Style, hlRow, Kicker, Link, muted, Seg, Swatch } from '../kit';
 import { awardDefs, runVote, VOTERS } from '../../engine/awards';
@@ -233,8 +234,8 @@ export function AwardsScreen({ vm }: { vm: VM }) {
           }}
         />
         {(s.history || []).some((h: any) => h.year === yr && h.champ != null) && (
-          <button className="btn btn-secondary" onClick={() => gm.setState({ seasonRecapOpen: yr })}>
-            Season recap
+          <button className="btn btn-secondary" onClick={() => gm.setState(st => openSeasonRecap(st, yr))}>
+            Season summary
           </button>
         )}
         <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: '12px', whiteSpace: 'nowrap' }}>

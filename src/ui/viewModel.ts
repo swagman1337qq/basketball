@@ -1,6 +1,7 @@
 import { canOfferSwap, toggleTradePick } from '../engine/pickRules';
 import { tradePickLabel } from './tradePickLabel';
 import { simToDraftPick } from './draftDesk';
+import { openSeasonRecap, seasonRecapYear } from './seasonRecap';
 import { naturalDepthPositions } from './depthChart';
 import { openDraftPickTrade } from './tradeAssetTabs';
 import { excludePicks, excludePlayers, pickExcluded, playerExcluded } from '../engine/tradeExclusions';
@@ -603,6 +604,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
   is.game = s.screen === 'game';
   is.playin = s.screen === 'playin';
   is.lottery = s.screen === 'lottery';
+  is.seasonRecap = s.screen === 'seasonRecap';
   const screenVisible = !s.modal && s.teamModal == null && !(s.boxId && d.boxes?.[s.boxId]);
   const visible = (key: string) => !!is[key] && screenVisible;
 
@@ -4278,6 +4280,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     career: 'Career & job market',
     press: 'Press room',
     awards: 'Awards',
+    seasonRecap: 'Season summary',
     teams: 'My teams',
     tactics: 'Tactics & rotation',
     scouting: 'Global scouting',
@@ -4338,6 +4341,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     career: 'Reputation ' + reputation(s) + ' · ' + (s.career?.seasons || []).length + ' seasons',
     press: 'Owners and GMs around the league, on the record',
     awards: 'Voted at the end of the regular season',
+    seasonRecap: 'Champions, awards and All-League selections',
     teams: s.managed.length + ' franchise' + (s.managed.length === 1 ? '' : 's') + ' under your control',
     tactics: 'You are GM and head coach',
     scouting: s.scouts.length + ' scouts · agent reputation ' + s.agentRep,
@@ -4425,6 +4429,21 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
   if (s.screen === 'game' && watched) {
     ph.note = 'Game result recorded · watching play by play';
     ph.actions = [act('Finish watching', () => finishWatching(gm), true)];
+  } else {
+    const recapYear = seasonRecapYear(s, gm.Y);
+    if (recapYear != null && !s.simming) {
+      ph.note = 'Season complete · review the season summary before continuing';
+      ph.actions = [
+        {
+          ...act(
+            away('seasonRecap') ? 'Back to season summary' : 'Season summary',
+            () => gm.setState(st => openSeasonRecap(st, recapYear)),
+            true,
+          ),
+          lead: true,
+        },
+      ];
+    }
   }
   const dg = s.dialog,
     dp = dg && P[dg.pid];

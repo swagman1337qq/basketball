@@ -1,15 +1,69 @@
 import type { Game } from '../engine/Game';
 
-/** Only a completed championship season opens automatically; dismissal survives a reload. */
+const complete = (s: any, year: number) => !!s.awards?.[year] && (s.history || []).some((h: any) => h.year === year && h.champ != null);
+
+/** Only an official completed season enters the summary; completion survives a reload. */
+export function pendingSeasonRecapYear(s: any, year: number): number | null {
+  return s.po?.champ != null && (s.seasonRecapSeen ?? 0) < year && complete(s, year) ? year : null;
+}
+
 export function seasonRecapYear(s: any, year: number): number | null {
   const requested = s.seasonRecapOpen;
-  const complete = (y: number) => !!s.awards?.[y] && (s.history || []).some((h: any) => h.year === y && h.champ != null);
-  if (requested != null && complete(requested)) return requested;
-  return s.po?.champ != null && (s.seasonRecapSeen ?? 0) < year && complete(year) ? year : null;
+  if (requested != null && complete(s, requested)) return requested;
+  return pendingSeasonRecapYear(s, year);
+}
+
+export function openSeasonRecap(s: any, year: number) {
+  return {
+    screen: 'seasonRecap',
+    seasonRecapOpen: year,
+    seasonRecapStarted: Math.max(s.seasonRecapStarted || 0, year),
+    modal: false,
+    teamModal: null,
+    boxId: null,
+    listModal: null,
+    q: '',
+    navTick: (s.navTick || 0) + 1,
+  };
+}
+
+/** Route once, after a watched game/simulation and other open UI have finished. */
+export function automaticSeasonRecap(s: any, year: number) {
+  const pending = pendingSeasonRecapYear(s, year);
+  if (
+    pending == null ||
+    (s.seasonRecapStarted || 0) >= pending ||
+    (s.seasonRecapOpen != null && s.seasonRecapOpen !== pending) ||
+    s.screen === 'game' ||
+    s.simming ||
+    s.modal ||
+    s.teamModal != null ||
+    s.listModal ||
+    s.boxId ||
+    s.dialog ||
+    s.coachPid != null ||
+    s.anPid != null ||
+    s.gmSetup ||
+    s.tour != null ||
+    s.specPick
+  )
+    return null;
+  return openSeasonRecap(s, pending);
 }
 
 export function dismissSeasonRecap(s: any, year: number) {
   return { seasonRecapSeen: Math.max(s.seasonRecapSeen || 0, year), seasonRecapOpen: null };
+}
+
+export function continueSeasonRecap(s: any, currentYear: number, year: number) {
+  const finishing = pendingSeasonRecapYear(s, currentYear) === year;
+  const letter = finishing && !s.spectator && s.letters?.[year]?.length > 0 && (s.letterUnread === year || s.letterOpen === year);
+  return {
+    ...dismissSeasonRecap(s, year),
+    screen: finishing ? 'playoffs' : 'awards',
+    awardsYear: finishing ? null : year,
+    ...(letter ? { letterOpen: year, letterUnread: s.letterUnread === year ? null : s.letterUnread } : {}),
+  };
 }
 
 export function seasonRecap(g: Game, year: number) {

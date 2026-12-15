@@ -5,6 +5,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 ## 2026-12-15
 
 ### Changed
+- **A season summary screen before the owner letter.** When the playoffs finish, the full summary appears as a normal screen. Continue opens the owner's letter next. Player and team links let you inspect profiles and rosters, then return without skipping the summary; past summaries still open from Awards.
 - **A little more room for available draft players.** The prospect board is wider and the results pane is narrower. Results use tighter columns and two-line player entries, keeping portraits, full names, schools, trade actions, position, age, overall and potential.
 
 ## 2026-12-14
