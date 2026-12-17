@@ -1,6 +1,11 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-CVjlBQzO.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-lNzDOYpy.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
+
+## 2026-12-17
+
+### Fixed
+- **Watch your team's play-in game from the bracket.** The Watch button now starts the game and its replay instead of opening an empty viewer. It selects the correct club when you control multiple teams, respects unread-mail stops, and returns to the play-in bracket when you finish. Results and player statistics are recorded once, including after saving or leaving early.
 
 ## 2026-12-15
 
