@@ -21,6 +21,7 @@ const sessions = new WeakMap<Game, WatchedGame>();
 const starting = new WeakMap<Game, Promise<WatchedGame | null>>();
 // Destinations and callbacks stay outside league state and saves.
 const pendingLeaves = new WeakMap<Game, PendingLeave>();
+const returnScreen = (phase: string) => (phase === 'regular' ? 'dash' : phase === 'playin' ? 'playin' : 'playoffs');
 export const getWatchedGame = (g: Game) => sessions.get(g);
 export const isWatchingGame = (g: Game) => !!sessions.get(g) && !sessions.get(g)!.replay.sim.done;
 
@@ -65,7 +66,7 @@ export function acceptWatchedLeave(g: Game): Promise<void> {
     const current = pending.current;
     current.replay.toEnd();
     current.close();
-    g.setState({ screen: current.phase === 'regular' ? 'dash' : 'playoffs', dialog: null });
+    g.setState({ screen: returnScreen(current.phase), dialog: null });
     await pending.next();
   })();
   return pending.finishing;
@@ -76,7 +77,7 @@ export function finishWatching(g: Game) {
   if (!current) return;
   current.replay.toEnd();
   current.close();
-  g.setState({ screen: current.phase === 'regular' ? 'dash' : 'playoffs', dialog: null });
+  g.setState({ screen: returnScreen(current.phase), dialog: null });
 }
 
 // The league records the finished result when viewing starts. The viewer only
@@ -131,7 +132,7 @@ export function startWatchedGame(g: Game): Promise<WatchedGame | null> {
         patch.anPid != null ||
         patch.letterOpen != null;
       if (!leaves || sessions.get(g) !== current) return true;
-      const returnTo = current.phase === 'regular' ? 'dash' : 'playoffs';
+      const returnTo = returnScreen(current.phase);
       const destination = { ...patch, screen: patch.screen ?? returnTo };
       if (patch.pageStack) destination.pageStack = patch.pageStack.map((p: any) => (p.sc === 'game' ? { ...p, sc: returnTo } : p));
       if (!confirmWatchedLeave(g, () => g.setState(destination))) return false;

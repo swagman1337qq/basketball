@@ -465,6 +465,8 @@ All in `src/engine/`.
 
 ## Known issues to address
 
+- [x] **Play-in bracket Watch opened an empty viewer.** Fixed 2026-12-17: `PlayoffsScreen.tsx` `PlayinBracket` calls the shared `viewModel.ts` `watchGame` handler through `vm.watchTeam`, which starts `watchedGame.ts` and switches to the clicked managed club if needed. Dashboard, schedule and phase-bar Watch use the same startup path; blocking mail opens the Mailbox. `watchedGame.ts` returns to `playin` after play-in playback and uses that destination for leave/history navigation. Engine game rules and recording are unchanged. `scripts/playinWatch.mts` reproduces the original actual-button failure, then covers seeds 7–10, deciding games, multiple managed teams, viewer rendering, exact results/all stat fields, double-clicks, save/reload, early leave and mail holds. Included in `scripts/test.mts`; the existing `watchedGame.mts` keeps regular-season and playoff regression coverage.
+
 - [x] **The season summary was a popup rather than a postseason screen.** Replaced 2026-12-15 with `SeasonRecapScreen`, routed before the owner letter. Continue completes the summary and opens the existing unread letter; the main-screen router, navigation history and persisted progress keep links/reloads safe. No simulation or award calculations change.
 
 - [x] **Draft results took too much room from available players.** Adjusted 2026-12-15 in `DraftDesk.css`: desktop columns use 1.25:1 rather than 1.05:1 (about 56% for prospects); results have compact fixed-width Pick/Team/Pos/Age/OVR/POT columns and a flexible full-name column. School and the existing trade action share the second line. Portraits, all values, full text, sorting and narrow-screen stacking remain; no draft logic changes.

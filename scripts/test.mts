@@ -24,6 +24,7 @@ const SCRIPTS = [
   'offensiveWorkload',
   'defensiveWorkload',
   'watchedGame',
+  'playinWatch',
   'playerPersistence',
   'playerSaveWorker',
   'profileStatsWorker',

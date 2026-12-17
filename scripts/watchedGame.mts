@@ -152,7 +152,7 @@ try {
   const piRecorded = records(pi);
   finishWatching(pi);
   assert.equal(records(pi), piRecorded);
-  assert.equal(pi.state.screen, 'playoffs');
+  assert.equal(pi.state.screen, 'playin');
 
   const early: Game = newLeague(637);
   clr(early);

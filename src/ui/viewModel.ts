@@ -618,6 +618,17 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       : (regularGame ?? { opp: s.me === 0 ? 1 : 0, home: true }),
     opp = T[g.opp];
   const canWatch = !s.simming && ((s.phase === 'regular' && !!regularGame) || !!post);
+  const watchGame = async (tid = gm.state.me) => {
+    if (gm.busy || gm.state.simming || !gm.isUser(gm.state, tid)) return null;
+    if (gm.mailWaiting()) {
+      go('mail')();
+      return null;
+    }
+    if (!getWatchedGame(gm) && tid !== gm.state.me) gm.switchTeam(tid);
+    const session = await startWatchedGame(gm);
+    if (!session && gm.mailWaiting()) go('mail')();
+    return session;
+  };
   const rest = regularGame && s.phase === 'regular' && gm.db.calendarV ? gm.restDays(s.me, regularGame.day) : null;
   const next = {
     logo: logo(g.opp, 40),
@@ -3662,7 +3673,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
   const watch = post
     ? [
         act('Watch your game', () => {
-          void startWatchedGame(gm);
+          void watchGame();
         }),
       ]
     : [];
@@ -4572,15 +4583,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
           ? 'To the champion'
           : 'To opening night'
       : 'Play one week',
-    /* plays it in the background: you stay on your screen (Watch your game is in the sim menu) */ watch1: async () => {
-      if (gm.mailWaiting()) {
-        go('mail')();
-        return;
-      }
-      if (!canWatch) return;
-      await startWatchedGame(gm);
-      if (gm.mailWaiting() && !getWatchedGame(gm)) go('mail')();
-    },
+    watch1: () => watchGame(),
+    watchTeam: watchGame,
     quick1: () => {
       if (!confirmWatchedLeave(gm, () => buildView(gm, rootRef, extra).quick1())) return;
       if (gm.mailWaiting()) go('mail')();

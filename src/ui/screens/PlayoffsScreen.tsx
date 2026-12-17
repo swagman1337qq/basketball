@@ -266,9 +266,8 @@ export function PlayinBracket({ vm }: { vm: VM }) {
                     {next && mineGame && (
                       <button
                         className="btn btn-primary"
-                        onClick={() => {
-                          if (gm.canPlay()) gm.setState({ screen: 'game' });
-                        }}
+                        disabled={!!s.simming}
+                        onClick={() => vm.watchTeam(x.a === s.me || x.b === s.me ? s.me : isMine(x.a) ? x.a : x.b)}
                         style={{ fontSize: '12px', padding: '3px 10px', marginTop: '2px' }}
                       >
                         Watch
