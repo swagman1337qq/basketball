@@ -1,6 +1,17 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-lNzDOYpy.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-C3MmDL-K.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
+
+## 2026-12-20
+
+### Changed
+- **The postseason plays like the NBA's.** Two changes below make the team that's best on playoff day more likely to win: in replays of six saved postseasons it won 22% of titles instead of 15%. Over full seasons the gap is smaller, because single games are still a bit more random than real ones (more to come).
+- **Postseason games are every other day,** as in the NBA, so stars recover between games instead of wearing down series after series.
+- **Stars play through knocks in the playoffs.** AI teams now play through injuries expected to last up to 4 games in the play-in and playoffs (at reduced strength), as your team already did by default. Before, they sat out every one, so a contender's star could miss half a series with a minor injury.
+
+### Fixed
+- **Easy lineup plays your stars playoff minutes.** With Easy lineup on, your team kept its regular-season minutes in the postseason while every other team rode its starters; it now uses the coach's playoff rotation. Minutes you set by hand stay yours.
+- **Hard-capped teams can fill their rosters at camp.** A team that used its mid-level could end free agency with exactly enough room under the apron for its last minimum contracts, then be a cent over when salaries rolled over for the new season, and open the season short-handed. Salaries are now projected to the cent.
 
 ## 2026-12-17
 
