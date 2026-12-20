@@ -221,11 +221,12 @@ export const LINEUP = { reg: 0.35, back: 0.005 };
 // The venue's weight (GameSim: away role players' efficiency and ball security, and the defense they give the home
 // team's shooters).
 export const VENUE = { k: 1 };
-// A team's shooting touch for the night (GameSim.nightTouch): its spread, on every shot's make chance. 2026-12-20: 0.07 →
-// 0.035. At 0.07 the same two teams' margins varied about 13.7 points from game to game (with no touch, 12.3) and a team's
-// shooting about 6.3 points of FG% (the NBA's is about 5.5, mostly the luck of ~88 shots): favorites lost too often, and
-// playoff series and titles spread among too many teams. At 0.035: margins about 12.5, as in the NBA.
-export const NIGHT = { touch: 0.035 };
+// A team's shooting touch for the night (GameSim.nightTouch): its spread, on every shot's make chance. At 0.07 the same
+// two teams' margins vary about 13.7 points game to game (12.3 with none; the NBA about 12.5), so favorites lose a little
+// too often. Halving it (tried 2026-12-20) fixed that but spread the standings past the NBA's (win% sd .148 → .169, best
+// record about 67 wins): team strength gaps are wider than the NBA's and this luck offsets them. Kept until a
+// rebalance of both (FEATURE_MAP known issues).
+export const NIGHT = { touch: 0.07 };
 // The scoreboard: a team well ahead relaxes (looser shots, careless passes) and one well behind plays
 // with urgency, so margins drift back a little, as in real games: NBA margins vary about 12–13 points
 // around what the two teams' strength predicts (independent trips alone would give about 18).
