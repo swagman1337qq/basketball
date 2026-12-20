@@ -6977,9 +6977,12 @@ export class Game {
   // Cap hit: salary (or the 2-year minimum for a one-year veteran minimum deal) plus likely bonuses.
   // In free agency (the new league year) a continuing contract counts at next season's salary.
   capHit(p) {
+    // In free agency, next season's salary, rounded to the cent as the summer's rollover stores it (2026-12-20: unrounded,
+    // a hard-capped team could sit exactly at the apron with its minimum spots reserved in free agency, then be a cent
+    // over after the rollover and unable to fill its roster).
     const next =
       this.state?.phase === 'fa' && p.capOverride == null && p.exp > this.Y && p.signed?.season !== this.Y + 1 && p.raise
-        ? p.amt + (p.raiseBase ?? p.amt) * p.raise
+        ? +(p.amt + (p.raiseBase ?? p.amt) * p.raise).toFixed(2)
         : p.amt;
     return (p.capOverride ?? next) + (p.inc || []).filter(x => x.likely).reduce((a, x) => a + x.amt, 0);
   }

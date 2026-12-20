@@ -116,5 +116,18 @@ test('trade preserves pending qualifying offers as well as minimum spots', () =>
     JSON.stringify(r),
   );
 });
+// A raise projected in free agency is the salary the summer's rollover stores, to the cent (2026-12-20: unrounded, a
+// team reserved its minimum spots exactly in free agency, then sat a cent over the apron at camp and couldn't fill).
+{
+  Math.random = mulberry32(5);
+  const g: any = Game.create(5, [0], { spectate: true });
+  const p = g.db.P[g.state.rosters[3][0]];
+  Object.assign(p, { amt: 13.37, raiseBase: 13.37, raise: 0.05, exp: g.Y + 3, capOverride: undefined, inc: [] });
+  delete p.signed;
+  g.state.phase = 'fa';
+  const projected = g.capHit(p);
+  assert.equal(projected, +(13.37 + 13.37 * 0.05).toFixed(2), 'projected at the cent');
+  assert.equal(projected, g.salAt(p, g.Y + 1), 'equal to the salary the rollover stores');
+}
 assert.equal(failures.length, 0, failures.join('; '));
 console.log('hard-cap roster and qualifying-offer checks passed');
