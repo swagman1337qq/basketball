@@ -2060,7 +2060,7 @@ export class Game {
       t.kind = kind;
       t.str = str ?? K[2] + rnd() * (K[3] - K[2]);
       // Keep recognizable team tiers without concentrating every strong reserve on a few clubs.
-      const rosterStrength = 50 + 0.56 * (t.str - 50);
+      const rosterStrength = 50 + Game.ROSTER_SPREAD * (t.str - 50);
       const slots = ['G', 'G', 'G', 'G', 'G', 'W', 'W', 'W', 'W', 'B', 'B', 'B', 'B', 'B'];
       for (let i = slots.length - 1; i > 0; i--) {
         const j = Math.floor(rnd() * (i + 1));
@@ -2117,7 +2117,7 @@ export class Game {
       low.forEach(t => {
         const short = -Game.ROSTER_FLOOR - (rate(t.tid) - avg);
         rosters[t.tid].forEach((id: number) => delete P[id]);
-        buildRoster(t, teams.indexOf(t), t.str + (short + 0.3) / 0.56); // a roster's level moves 0.56 a point of strength
+        buildRoster(t, teams.indexOf(t), t.str + (short + 0.3) / Game.ROSTER_SPREAD); // a roster's level moves ROSTER_SPREAD a point of strength
       });
     }
     // About 90 unsigned players at any time in season, like the NBA's pool of veterans, CCP
@@ -2533,7 +2533,12 @@ export class Game {
   // 100: roughly 15–20 future starters (56+), 3–4 All-Stars (63+) and about one franchise player (70+),
   // plus a rare generational talent; hidden gems add to it later. (Ceilings set as "today plus a big
   // gap" made a third of every class a future star, and the league inflated for a decade.)
-  static ROSTER_FLOOR = 4.5; // a new league: no team's top-player rating more than this below the league's (makeDB)
+  // A new league (makeDB): no team's rating more than ROSTER_FLOOR below the league's, and each roster sits ROSTER_SPREAD
+  // of its tier strength from average. 2026-12-20: 4.5 → 4.0 and 0.56 → 0.48, with the calmer nightly shooting form
+  // (sim.ts NIGHT): first seasons' standings spread as before (win% sd about .163 over 8 new leagues), the weakest team
+  // about 16 wins instead of 8–14.
+  static ROSTER_FLOOR = 4.0;
+  static ROSTER_SPREAD = 0.48;
   static REBUILD_YOUNG = 3; // a new league's rebuilding team: raw 20–22-year-olds in its top eight, at most (makeDB)
   // Age on draft night, the NBA's mix (both rounds, recent drafts): most are 19 or 20 (one-and-done
   // freshmen and sophomores), a few 18-year-olds straight from high school or a junior team, and a long

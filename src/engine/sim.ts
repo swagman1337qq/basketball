@@ -226,7 +226,7 @@ export const VENUE = { k: 1 };
 // too often. Halving it (tried 2026-12-20) fixed that but spread the standings past the NBA's (win% sd .148 → .169, best
 // record about 67 wins): team strength gaps are wider than the NBA's and this luck offsets them. Kept until a
 // rebalance of both (FEATURE_MAP known issues).
-export const NIGHT = { touch: 0.07 };
+export const NIGHT = { touch: 0.035 };
 // The scoreboard: a team well ahead relaxes (looser shots, careless passes) and one well behind plays
 // with urgency, so margins drift back a little, as in real games: NBA margins vary about 12–13 points
 // around what the two teams' strength predicts (independent trips alone would give about 18).
