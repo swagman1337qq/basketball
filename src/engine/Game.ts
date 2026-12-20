@@ -2840,6 +2840,19 @@ export class Game {
     if (d < 0) out[8] -= d; // a low-Endurance star gives his minutes to the 9th man
     return out;
   }
+  // How many games an injury can be expected to last and the player still plays through it, at reduced strength
+  // (simTeam: dtd). A team you run follows its Roster setting (Play through injuries: none in the season, 4 games in
+  // the playoffs unless you change it). Everyone else (AI teams, and yours on Easy injuries) plays through nothing in
+  // the season and through injuries of up to 4 games in the postseason, as NBA players do (2026-12-20: AI teams sat
+  // out every knock in the playoffs, so their heavy-minute stars missed whole series).
+  static PO_PLAY_THROUGH = 4;
+  playThrough(s, tid: number, post: boolean): number {
+    if (this.isUser(s, tid) && !s.easy?.injuries) {
+      const c = this.clubOf(s, tid);
+      return (c?.ptInj || { reg: 0, po: 4 })[post ? 'po' : 'reg'] ?? 0;
+    }
+    return post ? Game.PO_PLAY_THROUGH : 0;
+  }
   rotationFor(s, tid) {
     if (s.phase !== 'playoffs' || !s.po) return Game.ROTATION;
     const ser = (s.po.rounds || []).flat().find((x: any) => (x.a === tid || x.b === tid) && x.wa < 4 && x.wb < 4);
@@ -3035,7 +3048,7 @@ export class Game {
     const post = s.phase === 'playoffs' || s.phase === 'playin';
     // Play through injuries: a managed club's setting (days of injury he'll play through,
     // regular season and postseason); he plays at reduced strength.
-    const thr = user && !s.easy?.injuries ? ((club?.ptInj || { reg: 0, po: 4 })[post ? 'po' : 'reg'] ?? 0) : 0,
+    const thr = this.playThrough(s, tid, post),
       hurt = (p: any) => !!p.inj && !p.inj.dtd && p.inj.games <= thr;
     let ids = s.rosters[tid].filter(id => this.canPlay1(s, P[id], post, hurt));
     if (!user) ids = this.aiOrder(s, tid).filter(id => ids.includes(id)); // AI: best first, and real minutes for a young high pick (rosterAI)
@@ -3162,9 +3175,14 @@ export class Game {
     return ids.slice().sort((a, b) => v(b) - v(a));
   }
   userTargets(s, ids: number[], ROT: number[]) {
+    // Easy lineup sets everyone's minutes once a week in the season (easy.ts easyLineups); in the play-in and playoffs
+    // the coach's postseason rotation applies instead (2026-12-20: those regular-season minutes carried over, so a team
+    // on Easy lineup played its bench as in November while everyone else rode its starters).
     const P = this.db.P,
-      man = ids.filter(id => P[id].rot != null),
-      auto = ids.filter(id => P[id].rot == null);
+      easyPost = !!s.easy?.lineup && (s.phase === 'playoffs' || s.phase === 'playin'),
+      set = (id: number) => !easyPost && P[id].rot != null,
+      man = ids.filter(set),
+      auto = ids.filter(id => !set(id));
     const byVal = this.userRank(ids),
       want = new Map<number, number>();
     auto.forEach(id => want.set(id, ROT[byVal.indexOf(id)] ?? 0));
@@ -3173,7 +3191,7 @@ export class Game {
       k = sum > 0 ? left / sum : 0;
     return ids.map(id => {
       const p = P[id];
-      if (p.rot != null) return p.rot;
+      if (set(id)) return p.rot;
       const m = Math.min(40, want.get(id)! * k);
       return p.minMin ? Math.max(p.minMin, m) : m;
     });
@@ -3182,7 +3200,8 @@ export class Game {
   minutesPlan(s, tid) {
     const P = this.db.P,
       post = s.phase === 'playoffs' || s.phase === 'playin',
-      ids = (s.rosters[tid] || []).filter(id => this.canPlay1(s, P[id], post)),
+      thr = this.playThrough(s, tid, post), // (as simTeam: whoever plays through an injury is in the plan)
+      ids = (s.rosters[tid] || []).filter(id => this.canPlay1(s, P[id], post, (p: any) => !!p.inj && !p.inj.dtd && p.inj.games <= thr)),
       ROT = this.starMinutes(
         this.rotationFor(s, tid),
         this.userRank(ids).map(id => P[id]),
@@ -4075,7 +4094,11 @@ export class Game {
       );
     return { res, log: { day: s.day, h: home, a: away, hp: res.home.pts, ap: res.away.pts, ot: res.ot, po: kind, bid } };
   }
-  private postConditions(s, rosters, results) {
+  // After a postseason day's games: fatigue and injuries. Postseason games come about every other day in the NBA, so
+  // each postseason day recovers two days' worth (2026-12-20: one day's recovery between daily games wore heavy-minute
+  // starters down series after series and fed their injury risk, which made the playoffs a lottery).
+  static PO_RECOVERY = 2;
+  private postConditions(s, rosters, results, recovery = 1) {
     const mins: Record<number, number> = {},
       participating = {};
     results.forEach(res =>
@@ -4086,7 +4109,7 @@ export class Game {
         });
       }),
     );
-    this.fatigueTick(rosters, mins);
+    this.fatigueTick(rosters, mins, recovery);
     const injuries: any[] = [];
     this.injTick(participating, s.day, s, injuries, mins);
     Object.assign(rosters, participating);
@@ -4146,7 +4169,7 @@ export class Game {
           if (A.done && B.done) Object.assign(C, { a: A.l, sa: A.l === A.a ? 7 : 8, b: B.w, sb: B.w === B.a ? 9 : 10 });
         }
       });
-      const injuries = this.postConditions(s, rosters, results);
+      const injuries = this.postConditions(s, rosters, results, Game.PO_RECOVERY);
       const alive = new Set<number>(['East', 'West'].flatMap(c => (s.seeds?.[c] || []).slice(0, 10))); // still playing: the top six and the play-in
       this.healCal({ ...s, day: s.day + 1, rosters }, rosters, alive);
       return {
@@ -4276,7 +4299,7 @@ export class Game {
                 );
             });
         });
-        const injuries = this.postConditions({ ...s, day, rosters: poRosters }, poRosters, results);
+        const injuries = this.postConditions({ ...s, day, rosters: poRosters }, poRosters, results, Game.PO_RECOVERY);
         if (injuries.length)
           st.lgLog = [...injuries.map(x => ({ day, type: 'Injury', teams: s.teams[x.tid].abbr, text: x.text })), ...st.lgLog];
         day++;
@@ -6510,8 +6533,7 @@ export class Game {
         inj.until =
           s.phase === 'regular' && this.db.calendarV ? this.calNow(s) + Math.round(inj.games * 2.14) : this.injUntil(s, inj.games, day, +k);
         if (this.isUser(s, +k) && !inj.dtd && !p.preInj) {
-          const c = this.clubOf(s, +k),
-            thr = s.easy?.injuries ? 0 : ((c?.ptInj || { reg: 0 })[s.phase === 'regular' ? 'reg' : 'po'] ?? 0);
+          const thr = this.playThrough(s, +k, s.phase === 'playoffs' || s.phase === 'playin');
           if (inj.games > thr) this.injAway(rosters, +k, p);
         }
         if (p.inj) this.injDone(p, s); // a new injury on top of a knock he was playing through: that one's over

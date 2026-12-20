@@ -101,6 +101,7 @@ const SCRIPTS = [
   'mailStops',
   'preFAAcceptAll',
   'longSaves',
+  'playoffConditions',
 ];
 const SLOW = new Set([
   'gamePoolRules',

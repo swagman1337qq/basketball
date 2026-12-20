@@ -218,6 +218,14 @@ export const CAL: Record<Zone | 'ft', number> = { rim: 0.007, mid: 0.008, c3: 0.
 // league-wide lift the correction used to give (the average lineup's shot-making sits below the baseline), so a new
 // league's first season scores as before.
 export const LINEUP = { reg: 0.35, back: 0.005 };
+// The venue's weight (GameSim: away role players' efficiency and ball security, and the defense they give the home
+// team's shooters).
+export const VENUE = { k: 1 };
+// A team's shooting touch for the night (GameSim.nightTouch): its spread, on every shot's make chance. 2026-12-20: 0.07 →
+// 0.035. At 0.07 the same two teams' margins varied about 13.7 points from game to game (with no touch, 12.3) and a team's
+// shooting about 6.3 points of FG% (the NBA's is about 5.5, mostly the luck of ~88 shots): favorites lost too often, and
+// playoff series and titles spread among too many teams. At 0.035: margins about 12.5, as in the NBA.
+export const NIGHT = { touch: 0.035 };
 // The scoreboard: a team well ahead relaxes (looser shots, careless passes) and one well behind plays
 // with urgency, so margins drift back a little, as in real games: NBA margins vary about 12–13 points
 // around what the two teams' strength predicts (independent trips alone would give about 18).
@@ -993,11 +1001,11 @@ type Ev = (ids: number[], text: () => string, sub?: () => string, scoring?: bool
 export class GameSim {
   q = 1;
   t = 720;
-  // Shared game-night shooting form adds variance independent of roster strength.
+  // Shared game-night shooting form adds variance independent of roster strength (its size: NIGHT.touch).
   private touch: Record<Side, number> = { home: this.nightTouch(), away: this.nightTouch() };
 
   private nightTouch() {
-    return 0.07 * (Math.random() + Math.random() + Math.random() - 1.5);
+    return NIGHT.touch * (Math.random() + Math.random() + Math.random() - 1.5);
   }
 
   pos: Side = Math.random() < 0.5 ? 'home' : 'away';
@@ -1437,9 +1445,9 @@ export class GameSim {
       awayDef = defK === 'away';
     const roadPen = (p: SimPlayer) =>
       awayOff && !p.villain && C(p).role && !C(p).star
-        ? (p.crowd ? 0.026 : 0.013) * cl(1 - ((p.poise ?? POISE_MID) - POISE_MID) / 60, 0.3, 1.6)
+        ? VENUE.k * (p.crowd ? 0.026 : 0.013) * cl(1 - ((p.poise ?? POISE_MID) - POISE_MID) / 60, 0.3, 1.6)
         : 0; // poise steadies him on the road
-    const roadDef = awayDef ? onD.filter(p => C(p).role && !C(p).star).length * 0.002 : 0;
+    const roadDef = awayDef ? VENUE.k * onD.filter(p => C(p).role && !C(p).star).length * 0.002 : 0;
     const condPen = (p: SimPlayer) =>
       (p.adj ? 0.03 : 0) + (p.dtd ? 0.03 : 0) + (p.conf == null ? 0 : cl((50 - p.conf) * 0.0004, -0.012, 0.012));
 
