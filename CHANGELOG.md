@@ -2,6 +2,17 @@
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
+## 2026-12-20
+
+### Changed
+- **The best teams win more titles.** In 48 test seasons the team with the best record won 35% of titles (it was 23%; the NBA over the last 20 years: about a third), a team with a top-three record won 69% (was 56%), and champions with fewer than 50 wins became rarer (3 in 48 seasons, was 5). The changes below are why.
+- **Postseason games are every other day,** as in the NBA, so stars recover between games instead of wearing down series after series.
+- **Stars play through knocks in the playoffs.** AI teams now play through injuries expected to last up to 4 games in the play-in and playoffs (at reduced strength), as your team already did by default. Before, they sat out every one, so a contender's star could miss half a series with a minor injury.
+- **Single games are a little less of a coin flip.** A team's shooting luck on a given night now swings about half as much, so the better team wins a little more often, as in the NBA: the same two teams' margins vary about 12.5 points from game to game, as real ones do, instead of about 14. Standings spread a touch wider and stay in the NBA's range.
+
+### Fixed
+- **Easy lineup plays your stars playoff minutes.** With Easy lineup on, your team kept its regular-season minutes in the postseason while every other team rode its starters; it now uses the coach's playoff rotation. Minutes you set by hand stay yours.
+
 ## 2026-12-17
 
 ### Fixed
