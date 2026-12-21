@@ -1315,13 +1315,6 @@ export function aiFreeAgencyDay(g: Game, s: any, box: Box, lgLog: any[], offerSh
     const teams = shuffle(T.map(t => t.tid).filter(t => !g.isUser(s, t))).sort(
       (a, b) => (b === p.birdTid ? 1 : 0) - (a === p.birdTid ? 1 : 0) || under(b) - under(a) || Math.max(0, room(b)) - Math.max(0, room(a)),
     );
-    // A free agent good enough to have choices (FA_CHOOSY and up, not restricted) hears from up to FA_OFFERS teams and
-    // picks one (faChoice): money, winning, market, role, loyalty, each as much as it matters to him. Everyone else
-    // signs with the first team that can pay him, as before (2026-12-21: stars used to go to whichever team had the
-    // most cap room, usually a rebuilding one).
-    const choosy = !p.rfa && p.ovr >= FA_CHOOSY,
-      offers: { t: number; terms: Terms }[] = [];
-    let signed = false;
     for (const t of teams) {
       if (p.noResign?.tid === t && p.noResign.season === g.Y) continue; // he left this team (or asked out of it)
       const ids = box.rosters[t],
@@ -1341,11 +1334,6 @@ export function aiFreeAgencyDay(g: Game, s: any, box: Box, lgLog: any[], offerSh
           Math.max(g.teamCeiling(T[t]) + (ownB && p.ovr >= 62 ? 8 : 0), N.CAP, ownB ? keepStarLimit(g, s, box.rosters, t, p, stratOf()) : 0)
       )
         continue;
-      if (choosy) {
-        offers.push({ t, terms });
-        if (offers.length >= FA_OFFERS) break;
-        continue;
-      }
       if (p.rfa && p.rfa.tid !== t) {
         // offer sheet
         const orig = p.rfa.tid,
@@ -1396,50 +1384,9 @@ export function aiFreeAgencyDay(g: Game, s: any, box: Box, lgLog: any[], offerSh
         } // he waits for your answer
       }
       lgLog.unshift({ day: s.day, type: 'Signing', teams: T[t].abbr, pids: [id], text: applySigning(g, st, box, t, p, terms) });
-      signed = true;
       break;
     }
-    if (choosy && offers.length && !signed) {
-      const best = offers
-        .map(o => ({ ...o, v: faChoice(g, st, p, o.t, o.terms) + (Math.random() - 0.5) * 0.1 }))
-        .sort((a, b) => b.v - a.v)[0];
-      const { t, terms } = best;
-      // Your own unrestricted free agent: before he signs elsewhere his agent gives you a last call (agentCall).
-      if (calls && p.birdTid != null && p.birdTid !== t && g.isUser(s, p.birdTid) && !s.easy?.fa && p.called !== g.Y) {
-        p.called = g.Y;
-        const c = agentCall(g, st, p.birdTid, t, p, terms);
-        if (c) {
-          calls.push(c);
-          box.fa.splice(box.fa.indexOf(id), 1);
-          continue;
-        } // he waits for your answer
-      }
-      lgLog.unshift({ day: s.day, type: 'Signing', teams: T[t].abbr, pids: [id], text: applySigning(g, st, box, t, p, terms) });
-    }
   }
-}
-
-// Free agents who choose (aiFreeAgencyDay): from FA_CHOOSY up (about a starter), among up to FA_OFFERS offers.
-export const FA_CHOOSY = 55,
-  FA_OFFERS = 6;
-// How much an offer appeals to him: the money (first-year salary against his ask), how good the team was (last season's
-// record; more for a player who wants to win, and for anyone 30 or older chasing a ring), the market (mostly for fame),
-// his role (a starting spot, mostly for one who wants minutes) and loyalty to his own team.
-export function faChoice(g: Game, s: any, p: any, t: number, terms: Terms): number {
-  const T = s.teams[t],
-    mot = p.pers?.mot,
-    N = nums(g),
-    ask = Math.max(p.ask || 0, N.min(yosForContract(g, p))),
-    money = Math.min(1.3, terms.amt / ask),
-    wp = T.w + T.l > 0 ? T.w / (T.w + T.l) : 0.5,
-    better = (s.rosters[t] || []).filter((x: number) => (g.db.P[x]?.ovr ?? 0) > p.ovr).length,
-    role = better < 5 ? 1 : better >= 8 ? -0.5 : 0;
-  const wMoney = mot === 'Money' ? 1.6 : 1,
-    wWin = (mot === 'Winning' ? 1.2 : mot === 'Money' ? 0.2 : 0.35) + ((p.age ?? 27) >= 30 ? 0.3 : 0),
-    wFame = mot === 'Fame' ? 0.8 : 0.15,
-    wRole = mot === 'Playing time' ? 0.5 : 0.15,
-    loyal = t === p.birdTid ? 0.15 + (mot === 'Loyalty' ? 0.3 : 0) : 0;
-  return wMoney * money + wWin * (wp - 0.5) * 2 + wFame * ((T.mkt ?? 1) - 1) + wRole * role + loyal;
 }
 
 // Your restricted free agents still holding your qualifying offer (2026-11-06): if nobody signs them by training camp

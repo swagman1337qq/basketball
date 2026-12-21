@@ -102,7 +102,6 @@ const SCRIPTS = [
   'preFAAcceptAll',
   'longSaves',
   'playoffConditions',
-  'faChoice',
 ];
 const SLOW = new Set([
   'gamePoolRules',
