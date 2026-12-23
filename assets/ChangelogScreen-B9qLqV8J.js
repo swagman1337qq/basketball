@@ -1,6 +1,11 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-C3MmDL-K.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-oHeefdCD.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
+
+## 2026-12-23
+
+### Added
+- **Play with real players.** On the New league screen, choose **Real players** and load a roster file: everyone starts on his team with his real contract, age, size, number and draft slot, and is rated from last season's stats and pay. The game doesn't come with a roster file; yours stays in your browser, so you load it once. Real players have a plain portrait, and future draft classes are still made up. This is a first version: team names and cities are the game's own, and ratings will be tuned. Your existing leagues don't change.
 
 ## 2026-12-20
 
