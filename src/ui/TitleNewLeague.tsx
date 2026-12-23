@@ -1,11 +1,10 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { Game } from '../engine/Game';
 import { TeamLogo } from './TeamLogo';
 import { inkOn } from './kit';
 import { defaultTeamSpecs, TEAM_COUNT, teamListError, teamStyle, type TeamSpec } from '../data/world';
 import { FranchiseChooser } from './FranchiseChooser';
-import { addRealRoster, getRealRoster, removeRealRoster } from '../db/realRoster';
-import type { RealRoster } from '../engine/realRoster';
+import { loadRealRoster, type RealRoster } from '../engine/realRoster';
 
 export type LeagueStart = '' | 'worst' | 'hopeless' | 'spectate';
 const market = (m: number) => (m >= 1.15 ? 'Large' : m >= 0.95 ? 'Mid-large' : m >= 0.85 ? 'Mid-size' : 'Small');
@@ -27,36 +26,23 @@ export function TitleNewLeague({
   // The league's teams: null = the default 30; otherwise the list from Edit teams (any even number, TEAM_COUNT)
   const [specs, setSpecs] = useState<TeamSpec[] | null>(null),
     [editing, setEditing] = useState(false);
-  // Real players: the roster file kept in this browser, and whether this league uses it (its teams are the 30 NBA cities': data/realTeams.ts)
+  // Real players: the NBA's rosters (data/nba-2026-27.json), fetched the first time they're picked; the teams are the 30
+  // NBA cities' (data/realTeams.ts)
   const [file, setFile] = useState<RealRoster | null>(null),
     [useReal, setUseReal] = useState(false),
-    [fileErr, setFileErr] = useState(''),
-    fileRef = useRef<HTMLInputElement>(null),
+    [loadErr, setLoadErr] = useState(false),
     real = useReal && file ? file : undefined;
-  useEffect(() => {
-    void getRealRoster().then(setFile);
-  }, []);
   const pickReal = (on: boolean) => {
     setUseReal(on);
-    setFileErr('');
-    if (on) {
-      setEditing(false);
-      if (specs) {
-        setSpecs(null);
-        setSel([0]);
-        setMulti(false);
-      }
+    if (!on) return;
+    setEditing(false);
+    if (specs) {
+      setSpecs(null);
+      setSel([0]);
+      setMulti(false);
     }
-  };
-  const readFile = async (f: File | undefined) => {
-    if (!f) return;
-    const r = await addRealRoster(f);
-    if (typeof r === 'string') setFileErr(r);
-    else {
-      setFileErr('');
-      setFile(r);
-    }
-    if (fileRef.current) fileRef.current.value = '';
+    setLoadErr(false);
+    if (!file) loadRealRoster().then(setFile, () => setLoadErr(true));
   };
   const list = specs || defaultTeamSpecs(),
     listErr = teamListError(list);
@@ -159,38 +145,15 @@ export function TitleNewLeague({
               ))}
             </div>
             {useReal && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', marginTop: '6px' }}>
-                <span style={{ color: 'var(--color-neutral-700)' }}>
-                  {file
-                    ? file.label + ' · ' + file.players.length + ' players. Future draft classes are made up.'
-                    : 'Load a roster file with real names, contracts and stats. It stays in this browser.'}
-                </span>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <button className="btn btn-ghost" style={{ fontSize: '12px' }} onClick={() => fileRef.current?.click()}>
-                    {file ? 'Change file…' : 'Choose roster file…'}
-                  </button>
-                  {file && (
-                    <button
-                      className="btn btn-ghost"
-                      style={{ fontSize: '12px' }}
-                      onClick={() => {
-                        setFile(null);
-                        void removeRealRoster();
-                      }}
-                    >
-                      Remove file
-                    </button>
-                  )}
-                </div>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept=".json,application/json"
-                  aria-label="Roster file"
-                  style={{ display: 'none' }}
-                  onChange={e => void readFile(e.target.files?.[0])}
-                />
-                {fileErr && <span style={{ color: 'var(--gm-bad)' }}>{fileErr}</span>}
+              <div
+                role="status"
+                style={{ fontSize: '12.5px', marginTop: '6px', color: loadErr ? 'var(--gm-bad)' : 'var(--color-neutral-700)' }}
+              >
+                {file
+                  ? file.label + ' · ' + file.players.length + ' players. Future draft classes are made up.'
+                  : loadErr
+                    ? 'Couldn’t load the rosters. Check your connection, then choose Real players again.'
+                    : 'Loading the rosters…'}
               </div>
             )}
           </div>

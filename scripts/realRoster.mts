@@ -1,14 +1,13 @@
-// Real players from a roster file (engine/realRoster.ts), checked with a made-up file (no real names in the repository):
+// Real players (engine/realRoster.ts), checked with a made-up roster and with the one the game ships (data/nba-2026-27.json):
 // everyone sits on the right club with his own contract, extension and two-way deal; nothing about him is invented; a
-// normal new league is untouched; bad files are refused in plain words; a save keeps it all; the league plays a season.
-// Run: npx tsx scripts/realRoster.mts [path to a real roster file, to check that one too]
+// normal new league is untouched; a save keeps it all; the league opens on opening night, 0–0, and plays its games.
+// Run: npx tsx scripts/realRoster.mts [season]   ("season": the real league plays all 82 games, with leaders)
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { isValidElement } from 'react';
 import { Game } from '../src/engine/Game';
 import { teamSalary } from '../src/engine/cba';
-import { BALANCED, parseRealRoster, type RealRoster } from '../src/engine/realRoster';
+import { BALANCED, loadRealRoster, type RealRoster } from '../src/engine/realRoster';
 import { realTeamSpecs, SEAT } from '../src/data/realTeams';
 import { FRANCHISES } from '../src/data/franchises';
 import { defaultTeamSpecs } from '../src/data/world';
@@ -17,7 +16,7 @@ import { mulberry32 } from '../src/engine/rng';
 import { clr, playRegular } from './lib/headless.mts';
 
 const POS = ['PG', 'SG', 'SF', 'PF', 'C'];
-function madeUp(): any {
+function madeUp(): RealRoster {
   const rnd = mulberry32(5),
     players: any[] = [];
   Object.keys(SEAT).forEach((team, t) => {
@@ -132,9 +131,7 @@ function check(R: RealRoster) {
   return { g, cut };
 }
 
-const file = madeUp(),
-  R = parseRealRoster(JSON.stringify(file)) as RealRoster;
-assert(typeof R !== 'string', String(R));
+const R = madeUp();
 const { g, cut } = check(R);
 assert.equal(cut, 0);
 const p4 = g.state.rosters[0].map((id: number) => g.db.P[id]).find((p: any) => p.last === 'Player4');
@@ -163,16 +160,6 @@ assert.equal(hash(Game.create(11, [0])), before, 'a normal new league is the sam
   );
 }
 
-const bad = (f: (o: any) => void) => {
-  const o = madeUp();
-  f(o);
-  return parseRealRoster(JSON.stringify(o));
-};
-assert.match(parseRealRoster('nope') as string, /valid JSON/);
-assert.match(bad(o => (o.players = [])) as string, /No players/);
-assert.match(bad(o => (o.players[0].team = 'XYZ')) as string, /XYZ/);
-assert.match(bad(o => (o.players[2].contract.sal = [])) as string, /salary/);
-assert.match(bad(o => (o.players = o.players.filter((p: any) => p.team !== 'BOS'))) as string, /BOS has 0/);
 assert.equal(Game.preview(11, undefined, R).length, 30);
 for (const opt of ['worst', 'hopeless', 'spectate'] as const) {
   const w: any = Game.create(11, [0], { real: R, [opt]: true });
@@ -194,42 +181,45 @@ const saved: any = Game.load(JSON.parse(JSON.stringify(g.toSave()))),
   q = saved.db.P[p4.id];
 assert(q.rl && q.name === p4.name && q.heritage === '' && q.ext.yrs === 3, 'a save keeps him as he was');
 
-const path = process.argv[2];
-let league: any = g;
-if (path) {
-  const F = parseRealRoster(readFileSync(path, 'utf8'));
-  assert(typeof F !== 'string', String(F));
-  const r = check(F as RealRoster);
-  league = r.g;
-  const pay = league.state.teams.map((t: any) => teamSalary(league, league.state, t.tid));
-  console.log(
-    path +
-      ': ' +
-      (F as RealRoster).players.length +
-      ' players, ' +
-      r.cut +
-      ' let go for room, payrolls $' +
-      Math.min(...pay).toFixed(0) +
-      'M–$' +
-      Math.max(...pay).toFixed(0) +
-      'M',
-  );
+// The rosters the game ships: every row complete, and each team as it was on opening night (14 or 15 on standard deals).
+const F = await loadRealRoster(),
+  num = (v: any, a: number, b: number) => typeof v === 'number' && v >= a && v <= b;
+assert(F.players.length > 550 && new Set(F.players.map(h => h.first + ' ' + h.last)).size === F.players.length, 'no player twice');
+for (const h of F.players) {
+  const who = h.first + ' ' + h.last;
+  assert(h.first && h.last && num(h.age, 18, 45) && num(h.hgt[0], 5, 7) && num(h.hgt[1], 0, 11), who + ': name, age and height');
+  assert(['PG', 'SG', 'G', 'GF', 'SF', 'F', 'PF', 'FC', 'C'].includes(h.pos), who + ': position');
+  assert(!!h.team === !!h.contract && (!h.team || !!SEAT[h.team]), who + ': team and contract');
+  assert(!h.contract || (h.contract.sal.length <= 6 && h.contract.sal.every(x => num(x, 5e5, 9e7))), who + ': pay');
 }
+for (const t of Object.keys(SEAT)) {
+  const n = F.players.filter(h => h.team === t && h.contract!.type !== 'twoWay').length;
+  assert(n === 14 || n === 15, t + ': ' + n + ' on standard deals');
+}
+const { g: league, cut: over } = check(F),
+  pay = league.state.teams.map((t: any) => teamSalary(league, league.state, t.tid)),
+  full = process.argv[2] === 'season';
+assert.equal(over, 0, 'nobody is let go for room');
+assert(league.state.season === 2027 && league.state.phase === 'regular' && league.state.day === 0, 'opening night');
+assert(
+  league.state.teams.every((t: any) => t.w === 0 && t.l === 0),
+  'everyone starts 0–0',
+);
+console.log(F.players.length + ' players, payrolls $' + Math.min(...pay).toFixed(0) + 'M–$' + Math.max(...pay).toFixed(0) + 'M');
 league.setState({
   easy: { lineup: true, tactics: true, cap: true, fa: true, draft: true, fire: true, scouting: true, injuries: true },
   ownerFiring: false,
   gmSetup: false,
 });
 clr(league);
-// A whole season for a real file; the made-up one only needs a stretch of games.
-if (path) await playRegular(league);
+if (full) await playRegular(league);
 else await league.sim(30);
 const T = league.state.teams;
 assert(
-  T.every((t: any) => (path ? t.w + t.l === 82 : t.w + t.l >= 10)),
+  T.every((t: any) => (full ? t.w + t.l === 82 : t.w + t.l >= 10)),
   'the league plays its games',
 );
-if (path) {
+if (full) {
   const P = league.db.P;
   console.log(
     T.slice()
@@ -250,4 +240,4 @@ if (path) {
         .join(', '),
     );
 }
-console.log('PASS: real players from a roster file');
+console.log('PASS: real players');

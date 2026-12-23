@@ -5,7 +5,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 ## 2026-12-23
 
 ### Added
-- **Play with real players.** On the New league screen, choose **Real players** and load a roster file: everyone starts on his team with his real contract, age, size, number and draft slot, and is rated from last season's stats and pay. The game doesn't come with a roster file; yours stays in your browser, so you load it once. Real players have a plain portrait, and future draft classes are still made up. The league has a team in every NBA city, and each is one this game already had, with its own name and logo: the Miami Flamingos, Boston Colonials and Phoenix Spitfires join from the expansion list. Los Angeles has only one team for now, so its second team's players are in San Diego. Leagues you started with real players before this keep their teams. This is a first version: ratings will be tuned. Your existing leagues don't change.
+- **Play with real players.** On the New league screen, choose **Real players** to start on opening night of 2026-27 with the NBA's real rosters: everyone is on the team he started the season with, with his real contract, age, size, number and draft slot. There's nothing to upload. The league has a team in every NBA city, and each is one this game already had, with its own name and logo: the Miami Flamingos, Boston Colonials and Phoenix Spitfires join from the expansion list. Los Angeles has only one team for now, so its second team's players are in San Diego. Future draft classes are made up, and real players have a plain portrait. Leagues you started with real players before this keep their teams.
 
 ## 2026-12-20
 

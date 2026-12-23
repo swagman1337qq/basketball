@@ -1,8 +1,8 @@
-// Real players: a new league from a roster file you load yourself (start screen → Players → Real players). The file
-// (real names, teams, contracts and last season's stats; docs/REAL_ROSTER_FORMAT.md) never ships with the game: it stays
-// in this browser (db/realRoster.ts). Game.makeDB seats these players instead of making rosters; everything around them
-// (draft classes, players abroad, owners, coaches) is the game's own, and so are the teams (data/realTeams.ts). Each real player carries p.rl: he gets the plain
-// portrait (engine/PlainPortrait.tsx), no invented hometown, college, relatives or past seasons, and a neutral personality.
+// Real players: a new league with the NBA's opening-night rosters of 2026-27 (start screen → Players → Real players), from
+// data/nba-2026-27.json (names, teams, contracts and last season's stats; docs/REAL_ROSTER_FORMAT.md). Game.makeDB seats
+// these players instead of making rosters; everything around them (draft classes, players abroad, owners, coaches) is the
+// game's own, and so are the teams (data/realTeams.ts). Each real player carries p.rl: he gets the plain portrait
+// (engine/PlainPortrait.tsx), no invented hometown, college, relatives or past seasons, and a neutral personality.
 import type { Game } from './Game';
 import { nums } from './cba';
 import { initCeil, refreshPot, setTruePot, unsqueezeTop } from './potential';
@@ -36,39 +36,8 @@ const GRP: Record<string, string> = { PG: 'G', SG: 'G', G: 'G', GF: 'W', SF: 'W'
 export const BALANCED = 'A bit of everything';
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-// A roster file's text, checked: the rosters, or what's wrong with it in plain words.
-export function parseRealRoster(text: string): RealRoster | string {
-  let o: any;
-  try {
-    o = JSON.parse(text);
-  } catch {
-    return 'That file isn’t a roster file (it isn’t valid JSON).';
-  }
-  const list = o?.players;
-  if (!Array.isArray(list) || !list.length) return 'No players in that file (it needs a "players" list).';
-  if (list.length > 900) return 'That file has ' + list.length + ' players; the most is 900.';
-  const n: Record<string, number> = {},
-    num = (v: any, a: number, b: number) => typeof v === 'number' && v >= a && v <= b;
-  for (let i = 0; i < list.length; i++) {
-    const h = list[i],
-      who = 'Player ' + (i + 1) + (h?.first ? ' (' + h.first + ' ' + (h.last || '') + ')' : '');
-    if (!h || typeof h.first !== 'string' || typeof h.last !== 'string') return who + ': needs "first" and "last" names.';
-    if (!GRP[h.pos]) return who + ': "pos" must be one of PG, SG, G, GF, SF, F, PF, FC, C.';
-    if (!num(h.age, 17, 50)) return who + ': "age" must be 17 to 50.';
-    if (!Array.isArray(h.hgt) || !num(h.hgt[0], 5, 7) || !num(h.hgt[1], 0, 11)) return who + ': "hgt" must be [feet, inches].';
-    if (h.team != null) {
-      if (!SEAT[h.team]) return who + ': "' + h.team + '" isn’t an NBA team code.';
-      const c = h.contract;
-      if (!c || !['standard', 'rookie', 'twoWay'].includes(c.type)) return who + ': needs a "contract" (standard, rookie or twoWay).';
-      if (!Array.isArray(c.sal) || !c.sal.length || c.sal.length > 7 || !c.sal.every((x: any) => num(x, 1, 2e8)))
-        return who + ': "sal" must list his salary in dollars for each season.';
-      if (c.type !== 'twoWay') n[h.team] = (n[h.team] || 0) + 1;
-    }
-  }
-  const short = Object.keys(SEAT).find(t => (n[t] || 0) < 13);
-  if (short) return short + ' has ' + (n[short] || 0) + ' players; every team needs at least 13 on standard contracts.';
-  return { label: typeof o.label === 'string' && o.label.trim() ? o.label.trim() : 'Real players', players: list };
-}
+// The rosters ship with the game (data/nba-2026-27.json) as a file of their own, fetched only when a new league wants them.
+export const loadRealRoster = (): Promise<RealRoster> => import('../data/nba-2026-27.json').then(m => m.default as unknown as RealRoster);
 
 // Last season's attempts, worked back from his points, percentages, share of shots from three and free-throw rate.
 function shots(s: any) {
