@@ -29,6 +29,7 @@ export interface RealPlayer {
   // His real playing style (last season's, older ones for few minutes; none: his skills decide): usage rate, his shots by zone
   // (restricted area, paint, mid-range, corner and other threes, %), free throws per shot, dunks per rim shot, catch-and-shoot jumpers (%).
   style?: [number, number, number, number, number, number, number, number, number];
+  photo?: string; // his photo's file name in public/faces (credits: data/photoCredits.json); none: the plain portrait
   r: number[]; // his ratings, in the order of REAL_RATINGS; the height rating follows from his height
 }
 export interface RealRoster {
@@ -54,6 +55,19 @@ const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 // The rosters ship with the game (data/nba-2026-27.json) as a file of their own, fetched only when a new league wants them.
 export const loadRealRoster = (): Promise<RealRoster> => import('../data/nba-2026-27.json').then(m => m.default as unknown as RealRoster);
+
+// A league already under way takes the photos the game has now: the file names change when a photo is replaced.
+export function syncPhotos(db: any, R: RealRoster): boolean {
+  const at = new Map(R.players.map(h => [h.first + ' ' + h.last, h.photo]));
+  let changed = false;
+  for (const p of Object.values(db.P) as any[]) {
+    if (!p.rl || !at.has(p.name) || p.photo === at.get(p.name)) continue;
+    if (at.get(p.name)) p.photo = at.get(p.name);
+    else delete p.photo;
+    changed = true;
+  }
+  return changed;
+}
 
 // Room to grow, by age: most for the youngest and the high picks, less for a player who is already a star.
 const GROW: Record<number, number> = { 18: 18, 19: 17, 20: 15, 21: 12, 22: 9, 23: 6.5, 24: 4.5, 25: 3, 26: 1.5 };
@@ -123,6 +137,7 @@ export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<n
     p.intg = { feel, poise: Math.round(cl(44 + 1.6 * (h.yos ?? 0), 44, 66)) }; // composure: only what experience gives him
     delete p.rx;
     p.stats = (h.past || []).map(a => pastRow(a, tidOf));
+    if (h.photo) p.photo = h.photo;
     if (h.wt) p.wt = h.wt;
     if (h.num != null) p.num = p.numFav = String(h.num);
     syncOvr(p);

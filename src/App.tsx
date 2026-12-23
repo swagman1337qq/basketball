@@ -12,6 +12,7 @@ import { getSave, newSaveId, putSave, summarize, exportSave, type SaveRow } from
 import { adoptLeagueCards, loadCards } from './db/cards';
 import type { TeamSpec } from './data/world';
 import { Game } from './engine/Game';
+import { loadRealRoster, syncPhotos } from './engine/realRoster';
 import { GMView } from './ui/GMView';
 import { TitleScreen } from './ui/TitleScreen';
 import { applyTheme, rememberTheme } from './ui/theme';
@@ -79,6 +80,11 @@ export function App() {
         /* keep them in the save */
       }
     }
+    if (game.db.real)
+      loadRealRoster().then(
+        R => syncPhotos(game.db, R) && game.setState({}),
+        () => {},
+      ); // no photos offline: the ones it has
     setOpen({ id, name: row.name, createdAt: row.createdAt, game });
   }, []);
 

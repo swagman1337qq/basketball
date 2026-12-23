@@ -3,6 +3,7 @@ import type { VM } from '../vm';
 import { GOD_PINK } from '../kit';
 import { CountryPicker } from '../kit';
 import { EasyToggles } from '../Tour';
+import { PhotoCreditList } from '../PhotoCredits';
 import { ExpansionPicker } from './ExpansionPicker';
 import { AwardFormulas } from './AwardFormulas';
 import { RetirementSetting } from './RetirementSetting';
@@ -600,6 +601,20 @@ export function SettingsScreen({ vm }: { vm: VM }) {
           <div style={{ color: 'var(--color-neutral-700)' }}>
             82 games, a play-in for seeds 7–10, then four best-of-7 rounds. The offseason runs the 2027-rules “3-2-1” draft lottery (16
             teams, all 16 picks drawn), the draft, free agency and preseason.
+          </div>
+        </div>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '180px minmax(0,1fr)',
+            gap: '16px',
+            padding: '12px 0',
+            borderBottom: '1px solid var(--color-divider)',
+          }}
+        >
+          <div style={{ fontFamily: 'var(--font-heading)', fontSize: '17px', fontWeight: '600' }}>Photo credits</div>
+          <div style={{ color: 'var(--color-neutral-700)' }}>
+            <PhotoCreditList />
           </div>
         </div>
       </section>

@@ -12,7 +12,7 @@ export function offlinePlugin() {
     apply: 'build',
     generateBundle(_, bundle) {
       const files = ['./', './index.html', ...Object.keys(bundle).filter(f => f !== 'index.html').map(f => './' + f),
-        ...pub('public').map(p => './' + relative('public', p).split('\\').join('/')).filter(f => !/LICENSE$/i.test(f))];
+        ...pub('public').map(p => './' + relative('public', p).split('\\').join('/')).filter(f => !/LICENSE$/i.test(f) && !f.startsWith('./faces/'))];
       const version = createHash('sha1').update(files.join('\n')).digest('hex').slice(0, 12);
       const src = readFileSync('pwa/sw-template.js', 'utf8').replace('self.__VERSION__', JSON.stringify(version)).replace('self.__PRECACHE__', JSON.stringify(files));
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: src });

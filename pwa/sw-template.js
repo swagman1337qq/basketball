@@ -4,11 +4,14 @@
 // saves (those live in the browser's IndexedDB, not here).
 //  • The page itself: the newest from the network when online, the kept copy when not.
 //  • Everything else: the kept copy first (each build's files have their own names, so a copy is never stale).
+//  • Photos of real players (faces/): kept once they've been seen, in a store of their own that new versions leave
+//    alone (a replaced photo has a new name).
 //  • A new version installs in the background the next time you're online and takes over on the next visit; the
 //    previous version's files are kept one more round so a game already open can still load its screens.
 const VERSION = self.__VERSION__;
 const PRECACHE = self.__PRECACHE__;
 const CACHE = 'bm-' + VERSION;
+const FACES = 'real-faces';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
@@ -33,7 +36,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    if (res.ok) { const copy = res.clone(); caches.open(/\/faces\//.test(req.url) ? FACES : CACHE).then(c => c.put(req, copy)); }
     return res;
   })));
 });

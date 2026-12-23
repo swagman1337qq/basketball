@@ -4,14 +4,15 @@
 // Run: npx tsx scripts/realRoster.mts [season]   ("season": the real league plays all 82 games, with leaders)
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isValidElement } from 'react';
 import { Game } from '../src/engine/Game';
 import { teamSalary } from '../src/engine/cba';
-import { BALANCED, loadRealRoster, PAST_FIELDS, REAL_RATINGS, type RealRoster } from '../src/engine/realRoster';
+import { BALANCED, loadRealRoster, PAST_FIELDS, REAL_RATINGS, syncPhotos, type RealRoster } from '../src/engine/realRoster';
 import { realTeamSpecs, SEAT } from '../src/data/realTeams';
 import { FRANCHISES } from '../src/data/franchises';
 import { defaultTeamSpecs } from '../src/data/world';
-import { PlainPortrait } from '../src/engine/PlainPortrait';
+import { PlainPortrait, RealPortrait } from '../src/engine/PlainPortrait';
 import { POS_GROUP } from '../src/engine/ratings';
 import { mulberry32 } from '../src/engine/rng';
 import { clr, playRegular } from './lib/headless.mts';
@@ -146,8 +147,15 @@ function check(R: RealRoster) {
       PAST_FIELDS.forEach((k, j) => assert.equal(r[k], a[j + 4], p.name + ' ' + a[0] + ': ' + k));
     });
   }
-  const el = g.faceEl(real[0].id, 0);
-  assert(isValidElement(el) && el.type === PlainPortrait, 'the plain portrait');
+  const el = g.faceEl(real.find(p => !p.photo)!.id, 0);
+  assert(isValidElement(el) && el.type === PlainPortrait, 'the plain portrait without a photo');
+  // A league under way takes the photos the game has now, and loses one the game no longer has.
+  const shot = { ...R, players: R.players.map((h, i) => (i ? h : { ...h, photo: 'a-b-123456' })) },
+    first: any = byName.get(R.players[0].first + ' ' + R.players[0].last);
+  assert(syncPhotos(g.db, shot) && !syncPhotos(g.db, shot) && first.photo === 'a-b-123456', 'photos reach a started league');
+  const pic = g.faceEl(first.id, 0);
+  assert(isValidElement(pic) && pic.type === RealPortrait && (pic.props as any).ph === 'a-b-123456', 'his photo');
+  assert(syncPhotos(g.db, R) && first.photo === R.players[0].photo, 'and back');
   assert(
     !isValidElement(g.faceEl(g.db.cls[2027][0], -1)) || g.faceEl(g.db.cls[2027][0], -1).type !== PlainPortrait,
     'prospects keep their faces',
@@ -208,6 +216,18 @@ assert(q.rl && q.name === p4.name && q.heritage === '' && q.ext.yrs === 3, 'a sa
 // The rosters the game ships: every row complete, and each team as it was on opening night (14 or 15 on standard deals).
 const F = await loadRealRoster(),
   num = (v: any, a: number, b: number) => typeof v === 'number' && v >= a && v <= b;
+// Photos: a file and a credit for each, a free license, and nothing left over.
+const CREDITS: Record<string, string[]> = JSON.parse(readFileSync(new URL('../src/data/photoCredits.json', import.meta.url), 'utf8')),
+  shots = F.players.filter(h => h.photo),
+  faces = new URL('../public/faces/', import.meta.url);
+for (const h of shots) {
+  const c = CREDITS[h.photo!];
+  assert(existsSync(new URL(h.photo + '.webp', faces)), h.last + ': the photo is there');
+  assert(c && c[0] === h.first + ' ' + h.last && c[1] && /^https:/.test(c[4]), h.last + ': credited');
+  assert(/^(CC0|CC BY(-SA)? \d|Public domain)/i.test(c[2]) && (!/^CC BY/.test(c[2]) || /^https:/.test(c[3])), h.last + ': free to use');
+}
+assert.equal(Object.keys(CREDITS).length, shots.length, 'no credit without a photo');
+assert.equal(existsSync(faces) ? readdirSync(faces).length : 0, shots.length, 'no photo without a player');
 assert(F.players.length > 550 && new Set(F.players.map(h => h.first + ' ' + h.last)).size === F.players.length, 'no player twice');
 for (const h of F.players) {
   const who = h.first + ' ' + h.last;

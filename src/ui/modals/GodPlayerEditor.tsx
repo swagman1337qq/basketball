@@ -887,7 +887,7 @@ export function GodPlayerEditor({ vm }: { vm: VM }) {
             </label>
             {p.faceImg && (
               <button className="btn btn-ghost" style={{ fontSize: '12px' }} onClick={() => mut(q => delete q.faceImg)}>
-                {p.rl ? 'Use the plain portrait' : 'Use the generated face'}
+                {!p.rl ? 'Use the generated face' : p.photo ? 'Use his photo' : 'Use the plain portrait'}
               </button>
             )}
             <span style={{ ...muted, fontSize: '11px' }}>Cropped to 2:3 and resized to 160×240.</span>

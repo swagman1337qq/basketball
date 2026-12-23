@@ -53,6 +53,7 @@ news reports, then moved back to opening night (October 21, 2026):
 | `yos`, `since`      | NBA seasons before 2026–27; the year he joined his team.                                                                                                                                                        |
 | `contract`          | `standard`, `rookie` or `twoWay`. `sal`: dollars for each season from 2026–27, option years included. `opt.season` is the year that season ends. Needed for anyone on a team.                                   |
 | `wing` | Wingspan in inches. |
+| `photo` | His photo's file name in `public/faces/` (240×320 WebP), without the ending; left out if there's none. |
 | `r` | Twenty ratings, 1–98, in the order of `REAL_RATINGS` (`realRoster.ts`): strength, speed, burst, leaping, stamina, inside, dunk, layup, free throw, mid-range, three, offensive IQ, defensive IQ, block, steal, dribble, pass, rebound, box out, feel. Height comes from `hgt`. |
 | `style` | His habits, left out if unknown: usage %, then the share of his shots from the restricted area, paint, mid-range, corner three and other threes (adding up to 100), free throws per shot, dunks as % of shots at the rim, % of jumpers that are catch-and-shoot. |
 | `past` | His NBA career before this league: one row per season and team, playoffs apart. Season (the year it ended), team code, playoffs 0/1, position, then the totals in `PAST_FIELDS`: games to points; for regular seasons also PER × minutes and, when known, makes and attempts by zone (mid-range includes the paint outside the restricted area, as in the game's own lines). Left out if he has never played. |
@@ -65,6 +66,13 @@ Regular seasons: Basketball Reference totals, shooting and PER, from the public 
 (December 1, 2026), through 2025–26. Playoffs: ESPN player pages, plus Basketball Reference for DaQuan Jeffries. Checked: a traded
 player's teams add up to his season total, and points match the shots, in every row. Old team codes belong to today's team (NJN →
 BKN, SEA → OKC).
+
+## Photos
+
+From Wikimedia Commons, found through each player's Wikidata entry (matched by name and birth date). Only free licenses: public
+domain, CC0, CC BY and CC BY-SA. Each is cropped to 3:4 around the face, with no other change. `src/data/photoCredits.json` holds
+the credit the license asks for: photo → player, photographer, license, license page, source page. The file name ends in a piece of
+the picture's fingerprint, so a replaced photo gets a new name and no browser shows the old one.
 
 ## Ratings: a forecast for 2026–27
 

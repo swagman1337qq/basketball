@@ -1,5 +1,25 @@
-// The portrait of a real player (p.rl, engine/realRoster.ts): a plain grey figure, bald and with no face, the same for
-// everyone, so the game never guesses what a real person looks like. An image you add in the editor takes its place.
+import { useState } from 'react';
+
+// The portrait of a real player (p.rl, engine/realRoster.ts): his photo (public/faces, p.photo) when there is one free to use,
+// otherwise a plain grey figure, bald and with no face, so the game never guesses what a real person looks like. An image
+// you add in the editor takes its place.
+export function RealPortrait({ ph }: { ph: string }) {
+  const [failed, setFailed] = useState(false); // offline and not seen before
+  if (failed) return <PlainPortrait />;
+  return (
+    <img
+      src={'faces/' + ph + '.webp'}
+      alt=""
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      onError={() => setFailed(true)}
+      style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 0', display: 'block' }}
+    />
+  );
+}
+
+// The plain figure.
 export function PlainPortrait() {
   return (
     <svg
