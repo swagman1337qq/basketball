@@ -27,7 +27,7 @@ export function TitleNewLeague({
   // The league's teams: null = the default 30; otherwise the list from Edit teams (any even number, TEAM_COUNT)
   const [specs, setSpecs] = useState<TeamSpec[] | null>(null),
     [editing, setEditing] = useState(false);
-  // Real players: the roster file kept in this browser, and whether this league uses it (it needs the default 30 teams)
+  // Real players: the roster file kept in this browser, and whether this league uses it (its teams are the 30 NBA cities': data/realTeams.ts)
   const [file, setFile] = useState<RealRoster | null>(null),
     [useReal, setUseReal] = useState(false),
     [fileErr, setFileErr] = useState(''),
@@ -285,7 +285,7 @@ export function TitleNewLeague({
               onClick={() => setEditing(!editing)}
               disabled={useReal}
               style={{ fontSize: '12px' }}
-              title={useReal ? 'Real players need the default 30 teams' : 'Add or remove teams for this league'}
+              title={useReal ? 'Real players come with the teams of the 30 NBA cities' : 'Add or remove teams for this league'}
             >
               {editing ? 'Done' : 'Edit teams · ' + list.length}
             </button>

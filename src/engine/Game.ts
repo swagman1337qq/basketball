@@ -234,6 +234,7 @@ import { faceSvg, makeFace } from './faces';
 import { hopelessPicks, hopelessReport, hopelessTid, makeHopeless } from './startRoster';
 import { realContracts, retieTwoWays, seatReal, type RealRoster } from './realRoster';
 import { PlainPortrait } from './PlainPortrait';
+import { realTeamSpecs } from '../data/realTeams';
 import { mulberry32, nextRandom } from './rng';
 import { drawLottery, expectedByRank, expectedPick, firstRoundOrder, lotteryField, lotteryOdds } from './lottery';
 import { awardDefs, computeAwards, seriesMvp } from './awards';
@@ -1994,7 +1995,8 @@ export class Game {
       W_NBA = natDefault();
     const mk = (base, age, Wt, cls, forceGrp?) => this.mkPlayer(base, age, Wt, cls, forceGrp);
     // The default 30 clubs, or the list from the start screen's Teams editor (TeamSpec, data/world.ts)
-    const teams: any[] = (specs && specs.length ? specs : defaultTeamSpecs()).map((t, i) => ({
+    // (with real players: the game's teams in the NBA's cities, data/realTeams.ts)
+    const teams: any[] = (real ? realTeamSpecs() : specs && specs.length ? specs : defaultTeamSpecs()).map((t, i) => ({
       tid: i,
       region: t.region,
       name: t.name,

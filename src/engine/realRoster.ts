@@ -1,13 +1,14 @@
 // Real players: a new league from a roster file you load yourself (start screen → Players → Real players). The file
 // (real names, teams, contracts and last season's stats; docs/REAL_ROSTER_FORMAT.md) never ships with the game: it stays
 // in this browser (db/realRoster.ts). Game.makeDB seats these players instead of making rosters; everything around them
-// (draft classes, players abroad, owners, coaches) is the game's own. Each real player carries p.rl: he gets the plain
+// (draft classes, players abroad, owners, coaches) is the game's own, and so are the teams (data/realTeams.ts). Each real player carries p.rl: he gets the plain
 // portrait (engine/PlainPortrait.tsx), no invented hometown, college, relatives or past seasons, and a neutral personality.
 import type { Game } from './Game';
 import { nums } from './cba';
 import { initCeil, refreshPot, setTruePot, unsqueezeTop } from './potential';
 import { inchesOf, shiftOvr, syncOvr, teamRating } from './ratings';
 import { ensureTen, initTendencies } from './tendencies';
+import { SEAT } from '../data/realTeams';
 
 export interface RealPlayer {
   team: string | null; // the NBA team's code; null: a free agent
@@ -34,40 +35,6 @@ const GRP: Record<string, string> = { PG: 'G', SG: 'G', G: 'G', GF: 'W', SF: 'W'
 // The motive of a real player: nothing counts double for him (Game.moodOf), and no motive is made up for him.
 export const BALANCED = 'A bit of everything';
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-
-// Which of this league's clubs each NBA team's players join: the same city or area where there is one.
-export const SEAT: Record<string, string> = {
-  ATL: 'ATL',
-  BOS: 'INL',
-  BKN: 'NWK',
-  CHA: 'CHA',
-  CHI: 'CHI',
-  CLE: 'CLE',
-  DAL: 'DAL',
-  DEN: 'DEN',
-  DET: 'DET',
-  GSW: 'OAK',
-  HOU: 'HOU',
-  IND: 'CIN',
-  LAC: 'SD',
-  LAL: 'LA',
-  MEM: 'NSH',
-  MIA: 'BHM',
-  MIL: 'STL',
-  MIN: 'MIN',
-  NOP: 'AUS',
-  NYK: 'NY',
-  OKC: 'SEA',
-  ORL: 'RIC',
-  PHI: 'PHI',
-  PHX: 'LV',
-  POR: 'POR',
-  SAC: 'SJ',
-  SAS: 'SA',
-  TOR: 'VAN',
-  UTA: 'WAZ',
-  WAS: 'BAL',
-};
 
 // A roster file's text, checked: the rosters, or what's wrong with it in plain words.
 export function parseRealRoster(text: string): RealRoster | string {
@@ -215,7 +182,7 @@ export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<n
   const db: any = g.db,
     tidOf: Record<string, number> = {};
   Object.entries(SEAT).forEach(([nba, abbr]) => (tidOf[nba] = teams.findIndex(t => t.abbr === abbr)));
-  if (Object.values(tidOf).some(t => t < 0) || teams.length !== 30) throw new Error('Real players need the default 30 teams.');
+  if (Object.values(tidOf).some(t => t < 0) || teams.length !== 30) throw new Error('Real players need the teams of the 30 NBA cities.');
   const fa: number[] = [];
   teams.forEach(t => {
     rosters[t.tid] = [];

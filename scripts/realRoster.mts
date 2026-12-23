@@ -8,7 +8,10 @@ import { createHash } from 'node:crypto';
 import { isValidElement } from 'react';
 import { Game } from '../src/engine/Game';
 import { teamSalary } from '../src/engine/cba';
-import { BALANCED, parseRealRoster, SEAT, type RealRoster } from '../src/engine/realRoster';
+import { BALANCED, parseRealRoster, type RealRoster } from '../src/engine/realRoster';
+import { realTeamSpecs, SEAT } from '../src/data/realTeams';
+import { FRANCHISES } from '../src/data/franchises';
+import { defaultTeamSpecs } from '../src/data/world';
 import { PlainPortrait } from '../src/engine/PlainPortrait';
 import { mulberry32 } from '../src/engine/rng';
 import { clr, playRegular } from './lib/headless.mts';
@@ -141,6 +144,24 @@ assert(
 );
 Math.random = mulberry32(11);
 assert.equal(hash(Game.create(11, [0])), before, 'a normal new league is the same as before');
+
+// The teams: the game's own in the 30 NBA cities, none renamed or moved, in the NBA's conferences and divisions.
+{
+  const known = new Set([...defaultTeamSpecs(), ...FRANCHISES].map(t => t.abbr + '|' + t.region + '|' + t.name)),
+    specs = realTeamSpecs();
+  assert(specs.length === 30 && new Set(specs.map(t => t.abbr)).size === 30, '30 different teams');
+  g.state.teams.forEach((t: any, i: number) => {
+    assert(known.has(t.abbr + '|' + t.region + '|' + t.name), t.region + ' ' + t.name + ' is one of the game’s teams');
+    assert(t.conf === specs[i].conf && t.div === specs[i].div, t.abbr + ': ' + t.conf + ' ' + t.div);
+  });
+  const teams0 = JSON.stringify(g.state.teams.map((t: any) => [t.region, t.name, t.abbr, t.colors, t.icon])),
+    again: any = Game.load(JSON.parse(JSON.stringify(g.toSave())));
+  assert.equal(
+    JSON.stringify(again.state.teams.map((t: any) => [t.region, t.name, t.abbr, t.colors, t.icon])),
+    teams0,
+    'a loaded save keeps them',
+  );
+}
 
 const bad = (f: (o: any) => void) => {
   const o = madeUp();

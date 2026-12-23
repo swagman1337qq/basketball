@@ -45,7 +45,7 @@ names: `scripts/realRoster.mts`; add a path to check a real file: `npx tsx scrip
 
 | Field               | Meaning                                                                                                                                                                                                         |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `team`              | NBA team code (`SEAT` in `realRoster.ts` says which club takes its players); `null` for a free agent. Each team needs at least 13 players on standard contracts; past 15, the least valuable go to free agency. |
+| `team`              | NBA team code (`src/data/realTeams.ts` says which of the game's teams takes its players); `null` for a free agent. Each team needs at least 13 players on standard contracts; past 15, the least valuable go to free agency. |
 | `pos`, `age`, `hgt` | Required. Position (PG, SG, G, GF, SF, F, PF, FC, C), age on opening night, `[feet, inches]`.                                                                                                                   |
 | `draft`             | Year and overall pick (`pick: null` = undrafted); `null` if unknown.                                                                                                                                            |
 | `yos`, `since`      | NBA seasons before 2026–27; the year he joined his team.                                                                                                                                                        |
