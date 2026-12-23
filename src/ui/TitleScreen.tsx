@@ -5,6 +5,7 @@ import { deleteSave, exportSave, importSave, listSaves, type SaveSummary } from 
 import { TeamLogo } from './TeamLogo';
 import { applyTheme, lastTheme, rememberTheme } from './theme';
 import { TitleNewLeague, type LeagueStart } from './TitleNewLeague';
+import type { RealRoster } from '../engine/realRoster';
 import './TitleScreen.css';
 
 const PLAIN = {
@@ -29,7 +30,14 @@ export function TitleScreen({
   onCreate,
 }: {
   onOpen: (id: string) => void | Promise<void>;
-  onCreate: (name: string, seed: number, tids: number[], start?: LeagueStart, teams?: TeamSpec[]) => void | Promise<void>;
+  onCreate: (
+    name: string,
+    seed: number,
+    tids: number[],
+    start?: LeagueStart,
+    teams?: TeamSpec[],
+    real?: RealRoster,
+  ) => void | Promise<void>;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -103,10 +111,10 @@ export function TitleScreen({
       finish();
     }
   };
-  const createLeague = async (name: string, seed: number, tids: number[], start: LeagueStart, teams?: TeamSpec[]) => {
+  const createLeague = async (name: string, seed: number, tids: number[], start: LeagueStart, teams?: TeamSpec[], real?: RealRoster) => {
     if (!begin('create')) return;
     try {
-      await onCreate(name, seed, tids, start, teams);
+      await onCreate(name, seed, tids, start, teams, real);
     } catch (error) {
       reportError(error);
     } finally {

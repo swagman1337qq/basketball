@@ -15,6 +15,7 @@ import { fmtMoney } from '../engine/capModel';
 import { glLabel } from '../engine/gleague';
 import { natDefault, regionOf, regions, roleDefs } from '../data/world';
 import { hometownOf } from '../data/hometown';
+import { BALANCED } from '../engine/realRoster';
 import { Game } from '../engine/Game';
 import { baseline, deltas, potChange } from '../engine/progress';
 import { addTx, lastTeam } from '../engine/txlog';
@@ -957,7 +958,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       abbr = firstTeam ? firstTeam.region + ' ' + firstTeam.name : 'Free agent';
     for (let E = first - 4; E <= first - 1; E++) {
       const k = gm.Y - E;
-      if (pp.age - k < 19) continue;
+      if (pp.age - k < 19 || pp.rl) continue; // no made-up past seasons for a real player
       const yr = E - 1,
         pre = yr < pp.draft,
         o = pp.ovr - k * (pp.age - k < 27 ? 3 : -1),
@@ -1088,9 +1089,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
               dd.pick +
               ', overall #' +
               ((dd.rd - 1) * 30 + dd.pick) +
-              ' – out of ' +
-              fr
-          : 'Undrafted in ' + pp.draft + ' – out of ' + fr;
+              (pp.rl ? '' : ' – out of ' + fr)
+          : 'Undrafted in ' + pp.draft + (pp.rl ? '' : ' – out of ' + fr);
       })(),
     contractLine:
       status === 'retired'
@@ -2439,6 +2439,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       Fame: 'Wants a big stage: large media markets and lifestyle cities.',
       Loyalty: 'Values stability and grows more attached the longer he stays.',
       'Playing time': 'Wants minutes and a starting role above all else.',
+      [BALANCED]: 'Winning, minutes, money and market all count with him; none of them more than the rest.',
     };
     const FIT = {
       Winning: top ? 'Would see ' + me.region + ' as a contender.' : 'Your record would be a hard sell.',
@@ -2446,6 +2447,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       Fame: me.mkt >= 1.1 ? me.region + '\u2019s market appeals to him.' : 'Would prefer a bigger market than ' + me.region + '.',
       Loyalty: 'Hard to pry away from his current team.',
       'Playing time': 'Would want a clear path to starter minutes.',
+      [BALANCED]: 'Will weigh the whole offer: money, role and how good the team is.',
     };
     const md: any = status === 'mine' ? gm.moodOf(pp, mine.indexOf(pp.id), s) : null;
     pl.openT = openTeam(ptid >= 0 ? ptid : pk ? gm.owner2027(pk.orig, s.assets, pk.rd) : -1);
@@ -2880,7 +2882,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
               }),
           };
         })(), // set by hand: it stays (Game.autoPos skips it); Use (the recommendation) puts him back on auto
-        motOpts: ['Winning', 'Money', 'Fame', 'Loyalty', 'Playing time'].map(x => ({ v: x, label: x })),
+        motOpts: ['Winning', 'Money', 'Fame', 'Loyalty', 'Playing time', BALANCED].map(x => ({ v: x, label: x })),
         motV: pp.pers.mot,
         setMot: e => mut(p => (p.pers.mot = e.target.value)),
         repOpts: Object.keys(C)

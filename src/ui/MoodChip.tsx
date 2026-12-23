@@ -1,4 +1,5 @@
 // A player's mood with a hover card explaining why he feels that way.
+import { BALANCED } from '../engine/realRoster';
 import { HoverCard } from './HoverCard';
 
 // Plain-language reasons for each mood factor (negative, positive).
@@ -40,7 +41,7 @@ export function priorities(p: any) {
     'playing time',
     amb >= 55 && 'fame',
   ].filter(Boolean) as string[];
-  return [...new Set([mot, ...rest])].slice(0, 3);
+  return [...new Set(p.pers.mot === BALANCED ? rest : [mot, ...rest])].slice(0, 3);
 }
 // Where his motives pull against each other: short lines.
 function tensions(p: any, fs: { n: string; v: number }[]) {

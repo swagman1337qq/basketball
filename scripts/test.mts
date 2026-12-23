@@ -80,6 +80,7 @@ const SCRIPTS = [
   'finishingPreferences',
   'finishingIntegration',
   'historicalClass',
+  'realRoster',
   'shotSense',
   'analyticsReports',
   'analyticsProspects',

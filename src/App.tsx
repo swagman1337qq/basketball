@@ -1,3 +1,4 @@
+import type { RealRoster } from './engine/realRoster';
 import { disposeProfileStats } from './ui/profileStatsClient';
 import { prewarmGamePool } from './engine/gamePool';
 import { createSaveWriter } from './db/saveWriter';
@@ -35,12 +36,20 @@ export function App() {
   }, []); // the shared player-card library
 
   const onCreate = useCallback(
-    async (name: string, seed: number, tids: number[], start: '' | 'worst' | 'hopeless' | 'spectate' = '', teams?: TeamSpec[]) => {
+    async (
+      name: string,
+      seed: number,
+      tids: number[],
+      start: '' | 'worst' | 'hopeless' | 'spectate' = '',
+      teams?: TeamSpec[],
+      real?: RealRoster,
+    ) => {
       const game = Game.create(seed, tids, {
         worst: start === 'worst',
         hopeless: start === 'hopeless',
         spectate: start === 'spectate',
         teams,
+        real,
       });
       const now = Date.now();
       const row: SaveRow = { id: newSaveId(), name, createdAt: now, updatedAt: now, summary: '', data: game.toSave() };

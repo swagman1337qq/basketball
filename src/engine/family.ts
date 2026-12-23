@@ -155,6 +155,7 @@ export function maybeSon(g: Game, p: any, rnd: () => number, force = false) {
   const dads = (Object.values(P) as any[]).filter(
     q =>
       !q.gone &&
+      !q.rl && // real players get no made-up relatives (realRoster.ts)
       q.id !== p.id &&
       q.age - p.age >= 20 &&
       q.age - p.age <= 40 &&
@@ -192,6 +193,7 @@ export function maybeBrother(g: Game, s: any, p: any, rnd: () => number, force =
     .filter(
       q =>
         q &&
+        !q.rl &&
         q.id !== p.id &&
         !q.retired &&
         Math.abs(q.age - p.age) >= 1 &&

@@ -232,6 +232,8 @@ import {
 } from '../data/world';
 import { faceSvg, makeFace } from './faces';
 import { hopelessPicks, hopelessReport, hopelessTid, makeHopeless } from './startRoster';
+import { realContracts, retieTwoWays, seatReal, type RealRoster } from './realRoster';
+import { PlainPortrait } from './PlainPortrait';
 import { mulberry32, nextRandom } from './rng';
 import { drawLottery, expectedByRank, expectedPick, firstRoundOrder, lotteryField, lotteryOdds } from './lottery';
 import { awardDefs, computeAwards, seriesMvp } from './awards';
@@ -421,12 +423,13 @@ export class Game {
   static create(
     seed = 2027,
     tids: number | number[] = 0,
-    opts: { worst?: boolean; hopeless?: boolean; spectate?: boolean; teams?: TeamSpec[] } = {},
+    opts: { worst?: boolean; hopeless?: boolean; spectate?: boolean; teams?: TeamSpec[]; real?: RealRoster } = {},
   ) {
     const g = new Game();
-    g.makeDB(seed, opts.teams);
+    g.makeDB(seed, opts.teams, opts.real);
     if (opts.worst) g.swapToWorst(Array.isArray(tids) ? tids : [tids]);
     else if (opts.hopeless) makeHopeless(g, Array.isArray(tids) ? tids : [tids]); // startRoster.ts
+    if (opts.real) retieTwoWays(g);
     g.state = g.initState(Array.isArray(tids) ? tids : [tids]);
     g.state.teams = stampOwnerBgs(g.state.teams);
     g.db.ownerBgV = 1;
@@ -511,6 +514,7 @@ export class Game {
         const p = P[id],
           yos = yosOf(this, p),
           minS = N.min(yos);
+        if (p.rl) return; // his real contract (realRoster.ts)
         p.raise = 0.05;
         if (p.amt < minS) p.amt = minS;
         if (p.yrsWith >= yos) p.draftTid = +k;
@@ -630,9 +634,9 @@ export class Game {
     }
   }
   // Team cards for the start screen, from the same seeded world create() would build.
-  static preview(seed = 2027, teams?: TeamSpec[]) {
+  static preview(seed = 2027, teams?: TeamSpec[], real?: RealRoster) {
     const g = new Game();
-    const d = g.makeDB(seed, teams),
+    const d = g.makeDB(seed, teams, real),
       P = d.P;
     const top8 = t => teamRating(P, d.rosters[t.tid]);
     const out = d.teams.map(t => {
@@ -1922,6 +1926,7 @@ export class Game {
         alt: '',
         style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
       });
+    if (p?.rl) return createElement(PlainPortrait); // a real player (realRoster.ts)
     const t = tid >= 0 && this.state?.teams[tid],
       f = this.face(pid),
       cols = t && t.colors ? t.colors : undefined;
@@ -1954,7 +1959,8 @@ export class Game {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  makeDB(seed: number, specs?: TeamSpec[]) {
+  // `real`: real players from a roster file take the rosters' place (realRoster.ts); without it nothing here changes.
+  makeDB(seed: number, specs?: TeamSpec[], real?: RealRoster) {
     const db: any = (this.db = {
       v: 2,
       ovrV: 1,
@@ -2104,12 +2110,13 @@ export class Game {
       ps.sort((a, b) => b.ovr - a.ovr);
       rosters[t.tid] = ps.map(p => p.id);
     };
-    teams.forEach((t, ti) => buildRoster(t, ti));
+    const realFA = real ? seatReal(this, real, teams, rosters) : null;
+    if (!real) teams.forEach((t, ti) => buildRoster(t, ti));
     // 2026-11-27: no new team starts more than ROSTER_FLOOR points of team rating below the league. A roster that does
     // (the draws went badly: a weak team type, several raw kids, a low star) is made again a little stronger, up to three
     // times. Before, the weakest new team averaged 4.8 below (as low as 7.1; a settled league's is 2–5) and a new
     // league's first season had a 9-win team about one time in eight.
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 3 && !real; pass++) {
       const rate = (tid: number) => teamRating(P, rosters[tid]),
         avg = teams.reduce((a, t) => a + rate(t.tid), 0) / teams.length;
       const low = teams.filter(t => rate(t.tid) - avg < -Game.ROSTER_FLOOR);
@@ -2122,9 +2129,12 @@ export class Game {
     }
     // About 90 unsigned players at any time in season, like the NBA's pool of veterans, CCP
     // call-up candidates and undrafted players: a few useful vets, the rest end-of-bench types.
-    const fa: any[] = [];
-    for (let k = 0; k < 90; k++)
-      fa.push(mk(k < 5 ? 54 + rnd() * 6 : k < 25 ? 47 + rnd() * 8 : 38 + rnd() * 12, 22 + Math.floor(rnd() * 13), W_NBA, 0).id);
+    const fa: any[] = [...(realFA || [])];
+    // (with real players, made-up ones fill the end of the pool)
+    if (real) for (let k = fa.length; k < 90; k++) fa.push(mk(34 + rnd() * 6, 22 + Math.floor(rnd() * 8), W_NBA, 0).id);
+    else
+      for (let k = 0; k < 90; k++)
+        fa.push(mk(k < 5 ? 54 + rnd() * 6 : k < 25 ? 47 + rnd() * 8 : 38 + rnd() * 12, 22 + Math.floor(rnd() * 13), W_NBA, 0).id);
     // Players abroad (2026-10-28): a mix, like the real pool. [how many, ages, overall, NBA years, share drafted]
     //   flamed out after a season or two · never made an NBA team · had a few chances in their mid-to-late 20s ·
     //   a year or two in the league, then years abroad · veterans finishing their careers there
@@ -2170,7 +2180,9 @@ export class Game {
     // Real draft slots for today's players: each past class gets unique picks 1–60
     // (best prospects first, with some noise); the rest went undrafted.
     const byYear: Record<number, any[]> = {};
-    (Object.values(P) as any[]).filter(p => !p.cls && p.dr).forEach(p => (byYear[p.draft] = byYear[p.draft] || []).push(p));
+    // With real players, the real drafts stand: nobody made up takes a slot in one.
+    if (real) (Object.values(P) as any[]).forEach(p => !p.cls && !p.rl && ((p.dr = null), (p.rookie = false)));
+    (Object.values(P) as any[]).filter(p => !p.cls && !p.rl && p.dr).forEach(p => (byYear[p.draft] = byYear[p.draft] || []).push(p));
     Object.values(byYear).forEach(ps =>
       ps
         .map(p => ({ p, k: p.pot + rnd() * 14 }))
@@ -2203,6 +2215,8 @@ export class Game {
       p.amt = +cl(p.amt, p.age <= 22 ? 1.35 : 2.44, this.MAXC).toFixed(1);
       p.ask = +Math.max(2.44, p.amt * (p.mood === 'Eager' ? 0.9 : p.mood === 'Reluctant' ? 1.25 : 1)).toFixed(1);
     });
+    if (real) this.db.real = 1;
+    if (real) realContracts(this, rosters); // the real contracts, after everyone made up is paid
     // Families. Former players from before the league's records (fathers for future sons),
     // then brothers and sons among today's players and prospects at real NBA rates.
     for (let k = 0; k < 60; k++) {
@@ -2234,7 +2248,7 @@ export class Game {
     const everyone = [...Object.values(rosters).flat(), ...fa, ...os, ...cls[2027], ...cls[2028], ...cls[2029]] as number[];
     everyone.forEach(id => {
       const p = P[id];
-      if (p.family) return;
+      if (p.family || p.rl) return;
       if (!maybeSon(this, p, rnd) && rnd() < BROTHER_RATE / 2) maybeBrother(this, { ...st0, rosters }, p, rnd, true);
     });
     const rank = {};
@@ -2250,11 +2264,11 @@ export class Game {
     [2027, 2028, 2029].forEach(yr =>
       [1, 2].forEach(rd => teams.forEach(t => assets.push({ id: yr + '-' + rd + '-' + t.tid, yr, rd, orig: t.tid, owner: t.tid }))),
     );
-    for (let k = 0; k < 10; k++) {
+    for (let k = 0; k < 10 && !real; k++) {
       const a = pick(assets.filter(x => x.owner === x.orig && x.orig !== 0));
       a.owner = 1 + Math.floor(rnd() * (teams.length - 1)); // any other club (29 in the default league: unchanged)
     }
-    assets.find(a => a.yr === 2028 && a.rd === 2 && a.orig === 1).owner = 0;
+    if (!real) assets.find(a => a.yr === 2028 && a.rd === 2 && a.orig === 1).owner = 0;
     db.calendarV = 1;
     const days = this.buildSchedule(teams.length, rnd, true);
     const results: any[] = [];
@@ -2726,7 +2740,8 @@ export class Game {
         assets: d.assets,
         god: false,
       };
-    for (let k = 0; k < 14; k++) {
+    // The preseason's moves (none with real players: their rosters stand as loaded).
+    for (let k = 0; k < 14 && !d.real; k++) {
       const e = this.aiMove(box0, -14 + k, st0);
       if (e) lg0.unshift(e);
     }

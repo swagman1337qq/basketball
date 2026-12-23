@@ -1,9 +1,11 @@
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Game } from '../engine/Game';
 import { TeamLogo } from './TeamLogo';
 import { inkOn } from './kit';
 import { defaultTeamSpecs, TEAM_COUNT, teamListError, teamStyle, type TeamSpec } from '../data/world';
 import { FranchiseChooser } from './FranchiseChooser';
+import { addRealRoster, getRealRoster, removeRealRoster } from '../db/realRoster';
+import type { RealRoster } from '../engine/realRoster';
 
 export type LeagueStart = '' | 'worst' | 'hopeless' | 'spectate';
 const market = (m: number) => (m >= 1.15 ? 'Large' : m >= 0.95 ? 'Mid-large' : m >= 0.85 ? 'Mid-size' : 'Small');
@@ -13,7 +15,7 @@ export function TitleNewLeague({
   onTeamChange,
   busy,
 }: {
-  onCreate: (name: string, seed: number, tids: number[], start: LeagueStart, teams?: TeamSpec[]) => void;
+  onCreate: (name: string, seed: number, tids: number[], start: LeagueStart, teams?: TeamSpec[], real?: RealRoster) => void;
   onTeamChange: (team: any) => void;
   busy: boolean;
 }) {
@@ -25,6 +27,37 @@ export function TitleNewLeague({
   // The league's teams: null = the default 30; otherwise the list from Edit teams (any even number, TEAM_COUNT)
   const [specs, setSpecs] = useState<TeamSpec[] | null>(null),
     [editing, setEditing] = useState(false);
+  // Real players: the roster file kept in this browser, and whether this league uses it (it needs the default 30 teams)
+  const [file, setFile] = useState<RealRoster | null>(null),
+    [useReal, setUseReal] = useState(false),
+    [fileErr, setFileErr] = useState(''),
+    fileRef = useRef<HTMLInputElement>(null),
+    real = useReal && file ? file : undefined;
+  useEffect(() => {
+    void getRealRoster().then(setFile);
+  }, []);
+  const pickReal = (on: boolean) => {
+    setUseReal(on);
+    setFileErr('');
+    if (on) {
+      setEditing(false);
+      if (specs) {
+        setSpecs(null);
+        setSel([0]);
+        setMulti(false);
+      }
+    }
+  };
+  const readFile = async (f: File | undefined) => {
+    if (!f) return;
+    const r = await addRealRoster(f);
+    if (typeof r === 'string') setFileErr(r);
+    else {
+      setFileErr('');
+      setFile(r);
+    }
+    if (fileRef.current) fileRef.current.value = '';
+  };
   const list = specs || defaultTeamSpecs(),
     listErr = teamListError(list);
   const setList = (l: TeamSpec[]) => {
@@ -36,7 +69,7 @@ export function TitleNewLeague({
   // Preview only a valid list (a 21-team league can't be built); while it's invalid the last good preview stays
   const [good, setGood] = useState<TeamSpec[] | null>(null);
   if (!listErr && good !== specs) setGood(specs);
-  const teams = useMemo(() => Game.preview(seedNum, good || undefined), [seedNum, good]);
+  const teams = useMemo(() => Game.preview(seedNum, real ? undefined : good || undefined, real), [seedNum, good, real]);
   const confN = (c: string) => teams.filter(t => t.conf === c).length,
     confErr =
       !listErr && good === specs && (confN('East') < 10 || confN('West') < 10)
@@ -46,12 +79,13 @@ export function TitleNewLeague({
           confN('West') +
           '). Conferences follow geography: add teams on the short side or remove some from the long one.'
         : '';
-  const blocked = !!(listErr || confErr);
+  const noFile = useReal && !file,
+    blocked = !!(listErr || confErr || noFile);
   const picked = teams.find(t => t.tid === sel[0]) || teams[0];
   const toggle = (t: number) => setSel(x => (!multi ? [t] : x.includes(t) ? (x.length > 1 ? x.filter(y => y !== t) : x) : [...x, t]));
   useLayoutEffect(() => onTeamChange(picked), [picked, onTeamChange]);
   const create = () => {
-    if (!busy && !blocked) onCreate(name.trim() || 'My league', seedNum, sel, start, specs || undefined);
+    if (!busy && !blocked) onCreate(name.trim() || 'My league', seedNum, sel, start, specs || undefined, real);
   };
   return (
     <fieldset className="title-new-fields" disabled={busy} aria-label="New league setup">
@@ -97,6 +131,68 @@ export function TitleNewLeague({
                 2027
               </button>
             </div>
+          </div>
+          <div className="field">
+            <span
+              id="league-players"
+              style={{
+                display: 'block',
+                fontSize: '12px',
+                marginBottom: '5px',
+                color: 'color-mix(in srgb, var(--color-text) 70%, transparent)',
+              }}
+            >
+              Players
+            </span>
+            <div role="radiogroup" aria-labelledby="league-players" style={{ display: 'flex', gap: '6px' }}>
+              {[false, true].map(on => (
+                <button
+                  key={String(on)}
+                  role="radio"
+                  aria-checked={useReal === on}
+                  className={useReal === on ? 'btn btn-primary' : 'btn btn-ghost'}
+                  onClick={() => pickReal(on)}
+                  style={{ flex: 1, fontSize: '12.5px' }}
+                >
+                  {on ? 'Real players' : 'Made-up players'}
+                </button>
+              ))}
+            </div>
+            {useReal && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12.5px', marginTop: '6px' }}>
+                <span style={{ color: 'var(--color-neutral-700)' }}>
+                  {file
+                    ? file.label + ' · ' + file.players.length + ' players. Future draft classes are made up.'
+                    : 'Load a roster file with real names, contracts and stats. It stays in this browser.'}
+                </span>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <button className="btn btn-ghost" style={{ fontSize: '12px' }} onClick={() => fileRef.current?.click()}>
+                    {file ? 'Change file…' : 'Choose roster file…'}
+                  </button>
+                  {file && (
+                    <button
+                      className="btn btn-ghost"
+                      style={{ fontSize: '12px' }}
+                      onClick={() => {
+                        setFile(null);
+                        void removeRealRoster();
+                      }}
+                    >
+                      Remove file
+                    </button>
+                  )}
+                </div>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept=".json,application/json"
+                  aria-label="Roster file"
+                  style={{ display: 'none' }}
+                  onChange={e => void readFile(e.target.files?.[0])}
+                />
+                {fileErr && <span style={{ color: 'var(--gm-bad)' }}>{fileErr}</span>}
+              </div>
+            )}
           </div>
           <div
             style={{
@@ -161,7 +257,7 @@ export function TitleNewLeague({
               <b>Spectator Mode</b>
             </span>
           </label>
-          {blocked && <div style={{ fontSize: '12.5px', color: 'var(--gm-bad)' }}>{listErr || confErr}</div>}
+          {!!(listErr || confErr) && <div style={{ fontSize: '12.5px', color: 'var(--gm-bad)' }}>{listErr || confErr}</div>}
           <button className="btn btn-primary" onClick={create} disabled={blocked} style={{ width: '100%' }}>
             {start === 'spectate'
               ? 'Start spectating'
@@ -187,8 +283,9 @@ export function TitleNewLeague({
             <button
               className={editing ? 'btn btn-primary' : 'btn btn-ghost'}
               onClick={() => setEditing(!editing)}
+              disabled={useReal}
               style={{ fontSize: '12px' }}
-              title="Add or remove teams for this league"
+              title={useReal ? 'Real players need the default 30 teams' : 'Add or remove teams for this league'}
             >
               {editing ? 'Done' : 'Edit teams · ' + list.length}
             </button>

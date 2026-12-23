@@ -154,26 +154,31 @@ export function ProfileHeader({ vm }: { vm: VM }) {
           >
             {pl.face}
           </div>
-          {/* A new random face (nothing else about him changes), and the editor to change it by hand. */}
-          <button
-            className="btn btn-secondary"
-            style={{ fontSize: '11.5px', padding: '3px 6px' }}
-            title="A new random face. Nothing else about him changes."
-            onClick={() => {
-              rerollPersonFace(p, Math.floor(Math.random() * 1e9));
-              gm.resetFace(p.id);
-              gm.setState(st => ({ gv: (st.gv || 0) + 1 }));
-            }}
-          >
-            New Face
-          </button>
-          <button
-            className="btn btn-ghost"
-            style={{ fontSize: '11.5px', padding: '3px 6px' }}
-            onClick={() => setFaceFor(faceFor === p.id ? null : p.id)}
-          >
-            {faceFor === p.id ? 'Close editor' : 'Edit face'}
-          </button>
+          {/* A new random face (nothing else about him changes), and the editor to change it by hand. Real players have the
+              plain portrait (realRoster.ts): only an uploaded picture replaces it. */}
+          {!p.rl && (
+            <>
+              <button
+                className="btn btn-secondary"
+                style={{ fontSize: '11.5px', padding: '3px 6px' }}
+                title="A new random face. Nothing else about him changes."
+                onClick={() => {
+                  rerollPersonFace(p, Math.floor(Math.random() * 1e9));
+                  gm.resetFace(p.id);
+                  gm.setState(st => ({ gv: (st.gv || 0) + 1 }));
+                }}
+              >
+                New Face
+              </button>
+              <button
+                className="btn btn-ghost"
+                style={{ fontSize: '11.5px', padding: '3px 6px' }}
+                onClick={() => setFaceFor(faceFor === p.id ? null : p.id)}
+              >
+                {faceFor === p.id ? 'Close editor' : 'Edit face'}
+              </button>
+            </>
+          )}
         </div>
         <div style={{ minWidth: 0 }}>
           <div

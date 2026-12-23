@@ -1,0 +1,25 @@
+// The portrait of a real player (p.rl, engine/realRoster.ts): a plain grey figure, bald and with no face, the same for
+// everyone, so the game never guesses what a real person looks like. An image you add in the editor takes its place.
+export function PlainPortrait() {
+  return (
+    <svg
+      viewBox="0 0 200 200"
+      width="100%"
+      height="100%"
+      preserveAspectRatio="xMidYMin slice"
+      style={{ display: 'block' }}
+      aria-hidden="true"
+    >
+      <rect width="200" height="200" fill="#c3c5c8" />
+      <path d="M0 200C10 170 38 164 68 154Q82 149 100 149Q118 149 132 154C162 164 190 170 200 200Z" fill="#85888d" />
+      <path d="M79 116V141Q78 151 68 154.500Q82 178 100 178Q118 178 132 154.500Q122 151 121 141V116Z" fill="#dfe0e2" />
+      <path d="M79 126Q88 143 100 143Q112 143 121 126V133Q112 149 100 149Q88 149 79 133Z" fill="#c6c8cb" />
+      <ellipse cx="66.500" cy="91" rx="6.500" ry="11.500" fill="#e6e7e9" />
+      <ellipse cx="133.500" cy="91" rx="6.500" ry="11.500" fill="#e6e7e9" />
+      <path
+        d="M100 32C78 32 66.500 49 66.500 74C66.500 97 71 113 82 128Q91 140 100 140Q109 140 118 128C129 113 133.500 97 133.500 74C133.500 49 122 32 100 32Z"
+        fill="#f1f1f2"
+      />
+    </svg>
+  );
+}
