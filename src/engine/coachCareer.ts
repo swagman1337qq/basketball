@@ -45,7 +45,10 @@ export function coachPipeline(g: Game, s: any): number {
 }
 export function coachFromPlayer(g: Game, p: any): Coach {
   const c = mkCoach(g, { age: p.age, fem: false });
-  const seasons = new Set((p.stats || []).filter((x: any) => !x.po && x.gp > 0).map((x: any) => x.season)).size + (p.yos0 || 0);
+  // Seasons played here, plus his years of service before the league began (a real player's earlier seasons have lines too).
+  const seasons =
+    new Set((p.stats || []).filter((x: any) => !x.po && x.gp > 0 && x.season >= (g.db.firstSeason || 2027)).map((x: any) => x.season))
+      .size + (p.yos0 || 0);
   let best = 0,
     mpg = 0;
   (p.stats || []).forEach((x: any) => {

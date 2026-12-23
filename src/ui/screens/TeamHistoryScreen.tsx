@@ -507,7 +507,12 @@ export function TeamHistoryScreen({ vm }: { vm: VM }) {
           </div>
         )}
       </HistorySection>
-      <HistorySection title="Players" note={rows.length ? rows.length + ' players since ' + lbl(gm.db.firstSeason || 2027) : undefined}>
+      <HistorySection
+        title="Players"
+        note={
+          rows.length ? rows.length + ' players' + (gm.db.real ? '' : ' since ' + lbl(gm.db.firstSeason || 2027)) : undefined // real players' earlier seasons count
+        }
+      >
         <div className="team-history-legend">
           {LEGEND.map(([c, l]) => (
             <span key={l}>

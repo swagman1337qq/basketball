@@ -992,7 +992,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
         pts: g1(r.pts),
         reb: g1(r.orb + r.drb),
         ast: g1(r.ast),
-        per: gm.perOf(r, r.season).toFixed(1),
+        per: r.perM == null && r.season < first ? '—' : gm.perOf(r, r.season).toFixed(1), // (no PER kept for a real player's earlier playoffs)
         fw: r.season === gm.Y && !r.po ? 600 : 400,
       });
     });

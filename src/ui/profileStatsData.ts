@@ -33,6 +33,14 @@ export function computeProfileSeason(g: Game, s: any, pid: number, y: number, po
     key = keyOf(pid, y, po, ccp),
     hit = cache.get(key);
   if (hit) return hit;
+  // A real player's seasons before the league began have his own numbers but no league around them (nobody who has since
+  // retired): his actual PER, no other advanced stats and no league leaders.
+  if (!ccp && y < (g.db.firstSeason || 2027) && !s.tstatsHist?.[y]) {
+    const t: any = po ? null : g.seasonTotals(g.db.P[pid], y),
+      own = { advanced: t?.perM != null && t.min ? { per: t.perM / t.min } : undefined, pg: null, tot: null };
+    cache.set(key, own);
+    return own;
+  }
   const value = {
     advanced: (ccp ? ccpAdvanced(g, s, y, po) : seasonAdvanced(g, s, y, po)).byPid[pid],
     pg: !ccp && !po ? seasonLeaders(g, s, y, 'pg') : null,

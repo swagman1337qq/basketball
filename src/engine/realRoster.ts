@@ -6,8 +6,8 @@
 import type { Game } from './Game';
 import { nums } from './cba';
 import { initCeil, refreshPot, setTruePot, unsqueezeTop } from './potential';
-import { inchesOf, shiftOvr, syncOvr, teamRating } from './ratings';
-import { ensureTen, initTendencies } from './tendencies';
+import { hgtFromInches, ovrExact, syncOvr, teamRating } from './ratings';
+import { anchorCardStyle, cardDom, ensureTen, initTendencies, round100, tenScore, usageScoreFor } from './tendencies';
 import { SEAT } from '../data/realTeams';
 
 export interface RealPlayer {
@@ -24,14 +24,30 @@ export interface RealPlayer {
   yos: number | null;
   since: number | null; // the year he joined his team
   contract: { type: 'standard' | 'rookie' | 'twoWay'; sal: number[]; opt?: { kind: 'player' | 'team'; season: number } } | null;
-  stats: Record<string, any> | null; // last season, per game
+  past?: (number | string)[][]; // his NBA seasons so far: one row per season and team, playoffs apart (PAST_FIELDS)
+  wing: number; // wingspan in inches
+  // His real playing style (last season's, older ones for few minutes; none: his skills decide): usage rate, his shots by zone
+  // (restricted area, paint, mid-range, corner and other threes, %), free throws per shot, dunks per rim shot, catch-and-shoot jumpers (%).
+  style?: [number, number, number, number, number, number, number, number, number];
+  r: number[]; // his ratings, in the order of REAL_RATINGS; the height rating follows from his height
 }
 export interface RealRoster {
   label: string;
   players: RealPlayer[];
 }
 
+// Every player's ratings were set by hand from how he plays (2026-12-23), on the scale of a league the game makes itself.
+export const REAL_RATINGS = 'stre spd acc jmp endu ins dnk lay ft fg tp oiq diq blk stl drb pss reb box feel'.split(' ');
 const GRP: Record<string, string> = { PG: 'G', SG: 'G', G: 'G', GF: 'W', SF: 'W', F: 'W', PF: 'B', FC: 'B', C: 'B' };
+// A row of his career: season (the year it ended), team code, playoffs (0/1), position, then these totals. The last ten, his
+// made and attempted shots by zone (restricted area, paint, mid-range, corner and other threes), are there for regular seasons.
+export const PAST_FIELDS = 'gp gs min fgm fga tpm tpa ftm fta orb drb ast tov stl blk pf pts perM rm ra km ka mm ma cm ca bm ba'.split(' ');
+const pastRow = (a: (number | string)[], tidOf: Record<string, number>) => {
+  const row: any = { season: a[0], tid: tidOf[a[1]], po: !!a[2] };
+  PAST_FIELDS.forEach((k, i) => a[i + 4] != null && (row[k] = a[i + 4]));
+  row.posMin = { [a[3]]: row.min }; // the position he was listed at that year
+  return row;
+};
 // The motive of a real player: nothing counts double for him (Game.moodOf), and no motive is made up for him.
 export const BALANCED = 'A bit of everything';
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -39,81 +55,6 @@ const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 // The rosters ship with the game (data/nba-2026-27.json) as a file of their own, fetched only when a new league wants them.
 export const loadRealRoster = (): Promise<RealRoster> => import('../data/nba-2026-27.json').then(m => m.default as unknown as RealRoster);
 
-// Last season's attempts, worked back from his points, percentages, share of shots from three and free-throw rate.
-function shots(s: any) {
-  const fg = s.fgPct ?? 0.46,
-    tp = s.threePct ?? 0.33,
-    ft = s.ftPct ?? 0.74,
-    sh = s.threeShare ?? 0.38,
-    fr = s.ftRate ?? 0.24,
-    fga = (s.ppg || 0) / Math.max(0.5, 2 * fg + sh * tp + fr * ft),
-    tpa = fga * sh;
-  return { fg, tp, ft, fga, tpa, fta: fga * fr, two: tpa < fga ? cl((fga * fg - tpa * tp) / (fga - tpa), 0.3, 0.8) : fg };
-}
-// How good he is, on one scale (a star is about 20, the end of a bench 3): last season's play, and what teams pay him
-// (the only sign of defense a box score misses), or his draft slot while he's on a rookie deal. The less he played, the less it counts.
-export function realValue(h: RealPlayer): number {
-  const s = h.stats,
-    c = h.contract,
-    abroad = s?.league ? 0.45 : 1; // G League numbers
-  let play = 0,
-    seen = 0;
-  if (s?.ppg != null) {
-    const a = shots(s),
-      mpg = s.mpg ?? Math.min(34, 10 + s.ppg * 1.3),
-      tov = a.fga * 0.13 + (s.apg || 0) * 0.22,
-      made = a.fga * a.fg,
-      gs =
-        s.ppg +
-        0.4 * made -
-        0.7 * a.fga -
-        0.4 * a.fta * (1 - a.ft) +
-        0.45 * (s.rpg || 0) +
-        (s.spg || 0) +
-        0.7 * (s.apg || 0) +
-        0.7 * (s.bpg || 0) -
-        tov;
-    play = (0.8 * gs + 0.1 * mpg) * abroad;
-    seen = cl(((s.gp ?? 25) * mpg) / 1100, 0, 1);
-  }
-  const slot = h.draft?.pick ?? 60,
-    young = c?.type === 'rookie' || (h.yos ?? 9) < 3,
-    other = young ? 12.5 - 2.35 * Math.log(slot) : c && c.type === 'standard' ? 3 + 29 * Math.pow(c.sal[0] / 165e6, 0.6) : 2.8;
-  const w = seen * (young ? 0.92 : 0.72);
-  return play * w + other * (1 - w) - Math.max(0, h.age - 34) * 0.12;
-}
-// The overalls of a league the game makes itself, best player first (six new leagues averaged), so a real league starts
-// with the same spread of talent. The end of a real bench is deeper than a made-up one's raw 14th men.
-const CURVE: [number, number][] = [
-  [1, 70.5],
-  [2, 69.5],
-  [3, 68.5],
-  [5, 67.2],
-  [10, 65.5],
-  [15, 64.4],
-  [20, 63.5],
-  [30, 62.3],
-  [50, 60.3],
-  [80, 56.9],
-  [100, 55.1],
-  [150, 51.6],
-  [200, 48.8],
-  [250, 46.4],
-  [300, 43.9],
-  [350, 41.2],
-  [450, 38.5],
-  [600, 35],
-  [900, 30],
-];
-export function curveAt(rank: number) {
-  const j = Math.max(
-      1,
-      CURVE.findIndex(c => c[0] >= rank),
-    ),
-    [a, x] = CURVE[j - 1],
-    [b, y] = CURVE[j];
-  return x + ((y - x) * (cl(rank, a, b) - a)) / (b - a);
-}
 // Room to grow, by age: most for the youngest and the high picks, less for a player who is already a star.
 const GROW: Record<number, number> = { 18: 18, 19: 17, 20: 15, 21: 12, 22: 9, 23: 6.5, 24: 4.5, 25: 3, 26: 1.5 };
 export function realCeiling(h: RealPlayer, ovr: number) {
@@ -121,29 +62,18 @@ export function realCeiling(h: RealPlayer, ovr: number) {
     f = k <= 5 ? 1.15 : k <= 14 ? 1 : k <= 30 ? 0.85 : 0.6;
   return ovr + Math.max(0.5, (GROW[h.age] || 0) * f * cl(1 - (ovr - 50) / 45, 0.4, 1.1));
 }
-// His skills, leaned toward last season's numbers (per 36 minutes); the overall is set after.
-function shape(p: any, s: any) {
-  if (!s || s.ppg == null || !s.mpg || (s.gp || 0) * s.mpg < 150) return;
-  const a = shots(s),
-    k = 36 / s.mpg,
-    three = a.tpa * k,
-    tp = 0.355 + (a.tp - 0.355) * cl(((s.gp || 0) * a.tpa) / 250, 0.1, 1),
-    ast = (s.apg || 0) * k,
-    reb = (s.rpg || 0) * k;
-  const want: Record<string, number> = {
-    tp: three < 0.6 ? 22 : cl(40 + (tp - 0.355) * 260 + Math.min(20, three * 2.2), 20, 95),
-    ft: cl(36 + (a.ft - 0.55) * 130, 12, 95),
-    fg: cl(42 + (a.ft - 0.7) * 70 + (a.fga * k - 12) * 1.2, 18, 90),
-    pss: cl(28 + ast * 6, 18, 95),
-    drb: cl(34 + ast * 4 + (p.grp === 'G' ? 10 : p.grp === 'W' ? 3 : -6), 12, 92),
-    reb: cl(24 + reb * 3.7, 15, 95),
-    box: cl(24 + reb * 3.4, 15, 92),
-    blk: cl(24 + (s.bpg || 0) * k * 16, 10, 97),
-    stl: cl(26 + (s.spg || 0) * k * 17, 12, 92),
-    lay: cl(42 + (a.two - 0.52) * 110 + a.fta * k * 2.2, 15, 92),
-  };
-  for (const r in want) if (p.r[r] != null) p.r[r] = Math.round(p.r[r] * 0.3 + want[r] * 0.7);
-  syncOvr(p);
+// His playing style from his real shots (usage, where they come from, free throws, dunks, catch-and-shoot): kept the way a
+// player card's own style is (tendencies.ts anchorCardStyle), so it changes with his game and his role as he ages.
+function realStyle(p: any, st: NonNullable<RealPlayer['style']>, roles: string[]) {
+  const [usg, ra, paint, mid, c3, atb, ftr, dunk, cns] = st,
+    made = Math.max(1, 100 - p.ten.cns), // his jumpers off the dribble keep the mix his skills point to
+    k = (100 - cns) / made;
+  Object.assign(p.ten, round100({ ra, paint, mid, c3, atb }));
+  Object.assign(p.ten, round100({ cns, pullup: p.ten.pullup * k, step: p.ten.step * k, fade: p.ten.fade * k }));
+  Object.assign(p.ten, { ftr: +tenScore('ftr', ftr).toFixed(1), dunk });
+  p.ten.usage = usageScoreFor(p, null, roles, usg);
+  p.ten.dom = cardDom(p.ten.dom, p.ten.usage);
+  anchorCardStyle(p, p.ten);
 }
 
 // Make the file's players and put them on their clubs. Returns the unsigned ones.
@@ -157,35 +87,45 @@ export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<n
     rosters[t.tid] = [];
     t.str = 50;
   });
-  const ranked = R.players.map(h => ({ h, v: realValue(h) })).sort((a, b) => b.v - a.v);
+  const ratings = (h: RealPlayer) => {
+    const r: Record<string, number> = { hgt: cl(hgtFromInches(h.hgt[0] * 12 + h.hgt[1]), 4, 99) };
+    REAL_RATINGS.forEach((k, i) => k !== 'feel' && (r[k] = h.r[i]));
+    return { r, feel: h.r[REAL_RATINGS.indexOf('feel')] };
+  };
+  const level = (h: RealPlayer) => {
+    const { r, feel } = ratings(h);
+    return ovrExact({ grp: GRP[h.pos], hgt: h.hgt[0] + '′' + h.hgt[1] + '″', wing: h.wing, r, intg: { feel } });
+  };
+  const ranked = R.players.map(h => ({ h, v: level(h) })).sort((a, b) => b.v - a.v);
   // A team over the 15-man limit lets go of its least valuable player.
   const std: Record<string, number> = {},
     cut = new Set<RealPlayer>();
   ranked.forEach(({ h }) => {
     if (h.team && h.contract?.type !== 'twoWay' && (std[h.team] = (std[h.team] || 0) + 1) > 15) cut.add(h);
   });
-  ranked.forEach(({ h }, i) => {
-    const target = curveAt(i + 1),
-      c = db.C[h.country] ? h.country : 'US',
-      p: any = g.mkPlayer(unsqueezeTop(target), h.age, { [c]: 1 }, 0, GRP[h.pos]),
+  ranked.forEach(({ h, v }) => {
+    const c = db.C[h.country] ? h.country : 'US',
+      p: any = g.mkPlayer(unsqueezeTop(v), h.age, { [c]: 1 }, 0, GRP[h.pos]),
       tid = h.team && !cut.has(h) ? tidOf[h.team] : null;
     ['native', 'nativeFirst', 'nativeLast', 'familyFirst', 'nOrder', 'nSep', 'state', 'gem', 'mix', 'tribe2', 'nat', 'race'].forEach(
       k => delete p[k],
     );
     Object.assign(p, { rl: 1, first: h.first, last: h.last, name: h.first + ' ' + h.last, pos: h.pos, posLock: true });
+    p.grp = GRP[h.pos]; // mkPlayer may have moved the player it made to another group (autoPos), which weighs his overall differently
     // Only what the file says: no hometown, college or ethnic background is made up for him.
     Object.assign(p, { rep: c, born: c, raised: c, her: c, heritage: '', city: '', elig: [{ c, why: 'citizen by birth' }] });
     p.from = { team: '', lg: '', country: c };
     p.pers = { mot: BALANCED, work: 50, mal: 50 };
-    const inches = h.hgt[0] * 12 + h.hgt[1],
-      delta = inches - inchesOf(p.hgt);
     p.hgt = h.hgt[0] + '′' + h.hgt[1] + '″';
-    p.r.hgt = cl(p.r.hgt + delta * 4, 4, 99);
-    p.wing = inches + 4; // the NBA average for his height: the file has no wingspans
+    p.wing = h.wing;
+    const { r, feel } = ratings(h);
+    p.r = r;
+    p.intg = { feel, poise: Math.round(cl(44 + 1.6 * (h.yos ?? 0), 44, 66)) }; // composure: only what experience gives him
+    delete p.rx;
+    p.stats = (h.past || []).map(a => pastRow(a, tidOf));
     if (h.wt) p.wt = h.wt;
     if (h.num != null) p.num = p.numFav = String(h.num);
-    shape(p, h.stats);
-    shiftOvr(p, target);
+    syncOvr(p);
     delete p.ceil;
     initCeil(p, p.ovr);
     setTruePot(p, realCeiling(h, p.ovr), false);
@@ -195,6 +135,7 @@ export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<n
     delete p.tenQ;
     initTendencies(p, { roles: g.rolesOf(p) });
     ensureTen(p);
+    if (h.style) realStyle(p, h.style, g.rolesOf(p));
     const pick = h.draft?.pick;
     p.draft = h.draft?.year ?? 2026 - (h.yos ?? Math.max(0, h.age - 22));
     p.dr = pick ? { rd: pick <= 30 ? 1 : 2, pick: ((pick - 1) % 30) + 1 } : null;

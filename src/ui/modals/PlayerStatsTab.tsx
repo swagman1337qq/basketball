@@ -359,8 +359,8 @@ export function PlayerStatsTab({ vm }: { vm: VM }) {
         {v(t, t.ftm)}-{v(t, t.fta)}
       </TD>
       <TD>{pct(t.ftm, t.fta)}</TD>
-      <TD c={(t.pm || 0) >= 0 ? 'var(--gm-good)' : 'var(--gm-bad)'}>
-        {mode === 'tot' ? Math.round(t.pm || 0) : f1(t.gp ? (t.pm || 0) / t.gp : 0)}
+      <TD c={t.pm == null ? 'var(--color-neutral-600)' : t.pm >= 0 ? 'var(--gm-good)' : 'var(--gm-bad)'}>
+        {t.pm == null ? '—' : mode === 'tot' ? Math.round(t.pm || 0) : f1(t.gp ? (t.pm || 0) / t.gp : 0)}
       </TD>
     </tr>
   );
@@ -502,6 +502,7 @@ export function PlayerStatsTab({ vm }: { vm: VM }) {
       </td>
     );
   };
+  const start = gm.db.firstSeason || 2027; // a real player's earlier seasons: his own numbers only
   const lgName = ccp ? 'CCP' : 'NBA',
     allStar = (y: number) => !ccp && !po && allStarsOf(s, y).includes(p.id);
   const titles = new Set(ccp ? [] : titleYears(s, p)),
@@ -516,7 +517,7 @@ export function PlayerStatsTab({ vm }: { vm: VM }) {
     opts: { grey?: boolean; bold?: boolean; top?: boolean; pos?: string; tid?: number; teamLink?: boolean } = {},
   ) => {
     // The season and the team open that team's roster that year (its playoff roster from the Playoffs view).
-    const go = opts.tid != null && y != null && !ccp ? () => vm.ctx.openTeam(opts.tid!, y, po) : null,
+    const go = opts.tid != null && y != null && !ccp && y >= start ? () => vm.ctx.openTeam(opts.tid!, y, po) : null,
       goStyle = {
         color: 'var(--color-accent-700)',
         textDecoration: 'underline',
@@ -883,6 +884,11 @@ export function PlayerStatsTab({ vm }: { vm: VM }) {
       {
         <>
           <h4 style={{ ...ruleH4, marginTop: 18 }}>Advanced{po ? ' (playoffs)' : ''}</h4>
+          {!ccp && lines[0]?.y < start && (
+            <p style={{ ...muted, fontSize: '11.5px', margin: '0 0 4px' }}>
+              Seasons before {lbl(start)} show {po ? 'assists per turnover' : 'PER and assists per turnover'} only.
+            </p>
+          )}
           <Wrap>
             <thead>
               <tr>

@@ -3764,6 +3764,7 @@ export class Game {
   // league's minute-weighted average is 15. A season with no team totals kept uses the old efficiency per minute.
   perOf(t, season, tid?: number) {
     if (!t || !t.min) return 0;
+    if (t.perM != null) return t.perM / t.min; // a real player's season before the league began: his actual PER × minutes
     const L = this.perLeague(season);
     if (!L) {
       const lr = this.db.lgRate?.[season] || 0.55;

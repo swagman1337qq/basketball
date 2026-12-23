@@ -5,7 +5,7 @@
 chosen (and kept for offline play). Code: `src/engine/realRoster.ts` (load, seat, contracts). Test: `scripts/realRoster.mts`
 (add `season` to play all 82 games).
 
-**Where it came from.** Rosters, contracts and last season's stats from the public GitHub project
+**Where it came from.** Rosters and contracts from the public GitHub project
 diabetepanda/basketball-team-architect (Basketball Reference, Spotrac, ESPN, RealGM; December 11, 2026), with gaps filled from
 news reports, then moved back to opening night (October 21, 2026):
 
@@ -34,21 +34,12 @@ news reports, then moved back to opening night (October 21, 2026):
       "yos": 3,
       "since": 2023,
       "contract": { "type": "rookie", "sal": [6500000, 30000000, 32400000], "opt": { "kind": "team", "season": 2027 } },
-      "stats": {
-        "gp": 71,
-        "mpg": 31.2,
-        "ppg": 17.4,
-        "rpg": 4.1,
-        "apg": 6.0,
-        "spg": 1.1,
-        "bpg": 0.3,
-        "fgPct": 0.462,
-        "threePct": 0.371,
-        "ftPct": 0.842,
-        "threeShare": 0.41,
-        "usage": 0.24,
-        "ftRate": 0.22
-      }
+      "wing": 80,
+      "r": [48, 66, 68, 62, 64, 40, 45, 58, 72, 60, 66, 62, 55, 24, 58, 68, 66, 40, 36, 60],
+      "style": [24, 22, 16, 14, 6, 42, 0.22, 8, 55],
+      "past": [
+        [2026, "BOS", 0, "PG", 71, 60, 2215, 440, 952, 145, 391, 210, 249, 40, 251, 426, 160, 78, 21, 140, 1235, 41000]
+      ]
     }
   ]
 }
@@ -61,6 +52,30 @@ news reports, then moved back to opening night (October 21, 2026):
 | `draft`             | Year and overall pick (`pick: null` = undrafted); `null` if unknown.                                                                                                                                            |
 | `yos`, `since`      | NBA seasons before 2026–27; the year he joined his team.                                                                                                                                                        |
 | `contract`          | `standard`, `rookie` or `twoWay`. `sal`: dollars for each season from 2026–27, option years included. `opt.season` is the year that season ends. Needed for anyone on a team.                                   |
-| `stats`             | Last season per game; `null` if he didn't play. `league: "G League"` counts for less.                                                                                                                           |
+| `wing` | Wingspan in inches. |
+| `r` | Twenty ratings, 1–98, in the order of `REAL_RATINGS` (`realRoster.ts`): strength, speed, burst, leaping, stamina, inside, dunk, layup, free throw, mid-range, three, offensive IQ, defensive IQ, block, steal, dribble, pass, rebound, box out, feel. Height comes from `hgt`. |
+| `style` | His habits, left out if unknown: usage %, then the share of his shots from the restricted area, paint, mid-range, corner three and other threes (adding up to 100), free throws per shot, dunks as % of shots at the rim, % of jumpers that are catch-and-shoot. |
+| `past` | His NBA career before this league: one row per season and team, playoffs apart. Season (the year it ended), team code, playoffs 0/1, position, then the totals in `PAST_FIELDS`: games to points; for regular seasons also PER × minutes and, when known, makes and attempts by zone (mid-range includes the paint outside the restricted area, as in the game's own lines). Left out if he has never played. |
 
 The file also has each team's dead money (`deadMoney`) and traded picks (`picks`), which the game doesn't use yet.
+
+## Careers
+
+Regular seasons: Basketball Reference totals, shooting and PER, from the public GitHub project sumitrodatta/bball-reference-datasets
+(December 1, 2026), through 2025–26. Playoffs: ESPN player pages, plus Basketball Reference for DaQuan Jeffries. Checked: a traded
+player's teams add up to his season total, and points match the shots, in every row. Old team codes belong to today's team (NJN →
+BKN, SEA → OKC).
+
+## Ratings: a forecast for 2026–27
+
+1. **Last season's level.** Ratings set by hand for all 585, then leveled a little toward how good each player is overall.
+2. **The forecast.** Each stat is projected from his last three seasons, pulled toward the average for his position, with aging and
+   experience effects fitted on 2006–2025. Tested on 2025–26, it beat "same as last year" in all 14 numbers checked. ESPN's preseason
+   projections are mixed in where they did better (shots, points, minutes: his role). Each rating moves by the change expected in the
+   stat it stands for; speed, burst, leaping, strength, stamina and IQ move with age and experience.
+3. **Offseason.** Weight changes (Basketball Reference listings in spring and fall 2026, training camp reports), returns from major
+   injuries, and a small lift for analysts' breakout picks.
+4. **The team.** Up to 1.2 points of overall for a team's top ten players, toward the preseason win totals. The league keeps its
+   spread of talent from best to worst.
+
+It's the view from opening night: nothing from the 2026–27 season itself is used. Top rookies' `style` is an estimate from college.

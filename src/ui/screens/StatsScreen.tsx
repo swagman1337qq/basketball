@@ -234,8 +234,11 @@ function PlayerStats({ vm }: { vm: VM }) {
           (r: any) => !!r.po === po && (season === 'career' || r.season === season) && (team < 0 || r.tid === team),
         );
         if (!rs.length) return [];
-        const t = sum(rs),
-          tids = [...new Set(rs.map((r: any) => r.tid))] as number[];
+        const t = sum(rs);
+        // A career that began before the league did: his PER weighted by minutes, season by season.
+        if (season === 'career' && rs.some((r: any) => r.perM != null))
+          t.perM = rs.reduce((a: number, r: any) => a + gm.perOf(r, r.season) * r.min, 0);
+        const tids = [...new Set(rs.map((r: any) => r.tid))] as number[];
         return [
           {
             key: p.id,

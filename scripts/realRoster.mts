@@ -7,11 +7,12 @@ import { createHash } from 'node:crypto';
 import { isValidElement } from 'react';
 import { Game } from '../src/engine/Game';
 import { teamSalary } from '../src/engine/cba';
-import { BALANCED, loadRealRoster, type RealRoster } from '../src/engine/realRoster';
+import { BALANCED, loadRealRoster, PAST_FIELDS, REAL_RATINGS, type RealRoster } from '../src/engine/realRoster';
 import { realTeamSpecs, SEAT } from '../src/data/realTeams';
 import { FRANCHISES } from '../src/data/franchises';
 import { defaultTeamSpecs } from '../src/data/world';
 import { PlainPortrait } from '../src/engine/PlainPortrait';
+import { POS_GROUP } from '../src/engine/ratings';
 import { mulberry32 } from '../src/engine/rng';
 import { clr, playRegular } from './lib/headless.mts';
 
@@ -49,7 +50,17 @@ function madeUp(): RealRoster {
                 sal: k % 2 ? [first] : [first, first * 1.05, first * 1.1],
                 ...(k === 0 ? { opt: { kind: 'player', season: 2029 } } : {}),
               },
-        stats: { gp: 70, mpg: Math.max(6, 35 - k * 2), ppg, rpg: 4, apg: 3, spg: 1, bpg: 0.5, fgPct: 0.46, threePct: 0.36, ftPct: 0.78 },
+        wing: 77 + (k % 5) * 2,
+        r: REAL_RATINGS.map((_, i) => Math.round(Math.max(12, 72 - k * 2.4 + rnd() * 16 - (i % 4) * 2))),
+        style: k % 3 ? undefined : [22, 28, 16, 14, 10, 32, 0.25, 20, 60],
+        past:
+          k % 4
+            ? undefined
+            : [
+                [2025, 'MIA', 0, 'SG', 60, 40, 1500, 200, 450, 50, 140, 90, 120, 30, 150, 110, 60, 40, 15, 90, 540, 18000],
+                [2026, team, 0, 'SF', 70, 70, 2200, 420, 900, 100, 280, 160, 200, 50, 300, 210, 120, 70, 30, 150, 1100, 41000],
+                [2026, team, 1, 'SF', 6, 6, 220, 40, 90, 8, 25, 14, 18, 5, 30, 20, 12, 6, 3, 15, 102],
+              ],
       });
     }
   });
@@ -68,7 +79,8 @@ function madeUp(): RealRoster {
       yos: 6,
       since: null,
       contract: null,
-      stats: null,
+      wing: 82,
+      r: REAL_RATINGS.map(() => 38),
     });
   return { label: 'Test rosters', players };
 }
@@ -93,6 +105,7 @@ function check(R: RealRoster) {
   let cut = 0;
   for (const h of R.players) {
     const p: any = byName.get(h.first + ' ' + h.last);
+    assert(p.pos === h.pos && p.grp === POS_GROUP[h.pos], p.name + ': rated as the position he plays');
     if (h.team && where.get(p.id) !== SEAT[h.team]) {
       cut++;
       assert(s.fa.includes(p.id), p.name + ' is a free agent if his team had no room');
@@ -121,6 +134,17 @@ function check(R: RealRoster) {
     assert(!p.heritage && !p.city && !p.from.team && !p.family && !p.native && !p.gem, p.name + ': nothing invented');
     assert(!p.pers.volatile && !p.pers.villain && p.pers.mot === BALANCED && !p.race, p.name + ': a neutral personality');
     assert(p.tpot >= p.ovr, p.name + ': ceiling');
+  }
+  for (const h of R.players) {
+    const p: any = byName.get(h.first + ' ' + h.last);
+    REAL_RATINGS.forEach((k, i) => assert.equal(k === 'feel' ? p.intg.feel : p.r[k], h.r[i], p.name + ': ' + k + ' as the file has it'));
+    assert(p.wing === h.wing && p.pos === h.pos, p.name + ': wingspan and position');
+    assert.equal(p.stats.length, h.past?.length ?? 0, p.name + ': his seasons so far');
+    h.past?.forEach((a, i) => {
+      const r = p.stats[i];
+      assert(r.season === a[0] && s.teams[r.tid].abbr === SEAT[a[1]] && r.po === !!a[2], p.name + ': ' + a[0] + ' with ' + a[1]);
+      PAST_FIELDS.forEach((k, j) => assert.equal(r[k], a[j + 4], p.name + ' ' + a[0] + ': ' + k));
+    });
   }
   const el = g.faceEl(real[0].id, 0);
   assert(isValidElement(el) && el.type === PlainPortrait, 'the plain portrait');
@@ -190,7 +214,32 @@ for (const h of F.players) {
   assert(h.first && h.last && num(h.age, 18, 45) && num(h.hgt[0], 5, 7) && num(h.hgt[1], 0, 11), who + ': name, age and height');
   assert(['PG', 'SG', 'G', 'GF', 'SF', 'F', 'PF', 'FC', 'C'].includes(h.pos), who + ': position');
   assert(!!h.team === !!h.contract && (!h.team || !!SEAT[h.team]), who + ': team and contract');
+  assert(h.r.length === REAL_RATINGS.length && h.r.every(x => Number.isInteger(x) && num(x, 1, 99)), who + ': all his ratings');
+  assert(num(h.wing - h.hgt[0] * 12 - h.hgt[1], -4, 12), who + ': wingspan');
+  for (const a of h.past || []) {
+    const v = Object.fromEntries(PAST_FIELDS.map((k, i) => [k, a[i + 4] as number])),
+      at = who + ' ' + a[0];
+    assert(
+      num(a[0], 2003, 2026) && !!SEAT[a[1]] && POS.includes(a[3] as string) && v.gp > 0 && v.gs <= v.gp,
+      at + ': season, team and games',
+    );
+    assert(2 * v.fgm + v.tpm + v.ftm === v.pts && v.fgm <= v.fga && v.tpm <= v.tpa && v.ftm <= v.fta, at + ': points match his shots');
+    if (v.ra != null)
+      assert(
+        v.rm + v.mm + v.cm + v.bm === v.fgm && v.ra + v.ma + v.ca + v.ba === v.fga && v.ka <= v.ma && v.km <= v.mm,
+        at + ': zones add up',
+      );
+  }
   assert(!h.contract || (h.contract.sal.length <= 6 && h.contract.sal.every(x => num(x, 5e5, 9e7))), who + ': pay');
+}
+// A career that's easy to check: LeBron James through 2025-26 (basketball-reference.com, espn.com).
+{
+  const sum = (po: number) =>
+    F.players
+      .find(h => h.last === 'James' && h.first === 'LeBron')!
+      .past!.filter(a => a[2] === po)
+      .reduce((n, a) => n + (a[20] as number), 0);
+  assert.deepEqual([sum(0), sum(1)], [43440, 8521], 'LeBron James’s points');
 }
 for (const t of Object.keys(SEAT)) {
   const n = F.players.filter(h => h.team === t && h.contract!.type !== 'twoWay').length;
