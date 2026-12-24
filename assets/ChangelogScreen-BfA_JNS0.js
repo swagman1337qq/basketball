@@ -1,4 +1,4 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-DXRU_4Nm.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-DZFm9kmh.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
@@ -6,7 +6,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 
 ### Added
 - **Add portrait.** In a real-player league, choose Add portrait under any player's face to upload your own picture. You can replace it or remove it to restore the default photo.
-- **Optional NBA headshots.** In a real-player league, turn on NBA headshots under Settings to load official photos as you browse. Your uploads take priority. If a photo fails, the game tries the built-in portrait.
+- **Official NBA headshots** are the default in real-player leagues. Turn on **Alternative portraits** in Settings to use the built-in photos. If one set is missing a photo, the game tries the other. Your uploads take priority.
 
 ### Changed
 - **Coaches share out minutes by how good players are, not only by their order.** Before, a team's best player got 34 minutes, the next 33 and so on down a fixed list, so half a point of overall could be worth eight minutes. Now two players about as good as each other play about the same, and a clear gap costs minutes. Coaches also keep the lineup balanced: two centers rarely start together, and a team without good big men still plays one. Other teams remember how much a player played last season. Your automatic minutes and Easy lineup follow the same rules.
