@@ -354,6 +354,23 @@ const mul = (o: Partial<Record<Z, number>>, d: Partial<Record<Z, number>>) => {
 };
 const avgOf = (ps: any[], f: (p: any) => number) => (ps.length ? ps.reduce((a, p) => a + f(p), 0) / ps.length : 50);
 
+// What a lineup style adds per possession beyond the players it puts on the floor (2026-12-24). Their own ratings already
+// decide who rebounds, protects the rim and spaces the floor, so these stay small and cut both ways: small ball opens the
+// lane and the arc and switches out to shooters, for a few more rebounds and layups given up. Before this it only cost
+// (their rebounding +3%, their rim shots +1.5%, its own rebounding −2%): 3 points per 100 possessions in 2,900 games each
+// way, even for the teams it suited, and coaches played it in about a quarter of games. Now about even for a typical team.
+export type LineupFx = Partial<Record<Z, number>> & { orb?: number; dt?: number };
+export const LINEUP_FX: { off: Record<string, LineupFx>; def: Record<string, LineupFx> } = {
+  off: {
+    'Small ball': { orb: -0.005, rim: 0.007, c3: 0.003, atb: 0.003, dt: 0.97 },
+    'Twin towers': { orb: 0.02, rim: -0.006, atb: -0.003 },
+  },
+  def: {
+    'Small ball': { orb: 0.008, rim: 0.004, c3: -0.008, atb: -0.008 },
+    'Twin towers': { orb: -0.015, rim: -0.01, c3: 0.006, atb: 0.006 },
+  },
+};
+
 export function tacticEffects(tO: Tactics, tD: Tactics, onO: any[], onD: any[], useOf: (p: any) => number): TacFx {
   const fx: TacFx = {
     dt: 1,
@@ -484,19 +501,19 @@ export function tacticEffects(tO: Tactics, tD: Tactics, onO: any[], onD: any[], 
       tO.off === 'Pick and roll' || tO.off === 'Motion' ? 0.5 : tO.off === 'Moreyball' ? 1.5 : 1,
     );
   if (tO.pace === 'Very fast' && cramp > 0) add(fx.pct, { rim: -0.006 * cramp, atb: -0.004 * cramp });
-  // Lineups: small ball gives up the glass and the rim; twin towers crowd the paint and close out slowly.
-  if (tO.lineup === 'Small ball') fx.orb -= 0.02;
-  if (tD.lineup === 'Small ball') {
-    fx.orb += 0.03;
-    add(fx.pct, { rim: 0.015 });
-  }
-  if (tO.lineup === 'Twin towers') {
-    fx.orb += 0.02;
-    add(fx.pct, { rim: -0.006, atb: -0.003 });
-  }
-  if (tD.lineup === 'Twin towers') {
-    fx.orb -= 0.015;
-    add(fx.pct, { rim: -0.01, c3: 0.006, atb: 0.006 });
+  // Lineup styles, on top of what the five players' own ratings already do (LINEUP_FX).
+  const lo = LINEUP_FX.off[tO.lineup || ''],
+    ld = LINEUP_FX.def[tD.lineup || ''];
+  for (const l of [lo, ld])
+    if (l) {
+      fx.orb += l.orb ?? 0;
+      add(fx.pct, l);
+      if (l.dt) fx.dt *= l.dt;
+    }
+  // Slow bigs can't stay with five players who drive and shoot.
+  if (tO.lineup === 'Small ball' && bigsD.length) {
+    const slow = Math.max(-1, Math.min(1.5, (50 - avgOf(bigsD, p => p.r.spd)) / 10));
+    add(fx.pct, { rim: 0.004 * slow, atb: 0.002 * slow });
   }
 
   // Defensive scheme (effects are on the offense's shots: minus helps the defense).
@@ -625,9 +642,6 @@ export function tacticEffects(tO: Tactics, tD: Tactics, onO: any[], onD: any[], 
     mul(fx.prof, { rim: 0.95 });
   }
 
-  // Lineups beyond who's on the floor.
-  if (tO.lineup === 'Small ball') fx.dt *= 0.97;
-
   // Emphasis: effort moves from one end to the other, scaled by where the talent is.
   const oiqD = avgOf(onD, p => p.r.oiq);
   if (tO.focus === 'Offense first') {
@@ -723,11 +737,19 @@ export function tacticFitParts(top: any[], t: Tactics): Record<string, number> {
         ? ((55 - av('reb')) / 10) * 0.3 + ((spd - 55) / 10) * 0.1
         : 0,
   );
+  // Lineup styles trade the second big's minutes for a fifth wing or guard's (or the other way round), so what decides is
+  // who is better: measured (2026-12-24, 30 real and 30 made-up teams, 200–600 games each way) at about 0.12 points per 100
+  // for every overall point between them; the count of wings and the team's shooting, used before, said almost nothing.
+  const byO = (ps: any[]) => ps.map(p => p.ovr ?? 50).sort((a, b) => b - a),
+    small = byO(top.filter(p => p.grp !== 'B')),
+    big2 = byO(bigs)[1],
+    wing5 = small[4] ?? (small[small.length - 1] ?? 45) - 3,
+    gap = big2 == null ? 3 : Math.max(-12, Math.min(12, wing5 - big2)); // one big in the rotation: he's playing small already
   out.lineup = c(
     t.lineup === 'Small ball'
-      ? (top.filter(p => p.grp === 'W').length - 3) * 0.25 + ((tp - 55) / 10) * 0.3 - (bigs.length > 3 ? 0.3 : 0)
+      ? gap * 0.12 + ((tp - 55) / 10) * 0.1
       : t.lineup === 'Twin towers'
-        ? (bigs.length - 3) * 0.25 + ((avIn(bigs, 'reb') - 58) / 10) * 0.3 - ((tp - 55) / 10) * 0.2
+        ? -gap * 0.12 + ((avIn(bigs, 'reb') - 58) / 10) * 0.15 - ((tp - 55) / 10) * 0.1 - (bigs.length < 2 ? 1 : 0)
         : 0,
   );
   out.focus = c(t.focus === 'Offense first' ? ((oiq - diq) / 10) * 0.5 : t.focus === 'Defense first' ? ((diq - oiq) / 10) * 0.5 : 0);

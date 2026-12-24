@@ -36,8 +36,8 @@ const TYPICAL: Record<string, number> = {
   'off:Dribble drive': 0.27,
   'off:Pace and space': -0.09,
   'off:Moreyball': -0.37,
-  'lineup:Small ball': -0.16,
-  'lineup:Twin towers': 0.19,
+  'lineup:Small ball': -0.5,
+  'lineup:Twin towers': 0.55,
   'def:Man': 0,
   'def:Switch': 0.14,
   'def:Drop': 0.19,
@@ -54,6 +54,9 @@ const TYPICAL: Record<string, number> = {
   'focus:Offense first': -0.04,
   'focus:Defense first': 0.04,
 };
+// A lineup style has to suit this roster clearly better than most (about one team in six plays small, one in six big).
+const LINEUP_MARGIN = 0.6;
+const lineupEdge = (top: any[], v: string) => (tacticFitParts(top, { lineup: v }).lineup ?? 0) - TYPICAL['lineup:' + v]; // against a typical roster
 const avg = (ps: any[], f: (p: any) => number) => (ps.length ? ps.reduce((a, p) => a + f(p), 0) / ps.length : 50);
 const shooter = (p: any) => (p.r.tp ?? 0) >= 55;
 const offScore = (p: any) =>
@@ -116,7 +119,7 @@ function coachBase0(top: any[], quick0 = 42): Required<Tactics> {
   pick('off', optsOf('off'));
   pick('def', BASE_DEF);
   pick('reb', optsOf('reb'));
-  pick('lineup', optsOf('lineup'), 0.35);
+  pick('lineup', optsOf('lineup'), LINEUP_MARGIN);
   pick('focus', optsOf('focus'));
   // Pace: quick, young rosters run, big veteran ones grind (Very fast and Very slow are for game plans and
   // late-game situations; NBA teams' paces sit within about 5% of the average).
@@ -225,13 +228,13 @@ export function gamePlan(
       notes.push('Triangle-and-two on ' + s1.name + ' and ' + s2.name);
     }
   }
-  // Size: go small against a slow front line, big against a small team, if the roster allows it.
+  // Size: go small against a slow front line, big against a small team, if the roster suits it at least as well as most.
   const bigsT = T.filter(p => p.grp === 'B'),
     wingsU = U.filter(p => p.grp === 'W');
-  if (bigsT.length && avg(bigsT, p => p.r.spd ?? 50) < 45 && wingsU.length >= 3 && sees()) {
+  if (bigsT.length && avg(bigsT, p => p.r.spd ?? 50) < 45 && wingsU.length >= 3 && lineupEdge(U, 'Small ball') >= 0 && sees()) {
     base.lineup = 'Small ball';
     notes.push('Went small against their slow front line');
-  } else if (bigsT.length <= 1 && bigsU.length >= 3 && sees()) {
+  } else if (bigsT.length <= 1 && bigsU.length >= 3 && lineupEdge(U, 'Twin towers') >= 0 && sees()) {
     base.lineup = 'Twin towers';
     notes.push('Played two bigs against their small lineup');
   }

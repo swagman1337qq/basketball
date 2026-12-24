@@ -1971,7 +1971,8 @@ export class GameSim {
       const defAdj = closeDef + (1 - interiorWeight) * perimeterContest + 0.0008 * diqD;
       // Tactics: the scheme's effect on this shot, the player's own adjustment (a box-and-one chaser,
       // an isolation star), and a cost for shots forced beyond his natural mix; a run-out is easier.
-      const forced = fx ? Math.log(Math.max(0.2, prof[z] / C(sh).prof[z])) : 0;
+      const natural = C(sh).prof[z],
+        forced = fx && natural > 0 ? Math.log(Math.max(0.2, prof[z] / natural)) : 0; // a shot he never takes (share 0) has no natural mix to compare with
       const tacD = fx
         ? fx.pct[z] +
           (fx.pctP.get(sh) ?? 0) -
