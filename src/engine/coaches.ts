@@ -2,7 +2,7 @@
 // decide whether he plays in the CCP or stays with the team. They re-check
 // both every month.
 import type { Game } from './Game';
-import { OVR_W } from './ratings';
+import { ownWeights } from './ratings';
 
 const FOCUS: Record<string, string[]> = {
   Shooting: ['tp', 'fg', 'ft'],
@@ -40,11 +40,11 @@ export const isCoached = (s: any, id: number) => !!(s.coachAuto || {})[id];
 // hold off decline.
 export function coachFocus(p: any): { focus: string; why: string } {
   if (p.age >= 31) return { focus: 'Conditioning', why: 'At ' + p.age + ', keeping his legs matters most.' };
-  const W = OVR_W[p.grp] || OVR_W.W;
+  const { W } = ownWeights(p);
   let best = 'Balanced',
     score = 0,
     gaps: string[] = [];
-  const trainableGap = (k: string) => (W[k] ?? 0) * Math.max(0, Math.min(72, p.ceil?.[k] ?? 99) - p.r[k]);
+  const trainableGap = (k: string) => 105 * (W[k] ?? 0) * Math.max(0, Math.min(72, p.ceil?.[k] ?? 99) - p.r[k]);
   Object.entries(FOCUS).forEach(([f, ks]) => {
     const sc =
       (ks.reduce((a, k) => a + trainableGap(k), 0) / Math.sqrt(ks.length)) *

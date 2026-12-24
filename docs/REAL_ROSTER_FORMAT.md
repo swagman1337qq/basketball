@@ -89,6 +89,13 @@ website has its bias).
    possessions), plus his own lasting difference from that. How much of that difference carries over was measured on seasons left
    out: 62% on offense, 92% on defense. A first-year player gets the average for his draft slot, age and size. Margin of error: ±1.1
    for a regular, ±1.6 for a player with few minutes; a point is worth about 3 overall.
+   Four kinds of player came out wrong over four seasons left out, and are corrected (2026-12-24, players with 700+
+   possessions; each by how clearly he is one):
+   - **efficient veteran scorers** (five or more seasons, 9+ points and about 1.15+ points a shot per 36) the regression has below
+     average did 2.0 (±.4) per 100 better than it said: up to 80% of the shortfall is taken away;
+   - **shooters who don't pass** (non-bigs, 35%+ on 4+ threes, under about 4 assists per 36): their gaps, good or bad, were 20–30%
+     too big: 22% smaller;
+   - **bigs who shoot threes** did 1.3 (±.3) worse: −.6; **rebounding backup bigs** 1.3 (±.4) better: +.7.
 2. **Skills.** Set by hand for all 585 from how each one plays, then moved halfway toward what his numbers say (strength, dunk and
    box out less), a year older, with injuries, on the game's own scale for his position group. Offensive IQ, defensive IQ and feel
    lean toward what he adds on the floor.
@@ -103,8 +110,8 @@ website has its bias).
    blocks .40 → .35, true shooting 4.3 → 3.5 points; turnovers no better (.48 → .51).
 5. **Ages.** Worked out from birth dates for opening night (567 of the 585 have one); 49 were a year off.
 
-Checked on seasons left out: full-time centers (−.3 ±.3 per 100) and part-time rebounding centers (+.6 ±.4) come out about right as
-groups; high-scoring guards and wings of middling value are still rated a bit kindly (−1.1 ±.3). Over simulated seasons a team's
+Checked on seasons left out: full-time centers come out about right as a group (−.3 ±.3 per 100); high-scoring guards and wings of
+middling value are still rated a bit kindly (−1.1 ±.3). Over simulated seasons a team's
 wins follow what its players add (r = .86). With real-life weights the skills explain what a player adds a little better than the game's overall
 does (guards .85 against .78): real basketball pays more for offensive IQ, shooting and stamina and less for dribbling and blocks.
 

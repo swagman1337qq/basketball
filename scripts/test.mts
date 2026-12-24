@@ -67,6 +67,7 @@ const SCRIPTS = [
   'ovrMigration',
   'aiRosterUpgrade',
   'rotationEfficiency',
+  'rotationPlan',
   'efficiencyBalance',
   'starTradeSearch',
   'calendar',

@@ -83,7 +83,7 @@ import {
   OVR_W_V4,
   ovrExact,
   ovrExactV7,
-  ovrShare,
+  ownShare,
   ovrWeights,
   ovrWeightsV8,
   sameOvrWeights,
@@ -190,7 +190,8 @@ import { runCombine, woPot, worked } from './workouts';
 import { slAdvance, slEnd } from './summerLeague';
 import { rampCap, rampRisk, rampTick, startRamp } from './injuryReturn';
 import { envOf, envWhy, roleLead, ROLE_NOUN, roleReps, teamBudget } from './environment';
-import { devMinutes, draftValue, pickCut, rosterValue, rotationValue } from './rosterAI';
+import { devMinutes, draftValue, pickCut, roleTrust, rosterValue, rotationValue } from './rosterAI';
+import { rotationPlan, type RotMan } from './rotation';
 import { scoringProfile } from './scoringProfile';
 import {
   aiTradeIdea,
@@ -2851,7 +2852,8 @@ export class Game {
     return (r.home.pts > r.away.pts ? r.home.tid : r.away.tid) === a;
   }
 
-  // Default minutes per 48 by rotation slot (sums to 240). The user can override per player on Tactics.
+  // Default minutes per 48 by rotation slot (sums to 240): the shape for a typical team; who gets what follows the gaps
+  // between the players (rotation.ts rotationPlan). The user can override per player on Tactics.
   static ROTATION = [34, 33, 32, 30, 28, 24, 20, 17, 14, 6, 2, 0, 0, 0, 0];
   // The playoffs: coaches shorten the bench to about eight and ride their starters (38–41 minutes,
   // as NBA stars do in the postseason); in an elimination game, seven (and a spot-up cameo).
@@ -3089,7 +3091,7 @@ export class Game {
     const thr = this.playThrough(s, tid, post),
       hurt = (p: any) => !!p.inj && !p.inj.dtd && p.inj.games <= thr;
     let ids = s.rosters[tid].filter(id => this.canPlay1(s, P[id], post, hurt));
-    if (!user) ids = this.aiOrder(s, tid).filter(id => ids.includes(id)); // AI: best first, and real minutes for a young high pick (rosterAI)
+    if (!user) ids = this.aiOrder(s, tid).filter(id => ids.includes(id)); // AI: as its coach orders them (rotation.ts)
     // Late-season rest (2026-11-07): an AI team whose playoff seed can no longer change rests its best players in its last
     // REST_GAMES games, as NBA contenders do: each of its top three sits about two games in five (decided per day, so a
     // preview and the game agree). Teams you run play whoever you choose.
@@ -3127,11 +3129,13 @@ export class Game {
         comfy && s.phase === 'regular' && ids.length >= 9
           ? ROT0.map((m, i) => (i < 3 ? m - Game.MGR_MIN : i >= 5 && i <= 7 ? m + Game.MGR_MIN : m))
           : ROT0,
-      tgt = user ? this.userTargets(s, ids, ROT) : null;
+      tgt = user ? this.userTargets(s, ids, ROT) : null,
+      plan = user ? null : rotationPlan(this.rotMen(s, tid, ids), ROT); // whoever plays tonight, by how good he is and what the lineup needs
+    if (plan) ids = plan.order;
     const shortRest = this.db.calendarV && s.phase === 'regular' && this.restDays(tid, s.day) === 0;
     const target = (id: number, i: number) => {
       const p = P[id],
-        minutes = tgt ? tgt[i] : Math.max(p.minMin || 0, ROT[i] || 0);
+        minutes = tgt ? tgt[i] : Math.max(p.minMin || 0, plan!.minutes[id] || 0);
       return Math.min(
         rampCap(p), // back from a long injury: tonight's minutes limit (injuryReturn.ts)
         shortRest && (!user || p.rot == null || s.easy?.lineup)
@@ -3198,9 +3202,9 @@ export class Game {
 
   // Your team's minutes targets for tonight, in the order of `ids` (who can play). A player whose minutes you set
   // plays them; the rest are the coach's call (2026-10-18): he ranks them by overall and how well they're playing
-  // this season (PER against what his overall predicts), and the minutes left over after yours follow
-  // the rotation curve in that order, whatever their place on the roster (the order still decides who starts, and a
-  // starter is ranked as if 6 points better).
+  // this season (PER against what his overall predicts), and the minutes left over after yours are shared out as every
+  // coach does it (rotation.ts), whatever their place on the roster (the order still decides who starts, and a starter
+  // is ranked as if 6 points better).
   coachValue(p) {
     return rotationValue(p, this.Y);
   }
@@ -3221,9 +3225,12 @@ export class Game {
       set = (id: number) => !easyPost && P[id].rot != null,
       man = ids.filter(set),
       auto = ids.filter(id => !set(id));
-    const byVal = this.userRank(ids),
+    const plan = rotationPlan(
+        ids.map((id, i) => ({ id, v: this.coachValue(P[id]), up: i < 5 ? 6 : 0, pos: P[id].pos, grp: P[id].grp })),
+        ROT,
+      ),
       want = new Map<number, number>();
-    auto.forEach(id => want.set(id, ROT[byVal.indexOf(id)] ?? 0));
+    auto.forEach(id => want.set(id, plan.minutes[id] ?? 0));
     const left = Math.max(0, 240 - man.reduce((a, id) => a + P[id].rot, 0)),
       sum = auto.reduce((a, id) => a + want.get(id)!, 0),
       k = sum > 0 ? left / sum : 0;
@@ -3259,20 +3266,32 @@ export class Game {
       !(post && p.poIneligible === this.Y)
     );
   }
-  // An AI team's rotation as its coach sets it before every game: the best available players first (and
-  // real minutes for a young high pick, rosterAI devMinutes), then anyone who can't play. The Roster page
-  // shows AI teams in this order, so its starting five is the one that takes the floor.
+  // An AI team's players as its coach rates them for tonight: overall and form (rosterAI rotationValue), real minutes for a
+  // young high pick (devMinutes) and the role he had last season (roleTrust).
+  rotMen(s, tid, ids: number[]): RotMan[] {
+    const P = this.db.P;
+    return ids.map(id => ({
+      id,
+      v: rotationValue(P[id], this.Y) + devMinutes(this, s, tid, P[id]) + roleTrust(P[id], tid, this.Y),
+      pos: P[id].pos,
+      grp: P[id].grp,
+    }));
+  }
+  // An AI team's rotation as its coach sets it before every game (rotation.ts: the best players the lineup has room for
+  // first), then anyone who can't play. The Roster page shows AI teams in this order, so its starting five is the one that
+  // takes the floor.
   aiOrder(s, tid) {
     const P = this.db.P;
-    const available = (s.rosters[tid] || []).filter((id: number) => P[id]);
-    return available
-      .map((id: number) => ({
-        id,
-        fit: this.canPlay1(s, P[id]) ? 1 : 0,
-        value: rotationValue(P[id], this.Y) + devMinutes(this, s, tid, P[id]),
-      }))
-      .sort((a, b) => b.fit - a.fit || b.value - a.value)
-      .map(row => row.id);
+    const available = (s.rosters[tid] || []).filter((id: number) => P[id]),
+      men = this.rotMen(s, tid, available),
+      fit = (m: RotMan) => this.canPlay1(s, P[m.id]);
+    return [
+      ...rotationPlan(men.filter(fit), Game.ROTATION).order,
+      ...men
+        .filter(m => !fit(m))
+        .sort((a, b) => b.v - a.v)
+        .map(m => m.id),
+    ];
   }
 
   // An AI team's pace (a multiplier on the length of its trips): its coach's taste, new each season, plus
@@ -6635,7 +6654,7 @@ export class Game {
       keys = Game.FOCUS[focus] || [];
     const tReps = monthly > 0 && club ? tacticReps(this.effTactics(s, tid)) : null,
       repF = p.dev ? 0 : (p.min || 0) >= 12 ? 1 : 0.4;
-    const dl = develop(p, monthly * (1 - ovrShare(p.grp, 'hgt')), 1 / 12, {
+    const dl = develop(p, monthly * (1 - ownShare(p, 'hgt')), 1 / 12, {
       year: this.Y,
       focus,
       keys,
@@ -6825,7 +6844,7 @@ export class Game {
         const mo = monthly > 0 ? Math.min(monthly, Math.max(0, trueT(p) - ovrExact(p))) : monthly; // never past his true potential
         Object.assign(
           dl,
-          develop(p, mo * (1 - ovrShare(p.grp, 'hgt')), 1 / 12, {
+          develop(p, mo * (1 - ownShare(p, 'hgt')), 1 / 12, {
             year: this.Y,
             focus,
             keys,
@@ -7038,7 +7057,7 @@ export class Game {
     const monthly = (annual / 12) * (annual > 0 ? env.mult : 1) * this.devMult(p, annual) * (0.6 + Math.random() * 0.8);
     applyChange(
       p,
-      develop(p, monthly * (1 - ovrShare(p.grp, 'hgt')), 1 / 12, {
+      develop(p, monthly * (1 - ownShare(p, 'hgt')), 1 / 12, {
         year: this.Y,
         work: p.pers?.work ?? 50,
         slow: this.devMult(p, -1),

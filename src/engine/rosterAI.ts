@@ -90,6 +90,38 @@ export function rotationValue(p: any, season?: number): number {
   return level + (2 * form * games) / (games + 30) - efficiencyRolePenalty(p, season);
 }
 
+// What the coach already knows of him (2026-12-24): a player who played far more last season than men this good usually do
+// keeps part of that role, one who played far less has to earn a bigger one. Points of overall for the rotation order only:
+// 0.6 for each minute a game away from the usual (22 at 47.5, 0.7 more per point; real 2025-26 minutes, 372 players), at most
+// about five either way; less after a trade, after few games, for a young player on the way up, and as this season's games
+// speak for themselves. Real players start with their real 2025-26 minutes; everyone else has a season here to go by. It
+// costs a team about a tenth of an overall point. Without it 41 of 211 real regulars (22+ minutes) opened under 12.
+export function roleTrust(p: any, tid: number, season: number): number {
+  let gp = 0,
+    min = 0,
+    last: any = null;
+  const rows: any[] = p.stats || [];
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const r = rows[i];
+    if (!r || r.season < season - 1) break;
+    if (r.season !== season - 1 || r.po || !(r.gp > 0) || !Number.isFinite(r.min)) continue;
+    gp += r.gp;
+    min += r.min;
+    last ??= r.tid;
+  }
+  if (gp < 20) return 0;
+  const mpg = min / gp,
+    usual = cl(22 + (decisionOverall(p) - 47.5) * 0.7, 10, 35),
+    now = p.gp || 0;
+  return (
+    cl((mpg - usual) * 0.6, -4.8, 6) *
+    Math.min(1, gp / 50) *
+    (last === tid ? 1 : 0.75) *
+    (mpg < usual && p.age <= 22 ? 0.4 : 1) *
+    (0.4 + (0.6 * 30) / (30 + now))
+  );
+}
+
 export function draftValue(p: any, potential: number, timeline: string = 'middle'): number {
   const readiness = timeline === 'contend' ? 0.4 : timeline === 'rebuild' ? 0.22 : 0.3;
   return readiness * decisionOverall(p) + (1 - readiness) * potential;

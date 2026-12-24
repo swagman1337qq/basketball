@@ -19,7 +19,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'fs';
 import { spawn } from 'child_process';
 import { tmpdir } from 'os';
 import { join } from 'path';
-import { FEEL_W, OVR_W } from '../src/engine/ratings';
+import { ownWeights } from '../src/engine/ratings';
 import { Game } from '../src/engine/Game';
 import { GameSim } from '../src/engine/sim';
 import { mulberry32 } from '../src/engine/rng';
@@ -211,7 +211,7 @@ function combine(files: string[]) {
 // (scripts/ratingValues.json, written by `baseline`). It fails when a rating's value in games drops clearly (more
 // than 0.1 net per 100 for +10 and 3.2 standard errors, about a 4% chance of a false alarm over all 63 ratings), the way steals once quietly stopped mattering after a
 // possession change. It also reports, without failing, ratings whose share of the value is well away from their
-// weight in the overall (ratings.ts OVR_W, FEEL_W: the overall is going stale) and ratings that count for 4% or more
+// weight in the overall (ratings.ts ownWeights: the overall is going stale) and ratings that count for 4% or more
 // of an overall without clearly helping win. 100,000 games: about 8 minutes on 4 cores.
 //   npm run test:ratings                                   check against the recorded values
 //   npx tsx scripts/measureOvr.mts baseline 160000          record new values (after a deliberate engine change)
@@ -256,22 +256,49 @@ async function baseline(games: number, workers: number) {
   );
   console.log('Recorded the values of ' + n + ' games in scripts/ratingValues.json');
 }
+// What each rating counts for in the overalls of each group's rotation players, in % (ratings.ts ownWeights: since 2026-12-24
+// everybody has the same formula, so a group's weights are its players' own ones averaged).
+function groupWeights(): Record<string, Record<string, number>> {
+  const RR = Math.random;
+  Math.random = mulberry32(9001);
+  const g: any = Game.create(9001, [0]),
+    P = g.db.P,
+    ps = g.state.teams.flatMap((t: any) =>
+      g.state.rosters[t.tid]
+        .slice()
+        .sort((a: number, b: number) => P[b].ovr - P[a].ovr)
+        .slice(0, 10)
+        .map((id: number) => P[id]),
+    );
+  Math.random = RR;
+  return Object.fromEntries(
+    GRPS.map(G => {
+      const ws = ps.filter((p: any) => p.grp === G).map((p: any) => ownWeights(p));
+      return [
+        G,
+        Object.fromEntries(
+          KEYS.map(k => [k, (100 * ws.reduce((a: number, w: any) => a + (k === 'feel' ? w.feel : (w.W[k] ?? 0)), 0)) / ws.length]),
+        ),
+      ];
+    }),
+  );
+}
 async function check(games: number, workers: number) {
   const base = JSON.parse(readFileSync(BASE_FILE, 'utf8')),
     { n, val } = await measure(games, workers, 9001),
     drops: string[] = [],
     weak: string[] = [],
-    drift: string[] = [];
+    drift: string[] = [],
+    weights = groupWeights();
   GRPS.forEach((G, gi) => {
     const v = val(gi),
-      W: Record<string, number> = { ...OVR_W[G], feel: FEEL_W[G] },
-      wt = KEYS.reduce((a, k) => a + (W[k] ?? 0), 0),
+      W = weights[G],
       tot = v.reduce((a, x) => a + Math.max(0, x.b), 0);
     v.forEach(x => {
       const [b0, se0] = base.values[G][x.k],
         drop = b0 - x.b,
         z = drop / Math.hypot(x.se, se0),
-        share = (100 * (W[x.k] ?? 0)) / wt,
+        share = W[x.k] ?? 0,
         got = (100 * Math.max(0, x.b)) / tot;
       if (drop > 0.1 && z > 3.2)
         drops.push(G + ' ' + x.k + ': ' + b0.toFixed(2) + ' → ' + x.b.toFixed(2) + ' ± ' + x.se.toFixed(2) + ' net per 100 for +10');

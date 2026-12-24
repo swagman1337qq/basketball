@@ -5,7 +5,7 @@
 // the affiliate earn their bonus), and G League teams keep "returning rights" to their
 // own players from last season. Two-way players split time between the club and its
 // affiliate. Playing time there helps young players grow.
-import { ovrShare, syncOvr } from './ratings';
+import { syncOvr } from './ratings';
 import { applyChange, skillChange, skillWeights } from './development';
 import { refreshPot } from './potential';
 import type { Game } from './Game';

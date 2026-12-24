@@ -327,71 +327,59 @@ export const FEEL_W_V8: Record<string, number> = { G: 6.3, W: 5.9, B: 6.6 };
 // and rebounding, and wingspan (WNG_W) for less. Predicts a player's worth in games better (cross-validated error 0.230 →
 // 0.223 guards, 0.378 → 0.245 wings, 0.325 → 0.249 bigs; noise 0.15). Before: 2026-11-29, measured again after the
 // lineup correction fell to 0.35 (sim.ts LINEUP). Saves follow on load (Game.migrateOverallWeights).
+// 2026-12-24: one formula for every position (weightedOverall): the perimeter set below and the big one, the better of the
+// two. Weights measured again after small ball and mid-range shooting were fixed in the engine (every rotation player's
+// ratings nudged at random in 300,000 games of real and made-up leagues, the margin per 100 regressed on them), fitted together
+// with 659 whole players who each took a starter's place on the same teams, rounded to halves with a 1% floor. A point costs
+// the same at every position (+10 everywhere is worth 4.6–4.9 points per 100 to a guard, a wing, a forward or a center).
+// Changed most: Dunks (6.6% of a wing's overall and 5.9% of a big's → 1% and 3%: the shots a player gets follow his body
+// and style, not this rating), a big's blocks (3.5% → 6%) and passing (7% → 4.5%), a guard's handle and passing (−1.5
+// each), threes, rebounding and free throws on the perimeter (+.5 to +2).
+const PERIMETER: Record<string, number> = {
+  hgt: 7.9,
+  stre: 2.1,
+  spd: 5.8,
+  acc: 5.8,
+  jmp: 1,
+  endu: 5.8,
+  ins: 1,
+  dnk: 1,
+  lay: 5.8,
+  ft: 4.2,
+  fg: 1,
+  tp: 8.9,
+  oiq: 9.4,
+  diq: 11.4,
+  blk: 2.6,
+  stl: 4.2,
+  drb: 5.8,
+  pss: 7.9,
+  reb: 6.3,
+  box: 2.1,
+};
 export const OVR_W: Record<string, Record<string, number>> = {
-  G: {
-    hgt: 8.4,
-    stre: 1.5,
-    spd: 4.5,
-    acc: 5.3,
-    jmp: 2.2,
-    endu: 5.7,
-    ins: 1.1,
-    dnk: 2.1,
-    lay: 5,
-    ft: 3.1,
-    fg: 1.7,
-    tp: 7.3,
-    oiq: 8.6,
-    diq: 13.4,
-    blk: 1.5,
-    stl: 4.2,
-    drb: 7.7,
-    pss: 9.5,
-    reb: 4.4,
-    box: 2.8,
-  },
-  W: {
-    hgt: 8.5,
-    stre: 1.5,
-    spd: 6.5,
-    acc: 6,
-    jmp: 2.5,
-    endu: 4.5,
-    ins: 1,
-    dnk: 7,
-    lay: 5.5,
-    ft: 3.5,
-    fg: 1,
-    tp: 8,
-    oiq: 9,
-    diq: 13.5,
-    blk: 2,
-    stl: 5,
-    drb: 3.5,
-    pss: 5.5,
-    reb: 5,
-    box: 1,
-  },
+  G: PERIMETER,
+  W: PERIMETER,
   B: {
-    hgt: 16.8,
-    stre: 3,
-    spd: 1,
-    acc: 6.6,
-    jmp: 5.1,
-    endu: 4.6,
+    hgt: 17.2,
+    stre: 3.1,
+    spd: 2.1,
+    acc: 5.2,
+    jmp: 4.7,
+    endu: 4.2,
     ins: 1,
-    dnk: 6.1,
-    lay: 2.5,
-    ft: 4.6,
+    dnk: 3.1,
+    lay: 2.1,
+    ft: 3.1,
     fg: 1,
-    tp: 3.6,
-    oiq: 4.1,
-    diq: 18.2,
-    blk: 3.6,
-    stl: 2.5,
-    drb: 1.5,
-    pss: 7.1,
-    reb: 6.1,
+    tp: 4.7,
+    oiq: 4.7,
+    diq: 19.9,
+    blk: 6.2,
+    stl: 2.6,
+    drb: 1.6,
+    pss: 4.7,
+    reb: 7.8,
     box: 1,
   },
 };
@@ -809,21 +797,20 @@ export const OVR_W_V1: Record<string, Record<string, number>> = {
 };
 export const OVR_ADJ_V1: Record<string, number> = { G: 1.76, W: 1.74, B: 4.76 };
 export const OVR_ADJ_V2: Record<string, number> = { G: 1.65, W: 1.68, B: 4.58 };
-export const ovrShare = (grp: string, k: string) => {
-  const W = OVR_W[grp] || OVR_W.W,
-    tot = Object.values(W).reduce((a, x) => a + x, 0) + (FEEL_W[grp] ?? 2.5);
-  return (W[k] ?? 0) / tot;
-};
-// The overall IS the skills: a position-weighted average of every rating (a guard's handle counts
-// far more than a center's), plus his wingspan, on a scale shared by all positions. Bigs naturally
-// rate high in size skills and guards in speed and handle, so each position has a set adjustment
-// that keeps a typical 60 guard, wing and big all at 60. Hidden decimal progress (p.rx) counts.
+// The overall IS the skills: a weighted average of every rating, Feel and his wingspan. Hidden decimal progress (p.rx)
+// counts. Since 2026-12-24 everybody has the same formula, whatever position he's listed at: he's rated once as a perimeter
+// player (OVR_W.W; OVR_W.G is the same set) and once as a big (OVR_W.B), each less its adjustment (OVR_ADJ), and his overall
+// is the better of the two, the two blended where they're close (OVR_BLEND). Before, the label chose the formula: the same
+// tall forward was 1.1 points better on average listed as a wing than as a big (Kawhi Leonard 67 or 62) and played the same
+// in games. One formula also predicts what whole players are worth in games a little better than three (659 players each put
+// in a starter's place: 0.871 against 0.865).
+export const OVR_BLEND = 1;
 export const OVR_ADJ_V3: Record<string, number> = { G: 1.6, W: 1.64, B: 4.44 };
 export const OVR_ADJ_V4: Record<string, number> = { G: 1.6, W: 1.64, B: 4.38 };
 export const OVR_ADJ_V5: Record<string, number> = { G: -2.2, W: 1.58, B: 3.49 }; // before Feel joined the overall (2026-10-17)
 export const OVR_ADJ_V6: Record<string, number> = { G: -1.49, W: 1.92, B: 3.5 }; // before shot creation (2026-10-23)
 const OVR_ADJ_V8: Record<string, number> = { G: 1.38, W: 1.92, B: 2.7 };
-export const OVR_ADJ: Record<string, number> = { G: 1.38, W: 1.17, B: 2.56 }; // 2026-12-03: re-centred so each group's average overall stays
+export const OVR_ADJ: Record<string, number> = { G: 1.24, W: 1.24, B: 3.78 }; // 2026-12-03: re-centred so each group's average overall stays
 export const OVR_ADJ_V7: Record<string, number> = { G: 1.03, W: 1.87, B: 2.18 }; // before 2026-11-01
 // Feel (intangibles: vision and anticipation) counts too (2026-10-17): it improves shots, turnovers, assists and
 // steals in games. Measured like OVR_W (the same 120,000-game regression with Feel added: +10 Feel is worth about
@@ -831,7 +818,7 @@ export const OVR_ADJ_V7: Record<string, number> = { G: 1.03, W: 1.87, B: 2.18 };
 // (each group's OVR_W adds up to 100): 7.4% of a guard's overall, 9.0% of a wing's, 7.3% of a big's. A player
 // without intangibles yet reads as 50.
 const FEEL_W_V7: Record<string, number> = { G: 6, W: 6, B: 6 };
-export const FEEL_W: Record<string, number> = { G: 6.3, W: 5.5, B: 4 };
+export const FEEL_W: Record<string, number> = { G: 6.8, W: 6.8, B: 6.2 };
 export const FEEL_W_V6: Record<string, number> = { G: 6.5, W: 7, B: 8 }; // before 2026-11-01
 export const FEEL_W_V5: Record<string, number> = { G: 8, W: 9.8, B: 7.8 };
 // AI uses the calibrated level between displayed whole-number ratings.
@@ -845,40 +832,60 @@ export function decisionOverall(p: any): number {
 export const DUNK_KNEE = { at: 69, top: 10, k: 20 };
 export const dunkEff = (v: number) =>
   v <= DUNK_KNEE.at ? v : DUNK_KNEE.at + DUNK_KNEE.top * (1 - Math.exp(-(v - DUNK_KNEE.at) / DUNK_KNEE.k));
-function weightedOverall(
-  p: any,
-  weights: typeof OVR_W,
-  feel: typeof FEEL_W,
-  adjustment: typeof OVR_ADJ,
-  dunkCurve = 0,
-  wing: Record<string, number> = WNG_W_V1,
-): number {
-  const W = weights[p.grp] || weights.W,
-    fw = feel[p.grp] ?? 2.5;
-  let a = fw * (p.intg?.feel ?? 50),
+// One group's reading of him. `over`: ratings to read in place of his own (potential.ts: his ceilings), Feel among them.
+function groupReading(p: any, grp: string, w: OvrWeights, over?: Record<string, number>): number {
+  const W = w.W[grp] || w.W.W,
+    fw = w.F[grp] ?? 2.5;
+  let a = fw * (over?.feel ?? p.intg?.feel ?? 50),
     t = fw;
   for (const k in W) {
-    const v = p.r?.[k];
+    const v = over?.[k] ?? (p.r?.[k] == null ? null : p.r[k] + ((p.rx || {})[k] || 0));
     if (v == null) continue;
-    const x = v + ((p.rx || {})[k] || 0);
-    a += W[k] * (dunkCurve && k === 'dnk' ? dunkEff(x) : x);
+    a += W[k] * (w.D && k === 'dnk' ? dunkEff(v) : v);
     t += W[k];
   }
-  return Math.max(1, Math.min(100, (t ? a / t : 50) + wngBonus(p, wing) - (adjustment[p.grp] ?? 2.5)));
+  return (t ? a / t : 50) + (wngRating(p) - 50) * ((w.L ?? WNG_W_V1)[grp] ?? 0.06) - (w.A[grp] ?? 2.5);
 }
-
-export const ovrExact = (p: any) => weightedOverall(p, OVR_W, FEEL_W, OVR_ADJ, 1, WNG_W);
-export const ovrExactV7 = (p: any) => weightedOverall(p, OVR_W_V7, FEEL_W_V7, OVR_ADJ_V8);
+function weightedOverall(p: any, w: OvrWeights, over?: Record<string, number>): number {
+  let o: number;
+  if (w.S) {
+    const side = groupReading(p, 'W', w, over),
+      big = groupReading(p, 'B', w, over),
+      top = Math.max(side, big);
+    o = top + w.S * Math.log1p(Math.exp(-Math.abs(side - big) / w.S));
+  } else o = groupReading(p, p.grp, w, over);
+  return Math.max(1, Math.min(100, o));
+}
 // The weights a save's overalls were computed with (2026-11-08). Each save records them (db.ovrW); when OVR_W, FEEL_W
 // or OVR_ADJ change, Game.load recomputes every overall from the recorded ones (Game.migrateOverallWeights), so a new
 // measurement only edits the constants above: no more hand-written iqV steps or kept _V copies.
 // D (2026-11-29): the overall takes Dunks through dunkEff (diminishing past 69); saves without it were made with Dunks as is.
 // L (2026-12-03): wingspan per point (WNG_W); saves without it were made with WNG_W_V1.
-export type OvrWeights = { W: typeof OVR_W; F: typeof FEEL_W; A: typeof OVR_ADJ; D?: number; L?: typeof WNG_W };
-export const ovrWeights = (): OvrWeights => JSON.parse(JSON.stringify({ W: OVR_W, F: FEEL_W, A: OVR_ADJ, D: 1, L: WNG_W }));
+// S (2026-12-24): one formula for every position, the better of the perimeter and the big reading (OVR_BLEND); saves
+// without it were made with the formula of the listed position.
+export type OvrWeights = { W: typeof OVR_W; F: typeof FEEL_W; A: typeof OVR_ADJ; D?: number; L?: typeof WNG_W; S?: number };
+const NOW = (): OvrWeights => ({ W: OVR_W, F: FEEL_W, A: OVR_ADJ, D: 1, L: WNG_W, S: OVR_BLEND });
+let now: OvrWeights | null = null;
+export const ovrExact = (p: any) => weightedOverall(p, (now ??= NOW()));
+export const ovrExactV7 = (p: any) => weightedOverall(p, { W: OVR_W_V7, F: FEEL_W_V7, A: OVR_ADJ_V8 });
+// His overall with some ratings replaced (his ceilings: potential.ts).
+export const overallAt = (p: any, over: Record<string, number>) => weightedOverall(p, (now ??= NOW()), over);
+export const ovrWeights = (): OvrWeights => JSON.parse(JSON.stringify(NOW()));
 export const ovrWeightsV8 = (): OvrWeights => JSON.parse(JSON.stringify({ W: OVR_W_V8, F: FEEL_W_V8, A: OVR_ADJ_V9 }));
 export const sameOvrWeights = (a: OvrWeights, b: OvrWeights) => JSON.stringify(a) === JSON.stringify(b);
-export const overallWith = (p: any, w: OvrWeights) => weightedOverall(p, w.W, w.F, w.A, w.D ?? 0, w.L ?? WNG_W_V1);
+export const overallWith = (p: any, w: OvrWeights) => weightedOverall(p, w);
+// What a point of each rating adds to his overall: the perimeter and the big weights mixed the way his own overall mixes
+// them. They add up to 1 with Feel (`feel`).
+export function ownWeights(p: any): { W: Record<string, number>; feel: number; big: number } {
+  const w = (now ??= NOW()),
+    big = 1 / (1 + Math.exp((groupReading(p, 'W', w) - groupReading(p, 'B', w)) / OVR_BLEND)),
+    sum = (g: string) => Object.values(OVR_W[g]).reduce((a, x) => a + x, 0) + FEEL_W[g],
+    ts = sum('W'),
+    tb = sum('B'),
+    mix = (side: number, b: number) => ((1 - big) * side) / ts + (big * b) / tb;
+  return { W: Object.fromEntries(Object.keys(OVR_W.W).map(k => [k, mix(OVR_W.W[k], OVR_W.B[k])])), feel: mix(FEEL_W.W, FEEL_W.B), big };
+}
+export const ownShare = (p: any, k: string) => ownWeights(p).W[k] ?? 0;
 // Recompute the overall from the ratings (after any rating change). movePot: the ceiling moves by the
 // same amount (edits); growth toward the ceiling leaves it alone.
 export function syncOvr(p: any, movePot = false) {
@@ -904,7 +911,7 @@ export function setRating(p: any, k: string, v: number) {
 // Set the overall directly (God Mode): every skill but height moves by the same amount until the
 // overall lands there (a few passes, since ratings stop at 1 and 100).
 export function setOverall(p: any, v: number) {
-  const f = 1 / Math.max(0.5, 1 - ovrShare(p.grp, 'hgt'));
+  const f = 1 / Math.max(0.5, 1 - ownShare(p, 'hgt'));
   for (let i = 0; i < 6; i++) {
     const d = v - ovrExact(p);
     if (Math.abs(d) < 0.5) break;
@@ -918,7 +925,7 @@ export function setOverall(p: any, v: number) {
 // Move his overall to v (a new player's build): every rating but height by the same amount, his rebounding
 // floor kept; the ceiling isn't touched (callers set it).
 export function shiftOvr(p: any, v: number) {
-  const f = 1 / Math.max(0.5, 1 - ovrShare(p.grp, 'hgt'));
+  const f = 1 / Math.max(0.5, 1 - ownShare(p, 'hgt'));
   for (let i = 0; i < 6; i++) {
     const d = v - ovrExact(p);
     if (Math.abs(d) < 0.5) break;
@@ -986,9 +993,8 @@ export function deriveDefense(p: any, noise: (k: number) => number) {
 export function deriveDefenseKeepOvr(p: any, noise: (k: number) => number) {
   const before = ovrExact(p);
   deriveDefense(p, noise);
-  const W = OVR_W[p.grp] || OVR_W.W,
-    tot = Object.values(W).reduce((a, x) => a + x, 0) + (FEEL_W[p.grp] ?? 2.5),
-    k = tot / ((W.blk ?? 0) + (W.stl ?? 0) || 1);
+  const { W } = ownWeights(p),
+    k = 1 / ((W.blk ?? 0) + (W.stl ?? 0) || 1);
   for (let i = 0; i < 4; i++) {
     const d = before - ovrExact(p);
     if (Math.abs(d) < 0.05) break;
@@ -1016,9 +1022,8 @@ export function blendHeight(p: any, _old?: number) {
 // Set the height rating and move his other ratings the other way so his overall stays put.
 export function setHgtKeepOvr(p: any, v: number) {
   const before = ovrExact(p),
-    W = OVR_W[p.grp] || OVR_W.W,
-    T = Object.values(W).reduce((a, x) => a + x, 0),
-    k = (T + (FEEL_W[p.grp] ?? 2.5)) / (T - (W.hgt ?? 0));
+    { W, feel } = ownWeights(p),
+    k = 1 / (1 - feel - (W.hgt ?? 0));
   p.r.hgt = v;
   for (let i = 0; i < 5; i++) {
     const d = before - ovrExact(p);
@@ -1060,7 +1065,7 @@ export const inchesOf = (h: any) => {
 // Overall points per point of wingspan rating above 50 (the overall's other part, ratings.ts weightedOverall). 2026-12-03:
 // re-fitted with the rest of the overall from whole-player swap tests; WNG_W_V1 is the weight before (saves record theirs,
 // OvrWeights L).
-export const WNG_W: Record<string, number> = { G: 0.043, W: 0.033, B: 0.076 };
+export const WNG_W: Record<string, number> = { G: 0.03, W: 0.03, B: 0.095 };
 export const WNG_W_V1: Record<string, number> = { G: 0.05, W: 0.075, B: 0.095 };
 export const wngOf = (wing: number, hIn: number) => Math.round(Math.max(1, Math.min(RMAX, 50 + (wing - hIn - 4) * 6)));
 export const wngRating = (p: any) => wngOf(p.wing ?? inchesOf(p.hgt) + 4, inchesOf(p.hgt));

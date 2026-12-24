@@ -16,7 +16,7 @@
 //    changing it; subsequent growth still stops there. An explicit potential/card edit can set a new
 //    skill plan; a veteran with no plan years left gets three seasons (dv0.n). Ratings still stop at 99.
 import { BODY, bodyLeft, devProfile, groupOf, SKILLS } from './development';
-import { ovrExact, FEEL_W, OVR_ADJ, OVR_W, softTop, TOP, wngBonus } from './ratings';
+import { ovrExact, overallAt, ownWeights, softTop, TOP } from './ratings';
 import { mulberry32 } from './rng';
 import { rollGem } from './intangibles';
 import { ensureIntg } from './intangibles';
@@ -60,19 +60,6 @@ export function paceOf(p: any) {
 export const paceLabel = (x: number) => (x < 0.4 ? 'barely develops' : x < 0.85 ? 'a little slow' : x < 1.1 ? 'normal' : 'fast');
 
 const val = (p: any, k: string) => p.r[k] + ((p.rx || {})[k] || 0);
-function ovrOf(p: any, v: Record<string, number>) {
-  const W = OVR_W[p.grp] || OVR_W.W;
-  const fw = FEEL_W[p.grp] ?? 2.5;
-  let a = fw * (v.feel ?? p.intg?.feel ?? 50),
-    t = fw;
-  for (const k in W) {
-    const x = v[k] ?? val(p, k);
-    if (x == null) continue;
-    a += W[k] * x;
-    t += W[k];
-  }
-  return (t ? a / t : 50) + wngBonus(p) - (OVR_ADJ[p.grp] ?? 2.5);
-}
 const withBody = (p: any, c: Record<string, number>) => {
   const v = { ...c };
   BODY.forEach(k => (v[k] = val(p, k) + bodyLeft(p, k)));
@@ -86,7 +73,7 @@ const plan0 = (p: any) => p.dv0 || { o: ovrExact(p), a: p.age };
 function skillCeil(p: any) {
   const c: Record<string, number> = {};
   SKILLS.forEach(k => (c[k] = Math.max(val(p, k), p.ceil?.[k] ?? val(p, k))));
-  return ovrOf(p, withBody(p, c));
+  return overallAt(p, withBody(p, c));
 }
 export function fullCeil(p: any) {
   const F = skillCeil(p);
@@ -119,13 +106,12 @@ function reachOf(p: any) {
 // The hard cap: his overall never passes his true potential; anything over comes off his skills evenly.
 export function capToT(p: any) {
   const T = trueT(p),
-    W = OVR_W[p.grp] || OVR_W.W,
-    tot = Object.values(W).reduce((a, b) => a + b, 0),
+    { W } = ownWeights(p),
     sk = SKILLS.reduce((a, k) => a + (W[k] || 0), 0);
   for (let i = 0; i < 3; i++) {
     const over = ovrExact(p) - T;
     if (over <= 0.005) return;
-    const dec = (over * tot) / sk;
+    const dec = over / sk;
     p.rx = p.rx || {};
     SKILLS.forEach(k => {
       const v = Math.max(4, val(p, k) - dec),
@@ -179,7 +165,7 @@ function fit(p: any, base: Record<string, number>, F: number, cap = 99) {
     hi = 120;
   for (let i = 0; i < 36; i++) {
     const m = (lo + hi) / 2;
-    if (ovrOf(p, withBody(p, at(m))) < F) lo = m;
+    if (overallAt(p, withBody(p, at(m))) < F) lo = m;
     else hi = m;
   }
   const c = at((lo + hi) / 2);

@@ -46,14 +46,15 @@ const orig = g.coachWayFor.bind(g),
     g.coachWayFor = () => ({ pace: 0, depth, focus: null });
     const ps = g.simTeam(s(), ai).players;
     g.coachWayFor = orig;
-    return [ps.slice(0, 5).reduce((a: number, p: any) => a + p.target, 0), ps.slice(5, 9).reduce((a: number, p: any) => a + p.target, 0)];
+    const sum = (xs: any[]) => xs.reduce((a: number, p: any) => a + p.target, 0);
+    return [sum(ps.slice(0, 5)), sum(ps.slice(5, 9)), sum(ps)];
   };
-const [d5, d9] = starters(1),
+const [d5, d9, dAll] = starters(1),
   [n5, n9] = starters(0),
-  [t5, t9] = starters(-1);
+  [t5, t9, tAll] = starters(-1);
 assert.ok(d5 < n5 && n5 < t5, 'starters play less under a deep-bench coach: ' + [d5, n5, t5]);
 assert.ok(d9 > n9 && n9 > t9, 'the bench plays more: ' + [d9, n9, t9]);
-assert.ok(Math.abs(d5 + d9 - (t5 + t9)) < 0.01, 'the same minutes, shared differently');
+assert.ok(Math.abs(dAll - 240) < 0.5 && Math.abs(tAll - 240) < 0.5, 'the same 240 minutes, shared differently: ' + [dAll, tAll]);
 // The Tactics screen shows the coach's pace for an AI team.
 g.coachWayFor = () => ({ pace: 1, depth: 0, focus: null });
 const fastT = g.coachTactics(s(), ai).pace;

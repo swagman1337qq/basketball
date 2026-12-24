@@ -15,7 +15,7 @@
 // Below the elite range, growth is allocated by his profile; above 88, progressively less work lands. (Aging works the
 // same way: athleticism goes first, feel for the game and the shot hold on.)
 import { mulberry32 } from './rng';
-import { FEEL_W, OVR_W, ovrExact, RMAX, softTop as softBodyTop, ratingGrowthFactor, ratingGrowthGain } from './ratings';
+import { ovrExact, ownWeights, RMAX, softTop as softBodyTop, ratingGrowthFactor, ratingGrowthGain } from './ratings';
 import { GROUPS } from './translation';
 import { repAffinity } from './tactics';
 import { PHYSICAL, limitGrowth, ratingLimit } from './ratingCeilings';
@@ -189,8 +189,7 @@ export const dimAt = ratingGrowthFactor;
 // count little at his position (a guard who learns to box out), part of it spills over evenly so a
 // single skill doesn't run away. Returns rating changes.
 export function skillChange(p: any, target: number, sw: Weights, frac = 1): Record<string, number> {
-  const W = OVR_W[p.grp] || OVR_W.W,
-    T = Object.values(W).reduce((a, b) => a + b, 0) + (FEEL_W[p.grp] ?? 2.5),
+  const { W } = ownWeights(p),
     out: Record<string, number> = {};
   if (!target) {
     SKILLS.forEach(k => (out[k] = 0));
@@ -207,7 +206,7 @@ export function skillChange(p: any, target: number, sw: Weights, frac = 1): Reco
     const b = (ws / SPILL - den) / (ws - den);
     SKILLS.forEach(k => (u[k] = (1 - b) * u[k] + b));
   }
-  const c = (target * T) / SKILLS.reduce((a, k) => a + W[k] * u[k], 0);
+  const c = target / SKILLS.reduce((a, k) => a + W[k] * u[k], 0);
   SKILLS.forEach(k => (out[k] = c * u[k]));
   // Individual ceilings are hard limits, including when every other skill is maxed out.
   // Excess growth can spill only into another skill with room, otherwise it is lost.
@@ -316,7 +315,7 @@ export function bodyChange(p: any, frac: number, o: BodyOpts): Record<string, nu
 export function bodyAhead(p: any, room: number) {
   if (!(room > 0) || !p.r) return;
   const d = devProfile(p),
-    W = OVR_W[p.grp] || OVR_W.W,
+    { W } = ownWeights(p),
     sh: Record<string, number> = {};
   BODY.forEach(k => {
     const raw = cl(room - d.cap[k] * YOUTH[k](p.age), 0, 30);
@@ -328,11 +327,10 @@ export function bodyAhead(p: any, room: number) {
 }
 // The overall change a set of rating changes makes.
 export function ovrDelta(p: any, dl: Record<string, number>) {
-  const W = OVR_W[p.grp] || OVR_W.W,
-    T = Object.values(W).reduce((a, b) => a + b, 0) + (FEEL_W[p.grp] ?? 2.5);
+  const { W } = ownWeights(p);
   let x = 0;
   for (const k in dl) x += (W[k] ?? 0) * dl[k];
-  return x / T;
+  return x;
 }
 // Add rating changes through the hidden decimals (whole points land on the rating).
 export function applyChange(p: any, dl: Record<string, number>) {

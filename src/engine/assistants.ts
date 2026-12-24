@@ -6,6 +6,7 @@ import { mulberry32 } from './rng';
 import { capRoom, nums, seasonMax, signingMethods, stdIds, TWO_WAY_MAX, twoWayIds, yosOf } from './cba';
 import { teamRating } from './ratings';
 import { rotationValue } from './rosterAI';
+import { rotationPlan } from './rotation';
 import { ROLE_LABEL, staffOf, type Coach, type CoachRole } from './staff';
 import { AN_ROLE_LABEL, contractValue, deptOf, deptView } from './analytics';
 
@@ -114,8 +115,13 @@ export function lineupAdvice(g: Game, s: any, tid: number): Advice {
   const bench = avail.filter(id => !starters.includes(id)).sort((a, b) => V[b] - V[a]);
   const order = [...starters, ...bench, ...ids.filter(id => out(id))];
   const ROT = [34, 33, 32, 30, 28, 24, 20, 17, 14, 6, 2, 0, 0, 0, 0, 0, 0, 0];
-  const minutes: Record<number, number> = {};
-  [...starters, ...bench].forEach((id, i) => (minutes[id] = ROT[i] ?? 0));
+  // Minutes by how good each is, not by where he's listed (2026-12-24: the five are listed guards first, so a star center got 28).
+  const plan = rotationPlan(
+      avail.map(id => ({ id, v: V[id], up: starters.includes(id) ? 6 : 0, pos: P[id].pos, grp: P[id].grp })),
+      ROT,
+    ),
+    minutes: Record<number, number> = {};
+  avail.forEach(id => (minutes[id] = Math.round(plan.minutes[id] ?? 0)));
   const lines: AdviceLine[] = [],
     cur = ids.filter(id => !out(id)),
     curStart = ids.slice(0, 5);
