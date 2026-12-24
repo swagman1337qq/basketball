@@ -1950,9 +1950,11 @@ export class Game {
         style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
       });
     if (p?.rl) {
-      const url = this.state?.officialHeadshots && officialHeadshot(p.name);
-      if (url) return createElement(OfficialPortrait, { key: url, url, ph: p.photo });
-      return p.photo ? createElement(RealPortrait, { key: p.photo, ph: p.photo }) : createElement(PlainPortrait);
+      const url = officialHeadshot(p.name);
+      // Older leagues without an explicit preference also use official headshots by default.
+      if (url && (this.state?.officialHeadshots !== false || !p.photo))
+        return createElement(OfficialPortrait, { key: url, url, ph: p.photo });
+      return p.photo ? createElement(RealPortrait, { key: p.photo, ph: p.photo, fallbackUrl: url }) : createElement(PlainPortrait);
     }
     const t = tid >= 0 && this.state?.teams[tid],
       f = this.face(pid),

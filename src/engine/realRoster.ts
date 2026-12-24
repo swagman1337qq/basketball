@@ -1,7 +1,7 @@
 // Real players: a new league with the NBA's opening-night rosters of 2026-27 (start screen → Players → Real players), from
 // data/nba-2026-27.json (names, teams, contracts and last season's stats; docs/REAL_ROSTER_FORMAT.md). Game.makeDB seats
 // these players instead of making rosters; everything around them (draft classes, players abroad, owners, coaches) is the
-// game's own, and so are the teams (data/realTeams.ts). Each real player carries p.rl: he gets the plain portrait
+// game's own, and so are the teams (data/realTeams.ts). Each real player carries p.rl: he gets a photo when available
 // (engine/PlainPortrait.tsx), no invented hometown, college, relatives or past seasons, and a neutral personality.
 import type { Game } from './Game';
 import { nums } from './cba';
@@ -29,7 +29,7 @@ export interface RealPlayer {
   // His real playing style (last season's, older ones for few minutes; none: his skills decide): usage rate, his shots by zone
   // (restricted area, paint, mid-range, corner and other threes, %), free throws per shot, dunks per rim shot, catch-and-shoot jumpers (%).
   style?: [number, number, number, number, number, number, number, number, number];
-  photo?: string; // his photo's file name in public/faces (credits: data/photoCredits.json); none: the plain portrait
+  photo?: string; // alternative photo's file name in public/faces (credits: data/photoCredits.json)
   r: number[]; // his ratings, in the order of REAL_RATINGS; the height rating follows from his height
 }
 export interface RealRoster {

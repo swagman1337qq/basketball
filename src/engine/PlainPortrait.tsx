@@ -46,12 +46,10 @@ export function OfficialPortrait({ url, ph }: { url: string; ph?: string }) {
   );
 }
 
-// The portrait of a real player (p.rl, engine/realRoster.ts): his photo (public/faces, p.photo) when there is one free to use,
-// otherwise a plain grey figure, bald and with no face, so the game never guesses what a real person looks like. An image
-// you add in the editor takes its place.
-export function RealPortrait({ ph }: { ph: string }) {
+// Only an alternative portrait selected first has a fallback URL. Neither fallback retries the other source.
+export function RealPortrait({ ph, fallbackUrl }: { ph: string; fallbackUrl?: string }) {
   const [failed, setFailed] = useState(false); // offline and not seen before
-  if (failed) return <PlainPortrait />;
+  if (failed) return fallbackUrl ? <OfficialPortrait key={fallbackUrl} url={fallbackUrl} /> : <PlainPortrait />;
   return (
     <img
       src={'faces/' + ph + '.webp'}

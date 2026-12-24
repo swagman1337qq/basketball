@@ -71,7 +71,9 @@ BKN, SEA → OKC).
 
 In real-player leagues, **Add portrait** under the player's picture replaces the face editor for all players, including future draft classes. Each upload is cropped to 240 × 320 and saved with that player in the league. **Remove upload** restores the default.
 
-Real-player leagues can opt in to NBA.com photos in Settings. The game requests the 260 × 190 PNG for the player's NBA ID only when the portrait is in view. No official image files are bundled. Uploaded images take precedence. The local photo or grey figure stays visible while the NBA photo loads, if the request fails, or for three known placeholder IDs.
+Real-player leagues use NBA.com headshots by default. The game requests the 260 × 190 PNG for the player's NBA ID as you browse. No official image files are bundled. Uploaded images take precedence. The local photo or grey figure stays visible while the NBA photo loads, if the request fails, or for three known placeholder IDs.
+
+**Alternative portraits** in Settings prefers the built-in collection. If a player has no local photo or the file fails to load, the game tries his official headshot. If neither photo is available, the grey figure remains. Existing saves keep explicit choices.
 
 The name-to-ID table in `src/data/nbaPortraitIds.json` matches the names in this season's roster. The IDs come from the [SportsDataverse player crosswalks](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/nba_crosswalk) for 2026 and 2027 and [NBA player pages](https://www.nba.com/players) for missing entries. New roster names need a verified ID to use official photos.
 
