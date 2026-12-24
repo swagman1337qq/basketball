@@ -35,6 +35,7 @@ export interface RealPlayer {
 export interface RealRoster {
   label: string;
   players: RealPlayer[];
+  openingInjuries?: Record<string, [condition: string, daysRemaining: number]>;
 }
 
 // Every player's ratings come from play-by-play, box scores, age and injuries, never from anyone's ranking or projection, on the
@@ -55,7 +56,24 @@ export const BALANCED = 'A bit of everything';
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 // The rosters ship with the game (data/nba-2026-27.json) as a file of their own, fetched only when a new league wants them.
-export const loadRealRoster = (): Promise<RealRoster> => import('../data/nba-2026-27.json').then(m => m.default as unknown as RealRoster);
+export const loadRealRoster = (): Promise<RealRoster> => import('../data/openingRoster2026').then(m => m.default);
+
+// Apply once, after challenge starts have moved players and the schedule and managed teams are known.
+// Use the normal injury calendar without reapplying attribute losses to the opening ratings.
+export function applyOpeningInjuries(g: Game, injuries: NonNullable<RealRoster['openingInjuries']>) {
+  const s = g.state,
+    day = g.calNow(s);
+  for (const p of Object.values(g.db.P) as any[]) {
+    if (!p.rl || !Object.hasOwn(injuries, p.name)) continue;
+    const [name, days] = injuries[p.name],
+      tid = g.tidOf(s.rosters, p.id),
+      until = day + days,
+      games = tid < 0 ? g.injGamesTo(s, until) : g.injGamesOnCalendar(s, tid, until);
+    p.inj = { name, games, until, h: 0 };
+    p.injHist = [{ name, games, days, day, season: g.seasonLbl(), tm: s.teams[tid]?.abbr, opening: true }];
+    if (tid >= 0 && g.isUser(s, tid)) g.injAway(s.rosters, tid, p);
+  }
+}
 
 // A league already under way takes the photos the game has now: the file names change when a photo is replaced.
 export function syncPhotos(db: any, R: RealRoster): boolean {

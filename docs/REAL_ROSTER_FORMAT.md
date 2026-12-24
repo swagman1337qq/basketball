@@ -16,6 +16,22 @@ news reports, then moved back to opening night (October 21, 2026):
 - Checked against the league-wide count that night: 13 teams with 15 on standard deals and 17 with 14. All match but the
   Clippers, who have 15 here and had 14. Ten two-way spots are open because the player who held each isn't in the source.
 
+### Opening injuries
+
+`src/data/openingRoster2026.ts` pairs the roster with the players ruled out for injury or illness in each team's first game. The 11:45 p.m. ET NBA reports cover
+[October 20](https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-10-20_11_45PM.pdf),
+[October 21](https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-10-21_11_45PM.pdf) and
+[October 22](https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-10-22_11_45PM.pdf) (Cleveland and Denver only on the 22nd).
+This includes 66 roster matches. Otega Oweh and Blake Hinson have no entries in the player file.
+Personal absences, G League assignments and players listed as available are excluded.
+
+Each entry uses the roster name, condition and estimated remaining calendar days. The dates are simulation estimates.
+The game counts missed games against its own schedule and records an opening absence in injury history.
+**Remove starting injuries** skips the entire list for that new league. It leaves subsequent injuries enabled.
+Loading a save never reapplies the list.
+
+### Roster file example
+
 ```json
 {
   "label": "Rosters, 2026-27",

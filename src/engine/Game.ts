@@ -233,7 +233,7 @@ import {
 } from '../data/world';
 import { faceSvg, makeFace } from './faces';
 import { hopelessPicks, hopelessReport, hopelessTid, makeHopeless } from './startRoster';
-import { realContracts, retieTwoWays, seatReal, type RealRoster } from './realRoster';
+import { applyOpeningInjuries, realContracts, retieTwoWays, seatReal, type RealRoster } from './realRoster';
 import { officialHeadshot, OfficialPortrait, PlainPortrait, RealPortrait } from './PlainPortrait';
 import { realTeamSpecs } from '../data/realTeams';
 import { mulberry32, nextRandom } from './rng';
@@ -502,6 +502,7 @@ export class Game {
     ensureStaff(g); // coaches: a pool, and a staff for each of your teams (staff.ts)
     syncHeadCoaches(g, g.state); // and a head coach for every AI team (coachCareer.ts)
     ensureAnalytics(g); // an analytics department for each of your teams (analytics.ts)
+    if (opts.real?.openingInjuries) applyOpeningInjuries(g, opts.real.openingInjuries);
     return g;
   }
 

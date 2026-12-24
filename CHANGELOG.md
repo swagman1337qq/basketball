@@ -5,6 +5,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 ## 2026-12-24
 
 ### Added
+- **Opening injuries.** Real Players leagues start with the injuries and illnesses that kept players out of their team’s opener. Recovery times are estimates. Check **Remove starting injuries** when creating a league to start every team healthy and keep future injuries on.
 - **Add portrait.** In a real-player league, choose Add portrait under any player's face to upload your own picture. You can replace it or remove it to restore the default photo.
 - **Official NBA headshots** are the default in real-player leagues. Turn on **Alternative portraits** in Settings to use the built-in photos. If one set is missing a photo, the game tries the other. Your uploads take priority.
 

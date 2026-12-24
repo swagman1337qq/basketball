@@ -971,7 +971,7 @@ function InjuryHistory({ vm, p }: { vm: VM; p: any }) {
                 <tbody>
                   {rows.map(({ x, i, now }) => (
                     <tr key={i}>
-                      <td style={td()}>{x.day != null ? gm.fmtDay(x.day) : x.season}</td>
+                      <td style={td()}>{x.opening ? 'Opening roster · ' + x.season : x.day != null ? gm.fmtDay(x.day) : x.season}</td>
                       <td style={td()}>{x.tm || '—'}</td>
                       <td style={td('left', { color: x.major ? bad : undefined, fontWeight: x.major ? 600 : undefined })}>
                         {x.name}

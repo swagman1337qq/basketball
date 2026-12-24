@@ -280,6 +280,41 @@ const { g: league, cut: over } = check(F),
   full = process.argv[2] === 'season';
 assert.equal(over, 0, 'nobody is let go for room');
 {
+  const injured = (game: Game) => (Object.values(game.db.P) as any[]).filter(p => p.inj);
+  const opening = injured(league);
+  assert.equal(Object.keys(F.openingInjuries!).length, 66);
+  assert.deepEqual(opening.map(p => p.name).sort(), Object.keys(F.openingInjuries!).sort());
+  for (const p of opening) {
+    const [name, days] = F.openingInjuries![p.name];
+    const tid = league.tidOf(league.state.rosters, p.id);
+    assert(p.rl && tid >= 0 && p.inj.games >= 1 && p.inj.name === name);
+    assert.equal(p.inj.until, league.calNow() + days);
+    assert.equal(p.inj.games, league.injGamesOnCalendar(league.state, tid, p.inj.until));
+    assert.equal(p.injHist.length, 1);
+    assert.equal(p.injHist[0].tm, league.state.teams[tid].abbr);
+    assert.equal(!!p.preInj, league.isUser(league.state, tid));
+  }
+  for (const team of league.state.teams) {
+    assert(
+      league.simTeam(league.state, team.tid).players.every(player => !league.db.P[player.id].inj),
+      team.abbr + ' opener',
+    );
+  }
+  const reload = Game.load(JSON.parse(JSON.stringify(league.toSave())));
+  assert.equal(injured(reload).length, opening.length);
+  const carter = injured(reload).find(p => p.name === 'Devin Carter');
+  const simmons = injured(reload).find(p => p.name === 'Ben Simmons');
+  reload.healCal({ ...reload.state, day: 2 });
+  assert(!carter.inj && carter.injHist[0].back != null && simmons.inj, 'short and long absences heal independently');
+  const healthy = Game.create(11, [0], { real: { ...F, openingInjuries: undefined } });
+  assert.equal(injured(healthy).length, 0);
+  assert(!healthy.state.noInj && !Object.values(healthy.db.P).some((p: any) => p.preInj || p.injHist?.length));
+  const again = Game.load(JSON.parse(JSON.stringify(healthy.toSave())));
+  syncPhotos(again.db, F);
+  assert.equal(injured(again).length, 0, 'loading a save never reapplies opening injuries');
+  assert.equal(injured(league).length, 66, 'a healthy start leaves the roster snapshot and existing leagues alone');
+}
+{
   const real = (Object.values(league.db.P) as any[]).filter(p => p.rl);
   const urls = real.map(p => officialHeadshot(p.name)).filter(Boolean);
   assert.equal(new Set(urls).size, real.length - 3, 'unique NBA links apart from three known placeholders');

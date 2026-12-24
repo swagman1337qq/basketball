@@ -24,6 +24,7 @@ export function TitleNewLeague({
   const [sel, setSel] = useState<number[]>([0]);
   const [multi, setMulti] = useState(false);
   const [start, setStart] = useState<LeagueStart>('');
+  const [removeInjuries, setRemoveInjuries] = useState(false);
   // The league's teams: null = the default 30; otherwise the list from Edit teams (any even number, TEAM_COUNT)
   const [specs, setSpecs] = useState<TeamSpec[] | null>(null),
     [editing, setEditing] = useState(false);
@@ -40,6 +41,7 @@ export function TitleNewLeague({
       setSel([0]);
       setMulti(false);
       setStart('');
+      setRemoveInjuries(false);
     }
     if (!on) return;
     setLoadErr(false);
@@ -83,7 +85,9 @@ export function TitleNewLeague({
   const toggle = (t: number) => setSel(x => (!multi ? [t] : x.includes(t) ? (x.length > 1 ? x.filter(y => y !== t) : x) : [...x, t]));
   useLayoutEffect(() => onTeamChange(picked), [picked, onTeamChange]);
   const create = () => {
-    if (!busy && !blocked) onCreate(name.trim() || 'My league', seedNum, sel, start, useReal ? undefined : specs || undefined, real);
+    if (busy || blocked) return;
+    const roster = real && removeInjuries ? { ...real, openingInjuries: undefined } : real;
+    onCreate(name.trim() || 'My league', seedNum, sel, start, useReal ? undefined : specs || undefined, roster);
   };
   return (
     <fieldset className="title-new-fields" disabled={busy} aria-label="New league setup">
@@ -199,6 +203,22 @@ export function TitleNewLeague({
               </div>
             </div>
           </div>
+          {useReal && (
+            <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', cursor: 'pointer', fontSize: '13px' }}>
+              <input
+                type="checkbox"
+                checked={removeInjuries}
+                onChange={e => setRemoveInjuries(e.target.checked)}
+                style={{ marginTop: '3px' }}
+              />
+              <span>
+                <b>Remove starting injuries</b>
+                <span style={{ display: 'block', color: 'var(--color-neutral-700)', fontSize: '12px', marginTop: 2 }}>
+                  All teams start healthy. Injuries can still happen during the season.
+                </span>
+              </span>
+            </label>
+          )}
           <label style={{ display: 'flex', gap: '8px', alignItems: 'flex-start', cursor: 'pointer', fontSize: '13px' }}>
             <input
               type="checkbox"
