@@ -27,7 +27,7 @@ const REAL: [nba: string, club: string, div: string][] = [
   ['MIL', 'MKE', 'Central'],
   ['DEN', 'DEN', 'Northwest'],
   ['LAC', 'ING', 'Pacific'],
-  ['GSW', 'SF', 'Pacific'],
+  ['GSW', 'OAK', 'Pacific'],
   ['PHX', 'PHX', 'Pacific'],
   ['LAL', 'LA', 'Pacific'],
   ['SAC', 'SAC', 'Pacific'],

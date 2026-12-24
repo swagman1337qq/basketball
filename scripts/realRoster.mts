@@ -178,7 +178,7 @@ assert.equal(hash(Game.create(11, [0])), before, 'a normal new league is the sam
 {
   const known = new Set([...defaultTeamSpecs(), ...FRANCHISES].map(t => t.abbr + '|' + t.region + '|' + t.name)),
     specs = realTeamSpecs();
-  assert.deepEqual([SEAT.LAC, SEAT.LAL, SEAT.GSW, SEAT.SAS], ['ING', 'LA', 'SF', 'SA']);
+  assert.deepEqual([SEAT.LAC, SEAT.LAL, SEAT.GSW, SEAT.SAS], ['ING', 'LA', 'OAK', 'SA']);
   assert.deepEqual(
     defaultTeamSpecs()
       .filter(t => ['SD', 'OAK', 'ING', 'SF'].includes(t.abbr))
