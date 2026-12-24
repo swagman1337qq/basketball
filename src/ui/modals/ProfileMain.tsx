@@ -184,7 +184,7 @@ export function ProfileHeader({ vm }: { vm: VM }) {
   // His NBA season: years of service (including before this league began) plus this one once he has played.
   const yrs = yosOf(gm, p) + ((p.stats || []).some(r => !r.po && r.season === gm.Y) ? 1 : 0);
   const tc = tid >= 0 ? T[tid].colors?.[0] : undefined;
-  const stack = { display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: '6px' } as const;
+  const chipRow = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' } as const;
   // The name's size by its length (the native script counts for a bit less): 42px for most, down to 26px.
   const nameLen = p.name.length + (p.native ? p.native.length * 0.55 + 1 : 0),
     nameSize = nameLen <= 22 ? 42 : nameLen <= 28 ? 36 : nameLen <= 34 ? 31 : nameLen <= 42 ? 28 : 26;
@@ -312,21 +312,16 @@ export function ProfileHeader({ vm }: { vm: VM }) {
             ) : null}
           </div>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'flex-start', marginTop: '8px' }}>
-            {/* Age over his measurements; draft slot over his season count. */}
-            <span style={stack}>
-              <span style={chip}>Age {p.age}</span>
-              <span style={chip} title="Height · weight · wingspan">
-                {p.hgt} · {p.wt} lb{p.wing ? ' · ' + Math.floor(p.wing / 12) + '′' + (p.wing % 12) + '″ wingspan' : ''}
-              </span>
-            </span>
-            {(draftLabel || yrs > 0) && (
-              <span style={stack}>
+            <div style={{ display: 'grid', gap: '6px', minWidth: 0 }}>
+              <div style={chipRow}>
+                <span style={chip}>Age {p.age}</span>
                 {draftLabel && (
                   <button
                     onClick={openClass}
                     className="hv4"
                     style={{
                       ...chip,
+                      whiteSpace: 'normal',
                       cursor: 'pointer',
                       background: 'transparent',
                       color: 'var(--color-accent-700)',
@@ -337,9 +332,14 @@ export function ProfileHeader({ vm }: { vm: VM }) {
                     {draftLabel} ›
                   </button>
                 )}
+              </div>
+              <div style={chipRow}>
+                <span style={chip} title="Height · weight · wingspan">
+                  {p.hgt} · {p.wt} lb{p.wing ? ' · ' + Math.floor(p.wing / 12) + '′' + (p.wing % 12) + '″ wingspan' : ''}
+                </span>
                 {yrs > 0 && <span style={chip}>{yrs === 1 ? 'Rookie season' : 'Season ' + yrs}</span>}
-              </span>
-            )}
+              </div>
+            </div>
             {(p.family || []).slice(0, 3).map(x => {
               const q = gm.db.P[x.pid];
               return q ? (
