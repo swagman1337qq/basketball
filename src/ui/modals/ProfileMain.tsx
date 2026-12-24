@@ -11,7 +11,6 @@ import { CountryPicker, godBox, godText, Kicker, Link, muted, RATING_TIERS, rati
 import { useState } from 'react';
 import { OverviewExtras } from './ProfileExtras';
 import { FaceEditor } from './FaceEditor';
-import { PhotoCredit } from '../PhotoCredits';
 import { rerollPersonFace } from '../../engine/illustratedPortraits';
 import { PlayingStyle } from '../PlayingStyle';
 import { GROUPS, TIER_LABEL, translationPreview } from '../../engine/translation';
@@ -155,7 +154,6 @@ export function ProfileHeader({ vm }: { vm: VM }) {
           >
             {pl.face}
           </div>
-          {!p.faceImg && <PhotoCredit photo={p.rl ? p.photo : undefined} />}
           {/* A new random face (nothing else about him changes), and the editor to change it by hand. Real players have their
               photo or the plain portrait (realRoster.ts): only an uploaded picture replaces it. */}
           {!p.rl && (

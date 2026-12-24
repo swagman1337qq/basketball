@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 // Who took the photos of the real players (data/photoCredits.json: photo → [player, photographer, license, license page,
-// source page]). The licenses ask for this wherever a photo is used, so each profile names its own and Settings lists all.
+// source page]). The licenses ask for this wherever a photo is used, so Settings lists them all.
 type Credit = [name: string, by: string, license: string, licenseUrl: string, page: string];
 let loaded: Record<string, Credit> | null = null;
 function useCredits(on: boolean) {
@@ -17,19 +17,6 @@ function useCredits(on: boolean) {
 }
 
 const out = { target: '_blank', rel: 'noreferrer', style: { color: 'inherit', textDecoration: 'underline' } } as const;
-
-export function PhotoCredit({ photo }: { photo?: string }) {
-  const c = useCredits(!!photo)?.[photo ?? ''];
-  if (!c) return null;
-  return (
-    <div style={{ width: 112, fontSize: '10.5px', lineHeight: 1.35, color: 'var(--color-neutral-600)', overflowWrap: 'anywhere' }}>
-      <a href={c[4]} {...out}>
-        Photo
-      </a>
-      : {c[1]}, <License c={c} />, cropped
-    </div>
-  );
-}
 
 const License = ({ c }: { c: Credit }) =>
   c[3] ? (
