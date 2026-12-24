@@ -1,15 +1,18 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-D-yMDF1F.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-DDkyu8Y7.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
 ## 2026-12-24
 
 ### Added
+- **Years with the team are real.** In a new real-player league, YWT on the Roster page counts from the season a player really joined his team: Stephen Curry starts his 18th year with the Oakland Panthers, Joel Embiid his 13th in Philadelphia and LeBron James his first. Acquired shows the draft pick of players who never left the team that picked them. Loyalty and the right to re-sign your own players use the same years.
 - **Opening injuries.** Real Players leagues start with the injuries and illnesses that kept players out of their team’s opener. Recovery times are estimates. Check **Remove starting injuries** when creating a league to start every team healthy and keep future injuries on.
 - **Add portrait.** In a real-player league, choose Add portrait under any player's face to upload your own picture. You can replace it or remove it to restore the default photo.
 - **Official NBA headshots** are the default in real-player leagues. Turn on **Alternative portraits** in Settings to use the built-in photos. If one set is missing a photo, the game tries the other. Your uploads take priority.
 
 ### Changed
+- **Real players' ratings now count this season's games.** They were a forecast from before the season. Now what a player has done in his team's first 30 games or so counts too, more the more he has played. Up: Karl-Anthony Towns 54 to 63, Brook Lopez 42 to 49, Davion Mitchell 52 to 59, Bam Adebayo 59 to 64, Cooper Flagg 62 to 67, Onyeka Okongwu 51 to 55, Julius Randle 56 to 59. Down: Ryan Rollins 60 to 56 (Tyler Herro is now 58), Tyrese Maxey 67 to 63, Tim Hardaway Jr. 46 to 42. Start a new league to play with the new ratings.
+- **Big men who live off rebounds aren't rated too high anymore.** For five seasons their coaches have played them less than their ratings said. Dylan Cardwell goes from 57 to 50, Mitchell Robinson 60 to 53, Paul Reed 57 to 54 and Day'Ron Sharpe 59 to 57, now behind Jarrett Allen at 58. Big men who can shoot had no such gap.
 - **Coaches share out minutes by how good players are, not only by their order.** Before, a team's best player got 34 minutes, the next 33 and so on down a fixed list, so half a point of overall could be worth eight minutes. Now two players about as good as each other play about the same, and a clear gap costs minutes. Coaches also keep the lineup balanced: two centers rarely start together, and a team without good big men still plays one. Other teams remember how much a player played last season. Your automatic minutes and Easy lineup follow the same rules.
 - **A player's listed position no longer changes his overall.** The same tall forward was rated about a point higher as a small forward than as a power forward, and played exactly the same in games. Now everyone is rated both as a perimeter player and as a big man, and his overall is the better of the two. Big men who pass and shoot go up. Overalls in your leagues update when you open them.
 - **What each rating is worth was measured again,** over 300,000 games. Dunks counted for far too much: it was 6.5% of a wing's overall and is now 1%. For guards and wings, threes, rebounding and free throws count a little more; for big men, blocks count more and passing less.
