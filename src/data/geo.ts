@@ -14,7 +14,7 @@ const CITIES: [string, number, number][] = [
   ['Cleveland', 41.5, -81.69], ['Detroit', 42.33, -83.05], ['Chicago', 41.88, -87.63], ['Birmingham', 33.52, -86.8], ['Cincinnati', 39.1, -84.51],
   ['Charlotte', 35.23, -80.84], ['Atlanta', 33.75, -84.39], ['Iŋaliq', 65.76, -168.95], ['Little Diomede', 65.76, -168.95], ['Richmond', 37.54, -77.44],
   ['Nashville', 36.16, -86.78], ['Seattle', 47.61, -122.33], ['Portland', 45.52, -122.68], ['Vancouver', 49.28, -123.12], ['St. Louis', 38.63, -90.2],
-  ['Denver', 39.74, -104.99], ['San Diego', 32.72, -117.16], ['Oakland', 37.8, -122.27], ['Las Vegas', 36.17, -115.14], ['Los Angeles', 34.05, -118.24],
+  ['Denver', 39.74, -104.99], ['San Diego', 32.72, -117.16], ['Oakland', 37.8, -122.27], ['Las Vegas', 36.17, -115.14], ['Los Angeles', 34.05, -118.24], ['Inglewood', 33.96, -118.35],
   ['San Jose', 37.34, -121.89], ['Austin', 30.27, -97.74], ['San Antonio', 29.42, -98.49], ['Wazíbló', 43.03, -102.56], ['Pine Ridge', 43.03, -102.56],
   ['Dallas', 32.78, -96.8], ['Houston', 29.76, -95.37], ['Minneapolis', 44.98, -93.27], ['Louisville', 38.25, -85.76], ['Mexico City', 19.43, -99.13],
   ['Toronto', 43.65, -79.38], ['Montreal', 45.5, -73.57], ['Boston', 42.36, -71.06], ['Miami', 25.76, -80.19], ['Orlando', 28.54, -81.38],
@@ -26,7 +26,7 @@ const CITIES: [string, number, number][] = [
   ['Tampa', 27.95, -82.46], ['Phoenix', 33.45, -112.07], ['Sacramento', 38.58, -121.49], ['Kansas City', 39.1, -94.58], ['Inland Empire', 33.98, -117.38],
   ['San Francisco', 37.77, -122.42], ['Salt Lake', 40.76, -111.89], ['Salt Lake City', 40.76, -111.89], ['Oklahoma City', 35.47, -97.52], ['Tulsa', 36.15, -95.99],
   ['Fresno', 36.74, -119.79], ['Edmonton', 53.55, -113.49], ['Guadalajara', 20.66, -103.35], ['Monterrey', 25.69, -100.32], ['Tijuana', 32.51, -117.04],
-  ['Honolulu', 21.31, -157.86], ['Albuquerque', 35.08, -106.65], ['Temecula', 33.49, -117.15],
+  ['Honolulu', 21.31, -157.86], ['Albuquerque', 35.08, -106.65], ['Temecula', 33.49, -117.15], ['Indiana', 39.77, -86.16],
   // More cities a made-up club might be from.
   ['Winnipeg', 49.9, -97.14], ['Quebec City', 46.81, -71.21], ['Halifax', 44.65, -63.57], ['Spokane', 47.66, -117.43], ['El Paso', 31.76, -106.49],
   ['Wichita', 37.69, -97.34], ['Des Moines', 41.59, -93.62], ['Virginia Beach', 36.85, -75.98], ['Puebla', 19.04, -98.21], ['San Juan', 18.47, -66.11],

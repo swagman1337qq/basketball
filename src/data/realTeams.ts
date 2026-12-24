@@ -26,8 +26,8 @@ const REAL: [nba: string, club: string, div: string][] = [
   ['TOR', 'TOR', 'Atlantic'],
   ['MIL', 'MKE', 'Central'],
   ['DEN', 'DEN', 'Northwest'],
-  ['LAC', 'SD', 'Pacific'], // the game has one Los Angeles team: the second one's players are San Diego's until it's made
-  ['GSW', 'OAK', 'Pacific'],
+  ['LAC', 'ING', 'Pacific'],
+  ['GSW', 'SF', 'Pacific'],
   ['PHX', 'PHX', 'Pacific'],
   ['LAL', 'LA', 'Pacific'],
   ['SAC', 'SAC', 'Pacific'],

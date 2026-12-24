@@ -178,6 +178,14 @@ assert.equal(hash(Game.create(11, [0])), before, 'a normal new league is the sam
 {
   const known = new Set([...defaultTeamSpecs(), ...FRANCHISES].map(t => t.abbr + '|' + t.region + '|' + t.name)),
     specs = realTeamSpecs();
+  assert.deepEqual([SEAT.LAC, SEAT.LAL, SEAT.GSW, SEAT.SAS], ['ING', 'LA', 'SF', 'SA']);
+  assert.deepEqual(
+    defaultTeamSpecs()
+      .filter(t => ['SD', 'OAK', 'ING', 'SF'].includes(t.abbr))
+      .map(t => t.abbr)
+      .sort(),
+    ['OAK', 'SD'],
+  );
   assert(specs.length === 30 && new Set(specs.map(t => t.abbr)).size === 30, '30 different teams');
   g.state.teams.forEach((t: any, i: number) => {
     assert(known.has(t.abbr + '|' + t.region + '|' + t.name), t.region + ' ' + t.name + ' is one of the game’s teams');

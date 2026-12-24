@@ -705,7 +705,24 @@ export class Game {
     // Legacy overseas pick payments left an asset with no NBA owner. Restore its original franchise.
     g.state.assets = (g.state.assets || []).map(a => (a.owner === -1 && a.rd === 2 ? { ...a, owner: a.orig } : a));
     // Teams renamed in 2026 to fit their cities: saves that kept the old default nicknames update.
+    // Only migrate these expansion teams when their entire former identity matches.
+    // Keep custom cities, names, uploads, colors and glyphs chosen in the team editor.
+    const expansionRebrands: Record<string, { from: string; icon: string; colors: string[] }> = {
+      IND: { from: 'Indianapolis Crossroads', icon: 'Trophy', colors: ['#e03131', '#ffd43b'] },
+      ORL: { from: 'Orlando Citrus', icon: 'Citrus', colors: ['#ff8a1c', '#2f9e44'] },
+      NOL: { from: 'New Orleans Second Liners', icon: 'Music', colors: ['#7b2cbf', '#ffd23f'] },
+    };
     const fix = (t: any) => {
+      const old = expansionRebrands[t?.abbr];
+      if (old && t.region + ' ' + t.name === old.from) {
+        const fr = FRANCHISES.find(f => f.abbr === t.abbr)!;
+        t.region = fr.region;
+        t.name = fr.name;
+        if (!t.icon || t.icon === old.icon) t.icon = fr.icon;
+        if (!t.colors || [old.colors, CLASSIC_COLORS[t.abbr]].some(pair => pair.every((color, i) => t.colors[i]?.toLowerCase() === color)))
+          t.colors = [...fr.colors];
+        if ('known' in t) t.known = fr.known;
+      }
       if (t && (OLD_NICKNAMES[t.abbr] || []).includes(t.name)) {
         const nt = TEAMS.find(x => x[2] === t.abbr),
           fr = FRANCHISES.find(x => x.abbr === t.abbr),
@@ -729,7 +746,7 @@ export class Game {
         return c;
       });
     // Default renames, including the November 13 identity changes: past standings take the new name too.
-    const RENAMED_1110: Record<string, [string | string[], string]> = {
+    const renamedTeams: Record<string, [string | string[], string]> = {
       PHX: [['Phoenix Chill', 'Phoenix Scorch', 'Phoenix Saguaros', 'Phoenix Icebergs'], 'Phoenix Spitfires'],
       ABQ: ['Albuquerque Roadrunners', 'Albuquerque Crystals'],
       NWK: ['Newark Monocles', 'Newark Navigators'],
@@ -748,9 +765,13 @@ export class Game {
       SA: ['San Antonio Frost', 'San Antonio Valor'],
       VAN: ['Vancouver Drought', 'Vancouver Cascades'],
     };
+    for (const [abbr, old] of Object.entries(expansionRebrands)) {
+      const fr = FRANCHISES.find(f => f.abbr === abbr)!;
+      renamedTeams[abbr] = [old.from, fr.region + ' ' + fr.name];
+    }
     (g.state.history || []).forEach((h: any) =>
       Object.values(h?.teams || {}).forEach((e: any) => {
-        const r = e && RENAMED_1110[e.abbr];
+        const r = e && renamedTeams[e.abbr];
         if (
           r &&
           (Array.isArray(r[0]) ? r[0].includes(e.name) : e.name === r[0]) &&

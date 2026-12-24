@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useState } from 'react';
+import { realTeamSpecs } from '../data/realTeams';
 import { Game } from '../engine/Game';
 import { TeamLogo } from './TeamLogo';
 import { inkOn } from './kit';
@@ -33,18 +34,18 @@ export function TitleNewLeague({
     [loadErr, setLoadErr] = useState(false),
     real = useReal && file ? file : undefined;
   const pickReal = (on: boolean) => {
-    setUseReal(on);
-    if (!on) return;
-    setEditing(false);
-    if (specs) {
-      setSpecs(null);
+    if (useReal !== on) {
+      setUseReal(on);
+      setEditing(false);
       setSel([0]);
       setMulti(false);
+      setStart('');
     }
+    if (!on) return;
     setLoadErr(false);
     if (!file) loadRealRoster().then(setFile, () => setLoadErr(true));
   };
-  const list = specs || defaultTeamSpecs(),
+  const list = useReal ? realTeamSpecs() : specs || defaultTeamSpecs(),
     listErr = teamListError(list);
   const setList = (l: TeamSpec[]) => {
     setSpecs(l);
@@ -54,11 +55,22 @@ export function TitleNewLeague({
   const seedNum = Number.isFinite(Number(seed)) && seed !== '' ? Math.floor(Number(seed)) : 2027;
   // Preview only a valid list (a 21-team league can't be built); while it's invalid the last good preview stays
   const [good, setGood] = useState<TeamSpec[] | null>(null);
-  if (!listErr && good !== specs) setGood(specs);
-  const teams = useMemo(() => Game.preview(seedNum, real ? undefined : good || undefined, real), [seedNum, good, real]);
+  if (!useReal && !listErr && good !== specs) setGood(specs);
+  // Display the correct cities and marks immediately, even while the roster file loads.
+  const teams = useMemo(() => {
+    if (useReal && !real)
+      return realTeamSpecs().map((t, tid) => ({
+        ...(t.colors ? {} : teamStyle(t.abbr)),
+        ...t,
+        tid,
+        outlook: '',
+        star: null,
+      }));
+    return Game.preview(seedNum, real ? undefined : good || undefined, real);
+  }, [seedNum, good, useReal, real]);
   const confN = (c: string) => teams.filter(t => t.conf === c).length,
     confErr =
-      !listErr && good === specs && (confN('East') < 10 || confN('West') < 10)
+      !listErr && (useReal || good === specs) && (confN('East') < 10 || confN('West') < 10)
         ? 'Each conference needs at least 10 teams for the play-in (now East ' +
           confN('East') +
           ', West ' +
@@ -71,7 +83,7 @@ export function TitleNewLeague({
   const toggle = (t: number) => setSel(x => (!multi ? [t] : x.includes(t) ? (x.length > 1 ? x.filter(y => y !== t) : x) : [...x, t]));
   useLayoutEffect(() => onTeamChange(picked), [picked, onTeamChange]);
   const create = () => {
-    if (!busy && !blocked) onCreate(name.trim() || 'My league', seedNum, sel, start, specs || undefined, real);
+    if (!busy && !blocked) onCreate(name.trim() || 'My league', seedNum, sel, start, useReal ? undefined : specs || undefined, real);
   };
   return (
     <fieldset className="title-new-fields" disabled={busy} aria-label="New league setup">
@@ -150,7 +162,7 @@ export function TitleNewLeague({
                 style={{ fontSize: '12.5px', marginTop: '6px', color: loadErr ? 'var(--gm-bad)' : 'var(--color-neutral-700)' }}
               >
                 {file
-                  ? file.label + ' · ' + file.players.length + ' players. Future draft classes are generated.'
+                  ? file.label + ' · 30 teams · ' + file.players.length + ' players. Future draft classes are generated.'
                   : loadErr
                     ? 'Couldn’t load the rosters. Check your connection, then choose Real players again.'
                     : 'Loading the rosters…'}
@@ -183,7 +195,7 @@ export function TitleNewLeague({
                       .slice(1)
                       .map(t => teams[t].abbr)
                       .join(', ')
-                  : picked.outlook + ' · ' + picked.conf + 'ern Conference'}
+                  : (noFile ? '' : picked.outlook + ' · ') + picked.conf + 'ern Conference'}
               </div>
             </div>
           </div>
@@ -250,7 +262,7 @@ export function TitleNewLeague({
               style={{ fontSize: '12px' }}
               title={useReal ? 'Real players come with the teams of the 30 NBA cities' : 'Add or remove teams for this league'}
             >
-              {editing ? 'Done' : 'Edit teams · ' + list.length}
+              {useReal ? '30 NBA markets' : editing ? 'Done' : 'Edit teams · ' + list.length}
             </button>
             {multi && !editing && (
               <button className="btn btn-ghost" onClick={() => setSel(teams.map(t => t.tid))} style={{ fontSize: '12px' }}>
@@ -407,15 +419,23 @@ export function TitleNewLeague({
                               textOverflow: 'ellipsis',
                             }}
                           >
-                            Best player: {t.star.name}, {t.star.pos} · {t.star.ovr} ovr · {market(t.mkt)} market · {t.arch}
+                            {t.star ? (
+                              <>
+                                Best player: {t.star.name}, {t.star.pos} · {t.star.ovr} ovr · {market(t.mkt)} market · {t.arch}
+                              </>
+                            ) : (
+                              t.div + ' division'
+                            )}
                           </span>
                         </span>
-                        <span style={{ textAlign: 'right' }}>
-                          <span style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: ink }}>{t.outlook}</span>
-                          <span style={{ display: 'block', fontSize: '11px', color: sub ?? 'var(--color-neutral-600)' }}>
-                            #{t.rank} · rating {t.top8.toFixed(1)}
+                        {t.star && (
+                          <span style={{ textAlign: 'right' }}>
+                            <span style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: ink }}>{t.outlook}</span>
+                            <span style={{ display: 'block', fontSize: '11px', color: sub ?? 'var(--color-neutral-600)' }}>
+                              #{t.rank} · rating {t.top8.toFixed(1)}
+                            </span>
                           </span>
-                        </span>
+                        )}
                       </button>
                     );
                   })}

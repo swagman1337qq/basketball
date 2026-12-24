@@ -17,11 +17,11 @@
 
 // [local media, sponsorship], $M a season (2024-25)
 export const CITY_REV: Record<string, [number, number]> = {
-  'New York': [110, 110], 'Los Angeles': [200, 95], 'Oakland': [50, 200], 'San Francisco': [50, 200], 'Boston': [70, 80], 'Chicago': [55, 70],
+  'New York': [110, 110], 'Los Angeles': [200, 95], 'Inglewood': [50, 55], 'Oakland': [50, 200], 'San Francisco': [50, 200], 'Boston': [70, 80], 'Chicago': [55, 70],
   'Philadelphia': [60, 70], 'Brooklyn': [50, 60], 'Toronto': [50, 70], 'Houston': [50, 60], 'Dallas': [20, 60], 'Miami': [30, 70],
   'Washington': [40, 45], 'Denver': [30, 50], 'Phoenix': [30, 55], 'Minneapolis': [25, 35], 'Cleveland': [30, 45], 'Detroit': [25, 40],
   'Atlanta': [30, 45], 'Charlotte': [20, 35], 'Portland': [10, 35], 'San Antonio': [15, 45], 'Sacramento': [25, 40], 'Milwaukee': [25, 50],
-  'Orlando': [25, 35], 'Indianapolis': [25, 35], 'New Orleans': [18, 30], 'Oklahoma City': [20, 35], 'Memphis': [15, 30], 'Salt Lake': [15, 40],
+  'Orlando': [25, 35], 'Indianapolis': [25, 35], 'Indiana': [25, 35], 'New Orleans': [18, 30], 'Oklahoma City': [20, 35], 'Memphis': [15, 30], 'Salt Lake': [15, 40],
 };
 // A city without an NBA team: by its market size (1 = an average market: $40M local media, $54M sponsorship, the
 // league's averages; New York's 1.55 about $105M and $109M).

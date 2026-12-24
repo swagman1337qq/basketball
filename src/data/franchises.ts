@@ -13,10 +13,10 @@ export const FRANCHISES: Franchise[] = [
   { region: 'Washington', name: 'Blossoms', abbr: 'WAS', conf: 'East', div: 'Southeast', colors: ['#1d2f55', '#e5e1d8'], icon: 'Sparkles', pop: 6.3, known: 'The cherry blossoms by the Tidal Basin, and the monuments on the National Mall' },
   { region: 'Boston', name: 'Colonials', abbr: 'BOS', conf: 'East', div: 'Atlantic', colors: ['#6b1e27', '#f0e2c4'], icon: 'Flag', pop: 4.9, known: 'Colonial history and the Freedom Trail' },
   { region: 'Miami', name: 'Flamingos', abbr: 'MIA', conf: 'East', div: 'Southeast', colors: ['#ef6f94', '#12b5b0'], icon: 'Bird', pop: 6.2, known: 'Art Deco, pink flamingos and South Beach' },
-  { region: 'Orlando', name: 'Citrus', abbr: 'ORL', conf: 'East', div: 'Southeast', colors: ['#f28c1f', '#2f6b3b'], icon: 'Citrus', pop: 2.8, known: 'The orange groves Central Florida grew up on' },
+  { region: 'Orlando', name: 'Eclipse', abbr: 'ORL', conf: 'East', div: 'Southeast', colors: ['#f28c1f', '#2f6b3b'], icon: 'Moon', pop: 2.8, known: 'Solar eclipses and the rockets that launch from nearby Cape Canaveral' },
   { region: 'Jacksonville', name: 'Navigators', abbr: 'JAX', conf: 'East', div: 'Southeast', colors: ['#12355b', '#8fd3e8'], icon: 'Compass', pop: 1.7, known: 'Its naval bases and the St. Johns River' },
   { region: 'Chicago', name: 'Sloths', abbr: 'CHI', conf: 'East', div: 'Central', colors: ['#16324f', '#9bc0e3'], icon: 'TreePine', pop: 9.3, known: 'The Windy City', mkt: 1.35 },
-  { region: 'Indianapolis', name: 'Crossroads', abbr: 'IND', conf: 'East', div: 'Central', colors: ['#20315f', '#e2b43b'], icon: 'Trophy', pop: 2.1, known: 'The Crossroads of America and the Indy 500' },
+  { region: 'Indiana', name: 'Torch', abbr: 'IND', conf: 'East', div: 'Central', colors: ['#20315f', '#e2b43b'], icon: 'Flame', pop: 2.1, known: 'Based in Indianapolis, the team takes its name from the state flag’s torch of liberty and enlightenment' },
   { region: 'Milwaukee', name: 'Brewmasters', abbr: 'MKE', conf: 'East', div: 'Central', colors: ['#6a3b16', '#f2c14e'], icon: 'Beer', pop: 1.56, known: 'Its brewing history' },
   { region: 'Louisville', name: 'Thoroughbreds', abbr: 'LOU', conf: 'East', div: 'Central', colors: ['#5c1a2e', '#d4b16a'], icon: 'Trophy', pop: 1.36, known: 'The Kentucky Derby' },
   { region: 'Buffalo', name: 'Falls', abbr: 'BUF', conf: 'East', div: 'Atlantic', colors: ['#1e4d6b', '#bfe6f0'], icon: 'Droplets', pop: 1.16, known: 'Niagara Falls next door' },
@@ -35,7 +35,7 @@ export const FRANCHISES: Franchise[] = [
   { region: 'Paris', name: 'Lumières', abbr: 'PAR', conf: 'East', div: 'Atlantic', colors: ['#12264f', '#f2d479'], icon: 'Sparkles', pop: 12.3, known: 'The City of Light' },
   { region: 'Madrid', name: 'Osos', abbr: 'MAD', conf: 'East', div: 'Atlantic', colors: ['#a3162e', '#f3d9a4'], icon: 'Castle', pop: 6.9, known: 'The bear on the city’s coat of arms' },
   { region: 'Berlin', name: 'Gatekeepers', abbr: 'BER', conf: 'East', div: 'Central', colors: ['#222222', '#d4af37'], icon: 'Landmark', pop: 6.2, known: 'The Brandenburg Gate' },
-  { region: 'New Orleans', name: 'Second Liners', abbr: 'NOL', conf: 'East', div: 'Southeast', colors: ['#4b2e83', '#d4af37'], icon: 'Music', pop: 0.96, known: 'Jazz funerals and second-line parades' },
+  { region: 'New Orleans', name: 'Jazz', abbr: 'NOL', conf: 'East', div: 'Southeast', colors: ['#4b2e83', '#d4af37'], icon: 'Music', pop: 0.96, known: 'The brass bands and second-line parades of the birthplace of jazz' },
   // Original teams, now expansion franchises (New York, Philadelphia and Chicago took their places).
   { region: 'Hartford', name: 'Jesters', abbr: 'HFD', conf: 'East', div: 'Atlantic', colors: ['#8e3b1f', '#f1e3c8'], icon: 'Drama', pop: 1.15, known: 'The Insurance Capital of the World', mkt: 0.75 },
   { region: 'Providence', name: 'Emus', abbr: 'PRV', conf: 'East', div: 'Atlantic', colors: ['#1f5f63', '#e9efe8'], icon: 'Award', pop: 1.68, known: 'Its jewelry-making heritage', mkt: 0.75 },
@@ -68,6 +68,7 @@ export const FRANCHISES: Franchise[] = [
   { region: 'Albuquerque', name: 'Crystals', abbr: 'ABQ', conf: 'West', div: 'Southwest', colors: ['#b5412a', '#f2d49b'], icon: 'Gem', pop: 0.92, known: 'Blue crystals, desert mesas and a Breaking Bad-inspired New Mexico identity' },
   // Temecula is in the Riverside–San Bernardino metro; this is the regional population, not the city's alone.
   { region: 'Temecula', name: 'Steel Moris', abbr: 'TSM', conf: 'West', div: 'Pacific', colors: ['#000000', '#ffffff'], icon: 'Footprints', pop: 4.7, known: 'Temecula, California; the resilient Mongolian horse, or mori', mkt: .75 },
+  { region: 'Inglewood', name: 'Kings', abbr: 'ING', conf: 'West', div: 'Pacific', colors: ['#00665f', '#ffb829'], icon: 'Crown', pop: 12.8, known: 'The Forum and the Kings’ crowned lion', mkt: 1.25 },
 ];
 // The original palette (to spot saves still wearing it), then the 2026-09 loud repaint.
 export const CLASSIC_COLORS: Record<string, [string, string]> = Object.fromEntries(FRANCHISES.map(f => [f.abbr, f.colors]));

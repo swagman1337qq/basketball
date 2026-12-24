@@ -3,9 +3,14 @@ import { Game } from '../src/engine/Game';
 import { FRANCHISES } from '../src/data/franchises';
 import { defaultTeamSpecs } from '../src/data/world';
 import { LOUD_COLORS, LOUD_V7, PALETTE_V } from '../src/data/palette';
-import { sideOf, nearestDiv } from '../src/data/geo';
+import { cityLL, sideOf, nearestDiv } from '../src/data/geo';
+import { cityArena, cityTicket } from '../src/data/arenas';
+import { cityRev } from '../src/data/cityRevenue';
+import { EAST_MARKS } from '../src/ui/expansionMarksEast';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { newLeague } from './lib/headless.mts';
-const names = { PHX: 'Spitfires', WAS: 'Blossoms', ABQ: 'Crystals', TSM: 'Steel Moris' };
+const names = { IND: 'Torch', ORL: 'Eclipse', NOL: 'Jazz', PHX: 'Spitfires', WAS: 'Blossoms', ABQ: 'Crystals', TSM: 'Steel Moris' };
 for (const [abbr, name] of Object.entries(names)) {
   const rows = FRANCHISES.filter(f => f.abbr === abbr);
   assert.equal(rows.length, 1);
@@ -14,7 +19,7 @@ for (const [abbr, name] of Object.entries(names)) {
 }
 const starting = defaultTeamSpecs();
 assert.equal(starting.length, 30);
-for (const abbr of ['ABQ', 'TSM'])
+for (const abbr of ['ABQ', 'TSM', 'IND', 'ORL', 'NOL'])
   assert(!starting.some(t => t.abbr === abbr), 'Expansion additions cannot silently join the starting league');
 assert.deepEqual(LOUD_COLORS.TSM, ['#000000', '#ffffff']);
 assert.equal(sideOf('Temecula'), 'West');
@@ -70,6 +75,47 @@ assert.equal(kept.state.teams[0].name, 'Custom Firebirds');
 assert.deepEqual(kept.state.teams[0].colors, ['#123456', '#654321']);
 assert.equal(kept.state.expTeams[0].name, 'Crystals');
 assert.deepEqual(kept.state.expTeams[0].colors, ['#112233', '#ddeeff']);
+// Check both the active league and queued expansion in a save with the previous palette.
+const previous = [
+  { abbr: 'IND', region: 'Indianapolis', name: 'Crossroads', colors: ['#E03131', '#ffd43b'], icon: 'Trophy' },
+  { abbr: 'ORL', region: 'Orlando', name: 'Citrus', colors: ['#ff8a1c', '#2f9e44'], icon: 'Citrus' },
+  { abbr: 'NOL', region: 'New Orleans', name: 'Second Liners', colors: ['#7b2cbf', '#ffd23f'], icon: 'Music' },
+];
+const old = save();
+old.db.paletteV = 8;
+const past = {};
+for (const [i, team] of previous.entries()) {
+  for (const list of [old.db.teams, old.state.teams]) Object.assign(list[i], team);
+  past[i] = { abbr: team.abbr, name: team.region + ' ' + team.name };
+}
+old.state.history = [{ season: g.Y - 1, teams: past }];
+old.state.expTeams = previous.map(t => ({ ...t }));
+const updated = Game.load(old);
+for (const [i, { abbr }] of previous.entries()) {
+  const fr = FRANCHISES.find(t => t.abbr === abbr)!;
+  for (const list of [updated.db.teams, updated.state.teams, updated.state.expTeams]) {
+    for (const key of ['abbr', 'region', 'name', 'colors', 'icon']) assert.deepEqual(list[i][key], fr[key]);
+  }
+  assert.equal(updated.state.history[0].teams[i].name, fr.region + ' ' + fr.name);
+  assert.equal(EAST_MARKS[abbr].name, fr.name);
+  const crest = (small: boolean) => renderToStaticMarkup(createElement('svg', {}, EAST_MARKS[abbr].draw('test', small, fr.colors)));
+  const full = crest(false);
+  for (const part of [fr.region, fr.name]) assert(full.includes('>' + part.toUpperCase() + '<'));
+  assert(!crest(true).includes('<text'), 'Small crests must work without text');
+}
+assert.equal(updated.state.teams[0].region, 'Indiana');
+for (const lookup of [cityLL, cityArena, cityTicket, cityRev]) assert.deepEqual(lookup('Indiana'), lookup('Indianapolis'));
+
+const edited = save();
+edited.db.paletteV = 8;
+const customized = [
+  { ...previous[0], name: 'Racers' },
+  { ...previous[1], region: 'Orange County' },
+  { ...previous[2], logoImg: 'custom.png', logoStyle: 'shield', icon: 'Bird', colors: ['#123456', '#fedcba'] },
+];
+edited.state.expTeams = customized.map(t => ({ ...t }));
+const keptTeams = Game.load(edited).state.expTeams;
+assert.deepEqual(keptTeams, [customized[0], customized[1], { ...customized[2], name: 'Jazz' }]);
 console.log(
   'PASS: expansion catalogue, unchanged starting league, exact names/colors, West/Pacific geography, pending expansion, historical names, custom colors, unchanged player ratings/stats.',
 );

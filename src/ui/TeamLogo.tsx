@@ -317,7 +317,15 @@ export function TeamLogo({ team, size = 20 }: { team: CrestTeam | undefined; siz
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   if (!team) return null;
   const approved = team.abbr ? APPROVED_TEAM_LOGOS[team.abbr] : undefined;
-  if (approved)
+  // A saved preview may still carry a former name until the league is loaded.
+  const fullName = team.region && team.name ? team.region + ' ' + team.name : team.name;
+  const matchesIdentity =
+    !approved?.defaultOnly ||
+    !fullName ||
+    fullName === approved.label ||
+    fullName === approved.previousLabel ||
+    (!team.region && approved.label.endsWith(' ' + team.name));
+  if (approved && (!approved.defaultOnly || (matchesIdentity && !team.logoImg && !team.logoStyle)))
     return (
       <svg
         width={size}
@@ -377,7 +385,9 @@ export function TeamLogo({ team, size = 20 }: { team: CrestTeam | undefined; siz
   );
   // Clubs with their own hand-drawn crest (teamCrests.tsx), unless a style was picked in the League editor.
   const crest =
-    team.abbr && (stars || (!team.logoStyle && (!team.name || !CREST_NAMES[team.abbr] || team.name === CREST_NAMES[team.abbr])))
+    team.abbr &&
+    matchesIdentity &&
+    (stars || (!team.logoStyle && (!team.name || !CREST_NAMES[team.abbr] || team.name === CREST_NAMES[team.abbr])))
       ? CRESTS[team.abbr]
       : undefined;
   if (crest) return svg(crest(uid, sm, team.colors));

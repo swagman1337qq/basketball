@@ -1,8 +1,8 @@
 // Hand-drawn logos for the expansion franchises in the East (data/franchises.ts): a mascot for each
 // nickname, set in a layout of its own with the city and nickname (markKit.tsx).
 //  - Washington Blossoms: a cherry blossom branch by the Monument.           - Boston Colonials: a tricorn hat.
-//  - Miami Flamingos: a flamingo on one leg at an Art Deco sunset.            - Orlando Citrus: an orange with leaves and a blossom.
-//  - Jacksonville Navigators: a compass rose.                                  - Indianapolis Crossroads: crossed checkered flags.
+//  - Miami Flamingos: a flamingo on one leg at an Art Deco sunset.            - Orlando Eclipse: an eclipsed basketball and star.
+//  - Jacksonville Navigators: a compass rose.                                  - Indiana Torch: the state flag’s torch and stars.
 //  - Milwaukee Brewmasters: a foaming stein and barley, on a bottle cap.       - Louisville Thoroughbreds: a racehorse in Derby roses, in a horseshoe.
 //  - Buffalo Falls: a barrel going over the falls.                             - Rochester Shutters: a flash camera.
 //  - Raleigh Gondolas: a gondolier and his gondola.                            - Norfolk Shipwrights: a ship's wheel.
@@ -11,7 +11,7 @@
 //  - Ottawa Skaters: a skate on the Rideau Canal ice.                          - Grand Rapids Craftsmen: a Mission chair over saw and hammer.
 //  - London Beefeaters: a Yeoman Warder in his Tudor bonnet.                   - Paris Lumières: the Eiffel Tower lit at night.
 //  - Madrid Osos: the bear and the strawberry tree of Madrid's arms.           - Berlin Gatekeepers: the Brandenburg Gate and its quadriga.
-//  - New Orleans Second Liners: a trumpet over a fleur-de-lis.                 - Hartford Jesters: a jester in his belled cap.
+//  - New Orleans Jazz: a trumpet over a fleur-de-lis.                 - Hartford Jesters: a jester in his belled cap.
 //  - Providence Emus: an emu in a pearl necklace (the city's jewelry trade).   - Columbus Ibex: an ibex and its ridged horns.
 //  - Tampa Sleds: a sled racing down a sand dune.                              - Brooklyn Squares: a square in horn-rimmed glasses, in a square.
 import type { ReactNode } from 'react';
@@ -103,24 +103,19 @@ function flamingos(uid: string, sm: boolean, c: Pal) {
   </>, { artY: 44, artS: 0.56, swash: c[1] });
 }
 
-// ── Orlando Citrus
-function orangeArt(c: Pal, sm: boolean) {
-  const o = c[0], sw = sm ? 2.6 : 1.8, leaf = c[1];
-  return (<>
-    <circle cx="50" cy="57" r="30" fill={o} stroke={INK} strokeWidth={sw} />
-    {!sm && [[36, 50], [44, 64], [58, 70], [64, 52], [52, 46], [40, 74], [68, 66], [30, 62]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r=".9" fill={dk(o, 0.18)} />)}
-    <path d="M30 48 C32 39 38 33 46 31" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity=".45" />
-    <path d="M49 28 L50 21 L51.6 28 Z" fill={WOOD} stroke={INK} strokeWidth="1" />
-    <path d="M50 26 C42 14 30 14 24 18 C30 26 40 28 50 26 Z" fill={leaf} stroke={INK} strokeWidth="1.3" strokeLinejoin="round" />
-    <path d="M50 26 C56 12 68 10 74 14 C70 22 60 28 50 26 Z" fill={leaf} stroke={INK} strokeWidth="1.3" strokeLinejoin="round" />
-    {!sm && <path d="M48 25.4 C40 21 32 19 26 18.6 M52 25.4 C58 19 66 15 72 14.4" fill="none" stroke={dk(leaf, 0.3)} strokeWidth=".9" />}
-    <path d={fluff(64, 23, 4.6, 5, 0.42)} fill={PAPER} stroke={INK} strokeWidth=".9" />
-    <circle cx="64" cy="23" r="1.5" fill="#ffd23f" />
+// ── Orlando Eclipse
+function eclipse(uid: string, sm: boolean, c: Pal) {
+  const art = (<>
+    <circle cx="50" cy="50" r="35" fill={c[1]} stroke={PAPER} strokeWidth="2" />
+    <circle cx="55" cy="46" r="31" fill={dk(c[0], 0.4)} />
+    {!sm && <path d="M27 36 Q59 39 80 62 M44 17 Q68 44 41 73 M64 17 Q52 44 84 49"
+      fill="none" stroke={lt(c[0], 0.45)} strokeWidth="2.4" />}
+    <path d="M85 31 C114 30 43 78 10 73 Q0 71 18 56 Q8 69 19 67 C43 63 98 36 85 31Z"
+      fill={PAPER} stroke={c[0]} strokeWidth="1.4" />
+    <path d={sparkle(78, 29, sm ? 16 : 13)} fill={PAPER} stroke={c[1]} strokeWidth="2" />
   </>);
-}
-function citrus(uid: string, sm: boolean, c: Pal) {
-  if (sm) return Disc(c[1], place(orangeArt(c, true), 50, 48, 0.92));
-  return Sunburst({ uid, k: 'or', c: [lt(c[0], 0.35), c[1]], city: 'ORLANDO', nick: 'CITRUS' }, orangeArt(c, false), { artY: 44, artS: 0.56, ray: lt(c[0], 0.55), core: lt(c[1], 0.55) });
+  if (sm) return Disc(c[0], art, c[1]);
+  return Seal({ uid, k: 'or', c, city: 'ORLANDO', nick: 'ECLIPSE', bg: c[0] }, art, undefined, { artS: 0.61 });
 }
 
 // ── Jacksonville Navigators
@@ -151,30 +146,21 @@ function navigators(uid: string, sm: boolean, c: Pal) {
   </>);
 }
 
-// ── Indianapolis Crossroads
-function flagsArt(u: string, c: Pal, sm: boolean) {
-  const FLAG = 'M0 0 C8 -3 18 3 28 0 L28 19 C18 22 8 16 0 19 Z';
-  const flag = (x: number, y: number, s: number, key: string) => (
-    <g transform={`translate(${x} ${y}) scale(${s} 1)`}>
-      <defs><clipPath id={u + key}><path d={FLAG} /></clipPath></defs>
-      <path d={FLAG} fill={PAPER} />
-      <g clipPath={`url(#${u + key})`}>{Array.from({ length: 24 }, (_, i) => { const col = i % 6, row = Math.floor(i / 6); return (col + row) % 2 ? null : <rect key={i} x={col * 4.7} y={row * 5 - 2} width="4.7" height="5" fill={INK} transform={`skewY(${col < 3 ? -4 : 4})`} />; })}</g>
-      <path d={FLAG} fill="none" stroke={INK} strokeWidth="1.3" strokeLinejoin="round" />
-    </g>);
-  return (<>
-    <Line2 d="M26 92 L70 12" c={STEEL_L} w={sm ? 3.4 : 2.6} o={2} />
-    <Line2 d="M74 92 L30 12" c={STEEL_L} w={sm ? 3.4 : 2.6} o={2} />
-    {flag(31, 13, -1, 'l')}{flag(69, 13, 1, 'r')}
-    <circle cx="70" cy="12" r="2.4" fill={c[1]} stroke={INK} strokeWidth=".9" /><circle cx="30" cy="12" r="2.4" fill={c[1]} stroke={INK} strokeWidth=".9" />
-    <polygon points={star5(50, 70, sm ? 11 : 9, sm ? 4.6 : 3.8)} fill={c[1]} stroke={INK} strokeWidth="1.3" strokeLinejoin="round" />
+// ── Indiana Torch
+function torch(uid: string, sm: boolean, c: Pal) {
+  const art = (<>
+    {[-1, 1].map(side => <g key={side} transform={side === -1 ? 'translate(100 0) scale(-1 1)' : undefined}>
+      <polygon points={star5(81, 44, 9, 4)} fill={c[1]} />
+      {!sm && <path d="M70 29 L80 21 M72 59 L84 64 M66 68 L73 78" stroke={c[1]} strokeWidth="3" />}
+    </g>)}
+    <path d="M33 49 Q19 34 39 21 Q36 33 42 32 Q55 21 45 4 Q63 9 60 31 Q68 29 66 21 Q82 37 65 49Z"
+      fill={c[1]} stroke={PAPER} strokeWidth="2" strokeLinejoin="round" />
+    <path d="M42 49 C35 40 52 37 53 24 C65 41 58 43 57 49Z" fill={PAPER} />
+    <path d="M29 53 H71 L61 65 H39Z M41 69 H59 L56 94 H44Z" fill={c[1]} />
+    {!sm && <path d="M45 72 L47 90 M36 56 H64" stroke={PAPER} strokeWidth="2.6" />}
   </>);
-}
-function crossroads(uid: string, sm: boolean, c: Pal) {
-  if (sm) return Disc(c[0], place(flagsArt(uid + 's', c, true), 50, 52, 0.94));
-  return Shield({ uid, k: 'in', field: c[0], band: c[1], city: 'INDIANAPOLIS', nick: 'CROSSROADS', ribbon: c[1] }, <>
-    <path d="M50 25 V100 M9 58 H91" stroke={lt(c[0], 0.14)} strokeWidth="12" />
-    {place(flagsArt(uid, c, false), 50, 51, 0.62)}
-  </>);
+  if (sm) return Disc(c[0], place(art, 50, 50, 0.93), c[1]);
+  return Seal({ uid, k: 'in', c, city: 'INDIANA', nick: 'TORCH', bg: c[0] }, art, undefined, { artS: 0.56 });
 }
 
 // ── Milwaukee Brewmasters
@@ -598,7 +584,7 @@ function gatekeepers(uid: string, sm: boolean, c: Pal) {
   </>, { artY: 38, artS: 0.56, size: 14.6 });
 }
 
-// ── New Orleans Second Liners
+// ── New Orleans Jazz
 function trumpetArt(c: Pal, sm: boolean) {
   const brass = c[1], brassD = dk(c[1], 0.3), purple = c[0], sw = sm ? 2.4 : 1.6;
   const FLEUR = 'M50 6 C58 16 58 32 50 44 C42 32 42 16 50 6 Z M48 42 C36 42 22 34 24 20 C28 28 36 30 44 32 C42 36 44 40 48 42 Z M52 42 C64 42 78 34 76 20 C72 28 64 30 56 32 C58 36 56 40 52 42 Z M36 44 H64 V50 H36 Z M44 50 C40 58 36 62 30 64 M56 50 C60 58 64 62 70 64';
@@ -617,9 +603,9 @@ function trumpetArt(c: Pal, sm: boolean) {
     {[[86, 16, c[1]], [74, 8, '#1b9e77'], [94, 30, PAPER]].map(([x, y, col], i) => <g key={i}><ellipse cx={(x as number)} cy={(y as number) + 7} rx="2.6" ry="2" fill={col as string} stroke={INK} strokeWidth=".6" transform={`rotate(-20 ${x} ${(y as number) + 7})`} /><path d={`M${(x as number) + 2.4} ${(y as number) + 7} V${(y as number) - 1}`} stroke={INK} strokeWidth="1.1" /></g>)}
   </>);
 }
-function secondLiners(uid: string, sm: boolean, c: Pal) {
+function jazz(uid: string, sm: boolean, c: Pal) {
   if (sm) return Disc(c[0], place(trumpetArt(c, true), 50, 54, 0.9));
-  return Sunburst({ uid, k: 'nl', c: [c[0], c[1]], city: 'NEW ORLEANS', nick: 'SECOND LINERS' }, trumpetArt(c, false), { artY: 44, artS: 0.56, ray: lt(c[0], 0.18), core: '#1b9e77' });
+  return Sunburst({ uid, k: 'nl', c: [c[0], c[1]], city: 'NEW ORLEANS', nick: 'JAZZ' }, trumpetArt(c, false), { artY: 44, artS: 0.56, ray: lt(c[0], 0.18), core: '#1b9e77' });
 }
 
 // ── Hartford Jesters
@@ -748,12 +734,12 @@ function squares(uid: string, sm: boolean, c: Pal) {
 
 export const EAST_MARKS: Record<string, { name: string; draw: (uid: string, sm: boolean, c: Pal) => ReactNode }> = {
   WAS: { name: 'Blossoms', draw: blossoms }, BOS: { name: 'Colonials', draw: colonials }, MIA: { name: 'Flamingos', draw: flamingos },
-  ORL: { name: 'Citrus', draw: citrus }, JAX: { name: 'Navigators', draw: navigators }, IND: { name: 'Crossroads', draw: crossroads },
+  ORL: { name: 'Eclipse', draw: eclipse }, JAX: { name: 'Navigators', draw: navigators }, IND: { name: 'Torch', draw: torch },
   MKE: { name: 'Brewmasters', draw: brewmasters }, LOU: { name: 'Thoroughbreds', draw: thoroughbreds }, BUF: { name: 'Falls', draw: falls },
   ROC: { name: 'Shutters', draw: shutters }, RAL: { name: 'Gondolas', draw: gondolas }, NOR: { name: 'Shipwrights', draw: shipwrights },
   PIT: { name: 'Ballerinas', draw: ballerinas }, MEM: { name: 'Blues', draw: blues }, TOR: { name: 'Towers', draw: towers },
   MTL: { name: 'Voyageurs', draw: voyageurs }, OTT: { name: 'Skaters', draw: skaters }, GRR: { name: 'Craftsmen', draw: craftsmen },
   LDN: { name: 'Beefeaters', draw: beefeaters }, PAR: { name: 'Lumières', draw: lumieres }, MAD: { name: 'Osos', draw: osos },
-  BER: { name: 'Gatekeepers', draw: gatekeepers }, NOL: { name: 'Second Liners', draw: secondLiners }, HFD: { name: 'Jesters', draw: jesters },
+  BER: { name: 'Gatekeepers', draw: gatekeepers }, NOL: { name: 'Jazz', draw: jazz }, HFD: { name: 'Jesters', draw: jesters },
   PRV: { name: 'Emus', draw: emus }, CBS: { name: 'Ibex', draw: ibex }, TPA: { name: 'Sleds', draw: sleds }, BKN: { name: 'Squares', draw: squares },
 };

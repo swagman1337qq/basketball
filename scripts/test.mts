@@ -12,6 +12,7 @@ const SCRIPTS = [
   'illustratedPortraits',
   'fullPortraits',
   'teamIdentities',
+  'expansionLogos',
   'unit',
   'responsiveness',
   'simulationYield',

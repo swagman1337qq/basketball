@@ -31,9 +31,45 @@ import phx from '../assets/team-logos/phx-vintage.webp';
 import was from '../assets/team-logos/was-vintage.webp';
 import abq from '../assets/team-logos/abq-vintage.webp';
 import tsm from '../assets/team-logos/tsm-vintage.webp';
+import ind from '../assets/team-logos/ind-vintage.webp';
+import orl from '../assets/team-logos/orl-vintage.webp';
+import nol from '../assets/team-logos/nol-vintage.webp';
+import bos from '../assets/team-logos/bos-vintage.webp';
+import bkn from '../assets/team-logos/bkn-vintage.webp';
+import mia from '../assets/team-logos/mia-vintage.webp';
+import mem from '../assets/team-logos/mem-vintage.webp';
+import mke from '../assets/team-logos/mke-vintage.webp';
+import okc from '../assets/team-logos/okc-vintage.webp';
+import sac from '../assets/team-logos/sac-vintage.webp';
+import slc from '../assets/team-logos/slc-vintage.webp';
+import sf from '../assets/team-logos/sf-vintage.webp';
+import ing from '../assets/team-logos/ing-vintage.webp';
+import tor from '../assets/team-logos/tor-vintage.webp';
 
-/** Vintage logo concepts selected by the user on November 13, 2026. */
-export const APPROVED_TEAM_LOGOS: Record<string, { src: string; label: string; choice: number }> = {
+interface ApprovedLogo {
+  src: string;
+  label: string;
+  choice: number;
+  defaultOnly?: boolean;
+  previousLabel?: string;
+}
+
+/** Selected franchise artwork. The December expansion set respects custom team branding. */
+export const APPROVED_TEAM_LOGOS: Record<string, ApprovedLogo> = {
+  IND: { src: ind, label: 'Indiana Torch', choice: 5, defaultOnly: true, previousLabel: 'Indianapolis Crossroads' },
+  ORL: { src: orl, label: 'Orlando Eclipse', choice: 3, defaultOnly: true, previousLabel: 'Orlando Citrus' },
+  NOL: { src: nol, label: 'New Orleans Jazz', choice: 4, defaultOnly: true, previousLabel: 'New Orleans Second Liners' },
+  BOS: { src: bos, label: 'Boston Colonials', choice: 4, defaultOnly: true },
+  BKN: { src: bkn, label: 'Brooklyn Squares', choice: 5, defaultOnly: true },
+  MIA: { src: mia, label: 'Miami Flamingos', choice: 1, defaultOnly: true },
+  MEM: { src: mem, label: 'Memphis Blues', choice: 1, defaultOnly: true },
+  MKE: { src: mke, label: 'Milwaukee Brewmasters', choice: 2, defaultOnly: true },
+  OKC: { src: okc, label: 'Oklahoma City Twisters', choice: 3, defaultOnly: true },
+  SAC: { src: sac, label: 'Sacramento Wombats', choice: 2, defaultOnly: true },
+  SLC: { src: slc, label: 'Salt Lake Gulls', choice: 1, defaultOnly: true },
+  SF: { src: sf, label: 'San Francisco Fog', choice: 1, defaultOnly: true },
+  ING: { src: ing, label: 'Inglewood Kings', choice: 8, defaultOnly: true },
+  TOR: { src: tor, label: 'Toronto Towers', choice: 5, defaultOnly: true },
   PHX: { src: phx, label: 'Phoenix Spitfires', choice: 2 },
   WAS: { src: was, label: 'Washington Blossoms', choice: 1 },
   ABQ: { src: abq, label: 'Albuquerque Crystals', choice: 2 },

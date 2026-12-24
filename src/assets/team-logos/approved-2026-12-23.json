@@ -1,0 +1,160 @@
+{
+  "date": "2026-12-23",
+  "source": "Selected gallery artwork from the fourteen expansion franchise boards. Each WebP contains one logo with a transparent exterior.",
+  "assets": [
+    {
+      "abbr": "IND",
+      "label": "Indiana Torch",
+      "choice": 5,
+      "concept": "Liberty shield",
+      "source": "Indiana-Torch.png",
+      "file": "src/assets/team-logos/ind-vintage.webp",
+      "width": 476,
+      "height": 552,
+      "transparentPixels": 57288
+    },
+    {
+      "abbr": "ORL",
+      "label": "Orlando Eclipse",
+      "choice": 3,
+      "concept": "Orbital O",
+      "source": "Orlando-Eclipse.png",
+      "file": "src/assets/team-logos/orl-vintage.webp",
+      "width": 496,
+      "height": 415,
+      "transparentPixels": 69511
+    },
+    {
+      "abbr": "NOL",
+      "label": "New Orleans Jazz",
+      "choice": 4,
+      "concept": "Gator parade",
+      "source": "New-Orleans-Jazz.png",
+      "file": "src/assets/team-logos/nol-vintage.webp",
+      "width": 680,
+      "height": 513,
+      "transparentPixels": 110918
+    },
+    {
+      "abbr": "BOS",
+      "label": "Boston Colonials",
+      "choice": 4,
+      "concept": "Patriot",
+      "source": "Boston-Colonials.png",
+      "file": "src/assets/team-logos/bos-vintage.webp",
+      "width": 529,
+      "height": 513,
+      "transparentPixels": 91373
+    },
+    {
+      "abbr": "BKN",
+      "label": "Brooklyn Squares",
+      "choice": 5,
+      "concept": "Brooklyn Bridge",
+      "source": "Brooklyn-Squares.png",
+      "file": "src/assets/team-logos/bkn-vintage.webp",
+      "width": 714,
+      "height": 499,
+      "transparentPixels": 148672
+    },
+    {
+      "abbr": "MIA",
+      "label": "Miami Flamingos",
+      "choice": 1,
+      "concept": "South Beach",
+      "source": "Miami-Flamingos.png",
+      "file": "src/assets/team-logos/mia-vintage.webp",
+      "width": 453,
+      "height": 468,
+      "transparentPixels": 43991
+    },
+    {
+      "abbr": "MEM",
+      "label": "Memphis Blues",
+      "choice": 1,
+      "concept": "Vinyl",
+      "source": "Memphis-Blues.png",
+      "file": "src/assets/team-logos/mem-vintage.webp",
+      "width": 463,
+      "height": 446,
+      "transparentPixels": 43197
+    },
+    {
+      "abbr": "MKE",
+      "label": "Milwaukee Brewmasters",
+      "choice": 2,
+      "concept": "Cheers",
+      "source": "Milwaukee-Brewmasters.png",
+      "file": "src/assets/team-logos/mke-vintage.webp",
+      "width": 578,
+      "height": 462,
+      "transparentPixels": 86819
+    },
+    {
+      "abbr": "OKC",
+      "label": "Oklahoma City Twisters",
+      "choice": 3,
+      "concept": "Lightning OKC",
+      "source": "Oklahoma-City-Twisters.png",
+      "file": "src/assets/team-logos/okc-vintage.webp",
+      "width": 517,
+      "height": 443,
+      "transparentPixels": 71335
+    },
+    {
+      "abbr": "SAC",
+      "label": "Sacramento Wombats",
+      "choice": 2,
+      "concept": "On the charge",
+      "source": "Sacramento-Wombats.png",
+      "file": "src/assets/team-logos/sac-vintage.webp",
+      "width": 559,
+      "height": 472,
+      "transparentPixels": 78340
+    },
+    {
+      "abbr": "SLC",
+      "label": "Salt Lake Gulls",
+      "choice": 1,
+      "concept": "Lake flight",
+      "source": "Salt-Lake-Gulls.png",
+      "file": "src/assets/team-logos/slc-vintage.webp",
+      "width": 454,
+      "height": 460,
+      "transparentPixels": 44525
+    },
+    {
+      "abbr": "SF",
+      "label": "San Francisco Fog",
+      "choice": 1,
+      "concept": "Golden Gate",
+      "source": "San-Francisco-Fog.png",
+      "file": "src/assets/team-logos/sf-vintage.webp",
+      "width": 470,
+      "height": 472,
+      "transparentPixels": 46197
+    },
+    {
+      "abbr": "TOR",
+      "label": "Toronto Towers",
+      "choice": 5,
+      "concept": "Twin towers",
+      "source": "Toronto-Towers.png",
+      "file": "src/assets/team-logos/tor-vintage.webp",
+      "width": 627,
+      "height": 519,
+      "transparentPixels": 119124
+    },
+    {
+      "abbr": "ING",
+      "label": "Inglewood Kings",
+      "choice": 8,
+      "concept": "Lion in the seams",
+      "source": "Inglewood-Kings/06-10.png",
+      "file": "src/assets/team-logos/ing-vintage.webp",
+      "width": 399,
+      "height": 468,
+      "transparentPixels": 52181
+    }
+  ]
+}

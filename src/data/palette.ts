@@ -37,9 +37,9 @@ export const LOUD_COLORS: Record<string, [string, string]> = {
   WAS: ['#e4669e', '#541d38'],  // blossom pink and deep mulberry
   BOS: ['#1d3d8f', '#e9c98f'],  // Continental blue and buff
   MIA: ['#ff6f9f', '#16b5ad'],  // flamingo pink and Biscayne teal
-  ORL: ['#ff8a1c', '#2f9e44'],  // orange and leaf green
+  ORL: ['#211b56', '#ff791a'],  // midnight indigo and solar orange
   JAX: ['#364fc7', '#ff922b'],  // navy indigo and the compass's north point
-  IND: ['#e03131', '#ffd43b'],  // racing red and yellow
+  IND: ['#102957', '#ffca21'],  // Indiana flag blue and torch gold
   MKE: ['#f5a524', '#2b8a3e'],  // lager gold and hops
   LOU: ['#c2255c', '#40c057'],  // Derby roses and bluegrass
   BUF: ['#1c5fc8', '#74d7ef'],  // deep river blue and falls spray
