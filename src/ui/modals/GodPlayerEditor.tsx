@@ -861,39 +861,49 @@ export function GodPlayerEditor({ vm }: { vm: VM }) {
           nudge the related ratings. Wingspan is its own measurement: longer arms help contests, blocks, rebounds and steals. The team a
           prospect plays for decides which region’s scout covers him.
         </p>
-        <h4 style={{ ...ruleH4, marginTop: '18px' }}>Headshot</h4>
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <div className="gm-face" style={{ width: 64, height: 96, overflow: 'hidden', flex: 'none', borderRadius: 'var(--radius-sm)' }}>
-            {gm.faceEl(p.id, -1)}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            {!p.rl && (
-              <button
-                className="btn btn-secondary"
-                onClick={() =>
-                  mut(q => {
-                    rerollPersonFace(q, Math.floor(Math.random() * 1e9));
-                    gm.resetFace(q.id);
-                  })
-                }
-                style={{ fontSize: '12px' }}
+        {!gm.db.real && !p.rl && (
+          <>
+            <h4 style={{ ...ruleH4, marginTop: '18px' }}>Headshot</h4>
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+              <div
+                className="gm-face"
+                style={{ width: 64, height: 96, overflow: 'hidden', flex: 'none', borderRadius: 'var(--radius-sm)' }}
               >
-                🎲 New face
-              </button>
-            )}
-            <label className="btn btn-secondary" style={{ fontSize: '12px', cursor: 'pointer' }}>
-              Upload JPG/PNG
-              <input type="file" accept="image/png,image/jpeg" style={{ display: 'none' }} onChange={e => upload(e.target.files?.[0])} />
-            </label>
-            {p.faceImg && (
-              <button className="btn btn-ghost" style={{ fontSize: '12px' }} onClick={() => mut(q => delete q.faceImg)}>
-                {!p.rl ? 'Use the generated face' : p.photo ? 'Use his photo' : 'Use the plain portrait'}
-              </button>
-            )}
-            <span style={{ ...muted, fontSize: '11px' }}>Cropped to 2:3 and resized to 160×240.</span>
-            {err && <span style={{ color: 'var(--gm-bad)', fontSize: '12px' }}>{err}</span>}
-          </div>
-        </div>
+                {gm.faceEl(p.id, -1)}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <button
+                  className="btn btn-secondary"
+                  onClick={() =>
+                    mut(q => {
+                      rerollPersonFace(q, Math.floor(Math.random() * 1e9));
+                      gm.resetFace(q.id);
+                    })
+                  }
+                  style={{ fontSize: '12px' }}
+                >
+                  🎲 New face
+                </button>
+                <label className="btn btn-secondary" style={{ fontSize: '12px', cursor: 'pointer' }}>
+                  Upload JPG/PNG
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg"
+                    style={{ display: 'none' }}
+                    onChange={e => upload(e.target.files?.[0])}
+                  />
+                </label>
+                {p.faceImg && (
+                  <button className="btn btn-ghost" style={{ fontSize: '12px' }} onClick={() => mut(q => delete q.faceImg)}>
+                    Use the generated face
+                  </button>
+                )}
+                <span style={{ ...muted, fontSize: '11px' }}>Cropped to 2:3 and resized to 160×240.</span>
+                {err && <span style={{ color: 'var(--gm-bad)', fontSize: '12px' }}>{err}</span>}
+              </div>
+            </div>
+          </>
+        )}
       </section>
       <section>
         <h4 style={ruleH4}>Player management</h4>

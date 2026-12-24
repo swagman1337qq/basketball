@@ -34,7 +34,8 @@ export function PhotoCreditList() {
   return (
     <>
       <p style={{ margin: '0 0 8px' }}>
-        The photos of real players come from Wikimedia Commons. Each is cropped to fit and shared under its photographer’s own license.
+        Official headshots come from NBA.com. Alternative portraits come from Wikimedia Commons. Each alternative portrait is cropped to fit
+        and shared under its photographer’s own license.
       </p>
       <button className="btn btn-secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? 'Hide the credits' : 'Show the credits'}

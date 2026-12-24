@@ -1,11 +1,55 @@
 import { useState } from 'react';
+import nbaIds from '../data/nbaPortraitIds.json';
 
-// The portrait of a real player (p.rl, engine/realRoster.ts): his photo (public/faces, p.photo) when there is one free to use,
-// otherwise a plain grey figure, bald and with no face, so the game never guesses what a real person looks like. An image
-// you add in the editor takes its place.
-export function RealPortrait({ ph }: { ph: string }) {
+// The snapshot uses names as its photo keys. Never build an external URL from text in a save.
+const ids = new Map(Object.entries(nbaIds));
+// NBA.com returned the same generic image for all three. Keep their individual local photos.
+const placeholders = new Set([1643022, 1643563, 1643539]);
+export function officialHeadshot(name: string) {
+  const id = ids.get(name);
+  return id && !placeholders.has(id) ? 'https://cdn.nba.com/headshots/nba/latest/260x190/' + id + '.png' : undefined;
+}
+
+// The key in Game.faceEl changes with the player, so one failed URL never hides the next player's headshot.
+export function OfficialPortrait({ url, ph }: { url: string; ph?: string }) {
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  // A slow connection can leave a request pending for a long time. Keep the local face visible until the swap.
+  return (
+    <span style={{ position: 'relative', display: 'block', width: '100%', height: '100%' }}>
+      {status !== 'ready' && (ph ? <RealPortrait ph={ph} /> : <PlainPortrait />)}
+      {status !== 'failed' && (
+        <img
+          src={url}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          onLoad={() => setStatus('ready')}
+          onError={() => setStatus('failed')}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            opacity: status === 'ready' ? 1 : 0,
+            display: 'block',
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            objectPosition: '50% 50%',
+            background: 'radial-gradient(ellipse at 50% 96%, #46596a, #232d38)',
+            paddingTop: '4%',
+            boxSizing: 'border-box',
+          }}
+        />
+      )}
+    </span>
+  );
+}
+
+// Only an alternative portrait selected first has a fallback URL. Neither fallback retries the other source.
+export function RealPortrait({ ph, fallbackUrl }: { ph: string; fallbackUrl?: string }) {
   const [failed, setFailed] = useState(false); // offline and not seen before
-  if (failed) return <PlainPortrait />;
+  if (failed) return fallbackUrl ? <OfficialPortrait key={fallbackUrl} url={fallbackUrl} /> : <PlainPortrait />;
   return (
     <img
       src={'faces/' + ph + '.webp'}
