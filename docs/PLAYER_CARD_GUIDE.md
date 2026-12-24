@@ -228,7 +228,7 @@ Each game is played possession by possession, about 100 per team. Every trip end
 
 ### 7.1 Minutes
 
-Minutes come from the rotation: your minute settings, or the coach's targets by overall. Fouls, fatigue and blowouts adjust them.
+Minutes come from the rotation: your minute settings, or the coach's targets (by how much better he is than the next man, the balance of positions and, on other teams, last season's role; section I). Fouls, fatigue and blowouts adjust them.
 
 ### 7.2 Shot volume (usage), the gatekeeper for points
 
@@ -571,6 +571,7 @@ P(offensive rebound) = cl(.26 + .0022 × (offense's avg glass skill − defense'
 
 ## I. Minutes, fatigue and rotation
 
+- **Target minutes** (`rotation.ts`, 2026-12-24): the usual shape is 34 33 32 30 28 24 20 17 14 6 2. Players within about 2 points of each other share those minutes evenly, and each point better or worse than a typical man in that place is worth half a minute. A second center in the starting five counts 2.5 points lower, and centers past 40 minutes, bigs past 74 and guards or wings past 112 count up to 3–6 lower. Other teams also add up to 6 points for a player who played far more last season than men this good usually do, or take off up to 4.8.
 - **Energy** starts at 100 − .35 × season fatigue (− 5 if playing hurt), kept between 55 and 100.
 - **On the floor:** −3.7 × (1.55 − endu/100) per minute (×1.1 at 33+).
 - **Creation workload:** multiply floor drain by 1 + `offensiveWorkloadExtra` (0–.10). This runtime value builds from recent offensive actions, not points or made assists, and does not enter cards, saved ratings or season fatigue. It requires eight observations; bench time reduces its load on a 90-second scale and quarter/halftime breaks halve the load.

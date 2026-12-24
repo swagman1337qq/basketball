@@ -2860,7 +2860,7 @@ export class Game {
   static PO_ROTATION = [39, 38, 37, 35, 32, 24, 18, 12, 5, 0, 0, 0, 0, 0, 0];
   static PO_ELIM_ROTATION = [41, 40, 38, 36, 34, 27, 21, 3, 0, 0, 0, 0, 0, 0, 0];
   // A real star plays star minutes (2026-10-17): the top spot's target rises with his lead over the team's
-  // 6th-best player (up to +3) and his Endurance (±0.4 per 10 points from 50), at most 38; the extra minutes
+  // 6th-best player (up to +3) and his Endurance (±0.4 per 10 points from 50), at most 38 (rotation.ts may add one); the extra minutes
   // come off the end of the bench (spots 11, 10, then 9). Regular season only (playoff rotations are set).
   starMinutes(ROT: number[], ps: any[]) {
     if (ROT !== Game.ROTATION || ps.length < 9 || !ps[0]?.r) return ROT;
