@@ -1,15 +1,22 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-RKD_QNuj.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-Rk4yMWtJ.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
 ## 2026-12-24
 
 ### Changed
+- **Coaches share out minutes by how good players are, not only by their order.** Before, a team's best player got 34 minutes, the next 33 and so on down a fixed list, so half a point of overall could be worth eight minutes. Now two players about as good as each other play about the same, and a clear gap costs minutes. Coaches also keep the lineup balanced: two centers rarely start together, and a team without good big men still plays one. Other teams remember how much a player played last season. Your automatic minutes and Easy lineup follow the same rules.
+- **A player's listed position no longer changes his overall.** The same tall forward was rated about a point higher as a small forward than as a power forward, and played exactly the same in games. Now everyone is rated both as a perimeter player and as a big man, and his overall is the better of the two. Big men who pass and shoot go up. Overalls in your leagues update when you open them.
+- **What each rating is worth was measured again,** over 300,000 games. Dunks counted for far too much: it was 6.5% of a wing's overall and is now 1%. For guards and wings, threes, rebounding and free throws count a little more; for big men, blocks count more and passing less.
+- **Real players' ratings corrected again.** The last update was too hard on good shooters and efficient veterans, and too kind to big men who shoot threes. Up: Zach LaVine 48 to 52, Tim Hardaway Jr. 42 to 46, Jerami Grant 45 to 49, Klay Thompson 40 to 44, DeMar DeRozan 47 to 50, Mitchell Robinson 57 to 60. Down: Onyeka Okongwu 54 to 51, Jaren Jackson Jr. 57 to 54, Karl-Anthony Towns 57 to 54. Most players move by a point or less. Start a new league to play with the new ratings.
+- **Small ball and Twin towers depend on your players.** Small ball used to cost every team about three points a game. Now it helps a team whose fifth guard or wing is better than its second big man, and costs a little otherwise. Coaches only pick either one when it suits their players.
 - **Fourteen new team logos.** Look for the Inglewood Kings’ crowned lion, Indiana Torch, Orlando Eclipse and New Orleans Jazz. New real-player leagues put the Clippers in Inglewood. Golden State stays with the Oakland Panthers and the Lakers stay with the Los Angeles Stars. San Francisco Fog is available for expansion. Fictional leagues keep their starting teams.
 - **Every real player rated again, from what happens on the court.** No rankings, projections, award votes or betting lines go into the ratings. About half of a regular's overall is how much he adds to his team: over the last six seasons (1.4 million possessions), who was on the floor and what the score did, with the nine other players accounted for. The other half is his skills: how he plays and what his numbers show, a year older, with injuries. A rookie's comes mostly from his skills, and partly from how players picked around the same spot started out. Of the 585 players, 339 go up, 166 go down and 80 stay. Up: Jalen Suggs 56 to 64, Ty Jerome 54 to 62, Herbert Jones 51 to 59, Dyson Daniels 60 to 65, Trey Murphy III 60 to 64, Austin Reaves 60 to 63. Down: Jalen Green 55 to 47, Brandon Ingram 58 to 51, Karl-Anthony Towns 63 to 57, Paolo Banchero 60 to 56, LeBron James 62 to 59, Yves Missi 48 to 46. Start a new league to play with the new ratings.
-- **Real players' numbers are closer to real life.** In simulated seasons, a player's points and assists now miss his real rate by a third less than before, and his rebounds by almost half. His shooting, steals and blocks are closer too.
+- **Real players' numbers are closer to real life.** In simulated seasons, a player's points and assists now miss his real rate by about a third less than before, and his rebounds by more than half. His shooting, steals and blocks are closer too.
 
 ### Fixed
+- **A better mid-range shooter now helps his team.** Raising Mid-Range used to make a player slightly worse, because he gave up layups and threes for harder shots. Good mid-range shooters now make more of them, about half for the very best, and defenders who have to guard the jumper leave a little more room inside.
+- **Easy lineup gave star centers too few minutes.** The staff handed out minutes in the order the starters are listed, guards first, so your best center could be stuck at 28.
 - **49 real players were a year too young or too old.** Everyone is now his real age on opening night.
 
 ## 2026-12-23
