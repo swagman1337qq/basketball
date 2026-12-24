@@ -16,6 +16,7 @@ import { darkoUpdate, hollingerU, PER_TEAM_FIELDS } from './advanced';
 import { PRESET_CARDS, retuneCarriers, upgradePresetCard } from './playerCard';
 import { allStarDay, runAllStar } from './allStar';
 import { placeNamedOwners, stampOwnerBgs } from './owners';
+import { gmAfterYou, gmSays, gmTalks, gmWords, ownerSays, ownerTag, ownerWords, realOffices, realOwner, seatRealStaff } from './realStaff';
 import { expansionNotice, openRealEvents, realEventsTick, realExpansion } from './realEvents';
 import { lostPick, pickList, protFactor, protLabel, settlePickRules } from './pickRules';
 import { LOUD_COLORS, LOUD_V2, LOUD_V4, LOUD_V6, LOUD_V7, PALETTE_V } from '../data/palette';
@@ -235,7 +236,7 @@ import {
 import { faceSvg, makeFace } from './faces';
 import { hopelessPicks, hopelessReport, hopelessTid, makeHopeless } from './startRoster';
 import { applyOpeningInjuries, realCaps, realContracts, retieTwoWays, seatReal, type RealRoster } from './realRoster';
-import { officialHeadshot, OfficialPortrait, PlainPortrait, RealPortrait } from './PlainPortrait';
+import { officialHeadshot, realPortrait } from './PlainPortrait';
 import { realTeamSpecs } from '../data/realTeams';
 import { mulberry32, nextRandom } from './rng';
 import { drawLottery, expectedByRank, expectedPick, firstRoundOrder, lotteryField, lotteryOdds } from './lottery';
@@ -250,6 +251,7 @@ import {
   applyAutoBudget,
   ticketBaseOf,
   inboxTick,
+  newGms,
   offseasonMandates,
   openingNightFireSales,
   ownerFavorite,
@@ -501,6 +503,7 @@ export class Game {
     snapOpening(g, g.state); // opening-night ratings, for year-over-year progress
     g.rollDevYear(g.state);
     if (opts.spectate) g.enterSpectator(); // spectator.ts: no team, the AI runs all of them
+    if (opts.real?.staff) seatRealStaff(g, opts.real.staff); // the real coaches (realStaff.ts)
     ensureStaff(g); // coaches: a pool, and a staff for each of your teams (staff.ts)
     syncHeadCoaches(g, g.state); // and a head coach for every AI team (coachCareer.ts)
     ensureAnalytics(g); // an analytics department for each of your teams (analytics.ts)
@@ -659,7 +662,7 @@ export class Game {
         colors: t.colors,
         icon: t.icon,
         mkt: t.mkt,
-        arch: t.arch,
+        arch: ownerTag(t),
         owner: t.owner,
         top8: top8(t),
         payroll: ids.reduce((a, id) => a + P[id].amt, 0),
@@ -1957,13 +1960,8 @@ export class Game {
         alt: '',
         style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
       });
-    if (p?.rl) {
-      const url = officialHeadshot(p.name);
-      // Older leagues without an explicit preference also use official headshots by default.
-      if (url && (this.state?.officialHeadshots !== false || !p.photo))
-        return createElement(OfficialPortrait, { key: url, url, ph: p.photo });
-      return p.photo ? createElement(RealPortrait, { key: p.photo, ph: p.photo, fallbackUrl: url }) : createElement(PlainPortrait);
-    }
+    // Older leagues without an explicit preference also use official headshots by default.
+    if (p?.rl) return realPortrait(officialHeadshot(p.name), p.photo, this.state?.officialHeadshots !== false);
     const t = tid >= 0 && this.state?.teams[tid],
       f = this.face(pid),
       cols = t && t.colors ? t.colors : undefined;
@@ -2056,7 +2054,9 @@ export class Game {
       t.arch = pick(OWNER_ARCHETYPES);
       t.gm = pick(NP.us.f) + ' ' + pick(NP.us.l);
     });
-    placeNamedOwners(teams, undefined, rnd); // Panny Macquiao, Mao Ying, Tanner Matthews and the Aurelian fund, each at a random club (owners.ts)
+    if (real?.staff)
+      realOffices(teams, real.staff); // the teams' real owners and general managers (realStaff.ts)
+    else placeNamedOwners(teams, undefined, rnd); // Panny Macquiao, Mao Ying, Tanner Matthews and the Aurelian fund, each at a random club (owners.ts)
     realign(teams).forEach((x, i) => Object.assign(teams[i], x)); // conferences by geography (data/geo.ts): west or east of Lebanon, Kansas
     const rosters = {};
     // Team situations, like the real league: contenders built on veteran stars, good teams, capped-out
@@ -3058,6 +3058,7 @@ export class Game {
         rosters = { ...s.rosters, [tid]: s.rosters[tid].slice().sort((a, b) => this.db.P[b].ovr - this.db.P[a].ovr) };
       return {
         managed: s.managed.filter(t => t !== tid),
+        teams: s.teams.map(t => (t.tid === tid ? { ...t, ...gmAfterYou(this, t) } : t)),
         clubs,
         rosters,
         lgLog: [{ day: s.day, type: 'Career', teams: T.abbr, text: why + ' the ' + T.region + ' ' + T.name }, ...s.lgLog],
@@ -4068,8 +4069,7 @@ export class Game {
             season: this.Y,
             kind: 'award',
             tid: w.tid,
-            who: T[w.tid].owner,
-            role: 'Owner, ' + T[w.tid].abbr,
+            ...ownerSays(T[w.tid]),
             pids: [w.pid],
             quote: P[w.pid].name + ' carried this franchise all year. Nobody in this league was more valuable, and nobody worked harder.',
           });
@@ -4464,9 +4464,11 @@ export class Game {
             season: this.Y,
             kind: 'title',
             tid: po.champ,
-            who: T[po.champ].owner,
-            role: 'Owner, ' + T[po.champ].abbr,
-            quote: 'This city deserved this. I promised a champion and ' + T[po.champ].gm + ' and this group delivered one.',
+            ...ownerSays(T[po.champ]),
+            quote: ownerWords(
+              T[po.champ],
+              'This city deserved this. I promised a champion and ' + T[po.champ].gm + ' and this group delivered one.',
+            ),
           },
           ...(s.news || []),
         ];
@@ -4501,8 +4503,7 @@ export class Game {
                 season: this.Y,
                 kind: 'hof',
                 tid: lt,
-                who: T[lt].owner,
-                role: 'Owner, ' + T[lt].abbr,
+                ...ownerSays(T[lt]),
                 pids: [top.pid],
                 quote: tp.name + ' belongs in the Hall. What he gave this game will outlast all of us.',
               },
@@ -5532,7 +5533,7 @@ export class Game {
             ...n,
             str: 46,
             owner: n.owner || namePools().us.f[(tid * 7) % 20] + ' ' + OWNER_SURNAMES[(tid * 3) % OWNER_SURNAMES.length],
-            arch: OWNER_ARCHETYPES[tid % OWNER_ARCHETYPES.length],
+            arch: n.arch || OWNER_ARCHETYPES[tid % OWNER_ARCHETYPES.length],
             gm: namePools().us.f[(tid * 5) % 20] + ' ' + namePools().us.l[(tid * 11) % 20],
             seq: [],
             w: 0,
@@ -6062,11 +6063,12 @@ export class Game {
       dropOldSplits(this); // this summer's retirees: remove those who never played here, trim the rest
       compactRatingHistory(this); // ratings two or more seasons back keep only what the year-by-year table shows
       shrinkGone(this); // name-only records three seasons on keep just what old draft results and transactions read
+      const teams = newGms(this, s, lgLog); // teams that fired their GM have a new one
       {
         const st = { ...s, ...box };
         this.db.payOpen = +(s.teams.reduce((a, t) => a + teamSalary(this, st, t.tid), 0) / s.teams.length / this.CAP).toFixed(4);
       } // opening-night payroll ÷ cap (marketStep)
-      return { ...fsPatch, ...clubLogs(this, s, by), ...box, lgLog, phase: 'regular', prog: null, jobs: null };
+      return { ...fsPatch, ...clubLogs(this, s, by), ...box, lgLog, teams, phase: 'regular', prog: null, jobs: null };
     });
     if (this.state.phase === 'regular') {
       // Opening night: the extension deadline (AI teams finish their deals), and the media's
@@ -7721,7 +7723,7 @@ export class Game {
     const rq = tradeRequestTick(this, { ...s, teams, rosters: box.rosters, games: gameLog }, day, notices);
     notices = rq.notices;
     // What the real league did by the new date (real players): punishments, expansion votes.
-    const real = realEventsTick(this, s, day, box, lgLog, notices);
+    const real = realEventsTick(this, { ...s, teams }, day, box, lgLog, notices);
     if (real) {
       notices = real.notices;
       const has = new Set(box.assets.map(a => a.id));
@@ -7921,8 +7923,7 @@ export class Game {
       season: this.Y,
       kind: 'draft',
       tid,
-      who: T.gm,
-      role: 'GM & head coach, ' + T.abbr,
+      ...gmSays(T),
       pids: [p.id],
       quote: [
         'We had ' + p.name + ' at the top of our board. That\u2019s a franchise kind of talent.',
@@ -7940,8 +7941,7 @@ export class Game {
       season: this.Y,
       kind: 'trade',
       tid,
-      who: sp ? T.gm : T.owner,
-      role: (sp ? 'GM & head coach, ' : 'Owner, ') + T.abbr,
+      ...(sp ? gmSays(T) : ownerSays(T)),
       pids,
       quote: sp
         ? [
@@ -7949,11 +7949,14 @@ export class Game {
             'This makes us better today and gives us flexibility tomorrow.',
             'We\u2019ve had our eye on ' + got + ' for a while.',
           ][Math.floor(Math.random() * 3)]
-        : [
-            'I signed off on it. ' + T.gm + ' made a strong case.',
-            'Our fans deserve a winner. This is a step.',
-            'I\u2019ll judge it in April.',
-          ][Math.floor(Math.random() * 3)],
+        : ownerWords(
+            T,
+            [
+              'I signed off on it. ' + T.gm + ' made a strong case.',
+              'Our fans deserve a winner. This is a step.',
+              'I’ll judge it in April.',
+            ][Math.floor(Math.random() * 3)],
+          ),
     };
   }
   pressSign(s, p, amt, inc) {
@@ -7967,8 +7970,7 @@ export class Game {
           season: this.Y,
           kind: 'sign',
           tid: R.tid,
-          who: R.gm,
-          role: 'GM & head coach, ' + R.abbr,
+          ...gmSays(R),
           pids: [p.id],
           quote: amt.toFixed(0) + ' million for ' + p.name + '? Good for him. We had a number and we stuck to it.',
         }
@@ -7977,12 +7979,11 @@ export class Game {
           season: this.Y,
           kind: 'sign',
           tid: s.me,
-          who: T.owner,
-          role: 'Owner, ' + T.abbr,
+          ...ownerSays(T),
           pids: [p.id],
           quote: inc.length
             ? 'Structured the right way: he earns the bonuses by producing.'
-            : p.name + ' wanted to be here. That matters to me.',
+            : p.name + ' wanted to be here. That matters to ' + (realOwner(T) ? 'us.' : 'me.'),
         };
   }
   draftPick(id) {
@@ -8351,12 +8352,9 @@ export class Game {
       if (!ev.ok && !force && !honor && !this.isUser(s, s.tTid))
         return {
           tMsg:
-            t.gm +
-            ', ' +
-            t.abbr +
-            ' GM: \u201c' +
-            (ev.diff < -Math.max(10, ev.give) * 0.4 ? 'We\u2019re not close. ' : 'We\u2019re close, but not there. ') +
-            say(ev.st) +
+            gmTalks(t) +
+            ': \u201c' +
+            gmWords(t, (ev.diff < -Math.max(10, ev.give) * 0.4 ? 'We’re not close. ' : 'We’re close, but not there. ') + say(ev.st)) +
             '\u201d',
         };
       // Picks change hands (with any protection you attached); swap rights are recorded.
@@ -8422,10 +8420,8 @@ export class Game {
         tkMine: [],
         tkTheirs: [],
         tMsg:
-          t.gm +
-          ', ' +
-          t.abbr +
-          ' GM: \u201cWe have a deal.\u201d ' +
+          gmTalks(t) +
+          ': \u201cWe have a deal.\u201d ' +
           T[s.me].region +
           ' receives ' +
           names(s.tTheirs, s.tkTheirs) +

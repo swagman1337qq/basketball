@@ -116,6 +116,13 @@ export function syncHeadCoaches(g: Game, s: any, notices?: any[]): any[] {
           log.push({ day: s.day, type: 'Staff', teams: T.abbr, text: T.region + ' ' + T.name + ' named ' + c.name + ' head coach' });
         return;
       }
+      // A real coach who left to make room for you (realStaff.ts) comes back if nobody has hired him since.
+      const back = all.find(c => c.rl && c.tid == null && !c.ret && c.bg === 'Head coach, ' + T.region + ' ' + T.name);
+      if (back) {
+        Object.assign(back, { tid, role: 'hc', amt: headCoachAsk(g, back), exp: firstSeason(g, s) + 1 + Math.floor(Math.random() * 3) });
+        log.push({ day: s.day, type: 'Staff', teams: T.abbr, text: T.region + ' ' + T.name + ' named ' + back.name + ' head coach' });
+        return;
+      }
       // Not from its own bench: a God Mode edit that moved its head coach to another job stays as made.
       const out = { notices: [] as any[], log: [] as any[] },
         h = hireHeadCoach(g, s, tid, out, new Set(staffOf(g, tid).map(c => c.id)));
@@ -173,6 +180,20 @@ export interface PlayRow {
 }
 // His seasons as a player: linked (his real league career) or generated from his id.
 export function playRows(g: Game, s: any, c: Coach): PlayRow[] {
+  if (c.rl)
+    return (c.rp || []).map(([season, tid, gp, mpg, pts, reb, ast, fg, tp, ft]) => ({
+      season,
+      team: s.teams[tid]?.abbr || '—',
+      lg: 'NBA',
+      gp,
+      mpg,
+      pts,
+      reb,
+      ast,
+      fg,
+      tp,
+      ft,
+    }));
   if (c.pid != null && c.play.k === 'league') {
     const p: any = g.db.P[c.pid];
     if (!p) return [];
@@ -306,7 +327,19 @@ export interface CoachRow {
   under?: string;
   cur?: boolean; // this season, under way
 }
-const LV = ['High school', 'College', 'Abroad', 'CCP league', 'NBA'];
+const LV = ['High school', 'College', 'Abroad', 'CCP league', 'NBA', 'G League']; // the G League: real coaches only
+// How a real head coach's season ended (realStaff.ts), as the league's own seasons say it.
+const FINISH = [
+  'Missed the playoffs',
+  'Lost in the play-in',
+  'Lost in the first round',
+  'Lost in the conference semifinals',
+  'Lost in the conference finals',
+  'Lost in the Finals',
+  'Won the title',
+  'Replaced mid-season',
+  undefined, // took over during the season, or nothing more is known
+];
 const GAMES = [26, 31, 34, 40, 82];
 const HC_P = [0.55, 0.3, 0.35, 0.4, 0];
 // His last job before he came into view (staff.ts bg), as a level.
@@ -388,7 +421,8 @@ export function preserveCoachCareer(g: Game, s: any, c: Coach) {
 // The generated seasons are stored as stints (consecutive seasons in the same job), not a row a season:
 // [first season, team, team id (−1: none), level (LV), head coach 1/0, under ('': none), a number a season:
 // wins × 2 + 1 for a title]. Losses and the finish follow (genJobs). Rows that don't read back exactly stay as rows.
-export type Stint = [number, string, number, number, number, string, number[]];
+// A real coach's have a 1 at the end, and a head coach's numbers are wins × 10000 + losses × 10 + how it ended (FINISH).
+export type Stint = [number, string, number, number, number, string, number[], 1?];
 export function packPast(rows: CoachRow[]): Stint[] | null {
   const out: Stint[] = [];
   for (const r of rows) {
@@ -415,7 +449,7 @@ export function packPast(rows: CoachRow[]): Stint[] | null {
 }
 export function unpackPast(z: Stint[]): CoachRow[] {
   const out: CoachRow[] = [];
-  z.forEach(([from, team, tid, lv, hc, under, res]) =>
+  z.forEach(([from, team, tid, lv, hc, under, res, real]) =>
     res.forEach((v, i) => {
       const row: CoachRow = {
         season: from + i,
@@ -425,7 +459,14 @@ export function unpackPast(z: Stint[]): CoachRow[] {
         role: hc ? 'Head Coach' : 'Assistant',
         under: under || undefined,
       };
-      if (hc) {
+      if (hc && real) {
+        if (v >= 10) {
+          row.w = Math.floor(v / 10000);
+          row.l = Math.floor((v % 10000) / 10);
+        } // else his record that season isn't known
+        row.fin = FINISH[v % 10];
+        row.ring = row.fin === 'Won the title';
+      } else if (hc) {
         row.w = v >> 1;
         row.l = GAMES[lv] - row.w;
         row.ring = !!(v & 1);
@@ -467,7 +508,7 @@ export function coachRows(g: Game, s: any, c: Coach): CoachRow[] {
       cur = y === g.Y && c.tid != null && !c.ret && !r;
     if (!r && !cur) {
       // Not working here: he stays in the job he had before he came into view (never hired here), seeded by season.
-      if (lastGen && !everHere && y < g.Y) {
+      if (lastGen && !everHere && y < g.Y && !c.rl) {
         const rr = mulberry32(((c.id * 2654435761) ^ (y * 7919)) >>> 0),
           row: CoachRow = { ...lastGen, season: y };
         if (row.w != null) {

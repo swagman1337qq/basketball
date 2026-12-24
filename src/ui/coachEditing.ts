@@ -31,6 +31,7 @@ export type CoachBioDraft = {
   rep: number;
   years: number;
   fem: boolean;
+  they?: 1; // a real coach whose gender no source says: neither is guessed
   faceSeed?: number;
   faceX?: Record<string, any>;
   tid: number | null;
@@ -59,6 +60,7 @@ export const coachBioDraft = (g: Game, c: EditableCoach): CoachBioDraft => ({
   rep: c.rep,
   years: coachYears(g, c),
   fem: c.fem,
+  they: c.they,
   faceSeed: c.faceSeed,
   faceX: c.faceX ? structuredClone(c.faceX) : undefined,
   tid: c.tid,
@@ -75,8 +77,9 @@ export function saveCoachBio(g: Game, id: number, draft: CoachBioDraft): string 
   const name = draft.name.trim().replace(/\s+/g, ' '),
     where = draft.where.trim();
   if (!name || name.length > 100) return 'Enter a name (up to 100 characters).';
-  if (!g.db.C[draft.nat]) return 'Choose a nationality.';
-  if (!FACE_LOOKS.some(([key]) => key === draft.race)) return 'Choose a race / appearance.';
+  // A real coach (realStaff.ts) starts without either: neither is guessed.
+  if (!g.db.C[draft.nat] && !(c.rl && draft.nat === c.nat)) return 'Choose a nationality.';
+  if (!FACE_LOOKS.some(([key]) => key === draft.race) && !(c.rl && draft.race === c.race)) return 'Choose a race / appearance.';
   if (typeof draft.fem !== 'boolean') return 'Choose a gender.';
   if (draft.faceSeed != null && (!Number.isInteger(draft.faceSeed) || draft.faceSeed < 0 || draft.faceSeed > 1e9))
     return 'Invalid face seed.';
@@ -124,7 +127,7 @@ export function saveCoachBio(g: Game, id: number, draft: CoachBioDraft): string 
       lg: leagues.find(pair => pair[draft.fem ? 0 : 1] === r.lg)?.[draft.fem ? 1 : 0] || r.lg,
     }));
   }
-  if (c.pid == null && !c.bioPlayRows) c.bioPlayRows = playRows(g, g.state, c).map(r => ({ ...r }));
+  if (c.pid == null && !c.rl && !c.bioPlayRows) c.bioPlayRows = playRows(g, g.state, c).map(r => ({ ...r }));
   if (c.bioPlayRows && where !== (previousWhere || '')) {
     const oldTeam = previousWhere || c.bioPlayRows[0]?.team;
     c.bioPlayRows = c.bioPlayRows.map(r => (where && (c.play.k === 'college' || r.team === oldTeam) ? { ...r, team: where } : r));
@@ -132,12 +135,13 @@ export function saveCoachBio(g: Game, id: number, draft: CoachBioDraft): string 
   if (
     genderChanged ||
     draft.race !== c.race ||
-    Math.round(draft.age) !== g.Y - c.born ||
+    (!c.rl && Math.round(draft.age) !== g.Y - c.born) ||
     draft.faceSeed !== c.faceSeed ||
     JSON.stringify(draft.faceX) !== JSON.stringify(c.faceX)
   )
     c.bioFace = true;
   c.fem = draft.fem;
+  if (!draft.they || draft.fem) delete c.they;
   if (draft.faceSeed == null) delete c.faceSeed;
   else c.faceSeed = draft.faceSeed;
   if (draft.faceX == null) delete c.faceX;
@@ -147,11 +151,12 @@ export function saveCoachBio(g: Game, id: number, draft: CoachBioDraft): string 
   c.first = parts.shift()!;
   c.last = parts.join(' ');
   delete c.native;
+  if (Math.round(draft.age) !== g.Y - c.born) delete c.noAge;
   c.born = g.Y - Math.round(draft.age);
   c.race = draft.race;
   c.nat = draft.nat;
   if (c.play.k !== 'none') c.play.where = where || undefined;
-  if (c.pid != null) c.coachExpAdj = Math.round(draft.years) - coachedSeasons(g, c);
+  if (c.pid != null || c.rl) c.coachExpAdj = Math.round(draft.years) - coachedSeasons(g, c);
   else c.since = g.Y - Math.round(draft.years);
   const previousRole = c.role;
   const jobChanged = c.tid !== draft.tid || (draft.tid != null && c.role !== draft.role);

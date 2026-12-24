@@ -17,7 +17,7 @@ export function CoachBioEditor({ gm, coach, onSave }: { gm: Game; coach: Coach; 
   const [, redrawFace] = useState(0);
   if (!gm.state.god) return null;
   const preview: EditableCoach = { ...coach, ...draft, born: gm.Y - draft.age, bioFace: true, next: draft.next || undefined };
-  const changeAppearance = (patch: { fem?: boolean; race?: string }) => {
+  const changeAppearance = (patch: { fem?: boolean; they?: undefined; race?: string }) => {
     const current = readIllustration(draft.faceX?.illustration),
       next = { ...draft, ...patch };
     if (current?.enabled) {
@@ -55,7 +55,7 @@ export function CoachBioEditor({ gm, coach, onSave }: { gm: Game; coach: Coach; 
             />
             <Dice
               title="Randomize staff name"
-              onClick={() => setDraft({ ...draft, name: randomCoachName(draft.nat, draft.fem, draft.name) })}
+              onClick={() => setDraft({ ...draft, name: randomCoachName(draft.nat || 'US', draft.fem, draft.name) })}
             />
           </div>
         </div>
@@ -69,9 +69,10 @@ export function CoachBioEditor({ gm, coach, onSave }: { gm: Game; coach: Coach; 
           <br />
           <select
             aria-label="Staff gender"
-            value={draft.fem ? 'woman' : 'man'}
-            onChange={e => changeAppearance({ fem: e.target.value === 'woman' })}
+            value={draft.they ? '' : draft.fem ? 'woman' : 'man'}
+            onChange={e => changeAppearance({ fem: e.target.value === 'woman', they: undefined })}
           >
+            {draft.they && <option value="">Not set</option>}
             <option value="man">Man</option>
             <option value="woman">Woman</option>
           </select>
@@ -80,6 +81,7 @@ export function CoachBioEditor({ gm, coach, onSave }: { gm: Game; coach: Coach; 
           Race / appearance
           <br />
           <select aria-label="Staff race / appearance" value={draft.race} onChange={e => changeAppearance({ race: e.target.value })}>
+            {!draft.race && <option value="">Not set</option>}
             {FACE_LOOKS.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}

@@ -3,6 +3,7 @@
 // seven reserves chosen by production and winning (two guards, three frontcourt, two wild cards),
 // like the coaches' picks. Then East vs. West, the NBA's All-Star format from 2024 on, with an MVP.
 import type { Game } from './Game';
+import { ownerSays } from './realStaff';
 
 export interface AllStarTeam {
   starters: number[];
@@ -142,8 +143,7 @@ export function runAllStar(g: Game) {
         season: Y,
         kind: 'allstar',
         tid: mvpTid,
-        who: T[mvpTid]?.owner || '',
-        role: 'Owner, ' + (T[mvpTid]?.abbr || ''),
+        ...ownerSays(T[mvpTid]),
         pids: [mvp],
         quote: mp.name + ' put on a show out there. All-Star Game MVP, and he earned every bit of it.',
       },

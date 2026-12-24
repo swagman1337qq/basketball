@@ -82,6 +82,7 @@ const BANDS: Record<string, [number, number]> = {
 };
 
 const REAL_TAX: [number, number] = [0, 18];
+const REAL_PAY: [number, number] = [0.95, 1.25]; // and its payrolls started that season at 1.2 times the cap
 // The best record averaged over the seasons of a run (NBA about .79, 65 wins; this game .79–.80 over 27–36 seasons).
 const BEST_AVG: [number, number] = [0.7, 0.845];
 
@@ -174,7 +175,12 @@ function economy(g: any, rows: Row[], before: Map<number, number>): string[] {
       return p && (p.ctype === 'max' || p.amt >= 0.95 * N.max(yosOf(g, p)));
     }).length,
   );
-  check(rows, 'league payroll / cap', pay.reduce((a: number, x: number) => a + x, 0) / pay.length / N.CAP);
+  check(
+    rows,
+    'league payroll / cap',
+    pay.reduce((a: number, x: number) => a + x, 0) / pay.length / N.CAP,
+    real && Y === 2028 ? REAL_PAY : BANDS['league payroll / cap'],
+  );
   check(rows, 'teams under the floor', pay.filter((x: number) => x < N.FLOOR).length);
   const top = [...team.keys()]
     .map(id => P[id])

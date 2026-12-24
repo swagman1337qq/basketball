@@ -9,6 +9,7 @@ import { teamSalary } from '../../engine/cba';
 import { OWNER_ARCHETYPES } from '../../data/world';
 import { KIND_LABEL, OWNER_BGS, ownerProfile } from '../../engine/owners';
 import { arenaCapOf, forceTeamSale, ticketBaseOf } from '../../engine/frontOffice';
+import { goalLabel, ownerTag } from '../../engine/realStaff';
 import { CITY_ECON, cityArena } from '../../data/arenas';
 import { cityRev } from '../../data/cityRevenue';
 import { processImage } from '../upload';
@@ -375,7 +376,7 @@ export function LeagueEditorScreen({ vm }: { vm: VM }) {
             )}
             <span style={muted}>Owner</span>
             <span style={{ fontSize: '12.5px' }}>
-              {t.owner} ({t.arch}): edit below
+              {t.owner} ({ownerTag(t)}): edit below
             </span>
             <span style={muted}>GM & head coach</span>
             <input
@@ -551,36 +552,46 @@ function OwnerEditor({ vm, tid, setT }: { vm: VM; tid: number; setT: (f: Record<
         <div style={grid}>
           <span style={muted}>Name</span>
           <input className="input" value={t.owner} onChange={e => setT({ owner: e.target.value })} />
-          <span style={muted}>Personality (type)</span>
+          <span style={muted}>{o.real ? 'Goal' : 'Personality (type)'}</span>
           <select className="input" value={t.arch} onChange={e => setT({ arch: e.target.value })}>
             {OWNER_ARCHETYPES.map(a => (
-              <option key={a}>{a}</option>
-            ))}
-          </select>
-          <span style={muted}>Kind</span>
-          <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-            <select className="input" value={t.ownerKind || ''} onChange={e => setT({ ownerKind: e.target.value || undefined })}>
-              <option value="">From his type ({KIND_LABEL[o.kind]})</option>
-              {Object.entries(KIND_LABEL).map(([k, l]) => (
-                <option key={k} value={k}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </span>
-          <span style={muted}>Made the money in</span>
-          <select
-            className="input"
-            value={t.ownerBg || o.bg || ''}
-            onChange={e => setT({ ownerBg: e.target.value || undefined, ownerBio: undefined })}
-          >
-            {!o.bg && <option value="">{o.bgLabel || 'Written by hand'}</option>}
-            {OWNER_BGS.map(b => (
-              <option key={b.key} value={b.key}>
-                {b.label}
+              <option key={a} value={a}>
+                {o.real ? goalLabel(a) : a}
               </option>
             ))}
           </select>
+          {!o.real && (
+            <>
+              <span style={muted}>Kind</span>
+              <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                <select className="input" value={t.ownerKind || ''} onChange={e => setT({ ownerKind: e.target.value || undefined })}>
+                  <option value="">From his type ({KIND_LABEL[o.kind]})</option>
+                  {Object.entries(KIND_LABEL).map(([k, l]) => (
+                    <option key={k} value={k}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </>
+          )}
+          <span style={muted}>Made the money in</span>
+          {o.real ? (
+            <span style={{ fontSize: '12.5px' }}>{o.bgLabel}</span>
+          ) : (
+            <select
+              className="input"
+              value={t.ownerBg || o.bg || ''}
+              onChange={e => setT({ ownerBg: e.target.value || undefined, ownerBio: undefined })}
+            >
+              {!o.bg && <option value="">{o.bgLabel || 'Written by hand'}</option>}
+              {OWNER_BGS.map(b => (
+                <option key={b.key} value={b.key}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+          )}
           <span style={muted}>Net worth</span>
           <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             <NumInput
@@ -615,14 +626,16 @@ function OwnerEditor({ vm, tid, setT }: { vm: VM; tid: number; setT: (f: Record<
         </div>
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
-            <span style={muted}>Biography{t.ownerBio ? ' (written in God Mode)' : ' (generated: edit to rewrite it)'}</span>
+            <span style={muted}>
+              Biography{t.ownerBio ? ' (written in God Mode)' : o.real ? ' (edit to rewrite it)' : ' (generated: edit to rewrite it)'}
+            </span>
             {!!t.ownerBio && (
               <button
                 className="btn btn-ghost"
                 style={{ fontSize: '11.5px', padding: '1px 8px' }}
                 onClick={() => setT({ ownerBio: undefined })}
               >
-                Use the generated one
+                {o.real ? 'Use the original' : 'Use the generated one'}
               </button>
             )}
           </div>
@@ -634,7 +647,7 @@ function OwnerEditor({ vm, tid, setT }: { vm: VM; tid: number; setT: (f: Record<
             style={{ width: '100%', boxSizing: 'border-box', fontSize: '13px', lineHeight: 1.5, minHeight: 150, resize: 'vertical' }}
           />
           <p style={{ ...muted, fontSize: '11.5px', margin: '4px 0 0' }}>
-            {o.kindLabel} · {o.bgLabel} · {o.worthLabel} · {o.acq}
+            {[o.kindLabel, o.bgLabel, o.worthLabel, o.acq].filter(Boolean).join(' · ')}
           </p>
         </div>
       </div>

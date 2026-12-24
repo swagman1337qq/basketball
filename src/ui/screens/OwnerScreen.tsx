@@ -2,6 +2,8 @@ import { Fragment, useState } from 'react';
 import type { VM } from '../vm';
 import { KIND_LABEL, ownerProfile } from '../../engine/owners';
 import { fmtBillions } from '../../engine/frontOffice';
+import { ownerType, realOwner } from '../../engine/realStaff';
+import { Photo } from '../CoachFace';
 import { GOD_PINK } from '../kit';
 
 // God Mode: a link to the League editor, opened on this owner's team.
@@ -39,11 +41,16 @@ export function OwnerScreen({ vm }: { vm: VM }) {
               </button>
             </div>
           )}
-          <div style={{ fontSize: '10.5px', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-accent-700)' }}>
-            Owner
+          <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+            {vm.own.real && <Photo gm={vm.ctx.gm} who={vm.own.real} size={84} />}
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '10.5px', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-accent-700)' }}>
+                Owner
+              </div>
+              <div style={{ fontFamily: 'var(--font-heading)', fontSize: '34px', lineHeight: '1.05' }}>{vm.own.name}</div>
+              <div style={{ fontFamily: 'var(--font-heading)', fontSize: '19px', fontWeight: '600', marginTop: '2px' }}>{vm.own.arch}</div>
+            </div>
           </div>
-          <div style={{ fontFamily: 'var(--font-heading)', fontSize: '34px', lineHeight: '1.05' }}>{vm.own.name}</div>
-          <div style={{ fontFamily: 'var(--font-heading)', fontSize: '19px', fontWeight: '600', marginTop: '2px' }}>{vm.own.arch}</div>
           <p style={{ margin: '6px 0 18px', color: 'var(--color-neutral-700)' }}>{vm.own.desc}</p>
           {vm.own.sales?.[0] &&
             (() => {
@@ -207,11 +214,12 @@ function OwnerDirectory({ vm }: { vm: VM }) {
     [q, setQ] = useState(''),
     [openT, setOpenT] = useState<number | null>(null),
     [kind, setKind] = useState('all');
-  const mine = ownerProfile(gm, s, s.me);
+  const mine = ownerProfile(gm, s, s.me),
+    kinds = T.some((t: any) => !realOwner(t)); // real owners have no kind
   const all = T.map((t: any) => ({ t, o: ownerProfile(gm, s, t.tid) }))
     .filter(
       ({ t, o }: any) =>
-        (kind === 'all' || o.kind === kind) &&
+        (kind === 'all' || (!o.real && o.kind === kind)) &&
         (!q || (o.name + ' ' + t.region + ' ' + t.name + ' ' + t.abbr).toLowerCase().includes(q.toLowerCase())),
     )
     .sort((a: any, b: any) => b.o.worth - a.o.worth);
@@ -222,8 +230,7 @@ function OwnerDirectory({ vm }: { vm: VM }) {
       <div style={{ display: 'flex', gap: 14, alignItems: 'baseline', flexWrap: 'wrap', marginBottom: 6 }}>
         <b style={{ fontFamily: 'var(--font-heading)', fontSize: '20px' }}>{mine.name}</b>
         <span style={{ fontSize: '12.5px', color: 'var(--color-neutral-700)' }}>
-          {mine.kindLabel} · {mine.bgLabel ? mine.bgLabel + ' · ' : ''}
-          {mine.worthLabel} · {mine.acq}
+          {[mine.kindLabel, mine.bgLabel, mine.worthLabel, mine.acq].filter(Boolean).join(' · ')}
         </span>
       </div>
       <p style={{ margin: 0, lineHeight: 1.6, maxWidth: 900 }}>{mine.bio}</p>
@@ -236,14 +243,16 @@ function OwnerDirectory({ vm }: { vm: VM }) {
           onChange={e => setQ(e.target.value)}
           style={{ width: 260 }}
         />
-        <select className="input" value={kind} onChange={e => setKind(e.target.value)} style={{ width: 'auto' }}>
-          <option value="all">Every kind of owner</option>
-          {Object.entries(KIND_LABEL).map(([k, l]) => (
-            <option key={k} value={k}>
-              {l}
-            </option>
-          ))}
-        </select>
+        {kinds && (
+          <select className="input" value={kind} onChange={e => setKind(e.target.value)} style={{ width: 'auto' }}>
+            <option value="all">Every kind of owner</option>
+            {Object.entries(KIND_LABEL).map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+        )}
         <span style={{ fontSize: '12px', color: 'var(--color-neutral-700)' }}>Richest first · click an owner for the biography</span>
       </div>
       <table className="table" style={{ fontSize: '13px' }}>
@@ -251,8 +260,8 @@ function OwnerDirectory({ vm }: { vm: VM }) {
           <tr>
             <th style={{ padding: '5px 8px' }}>Owner</th>
             <th style={{ padding: '5px 8px' }}>Team</th>
-            <th style={{ padding: '5px 8px' }}>Owner type</th>
-            <th style={{ padding: '5px 8px' }}>Kind</th>
+            <th style={{ padding: '5px 8px' }}>{kinds ? 'Owner type' : 'Goal'}</th>
+            {kinds && <th style={{ padding: '5px 8px' }}>Kind</th>}
             <th style={{ padding: '5px 8px' }}>Money from</th>
             <th style={{ padding: '5px 8px', textAlign: 'right' }}>Fortune</th>
             <th style={{ padding: '5px 8px', textAlign: 'right' }}>Got the team</th>
@@ -265,7 +274,12 @@ function OwnerDirectory({ vm }: { vm: VM }) {
                 onClick={() => setOpenT(openT === t.tid ? null : t.tid)}
                 style={{ cursor: 'pointer', background: openT === t.tid ? 'var(--color-neutral-100)' : undefined }}
               >
-                <td style={{ padding: '5px 8px', fontWeight: 600, color: 'var(--color-accent-700)' }}>{o.name}</td>
+                <td style={{ padding: '5px 8px', fontWeight: 600, color: 'var(--color-accent-700)' }}>
+                  <span style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+                    {o.real && <Photo gm={gm} who={realOwner(t)!} size={28} />}
+                    {o.name}
+                  </span>
+                </td>
                 <td style={{ padding: '5px 8px' }}>
                   <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
                     {logo(t.tid, 16)}
@@ -281,10 +295,12 @@ function OwnerDirectory({ vm }: { vm: VM }) {
                     </button>
                   </span>
                 </td>
-                <td style={{ padding: '5px 8px' }}>{t.arch}</td>
-                <td style={{ padding: '5px 8px' }} title={o.kindDesc}>
-                  {o.kindLabel}
-                </td>
+                <td style={{ padding: '5px 8px' }}>{ownerType(t)}</td>
+                {kinds && (
+                  <td style={{ padding: '5px 8px' }} title={o.kindDesc}>
+                    {o.kindLabel || '—'}
+                  </td>
+                )}
                 <td style={{ padding: '5px 8px', fontSize: '12.5px' }}>{o.bgLabel}</td>
                 <td style={{ padding: '5px 8px', textAlign: 'right', whiteSpace: 'nowrap' }}>
                   {o.worthLabel.replace(' net worth', '').replace(' under management', ' AUM')}
@@ -295,7 +311,7 @@ function OwnerDirectory({ vm }: { vm: VM }) {
               </tr>
               {openT === t.tid && (
                 <tr>
-                  <td colSpan={7} style={{ padding: '6px 8px 12px', lineHeight: 1.6, fontSize: '13px' }}>
+                  <td colSpan={kinds ? 7 : 6} style={{ padding: '6px 8px 12px', lineHeight: 1.6, fontSize: '13px' }}>
                     {o.bio}
                     {s.god && (
                       <>

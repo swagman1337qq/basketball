@@ -6,8 +6,18 @@ const ids = new Map(Object.entries(nbaIds));
 // NBA.com returned the same generic image for all three. Keep their individual local photos.
 const placeholders = new Set([1643022, 1643563, 1643539]);
 export function officialHeadshot(name: string) {
-  const id = ids.get(name);
-  return id && !placeholders.has(id) ? 'https://cdn.nba.com/headshots/nba/latest/260x190/' + id + '.png' : undefined;
+  return headshotById(ids.get(name));
+}
+// A coach, owner or general manager keeps his number in the save (realStaff.ts): only a whole number makes a URL.
+export const headshotById = (id: unknown) =>
+  Number.isSafeInteger(id) && (id as number) > 0 && !placeholders.has(id as number)
+    ? 'https://cdn.nba.com/headshots/nba/latest/260x190/' + id + '.png'
+    : undefined;
+// A real person's portrait: his official headshot, unless alternative portraits are chosen in Settings and he has one;
+// without either, the plain figure.
+export function realPortrait(url: string | undefined, ph: string | undefined, official = true) {
+  if (url && (official || !ph)) return <OfficialPortrait key={url} url={url} ph={ph} />;
+  return ph ? <RealPortrait key={ph} ph={ph} fallbackUrl={url} /> : <PlainPortrait />;
 }
 
 // The key in Game.faceEl changes with the player, so one failed URL never hides the next player's headshot.

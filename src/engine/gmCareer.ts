@@ -5,6 +5,7 @@
 // come from the owner when he's happy with you; ask when he isn't and he'll say no.
 import type { Game } from './Game';
 import { ownerReview, reputation } from './frontOffice';
+import { ownerSays, ownerWords, realOwner } from './realStaff';
 
 // Your résumé, in two parts: front-office experience and playing experience. Each adds to your
 // starting reputation (FRONT_OFFICE rep + PLAYING rep); front-office experience also sets your first
@@ -178,7 +179,7 @@ export function contractDecision(g: Game, s: any, tid: number): { offer: GMOffer
             : sec >= 80
               ? 'I want you running this team for a long time. Let’s get it done now.'
               : 'I’d like you to stay. Here’s what I can offer.';
-    return { tid, years: yrs, salary: r2(sal), kind, season: Y, quote: q };
+    return { tid, years: yrs, salary: r2(sal), kind, season: Y, quote: ownerWords(T, q) };
   };
   if (left <= 0) {
     if (sec >= 45 || safe) {
@@ -259,8 +260,8 @@ export function askExtension(g: Game) {
     return {
       gmAsk: g.Y,
       gmOffer: offer,
-      news: [{ day: s.day, season: g.Y, kind: 'review', tid, who: T.owner, role: 'Owner, ' + T.abbr, quote: reply }, ...(s.news || [])],
-      gmReply: reply,
+      news: [{ day: s.day, season: g.Y, kind: 'review', tid, ...ownerSays(T), quote: ownerWords(T, reply) }, ...(s.news || [])],
+      gmReply: ownerWords(T, reply),
     };
   });
 }
@@ -379,7 +380,8 @@ export function counterOffer(g: Game, years: number, salary: number) {
             (y === 1 ? '' : 's') +
             ' at $' +
             sal.toFixed(2) +
-            'M a season. “Deal. Now let’s get back to work.”',
+            'M a season.' +
+            (realOwner(T) ? '' : ' “Deal. Now let’s get back to work.”'),
         },
         career: { ...(s.career || {}), contract },
         lgLog: [
@@ -416,9 +418,15 @@ export function counterOffer(g: Game, years: number, salary: number) {
     if (greedy && n >= MAX_COUNTERS && o.kind === 'early')
       return {
         gmOffer: null,
-        gmNegot: { season: g.Y, text: T.owner + ' pulled the offer: “Forget it. You’re under contract; we’ll revisit this another time.”' },
+        gmNegot: {
+          season: g.Y,
+          text:
+            T.owner +
+            ' pulled the offer' +
+            (realOwner(T) ? '. Your current contract stands.' : ': “Forget it. You’re under contract; we’ll revisit this another time.”'),
+        },
         lgLog: [
-          { day: s.day, type: 'Career', teams: T.abbr, text: T.owner + ' pulled his extension offer after your counter' },
+          { day: s.day, type: 'Career', teams: T.abbr, text: T.owner + ' pulled the extension offer after your counter' },
           ...s.lgLog,
         ],
       };
@@ -435,24 +443,23 @@ export function counterOffer(g: Game, years: number, salary: number) {
           : 'I can’t pay that.';
     const tone = greedy ? (arch === 'Frugal Profit-Seeker' ? 'You know how I run this club. ' : 'Let’s be serious. ') : '';
     const moved = sal2 < salary,
-      reply =
+      reply = ownerWords(
+        T,
         tone +
-        why +
-        ' ' +
-        (!moved
-          ? 'Your number works for me, over ' + y2 + ' year' + (y2 === 1 ? '' : 's') + '.'
-          : L.room === 0 && sal2 <= b.salary
-            ? 'The money doesn’t move until the results do.'
-            : arch === 'Win-Now Spender' && !greedy
-              ? 'But I pay winners, so here’s my best.'
-              : 'Here’s where I can be.') +
-        (final ? ' That’s my final offer.' : '');
+          why +
+          ' ' +
+          (!moved
+            ? 'Your number works for me, over ' + y2 + ' year' + (y2 === 1 ? '' : 's') + '.'
+            : L.room === 0 && sal2 <= b.salary
+              ? 'The money doesn’t move until the results do.'
+              : arch === 'Win-Now Spender' && !greedy
+                ? 'But I pay winners, so here’s my best.'
+                : 'Here’s where I can be.') +
+          (final ? ' That’s my final offer.' : ''),
+      );
     return {
       gmOffer: { ...o, base: b, years: y2, salary: sal2, counters: n, final, reply, quote: reply },
-      news: [
-        { day: s.day, season: g.Y, kind: 'review', tid: o.tid, who: T.owner, role: 'Owner, ' + T.abbr, quote: reply },
-        ...(s.news || []),
-      ],
+      news: [{ day: s.day, season: g.Y, kind: 'review', tid: o.tid, ...ownerSays(T), quote: reply }, ...(s.news || [])],
     };
   });
 }

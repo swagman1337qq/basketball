@@ -121,7 +121,8 @@ export function TradeScreen({ vm }: { vm: VM }) {
                   <div style={{ fontFamily: 'var(--font-heading)', fontSize: '17px', fontWeight: 600 }}>{text(O.team)}</div>
                   <div style={{ color: 'var(--color-neutral-700)', fontSize: '12px' }}>
                     {text(O.strat)}
-                    {O.strat ? ' · ' : ''}GM {O.gm}
+                    {O.strat ? ' · ' : ''}
+                    {O.gm}
                     {O.note && !/^Option/.test(O.note) ? <> · {text(O.note)}</> : ''}
                   </div>
                 </div>

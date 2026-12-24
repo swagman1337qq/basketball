@@ -28,6 +28,7 @@ import { firstSeason } from './contracts';
 import { addNotice } from './preFA';
 import { fmtMoney as money } from './capModel';
 import { preserveCoachCareer, storePast, type CoachRow, type Stint } from './coachCareer';
+import type { RealPlaySeason } from './realStaff';
 import { fillAiStaffs, payF, supportF } from './carousel';
 
 export type CoachRole = 'lead' | 'asst' | 'dev' | 'hc';
@@ -97,12 +98,41 @@ export interface Coach {
   // split by a mid-season firing adds his own W–L and 1 if he was fired: [..., w, l, fired?] (carousel.ts)
   coy?: number[]; // seasons he was Coach of the Year (head coaches)
   godHeadCoach?: boolean; // explicit God Mode appointment may remain head coach of a managed team
+  // A real person (realStaff.ts), in leagues with real players:
+  rl?: string; // his key in data/nba-staff-2026-27.json
+  noAge?: 1; // his birth date isn't known: `born` is an estimate the game uses and never shows
+  they?: 1; // no source says he or she: the texts say they (coachWording)
+  nba?: number; // his official NBA photo's number
+  photo?: string; // another photo of him, in public/faces
+  rp?: RealPlaySeason<number>[]; // his real NBA seasons as a player
+  way?: [pace: number, depth: number]; // how his teams have really played (coachWay)
 }
 
-// Staff copy follows the coach's saved gender; unrelated player messages are untouched.
-export function coachWording(c: Pick<Coach, 'fem'>, text: string): string {
-  if (!c.fem) return text;
-  const words: Record<string, string> = { he: 'she', his: 'her', him: 'her', himself: 'herself' };
+// Staff copy follows the coach's saved gender ("they" for a real coach when no source says he or she); unrelated player
+// messages are untouched.
+const THEY_VERB: Record<string, string> = {
+  is: 'are',
+  'isn’t': 'aren’t',
+  has: 'have',
+  'hasn’t': 'haven’t',
+  was: 'were',
+  'wasn’t': 'weren’t',
+  does: 'do',
+  'doesn’t': 'don’t',
+  goes: 'go',
+};
+export function coachWording(c: Pick<Coach, 'fem' | 'they'>, text: string): string {
+  if (!c.fem && !c.they) return text;
+  const words: Record<string, string> = c.fem
+    ? { he: 'she', his: 'her', him: 'her', himself: 'herself' }
+    : { he: 'they', his: 'their', him: 'them', himself: 'themself' };
+  if (!c.fem)
+    text = text
+      .replace(/\b(he)’s\b/gi, '$1’re')
+      .replace(
+        /\b(he(?: already| also| still)?) ([a-z]+(?:s|sn’t))(?![a-z’])/gi,
+        (_, he, v) => he + ' ' + (THEY_VERB[v] || v.replace(/s$/, '')),
+      );
   return text.replace(/\b(he|his|him|himself)\b/gi, word => {
     const replacement = words[word.toLowerCase()];
     return word[0] === word[0].toUpperCase() ? replacement[0].toUpperCase() + replacement.slice(1) : replacement;
@@ -127,6 +157,8 @@ const bell = () => Math.random() + Math.random() + Math.random() - 1.5; // about
 const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 const lfOf = (g: Game) => g.CAP / 165; // salaries grow with the cap
 export const coachAge = (g: Game, c: Coach) => g.Y - c.born;
+// What the screens say: a real coach whose birth date isn't known has no age there.
+export const ageText = (g: Game, c: Coach): string => (c.noAge ? '—' : String(coachAge(g, c)));
 // A retired player's years in the available-coach pool are not coaching experience. Use the stored coaching
 // seasons (including a completed current season), counting a split season only once. Generated coaches keep
 // their existing outside-league careers; their experience model is unchanged.
@@ -142,12 +174,12 @@ export function coachedSeasons(g: Game, c: Coach): number {
   return seasons.size;
 }
 export function coachYears(g: Game, c: Coach): number {
-  if (c.pid == null) return Math.max(0, g.Y - c.since);
+  if (c.pid == null && !c.rl) return Math.max(0, g.Y - c.since);
   const earned = coachedSeasons(g, c);
   // Before this fix only the God Mode biography editor changed a linked player's starting year. Retain those
   // old explicit edits at migration; afterwards only actual coaching seasons can add to the saved offset.
   const adj = c.coachExpAdj ?? (c.made != null && c.since !== c.made ? Math.max(0, g.Y - c.since) - earned : 0);
-  return Math.max(0, earned + adj);
+  return Math.max(0, earned + (c.rl ? c.coachExpAdj || 0 : adj));
 }
 export const coachOvr = (c: Coach) => CR_KEYS.reduce((a, k) => a + c.r[k] * CR_W[k], 0);
 
@@ -284,7 +316,10 @@ export function playLine(c: Coach) {
       return 'Played ' + s(p.yrs) + ' in this league' + (p.tier === 3 ? ' (a star)' : p.tier === 2 ? ' (a starter)' : ' (a role player)');
     case 'pro':
       return (
-        'Played ' + s(p.yrs) + ' in the league' + (p.tier === 3 ? ' (an All-Star)' : p.tier === 2 ? ' (a starter)' : ' (a role player)')
+        'Played ' +
+        s(p.yrs) +
+        (c.rl ? ' in the NBA' : ' in the league') +
+        (p.tier === 3 ? ' (an All-Star)' : p.tier === 2 ? ' (a starter)' : ' (a role player)')
       );
     case 'overseas':
       return 'Played ' + s(p.yrs) + ' abroad (' + p.where + ')';
@@ -297,7 +332,7 @@ export function playLine(c: Coach) {
     case 'hs':
       return 'Played in high school';
     default:
-      return 'Never played organized basketball';
+      return c.rl ? 'Didn’t play in the NBA' : 'Never played organized basketball';
   }
 }
 const PLAY_REP: Record<string, number> = { pro: 10, league: 10, overseas: 6, women: 5, college: 4, ccp: 3, hs: 1, none: 0 };
@@ -324,13 +359,14 @@ export interface Way {
   focus: 'Offense first' | 'Defense first' | null;
 }
 export function coachWay(c: Coach): Way {
-  const h = (salt: number) => ((((c.id + 11) * 2654435761) ^ (salt * 40503)) >>> 0) / 4294967296;
+  const h = (salt: number) => ((((c.id + 11) * 2654435761) ^ (salt * 40503)) >>> 0) / 4294967296,
+    known = c.way;
   const pv = h(1) + (c.r.off - c.r.def) / 200,
     dv = h(2) + (c.r.dev - 50) / 200,
     st = styleOf(c);
   return {
-    pace: pv >= 0.75 ? 1 : pv < 0.25 ? -1 : 0,
-    depth: dv >= 0.75 ? 1 : dv < 0.25 ? -1 : 0,
+    pace: known ? known[0] : pv >= 0.75 ? 1 : pv < 0.25 ? -1 : 0,
+    depth: known ? known[1] : dv >= 0.75 ? 1 : dv < 0.25 ? -1 : 0,
     focus: st === 'Offense-minded' ? 'Offense first' : st === 'Defense-minded' ? 'Defense first' : null,
   };
 }
@@ -666,7 +702,7 @@ export function ensureStaff(g: Game) {
     s: any = g.state;
   coachDb(g);
   if (!d.staffV) {
-    for (let i = 0; i < POOL; i++) mkCoach(g);
+    for (let i = freeCoaches(g).length; i < POOL; i++) mkCoach(g); // some of them are real in a league with real players (realStaff.ts)
     d.staffV = 1;
     (s.managed || [s.me]).forEach((tid: number) => starterStaff(g, s, tid));
   }

@@ -9,12 +9,13 @@ import type { Game } from './Game';
 import { money } from './frontOffice';
 import { addNotice, type Notice } from './preFA';
 import { addTx } from './txlog';
+import { GM_OPEN, ownerFields, realGm, type RealOwner } from './realStaff';
 import { SEAT_TID } from '../data/realTeams';
 import { FRANCHISES, marketOf } from '../data/franchises';
 import { defaultTeamSpecs, teamStyle } from '../data/world';
 
 interface Ctx {
-  s: any; // the state, read only
+  s: any; // the state, read only (`teams` are the day's own copies)
   box: any; // rosters, cap and assets as the day leaves them
   lost: Record<number, number[]>; // s.lostFirsts to be
   log: (tid: number | null, text: string, pids?: number[]) => void; // the league's transactions (null: the league itself)
@@ -23,7 +24,7 @@ interface RealEvent {
   id: string;
   at: [number, number, number]; // its date: year, month, day
   city?: string; // a new team's city: no news if the league already has a team there
-  run: (g: Game, x: Ctx) => Omit<Notice, 'id'>;
+  run: (g: Game, x: Ctx) => Omit<Notice, 'id'> | null; // the mail it brings, if any
 }
 const SEASON = 2027; // 2026-27: every event below falls in it
 export const JOIN_SEASON = 2030; // 2029-30: the new teams' first season
@@ -152,6 +153,29 @@ const EVENTS: RealEvent[] = [
     },
   },
   {
+    // The Bucks named nobody in his place: the rest of the front office decides together. In the game that lasts until opening
+    // night, when the team hires a new GM (frontOffice.ts newGms).
+    id: 'horst',
+    at: [2026, 12, 22],
+    run(g, x) {
+      const t = SEAT_TID.MIL,
+        T = x.s.teams[t],
+        nm = full(x.s, t);
+      if (g.isUser(x.s, t) || realGm(T)?.name !== 'Jon Horst') return null;
+      Object.assign(T, { gm: GM_OPEN.name, gmR: { ...GM_OPEN } });
+      x.log(t, 'The ' + nm + ' fired general manager Jon Horst');
+      return {
+        tone: 'info',
+        title: 'The ' + nm + ' fire GM Jon Horst',
+        lines: [
+          'He is out three days after the league punished the team over Gary Trent Jr.’s contract.',
+          'Nobody takes his place for now: the front office makes its decisions together.',
+        ],
+        league: true,
+      };
+    },
+  },
+  {
     id: 'lv',
     at: [2026, 12, 22],
     city: 'Las Vegas',
@@ -195,10 +219,30 @@ const EVENTS: RealEvent[] = [
 ];
 
 // ── The two new teams ──
+const NEW_OWNERS: Record<string, RealOwner> = {
+  LV: {
+    name: 'Nancy Walton Laurie',
+    goal: 'build',
+    year: 2026,
+    price: 10500,
+    how: 'was awarded the team',
+    worth: 20.8,
+    from: 'Walmart',
+    bio: 'An heir to the Walmart fortune. She and Bill Laurie lead the group that brought the league to Las Vegas.',
+  },
+  SEA: {
+    name: 'Samantha Holloway',
+    goal: 'build',
+    year: 2027,
+    price: 8000,
+    how: 'was awarded the team',
+    from: 'Hockey (Seattle Kraken)',
+    bio: 'She co-owns hockey’s Seattle Kraken and leads the group that brought the league back to Seattle.',
+  },
+};
 const newTeams = (): any[] => {
-  const all = defaultTeamSpecs(),
-    owner: Record<string, string> = { LV: 'Nancy Walton Laurie', SEA: 'Samantha Holloway' };
-  return ['LV', 'SEA'].map(k => ({ ...all.find(t => t.abbr === k)!, ...teamStyle(k), owner: owner[k] }));
+  const all = defaultTeamSpecs();
+  return ['LV', 'SEA'].map(k => ({ ...all.find(t => t.abbr === k)!, ...teamStyle(k), ...ownerFields(NEW_OWNERS[k]) }));
 };
 const inLeague = (teams: any[], n: { region: string; abbr: string }) => teams.some(t => t.region === n.region || t.abbr === n.abbr);
 // Las Vegas and Seattle when the league gets ready for 2029-30 (Game.startPreseason): whichever isn't in it already. The schedule
@@ -275,7 +319,10 @@ function happen(g: Game, s: any, box: any, lgLog: any[], day: number, due: RealE
     log: (tid, text, pids) =>
       lgLog.unshift({ day, type: 'Team', teams: tid == null ? 'League' : s.teams[tid].abbr, ...(pids?.length ? { pids } : {}), text }),
   };
-  for (const e of due) if (!e.city || !s.teams.some((t: any) => t.region === e.city)) notices = addNotice({ ...s, notices }, e.run(g, x));
+  for (const e of due) {
+    const mail = e.city && s.teams.some((t: any) => t.region === e.city) ? null : e.run(g, x);
+    if (mail) notices = addNotice({ ...s, notices }, mail);
+  }
   return { lostFirsts: x.lost, realDone: [...(s.realDone || []), ...due.map(e => e.id)], notices };
 }
 // A new league with real players: what the league did over the summer, in the Mailbox on opening night.

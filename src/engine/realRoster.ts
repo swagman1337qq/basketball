@@ -1,7 +1,7 @@
 // Real players: a new league with the NBA's opening-night rosters of 2026-27 (start screen → Players → Real players), from
 // data/nba-2026-27.json (names, teams, contracts and last season's stats; docs/REAL_ROSTER_FORMAT.md). Game.makeDB seats
-// these players instead of making rosters; everything around them (draft classes, players abroad, owners, coaches) is the
-// game's own, and so are the teams (data/realTeams.ts). Each real player carries p.rl: he gets a photo when available
+// these players instead of making rosters; coaches, general managers and owners come with them (realStaff.ts). Draft classes and
+// players abroad are the game's own, and so are the teams (data/realTeams.ts). Each real player carries p.rl: he gets a photo when available
 // (engine/PlainPortrait.tsx), no invented hometown, college, relatives or past seasons, and a neutral personality.
 import type { Game } from './Game';
 import { apronSalary, freshExceptions, nums } from './cba';
@@ -9,6 +9,7 @@ import { initCeil, refreshPot, setTruePot, unsqueezeTop } from './potential';
 import { hgtFromInches, ovrExact, syncOvr, teamRating } from './ratings';
 import { anchorCardStyle, cardDom, ensureTen, initTendencies, round100, tenScore, usageScoreFor } from './tendencies';
 import { SEAT } from '../data/realTeams';
+import type { RealStaff } from './realStaff';
 
 type RealOption = { kind: 'player' | 'team'; season: number }; // the season (the year it ends) the option is for
 // Dollars, one amount per season from 2026-27 on. Bonuses are apart from his pay: likely ones count on the cap, unlikely
@@ -56,6 +57,7 @@ export interface RealPlayer {
   r: number[]; // his ratings, in the order of REAL_RATINGS; the height rating follows from his height
 }
 export interface RealRoster {
+  staff?: RealStaff; // coaches, general managers and owners (realStaff.ts)
   label: string;
   players: RealPlayer[];
   caps?: RealCaps[];

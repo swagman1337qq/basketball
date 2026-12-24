@@ -14,6 +14,7 @@ import { contractDecision, gmSalary } from './gmCareer';
 import { addTx, recordTrade } from './txlog';
 import { namePools, OWNER_ARCHETYPES, OWNER_SURNAMES } from '../data/world';
 import { bgByKey, kindOf, saleBg } from './owners';
+import { GM_OPEN, ownerDesc, ownerSays, ownerTag, ownerWords, realOwner } from './realStaff';
 import { teamBudget } from './environment';
 import { cityArena, cityTicket } from '../data/arenas';
 import { cityRev } from '../data/cityRevenue';
@@ -293,7 +294,7 @@ export const OWNER_FIRE: Record<string, string[]> = {
   ],
   'Asset Hoarder': ['Holding no first-round picks at all at season’s end', 'Job security below 10'],
   'Hype Focus': ['Attendance under 70% for a full season', 'Job security below 10'],
-  'Meddling Micromanager': ['Benching his favorite player for 35+ games', 'Job security below 10'],
+  'Meddling Micromanager': ['Benching the owner’s favorite player for 35+ games', 'Job security below 10'],
 };
 
 // The owner's favorite: the highest-potential player among the team's eight best, so a raw project at the end of
@@ -400,7 +401,7 @@ export function ownerReview(g: Game, s: any, tid: number) {
   return {
     owner: me.owner,
     arch: me.arch,
-    desc: OWNER_DESC[me.arch],
+    desc: ownerDesc(me, OWNER_DESC[me.arch]),
     sec,
     demands,
     limits: LIM[me.arch],
@@ -548,8 +549,7 @@ export function seasonReview(g: Game) {
           season: Y,
           kind: 'fired',
           tid,
-          who: T[tid].owner,
-          role: 'Owner, ' + T[tid].abbr,
+          ...ownerSays(T[tid]),
           quote: 'We set clear expectations and they weren’t met. ' + reasons[0] + '. It’s time for a new direction.',
         });
         lgLog.unshift({
@@ -564,14 +564,15 @@ export function seasonReview(g: Game) {
           season: Y,
           kind: 'review',
           tid,
-          who: T[tid].owner,
-          role: 'Owner, ' + T[tid].abbr,
-          quote:
+          ...ownerSays(T[tid]),
+          quote: ownerWords(
+            T[tid],
             rv.sec >= 70
               ? 'I couldn’t be happier with the direction. We’re building something here.'
               : rv.sec >= 40
                 ? 'Some good, some to fix. I expect progress next season.'
                 : 'I’m not satisfied. The conditions are on the table and they haven’t changed.',
+          ),
         });
       }
     });
@@ -614,8 +615,7 @@ export function seasonReview(g: Game) {
           season: Y,
           kind: 'fired',
           tid: s.me,
-          who: T[s.me].owner,
-          role: 'Owner, ' + T[s.me].abbr,
+          ...ownerSays(T[s.me]),
           quote: 'The contract is up and we’ve decided not to renew it. We thank them for their work.',
         });
         lgLog.unshift({
@@ -657,7 +657,10 @@ export function seasonReview(g: Game) {
       });
     const vacancies = vac.map(tid => ({
       tid,
-      reason: T[tid].owner + ' fired GM ' + T[tid].gm + ' after a ' + T[tid].w + '–' + T[tid].l + ' season',
+      reason:
+        T[tid].gm === GM_OPEN.name
+          ? T[tid].owner + ' is looking for a new GM after a ' + T[tid].w + '–' + T[tid].l + ' season'
+          : T[tid].owner + ' fired GM ' + T[tid].gm + ' after a ' + T[tid].w + '–' + T[tid].l + ' season',
     }));
     vacancies.forEach(v => lgLog.unshift({ day: s.day, type: 'Career', teams: T[v.tid].abbr, text: v.reason }));
     const offers: any[] = [],
@@ -678,7 +681,7 @@ export function seasonReview(g: Game) {
         });
     if (rep >= 65 && !s.spectator)
       aiT
-        .filter(t => g.pct(t) >= 0.55 && !vac.includes(t.tid))
+        .filter(t => g.pct(t) >= 0.55 && !vac.includes(t.tid) && t.gm !== GM_OPEN.name)
         .slice(0, 3)
         .forEach(t => {
           if (Math.random() < (rep - 55) / 100)
@@ -686,7 +689,7 @@ export function seasonReview(g: Game) {
               id: 'o' + t.tid + Y,
               tid: t.tid,
               from: 'poach',
-              note: t.owner + ' (' + t.arch + ') would replace ' + t.gm + ' to bring you in.',
+              note: t.owner + ' (' + ownerTag(t) + ') would replace ' + t.gm + ' to bring you in.',
               options: contractOptions(s, t.tid, rep + 10),
             });
         });
@@ -702,9 +705,8 @@ export function seasonReview(g: Game) {
         season: Y,
         kind: 'offer',
         tid: o.tid,
-        who: T[o.tid].owner,
-        role: 'Owner, ' + T[o.tid].abbr,
-        quote: OQ[(i + o.tid) % OQ.length],
+        ...ownerSays(T[o.tid]),
+        quote: ownerWords(T[o.tid], OQ[(i + o.tid) % OQ.length]),
       }),
     );
     // Fired from every club you run: you stay in charge until you accept a new job.
@@ -787,6 +789,17 @@ export function teamValue(g: Game, s: any, tid: number) {
     lf = g.CAP / 165;
   return Math.round((3000 + 12000 * Math.pow(Math.max(0, mk - 0.75), 2)) * lf * (0.92 + 0.16 * g.pct(t)));
 }
+// Opening night: a team that let its GM go (the job market in seasonReview, or realEvents.ts) has hired a new one.
+export function newGms(g: Game, s: any, lgLog: any[]) {
+  const open = new Set((s.jobs?.vacancies || []).map((v: any) => v.tid)),
+    NP = namePools();
+  return s.teams.map((t: any) => {
+    if (g.isUser(s, t.tid) || (!open.has(t.tid) && t.gm !== GM_OPEN.name)) return t;
+    const gm = pick(NP.us.f) + ' ' + pick(NP.us.l);
+    lgLog.unshift({ day: s.day, type: 'Career', teams: t.abbr, text: t.region + ' ' + t.name + ' named ' + gm + ' general manager' });
+    return { ...t, gm, gmR: undefined };
+  });
+}
 export const fmtBillions = (m: number) => (m >= 1000 ? '$' + (m / 1000).toFixed(2).replace(/0$/, '') + 'B' : '$' + Math.round(m) + 'M');
 // God Mode: sell any club right now, to a buyer you name (or a new one, as in a normal sale), of the
 // owner type and background you pick (or ones that fit). The whole club changes hands at about its value.
@@ -815,7 +828,7 @@ export function forceTeamSale(g: Game, tid: number, opts: { owner?: string; arch
     const sale = {
       season,
       from: t.owner,
-      fromArch: t.arch,
+      fromArch: ownerTag(t),
       to: owner,
       arch,
       stake: 100,
@@ -919,7 +932,7 @@ export function teamSales(g: Game) {
       const sale = {
         season: Y + 1,
         from: t.owner,
-        fromArch: t.arch,
+        fromArch: ownerTag(t),
         to: owner,
         arch,
         stake,
@@ -958,7 +971,13 @@ export function teamSales(g: Game) {
         arch +
         '.';
       lgLog.unshift({ day: s.day, type: 'Ownership', teams: t.abbr, text });
-      if (newGm) lgLog.unshift({ day: s.day, type: 'Ownership', teams: t.abbr, text: owner + ' replaced GM ' + t.gm + ' with ' + newGm });
+      if (newGm)
+        lgLog.unshift({
+          day: s.day,
+          type: 'Ownership',
+          teams: t.abbr,
+          text: owner + (t.gm === GM_OPEN.name ? ' named ' + newGm + ' general manager' : ' replaced GM ' + t.gm + ' with ' + newGm),
+        });
       news.unshift({
         day: s.day,
         season: Y,
@@ -1046,7 +1065,7 @@ export function applyForJob(g: Game, tid: number) {
             id: 'o' + tid + g.Y + 'a',
             tid,
             from: 'applied',
-            note: T.owner + ' was impressed in the interview.',
+            note: (realOwner(T) ? 'The team' : T.owner) + ' was impressed in the interview.',
             options: contractOptions(s, tid, rep),
           },
         ]
@@ -1059,8 +1078,7 @@ export function applyForJob(g: Game, tid: number) {
           season: g.Y,
           kind: 'interview',
           tid,
-          who: T.owner,
-          role: 'Owner, ' + T.abbr,
+          ...ownerSays(T),
           quote: ok ? 'We had a great conversation. We’ve made an offer.' : 'We’ve decided to go in another direction.',
         },
         ...(s.news || []),
@@ -1090,8 +1108,7 @@ export function acceptJob(g: Game, offerId: string, optIdx: number, leave: boole
         season: g.Y,
         kind: 'hired',
         tid: o.tid,
-        who: T.owner,
-        role: 'Owner, ' + T.abbr,
+        ...ownerSays(T),
         quote: 'We got our number one choice. ' + opt.years + ' years, and full control of basketball operations.',
       },
       ...(st.news || []),
@@ -1465,14 +1482,14 @@ export function offseasonMandates(g: Game) {
               'Owner ' +
               T.owner +
               ' (' +
-              T.arch +
+              ownerTag(T) +
               ') wants payroll under ' +
               money(ceil) +
               ' by opening night. You’re at ' +
               money(pay) +
               ', ' +
               money(pay - ceil) +
-              ' over. Trade or waive players (waived salary still counts as dead money). If you’re still over when the season starts, he’ll order a fire sale of your worst contracts.',
+              ' over. Trade or waive players (waived salary still counts as dead money). If you’re still over when the season starts, the owner orders a fire sale of your worst contracts.',
           },
           ...next,
         ];

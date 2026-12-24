@@ -6,6 +6,7 @@ import { godBtn, godText, muted, NumInput } from '../kit';
 import { CoachFace } from '../CoachFace';
 import { fmtMoney as money } from '../../engine/capModel';
 import {
+  ageText,
   coachAge,
   coachOvr,
   coachYears,
@@ -174,8 +175,8 @@ export function CoachProfile({ vm }: { vm: VM }) {
                       </tr>
                     </thead>
                     <tbody>
-                      {plays.map(r => (
-                        <tr key={r.season} style={{ borderTop: '1px solid var(--color-divider)' }}>
+                      {plays.map((r, i) => (
+                        <tr key={i} style={{ borderTop: '1px solid var(--color-divider)' }}>
                           <td style={td()}>
                             {r.season - 1}–{String(r.season).slice(2)}
                           </td>
@@ -207,7 +208,7 @@ export function CoachProfile({ vm }: { vm: VM }) {
             <div className="dialog-body" style={{ fontSize: '13px' }}>
               <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginBottom: 8 }}>
                 <span>
-                  <b>{coachYears(gm, c)}</b> years coaching
+                  <b>{coachYears(gm, c)}</b> {c.rl ? 'seasons on record' : 'years coaching'}
                 </span>
                 <span>
                   NBA head coach: <b>{sum.nbaW + sum.nbaL ? sum.nbaW + '–' + sum.nbaL : '—'}</b>
@@ -256,8 +257,8 @@ export function CoachProfile({ vm }: { vm: VM }) {
                       {rows
                         .slice()
                         .reverse()
-                        .map(r => (
-                          <tr key={r.season} style={{ borderTop: '1px solid var(--color-divider)' }}>
+                        .map((r, i) => (
+                          <tr key={i} style={{ borderTop: '1px solid var(--color-divider)' }}>
                             <td style={td()}>
                               {r.season - 1}–{String(r.season).slice(2)}
                               {r.cur ? ' (now)' : ''}
@@ -282,19 +283,31 @@ export function CoachProfile({ vm }: { vm: VM }) {
                   </table>
                 </div>
               ) : (
-                <p style={muted}>New to coaching.</p>
+                <p style={muted}>{c.rl ? 'No earlier coaching seasons on record.' : 'New to coaching.'}</p>
               )}
             </div>
           )}
           {tab === 'ov' && (
             <div className="dialog-body" style={{ fontSize: '13px' }}>
-              {row('Age', age + (c.fem ? ' · woman' : ''))}
-              {row('Nationality', gm.db.C?.[c.nat]?.n || c.nat)}
+              {row('Age', ageText(gm, c) + (c.fem ? ' · woman' : ''))}
+              {c.nat && row('Nationality', gm.db.C?.[c.nat]?.n || c.nat)}
               {row('Reputation', c.rep + ' / 100')}
-              {row('Personality', traits.length ? traits.join(' · ') : 'Nothing stands out')}
+              {!c.rl && row('Personality', traits.length ? traits.join(' · ') : 'Nothing stands out')}
               {row('Played', playLine(c))}
               {c.play.where && c.play.k !== 'none' && row('Playing college/team', c.play.where)}
-              {row('Coaching', (coachYears(gm, c) ? coachYears(gm, c) + ' years · since ' + c.since + ' · ' : 'New · ') + c.bg)}
+              {row(
+                'Coaching',
+                [
+                  coachYears(gm, c)
+                    ? coachYears(gm, c) + (c.rl ? ' seasons on record' : ' years') + ' · since ' + c.since
+                    : c.rl
+                      ? 'No seasons on record'
+                      : 'New',
+                  c.bg,
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              )}
               {T && !c.ret && row('Contract', money(c.amt) + ' a year through ' + (c.exp - 1) + '–' + String(c.exp).slice(2))}
               {T &&
                 !c.ret &&

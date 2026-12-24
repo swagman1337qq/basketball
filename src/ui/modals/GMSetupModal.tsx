@@ -22,6 +22,7 @@ import {
   startingContract,
   type GMProfile,
 } from '../../engine/gmCareer';
+import { ownerLine } from '../../engine/realStaff';
 import { processImage } from '../upload';
 
 // The backdrop behind your headshot (GM_BACKDROPS), drawn in CSS; team ones use your team's colors.
@@ -371,8 +372,7 @@ export function GMSetupModal({ vm }: { vm: VM }) {
           <b>{team.owner}’s offer:</b> {k.years} years at ${k.salary.toFixed(2)}M a season, through {k.thru - 1}–{String(k.thru).slice(2)}.
           <span style={muted}>
             {' '}
-            {team.owner} is a {team.arch} and {G.note}. When the deal runs low, the owner offers an extension if happy with you, or lets it
-            expire if not.
+            {ownerLine(team, G.note)} When the deal runs low, the owner offers an extension if happy with you, or lets it expire if not.
           </span>
         </div>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>

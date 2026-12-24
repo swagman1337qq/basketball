@@ -5,6 +5,7 @@ import type { Game } from './Game';
 import { fmtMoney } from './capModel';
 import { fireReasons, ownerFavorite, ownerReview } from './frontOffice';
 import { contractDecision, contractOf } from './gmCareer';
+import { ownerSays, ownerType, ownerWords, realOwner } from './realStaff';
 
 const money = fmtMoney;
 const VOICE: Record<string, { open: string; care: string; next: string }> = {
@@ -39,7 +40,8 @@ export interface OwnerLetter {
   contract?: string;
   tid: number;
   season: number;
-  owner: string;
+  owner: string; // who signs it: a real owner's office does (realStaff.ts)
+  office?: 1;
   arch: string;
   sec: number;
   verdict: 'extend' | 'stay' | 'warning' | 'fired';
@@ -161,19 +163,21 @@ export function yearEndLetter(g: Game, s: any, tid: number, fin: string): OwnerL
       } as Record<string, string>
     )[verdict];
   if (verdict !== 'fired') next.push(v.next);
+  const say = (x: string) => ownerWords(me, x);
   const contract = verdict !== 'fired' && contractOf(g, s).tid === tid ? contractDecision(g, s, tid).text : '';
   return {
-    contract,
+    contract: say(contract),
     tid,
     season: Y,
-    owner: me.owner,
-    arch: me.arch,
+    owner: ownerSays(me).who,
+    ...(realOwner(me) ? { office: 1 as const } : {}),
+    arch: ownerType(me),
     sec: rv.sec,
     verdict,
-    right,
-    wrong,
-    feel,
-    next: [...new Set(next)].slice(0, 3),
+    right: right.map(say),
+    wrong: wrong.map(say),
+    feel: say(feel),
+    next: [...new Set(next)].slice(0, 3).map(say),
     fin,
     record: me.w + '–' + me.l,
   };

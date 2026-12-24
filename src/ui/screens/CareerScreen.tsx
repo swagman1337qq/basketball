@@ -15,6 +15,7 @@ import {
   givenName,
   isFamilyFirst,
 } from '../../engine/gmCareer';
+import { ownerLine, ownerTag } from '../../engine/realStaff';
 import { Headshot } from '../modals/GMSetupModal';
 import { h4Style, Kicker, Link, muted, ruleH4, Stat, td, th } from '../kit';
 
@@ -89,7 +90,8 @@ export function CareerScreen({ vm }: { vm: VM }) {
                   {left > 0
                     ? left + ' more season' + (left === 1 ? '' : 's') + ' after this one.'
                     : 'This is the final season of your deal.'}{' '}
-                  {kt.owner} is a {kt.arch} and {G.note}.{k.assumed ? ' (Terms estimated for a league started before GM contracts.)' : ''}
+                  {ownerLine(kt, G.note)}
+                  {k.assumed ? ' (Terms estimated for a league started before GM contracts.)' : ''}
                 </div>
               )}
               {!o && s.gmNegot?.season === gm.Y && <div style={{ marginTop: 8, fontSize: '13px', fontWeight: 600 }}>{s.gmNegot.text}</div>}
@@ -259,7 +261,7 @@ export function CareerScreen({ vm }: { vm: VM }) {
                           {t.region} {t.name}
                         </Link>
                         <div style={{ ...muted, fontSize: '12px' }}>
-                          {t.w}–{t.l} · Owner {t.owner} ({t.arch}) ·{' '}
+                          {t.w}–{t.l} · Owner {t.owner} ({ownerTag(t)}) ·{' '}
                           {o.from === 'poach' ? 'Wants to poach you' : o.from === 'applied' ? 'After your interview' : 'Open job'}
                         </div>
                       </div>
@@ -316,7 +318,7 @@ export function CareerScreen({ vm }: { vm: VM }) {
                         {t.region} {t.name}
                       </Link>
                       <div style={{ ...muted, fontSize: '11.5px' }}>
-                        {v.reason} · {t.arch}
+                        {v.reason} · {ownerTag(t)}
                       </div>
                     </div>
                     {gm.isUser(s, v.tid) ? (

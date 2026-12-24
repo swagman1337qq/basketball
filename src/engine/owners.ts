@@ -5,6 +5,7 @@
 // owners are written by hand, and one of them isn't a person at all. God Mode can rewrite any of it.
 import type { Game } from './Game';
 import { teamValue } from './frontOffice';
+import { realOwner } from './realStaff';
 
 export type OwnerKind = 'fan' | 'passionate' | 'profit' | 'fund';
 export const KIND_LABEL: Record<OwnerKind, string> = {
@@ -610,7 +611,7 @@ function assignBgs(teams: any[]): Record<number, string> {
     }
   });
   teams.forEach(t => {
-    if (out[t.tid] || NAMED_OWNERS.some(n => n.owner === t.owner)) return;
+    if (out[t.tid] || realOwner(t) || NAMED_OWNERS.some(n => n.owner === t.owner)) return;
     const h = hash(t.owner + '|' + t.abbr),
       kind = kindOf(t, h),
       sale = [...(t.sales || [])].reverse().find((x: any) => x.to === t.owner);
@@ -633,7 +634,7 @@ function assignBgs(teams: any[]): Record<number, string> {
 let bgCache = { k: '', m: {} as Record<number, string> };
 export function bgOf(s: any, tid: number): OwnerBg | null {
   const t = s.teams[tid];
-  if (!t || NAMED_OWNERS.some(n => n.owner === t.owner)) return null;
+  if (!t || realOwner(t) || NAMED_OWNERS.some(n => n.owner === t.owner)) return null;
   const k = s.teams
     .map((x: any) => x.owner + '|' + (x.ownerBg || '') + '|' + (x.ownerKind || '') + '|' + x.arch + '|' + (x.sales || []).length)
     .join(';');
@@ -662,6 +663,7 @@ export const bgByKey = (k: string) => BG[k] || null;
 
 export interface OwnerProfile {
   name: string;
+  real?: boolean; // a real person (realStaff.ts): facts only, no kind of owner
   kind: OwnerKind;
   kindLabel: string;
   kindDesc: string;
@@ -691,6 +693,30 @@ export function ownerProfile(g: Game, s: any, tid: number): OwnerProfile {
     team = t.region + ' ' + t.name,
     first = name.split(' ')[0],
     last = name.split(' ').slice(-1)[0];
+  const R = realOwner(t);
+  if (R) {
+    const year = t.ownerYear ?? R.year,
+      price = t.ownerPrice ?? R.price ?? 0,
+      worth = t.ownerWorth ?? R.worth ?? 0,
+      how = R.how || 'bought the team';
+    return {
+      name,
+      real: true,
+      kind: 'passionate',
+      kindLabel: '',
+      kindDesc: '',
+      worth,
+      worthLabel: worth ? '$' + bil(worth) + 'B net worth' : 'fortune not published',
+      year,
+      price,
+      priceLabel: money(price),
+      bio: t.ownerBio || R.bio,
+      bg: null,
+      bgLabel: R.from,
+      acq: how + ' in ' + year + (price ? ' for ' + money(price) : ''),
+      acqShort: year + (price ? ' · ' + short(price) : ''),
+    };
+  }
   const named = NAMED_OWNERS.find(n => n.owner === name),
     kind = kindOf(t, h),
     bg = named ? null : bgOf(s, tid);

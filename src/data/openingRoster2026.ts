@@ -1,5 +1,7 @@
 import roster from './nba-2026-27.json';
+import staff from './nba-staff-2026-27.json';
 import type { RealRoster } from '../engine/realRoster';
+import type { RealStaff } from '../engine/realStaff';
 
 // NBA 11:45 PM ET reports, first game per team, Out for injury or illness only.
 // See docs/REAL_ROSTER_FORMAT.md for links and unmatched names. Days are estimates
@@ -78,4 +80,4 @@ const openingInjuries: NonNullable<RealRoster['openingInjuries']> = {
   'Julian Strawther': ['Sprained left knee', 14],
 };
 
-export default { ...(roster as unknown as RealRoster), openingInjuries };
+export default { ...(roster as unknown as RealRoster), openingInjuries, staff: staff as unknown as RealStaff };

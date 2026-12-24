@@ -633,17 +633,22 @@ function deepSteps(vm: VM): Step[] {
       title: 'The owner',
       lines: [
         'Your boss. Each owner has a personality, written demands, a payroll ceiling and a job-security score.',
-        'Break his written conditions and you can be fired at the end of the season.',
+        'Break the written conditions and you can be fired at the end of the season.',
       ],
       screen: 'owner',
     },
     {
       section: 'Your job',
-      title: 'Owner personalities',
-      lines: [
-        'Win-Now Spender: wants a contender and pays. Frugal Profit-Seeker: wants a profit, no tax. Asset Hoarder: protect the picks and youth.',
-        'Hype Focus: full arena and a star. Meddling Micromanager: signs off on trades and wants his favorite player to start.',
-      ],
+      title: gm.db.real ? 'What owners want' : 'Owner personalities',
+      lines: gm.db.real
+        ? [
+            'Win now: a contender, and money to build it. Stay out of the tax: a profit every season. Build for later: protect the picks and youth.',
+            'Stars and full seats: a full arena and a star people pay to see.',
+          ]
+        : [
+            'Win-Now Spender: wants a contender and pays. Frugal Profit-Seeker: wants a profit, no tax. Asset Hoarder: protect the picks and youth.',
+            'Hype Focus: full arena and a star. Meddling Micromanager: signs off on trades and wants his favorite player to start.',
+          ],
       screen: 'owner',
     },
     {

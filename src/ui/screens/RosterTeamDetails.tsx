@@ -1,7 +1,11 @@
+import type { ReactNode } from 'react';
 import type { VM } from '../vm';
 import { Link, muted } from '../kit';
-import { staffOf, ROLE_LABEL } from '../../engine/staff';
+import { coachAge, staffOf, ROLE_LABEL } from '../../engine/staff';
+import { isInterim } from '../../engine/carousel';
 import { headCoachOf } from '../../engine/coachCareer';
+import { gmTitle, realGm, realOwner } from '../../engine/realStaff';
+import { CoachFace, Photo } from '../CoachFace';
 import { teamSeasonValue } from '../teamSeasonStats';
 import { rosterSeasonStats, type RosterSeasonStats } from '../rosterSeasonStats';
 
@@ -26,6 +30,16 @@ export function rosterSrs(teams: any[], games: any[], playoffs = false) {
   }
   return played.length ? ratings : null;
 }
+
+const Face = ({ label, children }: { label: string; children: [ReactNode, ReactNode] }) => (
+  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+    {children[0]}
+    <div style={{ lineHeight: 1.3 }}>
+      <div style={{ ...muted, fontSize: 11 }}>{label}</div>
+      {children[1]}
+    </div>
+  </div>
+);
 
 export function RosterTeamDetails({
   vm,
@@ -107,7 +121,28 @@ export function RosterTeamDetails({
           'Season complete'
         )}
       </div>
-      {cur && (
+      {cur && gm.db.real && (
+        // Leagues with real people (realStaff.ts): their photos.
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 18px', margin: '4px 0 6px' }}>
+          {headCoach && (
+            <Face label={isInterim(gm, headCoach) ? 'Interim head coach' : 'Head coach'}>
+              <CoachFace gm={gm} c={headCoach} age={coachAge(gm, headCoach)} size={44} />
+              <Link onClick={() => gm.setState({ coachPid: headCoach.id })}>{headCoach.name}</Link>
+            </Face>
+          )}
+          {!vm.ctx.isMine(tid) && (
+            <Face label={gmTitle(team)}>
+              {realGm(team) && <Photo gm={gm} who={realGm(team)!} size={44} />}
+              {team.gm}
+            </Face>
+          )}
+          <Face label="Owner">
+            {realOwner(team) && <Photo gm={gm} who={realOwner(team)!} size={44} />}
+            {team.owner}
+          </Face>
+        </div>
+      )}
+      {cur && !gm.db.real && (
         <>
           <div>
             <b>Head coach:</b>{' '}

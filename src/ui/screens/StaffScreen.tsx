@@ -12,6 +12,7 @@ import { fmtMoney as money } from '../../engine/capModel';
 import {
   underpaid,
   coachAccept,
+  ageText,
   coachAge,
   coachAsk,
   coachPrefYears,
@@ -41,8 +42,9 @@ import {
   type Coach,
   type CoachRole,
 } from '../../engine/staff';
-import { careerSummary, coachRows, headCoachOf, ROLE_CODE } from '../../engine/coachCareer';
+import { careerSummary, coachRows, headCoachOf, type CoachRow } from '../../engine/coachCareer';
 import { hotSeat, isInterim, projectedWins } from '../../engine/carousel';
+import { ownerType } from '../../engine/realStaff';
 import { rejectAllTradeOffers, setRejectAllTradeOffers } from '../../engine/tradeStatus';
 
 const SHORT: Record<string, string> = { off: 'OFF', def: 'DEF', dev: 'DEV', game: 'GM', mot: 'MOT', teach: 'TCH', eye: 'EYE' };
@@ -79,14 +81,15 @@ export function StaffScreen({ vm }: { vm: VM }) {
     fx = staffFxRead(gm, tid, god),
     cost = staffCost(gm, s, tid);
   const nat = (c: Coach) => gm.db.C?.[c.nat]?.n || c.nat;
-  const flag = (c: Coach) => (
-    <img
-      src={gm.flag(c.nat)}
-      alt={nat(c)}
-      title={nat(c)}
-      style={{ width: 18, height: 12, objectFit: 'contain', verticalAlign: 'middle', marginLeft: 6 }}
-    />
-  );
+  const flag = (c: Coach) =>
+    c.nat && (
+      <img
+        src={gm.flag(c.nat)}
+        alt={nat(c)}
+        title={nat(c)}
+        style={{ width: 18, height: 12, objectFit: 'contain', verticalAlign: 'middle', marginLeft: 6 }}
+      />
+    );
   const styleRead = (c: Coach) => styleOf(c, readRatings(c, god));
   const sortHead = (table: StaffTable, key: string, label: string, align: 'left' | 'right' = 'left', title?: string) => {
     const sort = sorts[table],
@@ -135,7 +138,7 @@ export function StaffScreen({ vm }: { vm: VM }) {
       case 'name':
         return c.name;
       case 'age':
-        return coachAge(gm, c);
+        return c.noAge ? 999 : coachAge(gm, c);
       case 'role':
         return ROLE_LABEL[c.role || 'asst'];
       case 'style':
@@ -200,10 +203,11 @@ export function StaffScreen({ vm }: { vm: VM }) {
     coachValue,
   );
   // The season he took this job: his unbroken run as this team's head coach (coachCareer.ts rows), else this one.
-  const sinceOf = (c: Coach, t: number) => {
+  // The season a head coach took his job, from his career.
+  const sinceOf = (rows: CoachRow[], t: number) => {
+    const led = new Set(rows.filter(r => r.tid === t && r.role === 'Head Coach').map(r => r.season));
     let y = gm.Y;
-    const rows = new Map((c.h || []).map(r => [r[0], r]));
-    while (rows.get(y - 1)?.[1] === t && rows.get(y - 1)?.[2] === ROLE_CODE.hc) y--;
+    while (led.has(y - 1)) y--;
     return y;
   };
   const seasonLbl = (y: number) => y - 1 + '–' + String(y).slice(2);
@@ -212,9 +216,12 @@ export function StaffScreen({ vm }: { vm: VM }) {
       .filter((t: any) => !gm.isUser(s, t.tid))
       .map((t: any) => ({ t, c: headCoachOf(gm, t.tid) }))
       .filter((x: any) => x.c)
-      .map(({ t, c }: any) => ({ t, c, sm: careerSummary(coachRows(gm, s, c)) })),
+      .map(({ t, c }: any) => {
+        const rows = coachRows(gm, s, c);
+        return { t, c, sm: careerSummary(rows), since: sinceOf(rows, t.tid) };
+      }),
     'league',
-    ({ t, c, sm }: any, key) => {
+    ({ t, c, sm, since }: any, key) => {
       if (key === 'team') return t.abbr;
       if (key === 'nba') return sm.nbaW + sm.nbaL ? sm.nbaW / (sm.nbaW + sm.nbaL) : -1;
       if (key === 'other') {
@@ -224,10 +231,10 @@ export function StaffScreen({ vm }: { vm: VM }) {
       }
       if (key === 'titles') return sm.hcRings;
       if (key === 'coy') return c.coy?.length || 0;
-      if (key === 'since') return sinceOf(c, t.tid);
+      if (key === 'since') return since;
       if (key === 'exp') return c.exp;
       if (key === 'seat') return hotSeat(gm, t.tid);
-      if (key === 'owner') return t.arch || '';
+      if (key === 'owner') return ownerType(t);
       return coachValue(c, key);
     },
   );
@@ -332,12 +339,14 @@ export function StaffScreen({ vm }: { vm: VM }) {
                       </button>
                       {flag(c)}
                       <div style={{ fontSize: '11px', ...muted }}>
-                        {nat(c)} · {coachYears(gm, c)} yrs coaching · {readLabel(c)}
+                        {c.nat ? nat(c) + ' · ' : ''}
+                        {c.rl && !coachYears(gm, c) ? '' : coachYears(gm, c) + ' yrs coaching · '}
+                        {readLabel(c)}
                       </div>
                     </div>
                   </div>
                 </td>
-                <td style={td('right')}>{coachAge(gm, c)}</td>
+                <td style={td('right')}>{ageText(gm, c)}</td>
                 <td style={td()}>
                   <select
                     value={c.role || 'asst'}
@@ -504,7 +513,11 @@ export function StaffScreen({ vm }: { vm: VM }) {
             </div>
           )}
           <div style={{ fontSize: '13px', color: acc?.ok ? 'var(--gm-good)' : 'var(--color-accent-800)' }}>
-            {acc?.ok ? oc.name + ': “Let’s do it.”' : oc.name + ': “' + (acc?.why || '') + '”'}
+            {oc.rl // nobody real is quoted
+              ? acc?.ok
+                ? oc.name + ' accepts.'
+                : acc?.why || ''
+              : oc.name + ': “' + (acc?.ok ? 'Let’s do it.' : acc?.why || '') + '”'}
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
@@ -600,13 +613,13 @@ export function StaffScreen({ vm }: { vm: VM }) {
                     </div>
                   </div>
                 </td>
-                <td style={td('right')}>{coachAge(gm, c)}</td>
+                <td style={td('right')}>{ageText(gm, c)}</td>
                 <td style={td()}>{styleRead(c)}</td>
                 <td style={td('right')}>{c.rep}</td>
                 <td style={td('left', { fontSize: '12px' })}>{playLine(c)}</td>
                 <td style={td('left', { fontSize: '12px' })}>
                   {coachYears(gm, c) ? coachYears(gm, c) + ' yrs · ' : ''}
-                  {c.bg}
+                  {c.bg || '—'}
                 </td>
                 <td style={td('right')}>{money(coachAsk(gm, c, 'asst'))}</td>
                 <td style={td()}>
@@ -680,7 +693,7 @@ export function StaffScreen({ vm }: { vm: VM }) {
             </tr>
           </thead>
           <tbody>
-            {heads.map(({ t, c, sm }: any) => {
+            {heads.map(({ t, c, sm, since }: any) => {
               const seat = hotSeat(gm, t.tid),
                 proj = projectedWins(gm, t.tid),
                 staff = openT === t.tid ? staffOf(gm, t.tid).filter(x => x.role !== 'hc') : [];
@@ -711,7 +724,10 @@ export function StaffScreen({ vm }: { vm: VM }) {
                           <StaffStar gm={gm} k="c" id={c.id} />
                           <div
                             style={{ fontSize: '11px', ...muted }}
-                            title="How his team plays: his pace and rotation (and his style sets offense or defense first)"
+                            title={coachWording(
+                              c,
+                              'How his team plays: his pace and rotation (and his style sets offense or defense first)',
+                            )}
                           >
                             {isInterim(gm, c) ? 'Interim · ' : ''}
                             {wayLabel(coachWay(c))}
@@ -719,18 +735,18 @@ export function StaffScreen({ vm }: { vm: VM }) {
                         </div>
                       </div>
                     </td>
-                    <td style={td('right')}>{coachAge(gm, c)}</td>
+                    <td style={td('right')}>{ageText(gm, c)}</td>
                     <td style={td('right')}>{c.rep}</td>
-                    <td style={td('right')}>{seasonLbl(sinceOf(c, t.tid))}</td>
+                    <td style={td('right')}>{seasonLbl(since)}</td>
                     <td style={td('right')}>{c.exp}</td>
-                    <td style={td('left', { fontSize: '12px', whiteSpace: 'nowrap' })}>{t.arch || '—'}</td>
+                    <td style={td('left', { fontSize: '12px', whiteSpace: 'nowrap' })}>{ownerType(t) || '—'}</td>
                     <td
                       style={td('left', {
                         fontSize: '12px',
                         whiteSpace: 'nowrap',
                         color: seat >= 2 ? 'var(--gm-bad)' : seat === 1 ? 'var(--color-accent-700)' : undefined,
                       })}
-                      title={(c as any).lastMiss ? 'Last season he ' + (c as any).lastMiss + '.' : undefined}
+                      title={(c as any).lastMiss ? 'Last season ' + coachWording(c, 'he ') + (c as any).lastMiss + '.' : undefined}
                     >
                       {seat >= 2 ? 'Hot seat (' + seat + ' missed)' : seat === 1 ? 'Missed last season' : 'On target'}
                       {proj != null && <span style={muted}> · proj. {Math.round(proj)} W</span>}
@@ -753,7 +769,7 @@ export function StaffScreen({ vm }: { vm: VM }) {
                           {flag(x)}
                         </div>
                       </td>
-                      <td style={td('right')}>{coachAge(gm, x)}</td>
+                      <td style={td('right')}>{ageText(gm, x)}</td>
                       <td style={td('right')}>{x.rep}</td>
                       <td />
                       <td style={td('right')}>{x.exp}</td>

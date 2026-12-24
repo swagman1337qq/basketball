@@ -118,7 +118,7 @@ export function OwnerLetterModal({ vm }: { vm: VM }) {
           </ul>
         </div>
         <div>
-          <Kicker>How I feel about what you’re doing here</Kicker>
+          <Kicker>How {L.office ? 'we' : 'I'} feel about what you’re doing here</Kicker>
           <p style={{ margin: '4px 0 0', lineHeight: 1.55, fontSize: '14px' }}>{lk(L.feel)}</p>
         </div>
         {!!L.contract && (
@@ -134,7 +134,7 @@ export function OwnerLetterModal({ vm }: { vm: VM }) {
         )}
         {L.next.length > 0 && (
           <div>
-            <Kicker>Next season I expect</Kicker>
+            <Kicker>Next season {L.office ? 'we' : 'I'} expect</Kicker>
             <ul style={{ margin: '4px 0 0', paddingLeft: '18px', lineHeight: 1.5 }}>
               {L.next.map((x, k) => (
                 <li key={k}>{lk(x)}</li>

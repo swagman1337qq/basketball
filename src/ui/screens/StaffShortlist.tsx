@@ -6,7 +6,7 @@ import { h4Style, muted, td, th } from '../kit';
 import { CoachFace } from '../CoachFace';
 import { StaffStar } from '../StaffStar';
 import { fmtMoney as money } from '../../engine/capModel';
-import { coachAge, coachAsk, ROLE_LABEL, type CoachRole } from '../../engine/staff';
+import { ageText, coachAge, coachAsk, ROLE_LABEL, type CoachRole } from '../../engine/staff';
 import { AN_ROLE_LABEL, anAge, anAsk, anDb, type AnRole } from '../../engine/analytics';
 import { staffList } from '../../engine/staffShortlist';
 
@@ -32,7 +32,7 @@ export function StaffShortlist({ vm }: { vm: VM }) {
           : c.tid != null && T[c.tid]
             ? ROLE_LABEL[c.role as CoachRole] + ', ' + T[c.tid].abbr
             : 'Available',
-        age: coachAge(gm, c),
+        age: ageText(gm, c),
         rep: c.rep,
         deal: c.ret ? '' : c.tid != null ? money(c.amt) + ' thru ' + thru(c.exp) : 'Asks ' + money(coachAsk(gm, c, 'asst')),
         mine: c.tid === s.me,

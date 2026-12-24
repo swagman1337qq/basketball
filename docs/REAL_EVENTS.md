@@ -8,6 +8,7 @@ Facts as of December 24, 2026.
 | --- | --- | --- |
 | September 2, 2026 | The Clippers are punished for Kawhi Leonard's pay from companies the team did business with | Waiting in the Mailbox on opening night; holds the sim |
 | December 19, 2026 | The Bucks are punished for Gary Trent Jr.'s contract | That day's Mailbox; holds the sim |
+| December 22, 2026 | The Bucks fire general manager Jon Horst | That day's Mailbox, unless you run the Bucks |
 | December 22, 2026 | The owners approve a Las Vegas team | That day's Mailbox |
 | February 2, 2027 (our guess) | The owners approve a Seattle team | That day's Mailbox |
 | 2029-30 | Both teams start playing | They join when the league gets ready for that season |
@@ -38,6 +39,10 @@ How the game applies it:
 - **Trent** (`p.barred`): from opening night until December 19 the team can't trade or extend him, because the league is looking into his
   contract. After that it can't trade him, sign him or get him back. The three lost seasons are dead money on the Cap sheet
   (`mode: 'league'`: on the cap, but not paid, so not in Finances). Any other team can sign him in the summer of 2027.
+- **Horst** (`horst`): the Bucks fired him on December 22 and named nobody in his place; the front office decides together. In the game
+  "Front office committee" runs the team until the next opening night, when it hires a made-up GM (`frontOffice.ts` `newGms`). If you run
+  the Bucks, you already have his job, so nothing happens.
+  [Yahoo Sports](https://sports.yahoo.com/nba/articles/milwaukee-bucks-not-name-interim-003627148.html)
 - God Mode skips the trade ban. Spectator Mode gets everything except the mail.
 - A league started before this update gets what's still ahead of it, plus what it has already passed in 2026-27, on its next
   simulated day.
@@ -55,5 +60,6 @@ How the game applies it:
 
 In the game they are its own teams in those cities, the Las Vegas Neon and the Seattle Scorpions. They join in `Game.startPreseason` for
 2029-30 with the expansion draft every expansion uses (each team you don't run loses one player from outside its best eight). The
-conferences are evened out by geography, which moves Memphis to the East. If a league already has a team in one of the cities, the biggest
+conferences are evened out by geography, which moves Memphis to the East. Their owners are Nancy Walton Laurie and Samantha Holloway
+(`NEW_OWNERS`). If a league already has a team in one of the cities, the biggest
 city without a team joins with the other one, because the schedule needs an even number of teams.

@@ -11,6 +11,7 @@ import { financesOf, ownerReview } from '../src/engine/frontOffice';
 import { forfeitNote, takenNote } from '../src/engine/pickRules';
 import { expansionNotice, JOIN_SEASON, realExpansion } from '../src/engine/realEvents';
 import { loadRealRoster } from '../src/engine/realRoster';
+import { realOwner } from '../src/engine/realStaff';
 import { SEAT_TID } from '../src/data/realTeams';
 import { mulberry32 } from '../src/engine/rng';
 
@@ -75,14 +76,16 @@ const g0 = league(0);
   assert.equal(mails(g, 'Las Vegas').length, 1);
   assert.equal(mails(g, 'Las Vegas')[0].date, 'Dec 22, 2026');
   // Skipping past December 19 brings that news too, once each.
-  assert.equal(mails(g, 'Milwaukee').length, 1);
+  assert.equal(mails(g, 'punished the Milwaukee').length, 1);
+  assert.equal(mails(g, 'fire GM Jon Horst').length, 1);
+  assert.equal(g.state.teams[MIL].gm, 'Front office committee');
   assert.equal(g.mailWaiting(), 1, 'only the punishment holds the sim');
   await play(g, 103);
   assert.equal(mails(g, 'Seattle')[0].date, 'Feb 2, 2027');
   assert.equal(g.mailWaiting(), 0);
-  assert.deepEqual(g.state.realDone, ['lac', 'mil', 'lv', 'sea']);
+  assert.deepEqual(g.state.realDone, ['lac', 'mil', 'horst', 'lv', 'sea']);
   await play(g, 104);
-  assert.equal(g.state.mail.filter((m: any) => m.league).length, 4, 'nothing comes twice');
+  assert.equal(g.state.mail.filter((m: any) => m.league).length, 5, 'nothing comes twice');
 }
 
 // ── You run the Bucks ──
@@ -189,7 +192,7 @@ const g0 = league(0);
     tkTheirs: ['2029-1-' + LAC, '2027-1-' + LAC],
   });
   await play(g, 90);
-  assert.equal(g.state.mail.filter((m: any) => m.league).length, 3, 'what it has passed comes at once');
+  assert.equal(g.state.mail.filter((m: any) => m.league).length, 4, 'what it has passed comes at once');
   assert.deepEqual(g.state.lostFirsts[LAC], [2029, 2031, 2032, 2033, 2034], 'a sold pick stays sold: they give up the next one');
   assert.ok(g.state.assets.some((a: any) => a.id === sold.id && a.owner === 3));
   assert.equal(p.exp, 2030, 'a contract he has with another team stays as it is');
@@ -257,7 +260,7 @@ const g0 = league(0);
     two.map((t: any) => t.region),
     ['Las Vegas', 'Seattle'],
   );
-  assert.ok(two.every((t: any) => t.colors.length === 2 && t.icon && t.owner && t.mkt));
+  assert.ok(two.every((t: any) => t.colors.length === 2 && t.icon && t.mkt && t.arch && realOwner(t)));
   assert.equal(realExpansion(g0, JOIN_SEASON - 1, teams).length, 0);
   assert.equal(realExpansion(g0, JOIN_SEASON + 1, teams).length, 0, 'only that summer');
   // One of them is in the league already: the biggest city left comes along, so the schedule stays even.

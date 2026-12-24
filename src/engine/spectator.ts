@@ -6,6 +6,7 @@
 import type { Game } from './Game';
 import { DAY } from './cba';
 import { seasonReview } from './frontOffice';
+import { gmAfterYou } from './realStaff';
 
 const clubKeys = (g: Game): string[] => (g.constructor as any).CLUB_KEYS;
 
@@ -35,6 +36,7 @@ export function enterSpectator(g: Game) {
     return {
       spectator: true,
       managed: [],
+      teams: s.teams.map((t: any) => ((s.managed || []).includes(t.tid) ? { ...t, ...gmAfterYou(g, t) } : t)),
       clubs: {},
       clubArchive: archive,
       rosters,

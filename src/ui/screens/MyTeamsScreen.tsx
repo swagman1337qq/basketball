@@ -1,6 +1,7 @@
 // Multi-team dashboard: every franchise you run at a glance, with alerts, and switching.
 import { godBtn, godText } from '../kit';
 import type { VM } from '../vm';
+import { ownerTag } from '../../engine/realStaff';
 import { teamSalary, rosterMax, rosterMin, stdIds } from '../../engine/cba';
 import { h4Style, Kicker, Link, muted } from '../kit';
 
@@ -56,7 +57,7 @@ export function MyTeamsScreen({ vm }: { vm: VM }) {
                     {t.region} {t.name}
                   </Link>
                   <div style={{ ...muted, fontSize: '12px' }}>
-                    {t.w}–{t.l} · {ord(seed)} in the {t.conf} · Owner {t.owner} ({t.arch})
+                    {t.w}–{t.l} · {ord(seed)} in the {t.conf} · Owner {t.owner} ({ownerTag(t)})
                   </div>
                 </div>
               </div>

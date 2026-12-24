@@ -1,7 +1,7 @@
-// A coach's face (staff.ts coaches: a suit, no jersey), drawn once per coach and age.
-import { createElement } from 'react';
+// A coach's face (staff.ts coaches: a suit, no jersey), drawn once per coach and age. Real people (realStaff.ts) have a photo.
+import type { ReactNode } from 'react';
 import { makeFace, faceSvg } from '../engine/faces';
-import { PlainPortrait, RealPortrait } from '../engine/PlainPortrait';
+import { headshotById, realPortrait } from '../engine/PlainPortrait';
 import type { Coach } from '../engine/staff';
 import type { Game } from '../engine/Game';
 import type { EditableCoach } from './coachEditing';
@@ -28,6 +28,10 @@ export function CoachFace({ c, age, size = 40, gm }: { c: Coach; age: number; si
   const editable = c as EditableCoach;
   const pl = c.pid != null && gm ? (gm.db.P as any)[c.pid] : null;
   const edited = !!(c as EditableCoach).bioFace;
+  if (!edited && editable.faceSeed == null && !editable.faceX) {
+    if (c.rl) return <Photo size={size} gm={gm} who={{ nba: c.nba, ph: c.photo }} />;
+    if (pl?.rl) return <Box size={size}>{gm!.faceEl(c.pid, -1)}</Box>; // a real player who became a coach (realRoster.ts)
+  }
   const key =
     (gm?.db.seed ?? '') +
     '|' +
@@ -39,7 +43,7 @@ export function CoachFace({ c, age, size = 40, gm }: { c: Coach; age: number; si
     '|' +
     (c.fem ? 1 : 0) +
     '|' +
-    (pl ? (pl.rl ? 'r' + (pl.photo ?? '') : 'p') : '') +
+    (pl ? 'p' : '') +
     '|' +
     edited +
     '|' +
@@ -52,27 +56,27 @@ export function CoachFace({ c, age, size = 40, gm }: { c: Coach; age: number; si
     JSON.stringify(pl?.faceX);
   let el = CACHE.get(key);
   if (!el) {
-    el =
-      pl?.rl && !edited && editable.faceSeed == null && !editable.faceX
-        ? pl.photo
-          ? createElement(RealPortrait, { ph: pl.photo })
-          : createElement(PlainPortrait) // a real player who became a coach (realRoster.ts)
-        : faceSvg(coachFaceData(gm, editable, age), ['#2f3136', '#d8d4cc'], undefined, 'staff');
+    el = faceSvg(coachFaceData(gm, editable, age), ['#2f3136', '#d8d4cc'], undefined, 'staff');
     if (CACHE.size > 400) CACHE.clear();
     CACHE.set(key, el);
   }
-  return (
-    <div
-      style={{
-        width: size,
-        height: size,
-        borderRadius: 'var(--radius-sm)',
-        overflow: 'hidden',
-        background: 'var(--color-neutral-100)',
-        flex: 'none',
-      }}
-    >
-      {el}
-    </div>
-  );
+  return <Box size={size}>{el}</Box>;
 }
+const Box = ({ size, children }: { size: number; children: ReactNode }) => (
+  <div
+    style={{
+      width: size,
+      height: size,
+      borderRadius: 'var(--radius-sm)',
+      overflow: 'hidden',
+      background: 'var(--color-neutral-100)',
+      flex: 'none',
+    }}
+  >
+    {children}
+  </div>
+);
+// The photo of a real coach, owner or general manager.
+export const Photo = ({ who, size, gm }: { who: { nba?: number; ph?: string }; size: number; gm?: Game }) => (
+  <Box size={size}>{realPortrait(headshotById(who.nba), who.ph, gm?.state?.officialHeadshots !== false)}</Box>
+);

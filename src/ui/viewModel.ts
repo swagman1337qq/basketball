@@ -16,6 +16,7 @@ import { glLabel } from '../engine/gleague';
 import { natDefault, regionOf, regions, roleDefs } from '../data/world';
 import { hometownOf } from '../data/hometown';
 import { BALANCED } from '../engine/realRoster';
+import { gmLabel, ownerTag, ownerType, realOwner } from '../engine/realStaff';
 import { Game } from '../engine/Game';
 import { baseline, deltas, potChange } from '../engine/progress';
 import { addTx, lastTeam } from '../engine/txlog';
@@ -1411,7 +1412,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
                 note: ofc.note,
                 get: [...ofc.theirs.map(pLine), ...ofc.kTheirs.map(kLine)],
                 send: [...ofc.mine.map(pLine), ...ofc.kMine.map(kLine)],
-                gm: T[ofc.tid].gm,
+                gm: gmLabel(T[ofc.tid]),
                 advice: s.ofAdvice ? tradeAdvice(gm, s, ofc.tid, ofc.mine, ofc.theirs, ofc.kMine, ofc.kTheirs, 'offer') : null,
               }
             : {}),
@@ -3184,7 +3185,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
               : pay > gm.CAP
                 ? money(pay - gm.CAP) + ' over the cap'
                 : money(gm.CAP - pay) + ' in cap space',
-          staff: 'Owner ' + tmT.owner + ' (' + tmT.arch + ') · GM ' + tmT.gm,
+          staff: 'Owner ' + tmT.owner + ' (' + ownerTag(tmT) + ') · ' + gmLabel(tmT),
           region: tmT.region,
           nm: tmT.name,
           setRegion: e => {
@@ -3231,7 +3232,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
           secV = RV.sec;
         const own = {
           name: me.owner,
-          arch: me.arch,
+          real: realOwner(me), // his photo
+          arch: realOwner(me) ? 'Goal: ' + ownerType(me).toLowerCase() : me.arch,
           desc: RV.desc,
           sec: secV,
           secW: secV + '%',
@@ -3960,7 +3962,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
           money(m.target) +
           ' by opening night (' +
           money(over) +
-          ' over) or he orders a fire sale';
+          ' over) or the owner orders a fire sale';
     }
   }
   if (s.gmOffer && !s.unemployed && ['lottery', 'draft'].includes(s.phase))
@@ -4381,7 +4383,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     dev: 'Growth is calculated monthly',
     hier: 'Who leads the room, and whom the young players follow',
     analytics: 'Numbers only: your analysts never see ratings',
-    owner: me.owner + ' · ' + me.arch,
+    owner: me.owner + ' · ' + ownerTag(me),
     playoffs: gm.seasonLbl() + ' postseason · 15 teams per conference',
     settings: '',
     game: next.oppName,
