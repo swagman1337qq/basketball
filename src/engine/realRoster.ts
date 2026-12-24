@@ -23,6 +23,7 @@ export interface RealPlayer {
   draft: { year: number; pick: number | null } | null; // pick null: undrafted; draft null: unknown
   yos: number | null;
   since: number | null; // the year he joined his team
+  with?: number; // the first season of his current stretch with his team (2010: 2009-10)
   contract: { type: 'standard' | 'rookie' | 'twoWay'; sal: number[]; opt?: { kind: 'player' | 'team'; season: number } } | null;
   past?: (number | string)[][]; // his NBA seasons so far: one row per season and team, playoffs apart (PAST_FIELDS)
   wing: number; // wingspan in inches
@@ -38,8 +39,8 @@ export interface RealRoster {
   openingInjuries?: Record<string, [condition: string, daysRemaining: number]>;
 }
 
-// Every player's ratings come from play-by-play, box scores, age and injuries, never from anyone's ranking or projection, on the
-// scale of a league the game makes itself (2026-12-24: docs/REAL_ROSTER_FORMAT.md, Ratings).
+// Every player's ratings come from play-by-play, box scores (this season's first weeks included), age and injuries, never from
+// anyone's ranking or projection, on the scale of a league the game makes itself (2026-12-24: docs/REAL_ROSTER_FORMAT.md, Ratings).
 export const REAL_RATINGS = 'stre spd acc jmp endu ins dnk lay ft fg tp oiq diq blk stl drb pss reb box feel'.split(' ');
 const GRP: Record<string, string> = { PG: 'G', SG: 'G', G: 'G', GF: 'W', SF: 'W', F: 'W', PF: 'B', FC: 'B', C: 'B' };
 // A row of his career: season (the year it ended), team code, playoffs (0/1), position, then these totals. The last ten, his
@@ -175,7 +176,9 @@ export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<n
     p.dr = pick ? { rd: pick <= 30 ? 1 : 2, pick: ((pick - 1) % 30) + 1 } : null;
     p.yos0 = h.yos ?? Math.max(0, 2026 - p.draft);
     p.rookie = tid != null && h.contract?.type === 'rookie';
-    p.yrsWith = tid != null && h.since ? Math.max(0, 2026 - h.since) : 0;
+    const first = h.with ?? (h.since ? h.since + 1 : 2027);
+    p.yrsWith = tid != null ? Math.max(0, 2027 - first) : 0;
+    if (tid != null) p.arrived = { tid, season: first }; // years with the team count from here (txlog.ts yearsWithTeam)
     p.exp = 2027;
     p.rc = tid != null ? h.contract : null; // read by realContracts, then dropped
     (tid != null ? rosters[tid] : fa).push(p.id);

@@ -98,11 +98,11 @@ function arrivalIdx(tx: Tx[], tid: number) {
 }
 // YWT, years with the team: seasons since he arrived, this one included (at least 1). A move from June on counts
 // toward the next season (the draft, free agency, summer trades); a team he's been on since the league began
-// counts from its first season.
+// counts from its first season, or from the season a real player really joined it (p.arrived, realRoster.ts).
 export function yearsWithTeam(g: Game, p: any, tid: number): number {
   const tx: Tx[] = p.tx || [],
     i = arrivalIdx(tx, tid);
-  let first = g.db.firstSeason ?? 2027;
+  let first = p.arrived?.tid === tid ? p.arrived.season : (g.db.firstSeason ?? 2027);
   if (i >= 0) {
     const e = tx[i],
       m = String(e.date || '').match(/^([A-Za-z]{3})\w*\.? .*?(\d{4})$/);
@@ -122,6 +122,9 @@ export function howAcquired(g: Game, s: any, p: any, tid: number): string {
     };
   const arrive = arrivalIdx(tx, tid);
   let head = '';
+  // A real player who has only ever played for the team that picked him.
+  if (arrive < 0 && p.arrived?.tid === tid && p.draftTid === tid && p.dr)
+    head = '#' + ((p.dr.rd - 1) * 30 + p.dr.pick) + ' pick in ' + p.draft;
   if (arrive >= 0) {
     const e = tx[arrive];
     head =

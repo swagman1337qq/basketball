@@ -49,6 +49,7 @@ Loading a save never reapplies the list.
       "draft": { "year": 2023, "pick": 12 },
       "yos": 3,
       "since": 2023,
+      "with": 2024,
       "contract": { "type": "rookie", "sal": [6500000, 30000000, 32400000], "opt": { "kind": "team", "season": 2027 } },
       "wing": 80,
       "r": [48, 66, 68, 62, 64, 40, 45, 58, 72, 60, 66, 62, 55, 24, 58, 68, 66, 40, 36, 60],
@@ -67,6 +68,7 @@ Loading a save never reapplies the list.
 | `pos`, `age`, `hgt` | Required. Position (PG, SG, G, GF, SF, F, PF, FC, C), age on opening night, `[feet, inches]`.                                                                                                                   |
 | `draft`             | Year and overall pick (`pick: null` = undrafted); `null` if unknown.                                                                                                                                            |
 | `yos`, `since`      | NBA seasons before 2026–27; the year he joined his team.                                                                                                                                                        |
+| `with` | The first season of his current stretch with his team (2010: 2009–10), from his career rows, a season missed injured included; 2027 if he's new. Years with the team (YWT), Bird rights and loyalty count from it. Left out for free agents. |
 | `contract`          | `standard`, `rookie` or `twoWay`. `sal`: dollars for each season from 2026–27, option years included. `opt.season` is the year that season ends. Needed for anyone on a team.                                   |
 | `wing` | Wingspan in inches. |
 | `photo` | His photo's file name in `public/faces/` (240×320 WebP), without the ending; left out if there's none. |
@@ -102,7 +104,7 @@ domain, CC0, CC BY and CC BY-SA. Each is cropped to 3:4 around the face, with no
 the credit the license asks for: photo → player, photographer, license, license page, source page. The file name ends in a piece of
 the picture's fingerprint, so a replaced photo gets a new name and no browser shows the old one.
 
-## Ratings: a forecast for 2026–27
+## Ratings: a forecast for 2026–27, with the season's first weeks
 
 Measured from what happened on the court (redone 2026-12-24): play-by-play, box scores, age, size, draft slot and injuries. **No
 rankings, other people's projections or impact numbers, award votes, betting lines or other games' ratings** (the user's rule: every
@@ -115,19 +117,30 @@ website has its bias).
    possessions), plus his own lasting difference from that. How much of that difference carries over was measured on seasons left
    out: 62% on offense, 92% on defense. A first-year player gets the average for his draft slot, age and size. Margin of error: ±1.1
    for a regular, ±1.6 for a player with few minutes; a point is worth about 3 overall.
-   Four kinds of player came out wrong over four seasons left out, and are corrected (2026-12-24, players with 700+
+   Two kinds of player came out wrong over four seasons left out, and are corrected (2026-12-24, players with 700+
    possessions; each by how clearly he is one):
    - **efficient veteran scorers** (five or more seasons, 9+ points and about 1.15+ points a shot per 36) the regression has below
      average did 2.0 (±.4) per 100 better than it said: up to 80% of the shortfall is taken away;
    - **shooters who don't pass** (non-bigs, 35%+ on 4+ threes, under about 4 assists per 36): their gaps, good or bad, were 20–30%
-     too big: 22% smaller;
-   - **bigs who shoot threes** did 1.3 (±.3) worse: −.6; **rebounding backup bigs** 1.3 (±.4) better: +.7.
+     too big: 22% smaller.
+   (Two more, for bigs who shoot threes and for rebounding backup bigs, were dropped later the same day: only 1–1.5 times their
+   margin of error, and this season went against both.)
+   **This season's games** (through December 23, about 30 a team, from Basketball Reference's team pages) then move his box-score
+   line: each stat by how many minutes or shots the forecast is worth for it (300 minutes or more for points, shots and assists,
+   about 1,300–2,000 for steals, blocks and offensive boards, 1,500 attempts for three-point %). What moved for the whole league is
+   taken out first. First-year players get a line of their own, blended with their draft slot's average.
 2. **Skills.** Set by hand for all 585 from how each one plays, then moved halfway toward what his numbers say (strength, dunk and
    box out less), a year older, with injuries, on the game's own scale for his position group. Offensive IQ, defensive IQ and feel
    lean toward what he adds on the floor.
 3. **Overall.** His place in the league by skills and his place by what he adds, about half each for a regular (less of the second
-   the bigger its margin of error; 30% for a first-year player), on the ladder of overalls that generated leagues have. Then every
-   skill shifts a little, within limits (body and athleticism at most 2 points), until `ovrExact` gives that overall. 25 players at
+   the bigger its margin of error; 30% for a first-year player), on the ladder of overalls that generated leagues have. Among
+   bench players what he adds hardly separates anyone (over four seasons a point of it below 46 was worth a fifth of a point
+   above), so below 46 the gaps in it count half. **Bigs who rebound but don't shoot** are pulled down, up to 5 points: at the same
+   rating coaches gave them 5.0 (±.9) fewer minutes than guards this season and part-time ones 6.8 (±1.2) fewer over the four before,
+   and their box-score value came out lower (−1.2 ±.3), though the score with them on the floor did not (+.6 ±.4). Each goes half
+   the way to what his own minutes, on his own team, say. Bigs who shoot (−.1 ±.7 minutes) and wings showed no gap. Then every
+   skill shifts a little, within limits (body and athleticism at most 2 points; no skill more than 15 from the first ratings of
+   December 24, less for players who have hardly played), until `ovrExact` gives that overall. 25 players at
    the end of the bench stay 1–5 points above theirs, because no IQ goes below what generated leagues have. Free agents are marked
    down up to 7 points: no team signed them.
 4. **Numbers.** Shooting, passing, rebounding, steals, blocks and his share of the ball stepped toward his real rates in simulated

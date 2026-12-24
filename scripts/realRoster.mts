@@ -9,6 +9,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isValidElement } from 'react';
 import { Game } from '../src/engine/Game';
 import { teamSalary } from '../src/engine/cba';
+import { howAcquired, yearsWithTeam } from '../src/engine/txlog';
 import { BALANCED, loadRealRoster, PAST_FIELDS, REAL_RATINGS, syncPhotos, type RealRoster } from '../src/engine/realRoster';
 import { realTeamSpecs, SEAT } from '../src/data/realTeams';
 import { FRANCHISES } from '../src/data/franchises';
@@ -279,6 +280,27 @@ const { g: league, cut: over } = check(F),
   pay = league.state.teams.map((t: any) => teamSalary(league, league.state, t.tid)),
   full = process.argv[2] === 'season';
 assert.equal(over, 0, 'nobody is let go for room');
+// Years with the team are real: they count from the season he joined it, and start over with a new team.
+{
+  F.players.forEach(h => assert(h.team ? num(h.with, 2003, 2027) : !h.with, h.first + ' ' + h.last + ': the season he joined his team'));
+  const reload: any = Game.load(JSON.parse(JSON.stringify(league.toSave())));
+  for (const lg of [league, reload]) {
+    const who = (n: string) => (Object.values(lg.db.P) as any[]).find(p => p.name === n),
+      at = (p: any) => lg.tidOf(lg.state.rosters, p.id),
+      names = ['Stephen Curry', 'Joel Embiid', 'Luka Dončić', 'Brook Lopez', 'LeBron James'];
+    assert.deepEqual(
+      names.map(n => yearsWithTeam(lg, who(n), at(who(n)))),
+      [18, 13, 3, 2, 1],
+    );
+    const curry = who('Stephen Curry'),
+      home = at(curry),
+      away = (home + 1) % 30;
+    assert.equal(howAcquired(lg, lg.state, curry, home), '#7 pick in 2009');
+    assert.equal(howAcquired(lg, lg.state, who('Luka Dončić'), at(who('Luka Dončić'))), '');
+    const moved = { ...curry, tx: [...(curry.tx || []), { k: 'trade', from: home, to: away, date: 'Dec 20, 2026', season: 2027 }] };
+    assert.equal(yearsWithTeam(lg, moved, away), 1);
+  }
+}
 {
   const injured = (game: Game) => (Object.values(game.db.P) as any[]).filter(p => p.inj);
   const opening = injured(league);
