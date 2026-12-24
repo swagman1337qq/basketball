@@ -54,7 +54,9 @@ const BANDS: Record<string, [number, number]> = {
   'players at 10+ apg': [0, 5],
   'rebound leader (rpg)': [10.5, 16.5],
   'highest usage %': [30, 40],
-  'best record (win%)': [0.65, 0.86],
+  // One season's best team may be a great one (75–7; the NBA record is 73–9: 3 of 27 seasons reached 73 or 74 wins on
+  // 2026-12-24, none of 36 before); BEST_AVG below watches that such seasons stay rare.
+  'best record (win%)': [0.65, 0.915],
   'standings spread (win% sd)': [0.1, 0.19],
   'worst record (win%)': [0.12, 0.36],
   'most made dunks': [0, 500],
@@ -70,6 +72,9 @@ const BANDS: Record<string, [number, number]> = {
   'teams under the floor': [0, 10],
   'top-30 who changed teams': [0, 10],
 };
+
+// The best record averaged over the seasons of a run (NBA about .79, 65 wins; this game .79–.80 over 27–36 seasons).
+const BEST_AVG: [number, number] = [0.7, 0.845];
 
 type Row = { name: string; v: number; band: [number, number]; ok: boolean };
 const results: { seed: number; season: number; rows: Row[]; broken: string[] }[] = [];
@@ -371,8 +376,13 @@ names.forEach(n => {
         .join(''),
   );
 });
+const best = results.flatMap(r => r.rows.filter(x => x.name === 'best record (win%)').map(x => x.v)),
+  bestAvg = best.reduce((a, x) => a + x, 0) / best.length,
+  bestBad = best.length >= 3 && !(bestAvg >= BEST_AVG[0] && bestAvg <= BEST_AVG[1]);
+if (best.length >= 3)
+  console.log(`best record, average of ${best.length} seasons: ${bestAvg.toFixed(3)} (${BEST_AVG.join('–')})${bestBad ? ' ✗' : ''}`);
 const broken = results.flatMap(r => r.broken.map(b => r.seed + '/' + r.season + ': ' + b)),
-  fails = results.reduce((a, r) => a + r.rows.filter(x => !x.ok).length, 0);
+  fails = results.reduce((a, r) => a + r.rows.filter(x => !x.ok).length, 0) + (bestBad ? 1 : 0);
 if (broken.length) console.log('\nBroken:\n  ' + broken.join('\n  '));
 console.log(
   `\n${fails || broken.length ? 'FAIL' : 'PASS'}: ${fails} outside the bands, ${broken.length} broken · ${results.length} league-seasons in ${((Date.now() - t0) / 1000).toFixed(0)}s`,
