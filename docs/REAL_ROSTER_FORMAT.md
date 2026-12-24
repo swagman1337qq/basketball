@@ -78,32 +78,39 @@ the picture's fingerprint, so a replaced photo gets a new name and no browser sh
 
 ## Ratings: a forecast for 2026–27
 
-1. **Last season's level.** Ratings set by hand for all 585, then leveled a little toward how good each player is overall.
-2. **The forecast.** Each stat is projected from his last three seasons, pulled toward the average for his position, with aging and
-   experience effects fitted on 2006–2025. Tested on 2025–26, it beat "same as last year" in all 14 numbers checked. ESPN's preseason
-   projections are mixed in where they did better (shots, points, minutes: his role). Each rating moves by the change expected in the
-   stat it stands for; speed, burst, leaping, strength, stamina and IQ move with age and experience.
-3. **Offseason.** Weight changes (Basketball Reference listings in spring and fall 2026, training camp reports), returns from major
-   injuries, and a small lift for analysts' breakout picks.
-4. **The team.** Up to 1.2 points of overall for a team's top ten players, toward the preseason win totals. The league keeps its
-   spread of talent from best to worst.
-5. **Recheck (2026-12-24).** The four steps above left most players too low, for reasons that had nothing to do with the players:
-   ranks 10–150 sat 0.9–1.6 points under generated leagues; skills outside a player's specialty were far below the game's own scale
-   (at equal quality, guards: inside 33 against 46, blocks 25 against 40, rebounding 36 against 46; bigs: free throws 42 against
-   55, mid-range 38 against 56); players 29 and older were marked down too much and those 21 and under too little. Now:
-   - **Overall:** set by judgment for 391 players, team by team, from their stats, their measured impact (box plus-minus, regularized
-     plus-minus) and their role and age, with a quarter of the weight on where they rank publicly (ESPN's preseason top 100). The rest
-     keep the forecast, moved a third of the way toward measured impact. The level at each rank matches generated leagues. No other
-     game's ratings are used.
-   - **Skills:** the side skills moved onto the game's own scale, per position group; offense and defense leaned 40% toward
-     measured impact; then every skill shifts a little, within limits, until `ovrExact` gives the overall.
-   - **Numbers:** passing, rebounding, steals and blocks stepped toward each player's real rates in simulated seasons (three at a
-     time), with limits so the ratings still describe the player. Typical miss per 36 minutes against the forecast, same three seasons,
-     252 rotation players: rebounds 1.25 → .55, assists .98 → .65, steals .22 → .18, blocks .26 → .22, points 2.15 → 1.82.
-   - **Ages:** worked out from birth dates for opening night (567 of the 585 have one); 49 were a year off.
+Measured from what happened on the court (redone 2026-12-24): play-by-play, box scores, age, size, draft slot and injuries. **No
+rankings, other people's projections or impact numbers, award votes, betting lines or other games' ratings** (the user's rule: every
+website has its bias).
 
-   The overall formula was tested too and stays: 343 real and 316 made-up players each took a starter's place on the same four teams
-   (199,000 games), and what a player was worth followed his overall as closely as the test can measure. Weights re-fitted on those
-   games predicted players left out of the fit no better for guards and bigs and hardly better for wings.
+1. **What a player adds.** A regression over 1.42 million possessions, 2020–21 to 2025–26 with playoffs, blowout minutes left out:
+   who the ten players were and what was scored, with each shooter's long-run percentage in place of whether that three or free throw
+   went in. It gives the points per 100 possessions a player adds on offense and on defense, given the nine others, compared with the
+   average at his position. It starts from his box-score line of the last three seasons, a year older (weights learned on the same
+   possessions), plus his own lasting difference from that. How much of that difference carries over was measured on seasons left
+   out: 62% on offense, 92% on defense. A first-year player gets the average for his draft slot, age and size. Margin of error: ±1.1
+   for a regular, ±1.6 for a player with few minutes; a point is worth about 3 overall.
+2. **Skills.** Set by hand for all 585 from how each one plays, then moved halfway toward what his numbers say (strength, dunk and
+   box out less), a year older, with injuries, on the game's own scale for his position group. Offensive IQ, defensive IQ and feel
+   lean toward what he adds on the floor.
+3. **Overall.** His place in the league by skills and his place by what he adds, about half each for a regular (less of the second
+   the bigger its margin of error; 30% for a first-year player), on the ladder of overalls that generated leagues have. Then every
+   skill shifts a little, within limits (body and athleticism at most 2 points), until `ovrExact` gives that overall. 25 players at
+   the end of the bench stay 1–7 points above theirs, because no IQ goes below what generated leagues have. Free agents are marked
+   down up to 7 points: no team signed them.
+4. **Numbers.** Shooting, passing, rebounding, steals, blocks and his share of the ball stepped toward his real rates in simulated
+   seasons, with limits so the ratings still describe the player. Typical miss per 36 minutes in three seasons not used for that, 280
+   rotation players, first ratings (2026-12-23) → now: points 2.5 → 1.7, rebounds 1.5 → .8, assists 1.2 → .8, steals .27 → .20,
+   blocks .40 → .35, true shooting 4.3 → 3.5 points; turnovers no better (.48 → .51).
+5. **Ages.** Worked out from birth dates for opening night (567 of the 585 have one); 49 were a year off.
 
-It's the view from opening night: nothing from the 2026–27 season itself is used. Top rookies' `style` is an estimate from college.
+Checked on seasons left out: full-time centers (−.3 ±.3 per 100) and part-time rebounding centers (+.6 ±.4) come out about right as
+groups; high-scoring guards and wings of middling value are still rated a bit kindly (−1.1 ±.3). Over simulated seasons a team's
+wins follow what its players add (r = .86). With real-life weights the skills explain what a player adds a little better than the game's overall
+does (guards .85 against .78): real basketball pays more for offensive IQ, shooting and stamina and less for dribbling and blocks.
+
+The overall formula stays: 343 real and 316 made-up players each took a starter's place on the same four teams (199,000 games), and
+what a player was worth followed his overall as closely as the test can measure. Weights re-fitted on those games predicted players
+left out of the fit no better for guards and bigs and hardly better for wings.
+
+It's the view from opening night: nothing from the 2026–27 season itself is used, except injuries already known then. Top rookies'
+`style` is an estimate from college.
