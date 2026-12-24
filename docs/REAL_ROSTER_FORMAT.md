@@ -87,5 +87,23 @@ the picture's fingerprint, so a replaced photo gets a new name and no browser sh
    injuries, and a small lift for analysts' breakout picks.
 4. **The team.** Up to 1.2 points of overall for a team's top ten players, toward the preseason win totals. The league keeps its
    spread of talent from best to worst.
+5. **Recheck (2026-12-24).** The four steps above left most players too low, for reasons that had nothing to do with the players:
+   ranks 10–150 sat 0.9–1.6 points under generated leagues; skills outside a player's specialty were far below the game's own scale
+   (at equal quality, guards: inside 33 against 46, blocks 25 against 40, rebounding 36 against 46; bigs: free throws 42 against
+   55, mid-range 38 against 56); players 29 and older were marked down too much and those 21 and under too little. Now:
+   - **Overall:** set by judgment for 391 players, team by team, from their stats, their measured impact (box plus-minus, regularized
+     plus-minus) and their role and age, with a quarter of the weight on where they rank publicly (ESPN's preseason top 100). The rest
+     keep the forecast, moved a third of the way toward measured impact. The level at each rank matches generated leagues. No other
+     game's ratings are used.
+   - **Skills:** the side skills moved onto the game's own scale, per position group; offense and defense leaned 40% toward
+     measured impact; then every skill shifts a little, within limits, until `ovrExact` gives the overall.
+   - **Numbers:** passing, rebounding, steals and blocks stepped toward each player's real rates in simulated seasons (three at a
+     time), with limits so the ratings still describe the player. Typical miss per 36 minutes against the forecast, same three seasons,
+     252 rotation players: rebounds 1.25 → .55, assists .98 → .65, steals .22 → .18, blocks .26 → .22, points 2.15 → 1.82.
+   - **Ages:** worked out from birth dates for opening night (567 of the 585 have one); 49 were a year off.
+
+   The overall formula was tested too and stays: 343 real and 316 made-up players each took a starter's place on the same four teams
+   (199,000 games), and what a player was worth followed his overall as closely as the test can measure. Weights re-fitted on those
+   games predicted players left out of the fit no better for guards and bigs and hardly better for wings.
 
 It's the view from opening night: nothing from the 2026–27 season itself is used. Top rookies' `style` is an estimate from college.

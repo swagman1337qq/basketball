@@ -37,7 +37,8 @@ export interface RealRoster {
   players: RealPlayer[];
 }
 
-// Every player's ratings were set by hand from how he plays (2026-12-23), on the scale of a league the game makes itself.
+// Every player's ratings were set by hand from how he plays, on the scale of a league the game makes itself (2026-12-23;
+// all rechecked 2026-12-24, when most were too low: docs/REAL_ROSTER_FORMAT.md, Ratings).
 export const REAL_RATINGS = 'stre spd acc jmp endu ins dnk lay ft fg tp oiq diq blk stl drb pss reb box feel'.split(' ');
 const GRP: Record<string, string> = { PG: 'G', SG: 'G', G: 'G', GF: 'W', SF: 'W', F: 'W', PF: 'B', FC: 'B', C: 'B' };
 // A row of his career: season (the year it ended), team code, playoffs (0/1), position, then these totals. The last ten, his

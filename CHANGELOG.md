@@ -2,6 +2,15 @@
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
+## 2026-12-24
+
+### Changed
+- **Every real player's ratings rechecked.** Most real players were rated too low, and it was one mistake repeated 585 times: turning real stats into ratings left almost everyone about a point under the players of a league the game makes itself, and skills outside a player's specialty (a guard's rebounding, strength and shot-blocking, a big man's passing and shooting) far too low. Players 29 and older also lost too much to age, and the youngest ones lost too little for being raw. Every overall is now a judgment of how good he should be this season, from his stats, his impact on winning and how he's seen around the league. 273 players go up, 45 go down and 267 stay. Up: Stephen Curry 61 to 65, Jalen Brunson 62 to 66, Domantas Sabonis 56 to 60, Julius Randle 54 to 58, Austin Reaves 60 to 62, Zion Williamson 60 to 62, Yves Missi 48 to 50. Down: Isaiah Collier 52 to 50, Jarace Walker 49 to 47. Start a new league to play with the new ratings.
+- **Real players' numbers are closer to real life.** In simulated seasons, a player's rebounds now miss his real rate by about half as much as before, his assists by a third less, and points, steals and blocks are a little closer too.
+
+### Fixed
+- **49 real players were a year too young or too old.** Everyone is now his real age on opening night.
+
 ## 2026-12-23
 
 ### Added
