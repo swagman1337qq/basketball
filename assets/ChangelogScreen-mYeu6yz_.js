@@ -1,12 +1,12 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-599Vh64s.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-JRTpfGPE.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
 ## 2026-12-24
 
 ### Changed
-- **Every real player's ratings rechecked.** Most real players were rated too low, and it was one mistake repeated 585 times: turning real stats into ratings left almost everyone about a point under the players of a league the game makes itself, and skills outside a player's specialty (a guard's rebounding, strength and shot-blocking, a big man's passing and shooting) far too low. Players 29 and older also lost too much to age, and the youngest ones lost too little for being raw. Every overall is now a judgment of how good he should be this season, from his stats, his impact on winning and how he's seen around the league. 273 players go up, 45 go down and 267 stay. Up: Stephen Curry 61 to 65, Jalen Brunson 62 to 66, Domantas Sabonis 56 to 60, Julius Randle 54 to 58, Austin Reaves 60 to 62, Zion Williamson 60 to 62, Yves Missi 48 to 50. Down: Isaiah Collier 52 to 50, Jarace Walker 49 to 47. Start a new league to play with the new ratings.
-- **Real players' numbers are closer to real life.** In simulated seasons, a player's rebounds now miss his real rate by about half as much as before, his assists by a third less, and points, steals and blocks are a little closer too.
+- **Every real player rated again, from what happens on the court.** No rankings, projections, award votes or betting lines go into the ratings. About half of a regular's overall is how much he adds to his team: over the last six seasons (1.4 million possessions), who was on the floor and what the score did, with the nine other players accounted for. The other half is his skills: how he plays and what his numbers show, a year older, with injuries. A rookie's comes mostly from his skills, and partly from how players picked around the same spot started out. Of the 585 players, 339 go up, 166 go down and 80 stay. Up: Jalen Suggs 56 to 64, Ty Jerome 54 to 62, Herbert Jones 51 to 59, Dyson Daniels 60 to 65, Trey Murphy III 60 to 64, Austin Reaves 60 to 63. Down: Jalen Green 55 to 47, Brandon Ingram 58 to 51, Karl-Anthony Towns 63 to 57, Paolo Banchero 60 to 56, LeBron James 62 to 59, Yves Missi 48 to 46. Start a new league to play with the new ratings.
+- **Real players' numbers are closer to real life.** In simulated seasons, a player's points and assists now miss his real rate by a third less than before, and his rebounds by almost half. His shooting, steals and blocks are closer too.
 
 ### Fixed
 - **49 real players were a year too young or too old.** Everyone is now his real age on opening night.
