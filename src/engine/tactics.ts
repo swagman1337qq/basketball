@@ -371,6 +371,11 @@ export const LINEUP_FX: { off: Record<string, LineupFx>; def: Record<string, Lin
   },
 };
 
+// The Pick and roll offense runs through two men: the ball handler and the roll man end more of its trips (their share of
+// the shots, before the five on the floor are weighed against each other). From 2026-11-30 to 2026-12-24 these sat inside a
+// comment, so the play gave them nothing (scripts/pickAndRoll.mts watches it).
+export const PNR_USE = { handler: 1.2, roller: 1.15 };
+
 export function tacticEffects(tO: Tactics, tD: Tactics, onO: any[], onD: any[], useOf: (p: any) => number): TacFx {
   const fx: TacFx = {
     dt: 1,
@@ -394,7 +399,10 @@ export function tacticEffects(tO: Tactics, tD: Tactics, onO: any[], onD: any[], 
     bigsO = onO.filter(p => p.grp === 'B'),
     bigsD = onD.filter(p => p.grp === 'B');
   const handler = onO.reduce((a, p) => (p.r.drb + p.r.pss > a.r.drb + a.r.pss ? p : a), onO[0]);
-  const roller = (bigsO.length ? bigsO : onO.filter(p => p !== handler)).reduce((a, p) =>
+  // The roll man: the best finisher among the other bigs, or among the other four when the ball handler is the only big.
+  const mates = onO.filter(p => p !== handler),
+    screeners = mates.filter(p => p.grp === 'B');
+  const roller = (screeners.length ? screeners : mates).reduce((a, p) =>
     p.r.dnk + (p.r.lay ?? p.r.dnk) > a.r.dnk + (a.r.lay ?? a.r.dnk) ? p : a,
   );
 
@@ -418,7 +426,9 @@ export function tacticEffects(tO: Tactics, tD: Tactics, onO: any[], onD: any[], 
       fx.dt *= 1.03;
       break;
     case 'Pick and roll':
-      mul(fx.prof, { rim: 1.12, mid: 1.05, atb: 1.03 }); // the roll man at the rim, pull-ups and kick-outs above the break um(handler, 1.2); um(roller, 1.15);
+      um(handler, PNR_USE.handler);
+      um(roller, PNR_USE.roller);
+      mul(fx.prof, { rim: 1.12, mid: 1.05, atb: 1.03 }); // the roll man at the rim, pull-ups and kick-outs above the break
       add(fx.pct, { rim: 0.004 + 0.0004 * (handler.r.pss - 60) + 0.0004 * (roller.r.dnk - 60), mid: 0.0003 * (handler.r.fg - 60) });
       break;
     case 'Isolation':

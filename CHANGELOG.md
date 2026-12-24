@@ -16,6 +16,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 
 ### Fixed
 - **A better mid-range shooter now helps his team.** Raising Mid-Range used to make a player slightly worse, because he gave up layups and threes for harder shots. Good mid-range shooters now make more of them, about half for the very best, and defenders who have to guard the jumper leave a little more room inside.
+- **The Pick and roll offense gives its two men more shots again.** Your ball handler and your roll man are supposed to get more of the shots, but since late November they didn't. With real players, the ball handler now takes about two more shots a game and the roll man about one more. The roll man is always someone else, even when a big man such as Giannis Antetokounmpo is your best ball handler.
 - **Easy lineup gave star centers too few minutes.** The staff handed out minutes in the order the starters are listed, guards first, so your best center could be stuck at 28.
 - **49 real players were a year too young or too old.** Everyone is now his real age on opening night.
 
