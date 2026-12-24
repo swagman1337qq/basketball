@@ -200,7 +200,12 @@ export function shotSense(p: any): { s: number; sharp: number; bad: number; b3: 
     b3 = p.grp !== 'B' && gunner && s < 0 ? -s * 7 * cl((tp - 35) / 5, 0, 1) * cl((55 - tp) / 5, 0, 1) : 0;
   return { s, sharp: 1 + SHARP_K * s, bad, b3 };
 }
-export function tenTargets(p: any, ctx?: number | null | TenCtx, sense = true): Record<TenKey, number> {
+// How strongly the Mid-range rating pulls his shots there (`k`), and how much a big without a jumper (under 60) stays away
+// (`big`). 2026-12-24: .6 and .6 (were 1.2 and .9): ten points of Mid-range nearly doubled a player's mid-range share, about
+// twice what separates real players that far apart. MID_LEAN_V1: what cards and real players anchored before that compare with.
+export const MID_LEAN = { k: 0.6, big: 0.6 };
+const MID_LEAN_V1 = { k: 1.2, big: 0.9 };
+export function tenTargets(p: any, ctx?: number | null | TenCtx, sense = true, lean = MID_LEAN): Record<TenKey, number> {
   const r = p.r || {},
     f = p.pers || {},
     g = p.grp,
@@ -253,12 +258,12 @@ export function tenTargets(p: any, ctx?: number | null | TenCtx, sense = true): 
     ), // a big's hooks, a guard's floaters (a big's forced ones)
     mid: t(
       46 +
-        rel(r.fg) * 1.2 +
+        rel(r.fg) * lean.k +
         (f.alpha ? 4 : 0) +
         (f.touches ? 4 : 0) +
         (f.volatile ? 3 : 0) +
         (age >= 31 ? 4 : 0) -
-        (big ? Math.max(0, 60 - r.fg) * 0.9 : 0) +
+        (big ? Math.max(0, 60 - r.fg) * lean.big : 0) +
         bad * 4 * (big ? cl((r.fg - 45) / 15, 0, 1) : 1), // long twos; a big without a jumper still doesn't take them
     ), // 2026-10-18: was −6 under 50
     c3: t(5 + shoot3 + (wing ? 6 : guard ? -3 : -6) - (handle - L) * 0.4 + (f.team ? 4 : 0)), // spot-up shooters wait in the corners
@@ -419,8 +424,15 @@ export const automaticFoulAppetite = (v: number) => (v > 50 ? 50 + (v - 50) / 2 
 // shot he drew before, a big who lives on the perimeter about 0.9×, a guard who never gets there about 0.8×. Before this a
 // big's free throw rate didn't depend on where he shot (every big 0.23–0.37 FTA per FGA; NBA rim-runners up to 0.7).
 export const RIM_DRAW = { k: 0.22, mid: 32 };
-function naturalTen(p: any, ctx?: number | null | TenCtx, sense = true, softerDrawing = true, rimDraw = true): Record<TenKey, number> {
-  const tg = tenTargets(p, ctx, sense),
+function naturalTen(
+  p: any,
+  ctx?: number | null | TenCtx,
+  sense = true,
+  softerDrawing = true,
+  rimDraw = true,
+  lean = MID_LEAN,
+): Record<TenKey, number> {
+  const tg = tenTargets(p, ctx, sense, lean),
     q = quirks(p),
     sc = {} as Record<TenKey, number>;
   TEN_KEYS.forEach(k => (sc[k] = cl(tg[k] + q[k], k === 'dunk' ? 0 : 2, k === 'dunk' ? 100 : 98)));
@@ -446,7 +458,7 @@ export function targetTen(p: any, ctx?: number | null | TenCtx): Record<TenKey, 
   const out = naturalTen(p, ctx),
     a = p.tenBase;
   if (!a?.ten || !a?.natural) return out;
-  const now = naturalTen(p, undefined, !!a.sense, !!a.softerDrawing, !!a.rimDraw); // compare each authored reference using its original model
+  const now = naturalTen(p, undefined, !!a.sense, !!a.softerDrawing, !!a.rimDraw, a.lean ? MID_LEAN : MID_LEAN_V1); // compare each authored reference using its original model
   for (const keys of [ZONE_TEN, CRE_TEN]) {
     const weights = Object.fromEntries(keys.map(k => [k, (Math.max(0, a.ten[k] ?? 0) * (now[k] + 0.1)) / (a.natural[k] + 0.1)]));
     Object.assign(out, round100(weights));
@@ -476,7 +488,7 @@ export function anchorCardStyle(
     ten = { ...style };
   if (ten.dom == null) ten.dom = cardDom(natural.dom, ten.usage);
   ten.dunk = Number.isFinite(ten.dunk) ? cl(ten.dunk, 0, 100) : natural.dunk;
-  p.tenBase = { ten, natural, dunkAuthored, sense: 1, softerDrawing: 1, rimDraw: 1 };
+  p.tenBase = { ten, natural, dunkAuthored, sense: 1, softerDrawing: 1, rimDraw: 1, lean: 1 };
   if (p.ten && style === p.ten) {
     p.ten.dom = ten.dom;
     p.ten.dunk = ten.dunk;

@@ -290,7 +290,11 @@ league.setState({
 });
 clr(league);
 if (full) await playRegular(league);
-else await league.sim(30);
+else
+  for (let i = 0; i < 20 && league.state.day < 30; i++) {
+    await league.sim(30 - league.state.day); // a sim can stop early for news (an injury, an offer); play on
+    clr(league);
+  }
 const T = league.state.teams;
 assert(
   T.every((t: any) => (full ? t.w + t.l === 82 : t.w + t.l >= 10)),

@@ -173,6 +173,7 @@ export function computeNorms(entries: NormEntry[], season: number): Norms {
     })),
   );
   n.rimHgt = wmean(E.map((e, i) => ({ v: e.p.r.hgt, w: vol(e) * prof[i].rim })));
+  n.rimFg = wmean(E.map((e, i) => ({ v: e.p.r.fg, w: vol(e) * prof[i].rim })));
   for (const z of ZONES)
     n.offset[z] = Math.max(
       -0.08,

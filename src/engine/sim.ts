@@ -127,19 +127,25 @@ export function creMix(cre: Record<Cre, number> | undefined, z: JumpZone): Recor
   for (const k of CRES) w[k] = t > 0 ? w[k] / t : CRE_BASE[k];
   return w;
 }
-// Make rate by type (re-centred on the league below): off the catch is the cleanest look; his handle
-// makes pull-ups, his handle and quickness stepbacks, and mid-range touch, size and strength fadeaways.
+// Make rate by type (re-centred on the league below): off the catch is the cleanest look; his handle and
+// mid-range touch make pull-ups, his handle, quickness and touch stepbacks, and touch, size and strength fadeaways.
 export function creAdj(r: any, c: Cre): number {
   const drb = r.drb ?? 50,
-    acc = r.acc ?? r.spd ?? 50;
+    acc = r.acc ?? r.spd ?? 50,
+    touch = MID_THREAT.jump * ((r.fg ?? 52) - 52);
   return c === 'cns'
     ? 0.022
     : c === 'pullup'
-      ? -0.015 + 0.0006 * (drb - 55)
+      ? -0.015 + 0.0006 * (drb - 55) + touch
       : c === 'step'
-        ? -0.045 + 0.0012 * ((drb + acc) / 2 - 55)
+        ? -0.045 + 0.0012 * ((drb + acc) / 2 - 55) + touch
         : -0.035 + 0.001 * ((r.fg ?? 50) * 0.5 + (r.hgt ?? 50) * 0.25 + (r.stre ?? 50) * 0.25 - 52);
 }
+// Defenders have to respect a mid-range game (2026-12-24): it makes his pull-ups and stepbacks better (`jump`, threes too)
+// and opens the lane on his way to the rim (`rim`), per point of Mid-range. In the NBA (938 three-season player samples,
+// 2014-15 to 2025-26), one point of mid-range FG% goes with +0.5 at the rim and +0.24 from three beyond what height, dunks,
+// shot volume, assisted share and free throws explain; this is a little less than that.
+export const MID_THREAT = { jump: 0.001, rim: 0.0012 };
 // Assisted (a catch-and-shoot make nearly always is, a stepback almost never) and blocked (fades and stepbacks create space).
 const CRE_AST: Record<Cre, number> = { cns: 1.5, pullup: 0.22, step: 0.12, fade: 0.55 };
 const CRE_BLK: Record<Cre, number> = { cns: 1, pullup: 1.1, step: 0.45, fade: 0.3 };
@@ -236,10 +242,14 @@ export const BLOCK_ON_MISS: Record<Zone, number> = { rim: 0.36, mid: 0.053, c3: 
 // ── The bell curve: rating → deviation from the baseline percentage ─────────────
 // Asymmetric on purpose: elite ratings add little (a 90 three-point shooter is ~40%),
 // poor ratings cost a lot (a 40 is ~27%). The norms' offsets re-centre the league mean.
-const CURVE: Record<string, { mid: number; up: number; down: number; soft?: number }> = {
+export const CURVE: Record<string, { mid: number; up: number; down: number; soft?: number }> = {
   three: { mid: 65, up: 0.0016, down: 0.0029 },
   rim: { mid: 60, up: 0.0025, down: 0.006 }, // poor touch must matter even for a tall, athletic finisher; norms re-center the league
-  jumper: { mid: 55, up: 0.0022, down: 0.0028 },
+  // 2026-12-24: nearly straight (was up .0022 with soft 40, down .0028), and his touch counts again on pull-ups (creAdj).
+  // Real players rated 78+ make 48.5% from mid-range and the very best 50–52% (2022-23 to 2025-26), those under 42 about
+  // 38%; the game's made 44.6% at the top, hardly more than a 66, so a better mid-range game only moved his shots away
+  // from threes and layups and made him worse.
+  jumper: { mid: 55, up: 0.0025, down: 0.0015, soft: 400 },
   ft: { mid: 60, up: 0.005, down: 0.005, soft: 80 }, // the best shooters are 90–93% (Curry, Nash): a 90 is about 90%, a 100 about 92.5%
 };
 // Above average, each extra point is worth a little less (an elite finisher makes ~75–80% at the rim,
@@ -547,6 +557,7 @@ export interface Norms {
   ftM?: number;
   zoneM?: Record<Zone, number>; // also (2026-10-17) trip length, free-throw trips and the shot mix by tier
   quick?: number; // the league's typical speed and quickness (each team's top eight), the zero point for team tempo
+  rimFg?: number; // the league's typical Mid-range rating on shots at the rim (MID_THREAT)
   creL?: number; // the league's typical lineup creation (lineupCre over each team's rotation)
 }
 export const DEFAULT_NORMS: Norms = {
@@ -2105,6 +2116,7 @@ export class GameSim {
           ? RIM_SIZE * (sh.r.hgt - (n.rimHgt ?? 55)) -
             RIM_FOCUS.pct * Math.max(0, Math.max(shShare, rimAttention) - RIM_FOCUS.knee) * rimShare -
             (sh.grp !== 'B' && !putback ? 0.15 * cl((55 - Math.max(sh.r.tp, sh.r.fg)) / 100, 0, 0.4) : 0) +
+            (putback || fb ? 0 : MID_THREAT.rim * (sh.r.fg - (n.rimFg ?? 52))) +
             0.0006 *
               (avg(
                 onO.filter(p => p !== sh),
