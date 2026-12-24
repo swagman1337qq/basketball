@@ -559,7 +559,7 @@
     "https://www.bulletsforever.com/2012/6/8/3072633/nba-draft-2012-combine-measurements-anthony-davis"
   ],
   "notes": "Michael Kidd-Gilchrist – Rookie (2012–13 Charlotte Bobcats). Reviewed 2026-11-27 against the named regular-season reference. The previous build was retained because the proposed retune did not improve the independent comparison. Ratings and tendencies generate the results naturally; teammates, role, opposition, development and game variance change them. Minutes follow the cited rounded total-minutes record. Shot locations use regular-season NBA shot records and reconcile to the season FG/FGA/3PA totals. The authored inputs may differ because the simulator redirects some attempts. Named stepback/fadeaway records inform the move mix. Generic jump-shot labels do not identify the complete catch-and-shoot versus pull-up split. Three-point ability is uncertain in this small attempt sample; exact low-volume percentages are reference data, not guaranteed outcomes. Non-restricted-area paint conversion remains above the historical 16-for-67 rate; the current engine cannot reproduce every finishing detail with card controls.",
-  "ovr": 54,
+  "ovr": 52,
   "validation": {
     "reviewed": "2026-11-27",
     "engineRevision": "40e50bff07898e5724c512f58c6e9dd54b2dcfea",

@@ -102,7 +102,7 @@ website has its bias).
 3. **Overall.** His place in the league by skills and his place by what he adds, about half each for a regular (less of the second
    the bigger its margin of error; 30% for a first-year player), on the ladder of overalls that generated leagues have. Then every
    skill shifts a little, within limits (body and athleticism at most 2 points), until `ovrExact` gives that overall. 25 players at
-   the end of the bench stay 1–7 points above theirs, because no IQ goes below what generated leagues have. Free agents are marked
+   the end of the bench stay 1–5 points above theirs, because no IQ goes below what generated leagues have. Free agents are marked
    down up to 7 points: no team signed them.
 4. **Numbers.** Shooting, passing, rebounding, steals, blocks and his share of the ball stepped toward his real rates in simulated
    seasons, with limits so the ratings still describe the player. Typical miss per 36 minutes in three seasons not used for that, 280
@@ -113,11 +113,11 @@ website has its bias).
 Checked on seasons left out: full-time centers come out about right as a group (−.3 ±.3 per 100); high-scoring guards and wings of
 middling value are still rated a bit kindly (−1.1 ±.3). Over simulated seasons a team's
 wins follow what its players add (r = .86). With real-life weights the skills explain what a player adds a little better than the game's overall
-does (guards .85 against .78): real basketball pays more for offensive IQ, shooting and stamina and less for dribbling and blocks.
+did before its new weights (guards .85 against .78): real basketball pays more for offensive IQ, shooting and stamina and less for dribbling and blocks.
 
-The overall formula stays: 343 real and 316 made-up players each took a starter's place on the same four teams (199,000 games), and
-what a player was worth followed his overall as closely as the test can measure. Weights re-fitted on those games predicted players
-left out of the fit no better for guards and bigs and hardly better for wings.
+The game's overall was checked the same way: 343 real and 316 made-up players each took a starter's place on the same four teams
+(199,000 games), and what a player was worth followed his overall closely (r = .87). The same games, with 300,000 more in which
+ratings were nudged at random, set the overall's new weights (2026-12-24, `ratings.ts`): one formula for every listed position.
 
 It's the view from opening night: nothing from the 2026–27 season itself is used, except injuries already known then. Top rookies'
 `style` is an estimate from college.
