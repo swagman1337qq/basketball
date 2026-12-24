@@ -995,6 +995,7 @@ export function teamSales(g: Game) {
 
 function incentiveMet(x: any, p: any, t: any, tid: number, made: Set<number>, aw: any, T: any[]) {
   const gp = t?.gp || 0;
+  if (x.k === 'real') return !!x.likely; // a real contract's bonus: its terms aren't public
   if (x.k === 'avail') return gp >= x.target;
   if (x.k === 'pts') return gp >= 50 && t.pts / gp >= x.target;
   if (x.k === 'reb') return gp >= 50 && (t.orb + t.drb) / gp >= x.target;
@@ -1146,6 +1147,8 @@ export function incentiveProgress(g: Game, s: any, p: any, tid: number, x: any) 
     T = s.teams[tid];
   const f = (v: number, d = 1) => v.toFixed(d);
   switch (x.k) {
+    case 'real':
+      return { now: 'Terms not public', frac: 0 };
     case 'avail':
       return { now: gp + ' games', frac: gp / x.target };
     case 'pts':

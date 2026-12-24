@@ -4,6 +4,7 @@ import type { Game } from './Game';
 import { addTx } from './txlog';
 import { callUpNote } from './gleague';
 import {
+  apronSalary,
   apronRules,
   capLineName,
   rulesOf,
@@ -103,6 +104,7 @@ export function applySigning(
     t = { ...t, method: t.method === 'min' ? 'min' : 'std', raise: 0, inc: [], kicker: 0, ntc: false, years: Math.min(5, t.years) };
   delete p.ext;
   delete p.extNoTrade;
+  delete p.pay;
   // Contract terms.
   p.prevAmt = p.amt;
   p.amt = +t.amt.toFixed(2);
@@ -245,10 +247,7 @@ export function validateSigning(g: Game, s: any, tid: number, p: any, t: Terms):
   // Hard cap after signing.
   const cs = capState(s, tid),
     N = nums(g),
-    after =
-      teamSalary(g, s, tid) +
-      (s.rosters[tid] || []).reduce((a, id) => a + (g.db.P[id].inc || []).filter(x => !x.likely).reduce((n, x) => n + x.amt, 0), 0) +
-      (t.method === 'twoWay' ? 0 : t.amt + unlikely),
+    after = apronSalary(g, s, tid) + (t.method === 'twoWay' ? 0 : t.amt + unlikely),
     hc = m.hardCap || cs.hardCap;
   if (hc === 'AP1' && after > N.AP1)
     return { ok: false, why: 'This would put you over ' + capLineName(g, 'AP1') + ', where you’re hard-capped.', m };
@@ -369,6 +368,7 @@ export function waivePlayer(
     if (p.ctype === 'ex10') p.wasEx10 = true;
     delete p.ext;
     delete p.extNoTrade;
+    delete p.pay;
     p.ask = Math.max(nums(g).min(yosForContract(g, p, s)), +(g.fair(p.ovr) * 0.8).toFixed(2));
     p.birdTid = null;
     p.yrsWith = 0;

@@ -15,6 +15,7 @@
     "test:league": "tsx scripts/realism.mts --seeds 11,12 --seasons 3",
     "test:league:easy": "tsx scripts/realism.mts --seeds 11,12 --seasons 3 --easy-contracts",
     "test:league:aprons": "tsx scripts/realism.mts --seeds 11,12 --seasons 3 --aprons",
+    "test:league:real": "tsx scripts/realism.mts --seeds 11,12 --seasons 3 --real",
     "test:ratings": "tsx scripts/measureOvr.mts check",
     "test:long": "tsx scripts/longLeague.mts",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"scripts/**/*.{ts,mts}\"",

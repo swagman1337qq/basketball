@@ -3,11 +3,12 @@
 import { Game } from '../../src/engine/Game';
 import { seasonMax } from '../../src/engine/cba';
 import { seasonReview } from '../../src/engine/frontOffice';
+import type { RealRoster } from '../../src/engine/realRoster';
 import { mulberry32 } from '../../src/engine/rng';
 
-export function newLeague(seed: number): any {
+export function newLeague(seed: number, real?: RealRoster): any {
   Math.random = mulberry32(seed);
-  const g: any = Game.create(seed, [0]);
+  const g: any = Game.create(seed, [0], real ? { real } : {});
   g.setState({
     easy: { lineup: true, tactics: true, cap: true, fa: true, draft: true, fire: true, scouting: true, injuries: true },
     ownerFiring: false,

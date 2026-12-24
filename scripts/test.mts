@@ -59,6 +59,7 @@ const SCRIPTS = [
   'teamSeasonStats',
   'rosterSeasonStats',
   'tradeExclusions',
+  'tradeMatch',
   'tradeStatus',
   'twoWayTrades',
   'contractCalendar',

@@ -4,12 +4,34 @@
 // game's own, and so are the teams (data/realTeams.ts). Each real player carries p.rl: he gets a photo when available
 // (engine/PlainPortrait.tsx), no invented hometown, college, relatives or past seasons, and a neutral personality.
 import type { Game } from './Game';
-import { nums } from './cba';
+import { apronSalary, freshExceptions, nums } from './cba';
 import { initCeil, refreshPot, setTruePot, unsqueezeTop } from './potential';
 import { hgtFromInches, ovrExact, syncOvr, teamRating } from './ratings';
 import { anchorCardStyle, cardDom, ensureTen, initTendencies, round100, tenScore, usageScoreFor } from './tendencies';
 import { SEAT } from '../data/realTeams';
 
+type RealOption = { kind: 'player' | 'team'; season: number }; // the season (the year it ends) the option is for
+// Dollars, one amount per season from 2026-27 on. Bonuses are apart from his pay: likely ones count on the cap, unlikely
+// ones only against the aprons, and neither counts in a trade's salary matching unless it's likely.
+export interface RealContract {
+  type: 'standard' | 'rookie' | 'min' | 'twoWay'; // min: signed with the minimum exception, for one or two seasons
+  sal: number[];
+  opt?: RealOption; // rookies: the next one
+  likely?: number[];
+  unlikely?: number[];
+  ext?: { sal: number[]; opt?: RealOption; max?: number }; // an extension already signed; max: his share of that season's cap
+  kick?: number; // trade kicker, a share of his pay
+  ntc?: boolean; // can refuse a trade
+}
+// A team's cap sheet on opening night (dollars).
+export interface RealCaps {
+  team: string;
+  hard?: 'AP1' | 'AP2'; // hard-capped this season
+  used?: { cap?: 1; room?: number; ntmle?: number; tpmle?: number; bae?: number }; // cap room and exceptions it used this summer
+  baeLast?: number; // the season it last used the bi-annual exception
+  dead?: [name: string, ...pay: number[]][]; // players waived: what still counts, per season from 2026-27
+  tpe?: [from: string, amt: number, made: string][]; // trade exceptions and the day each was made
+}
 export interface RealPlayer {
   team: string | null; // the NBA team's code; null: a free agent
   first: string;
@@ -24,7 +46,7 @@ export interface RealPlayer {
   yos: number | null;
   since: number | null; // the year he joined his team
   with?: number; // the first season of his current stretch with his team (2010: 2009-10)
-  contract: { type: 'standard' | 'rookie' | 'twoWay'; sal: number[]; opt?: { kind: 'player' | 'team'; season: number } } | null;
+  contract: RealContract | null;
   past?: (number | string)[][]; // his NBA seasons so far: one row per season and team, playoffs apart (PAST_FIELDS)
   wing: number; // wingspan in inches
   // His real playing style (last season's, older ones for few minutes; none: his skills decide): usage rate, his shots by zone
@@ -36,6 +58,7 @@ export interface RealPlayer {
 export interface RealRoster {
   label: string;
   players: RealPlayer[];
+  caps?: RealCaps[];
   openingInjuries?: Record<string, [condition: string, daysRemaining: number]>;
 }
 
@@ -189,8 +212,17 @@ export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<n
   return fa;
 }
 
-// His contract as the file has it. The game keeps one yearly raise per contract, so a deal whose pay jumps (an extension
-// already signed) becomes this contract plus that extension; smaller steps are evened out between the first and last year.
+// Pay as the game keeps it: the first season's, one yearly raise, and the exact amounts when the steps aren't even (p.pay).
+function payPlan(sal: number[], first: number) {
+  const m = sal.map(x => +(x / 1e6).toFixed(2)),
+    n = m.length,
+    raise = n > 1 ? +((m[n - 1] / m[0] - 1) / (n - 1)).toFixed(4) : 0,
+    even = m.every((x, i) => Math.abs(x - m[0] * (1 + raise * i)) <= 0.015);
+  return { amt: m[0], raise, pay: even ? undefined : Object.fromEntries(m.slice(1).map((x, i) => [first + 1 + i, x])) };
+}
+
+// His contract as the file has it: this deal, then the extension he has signed, if any. (In a file without extensions of
+// their own, a deal whose pay jumps is this contract plus one.)
 export function realContracts(g: Game, rosters: Record<number, number[]>) {
   const P = g.db.P,
     N = nums(g);
@@ -205,25 +237,57 @@ export function realContracts(g: Game, rosters: Record<number, number[]>) {
         Object.assign(p, { ctype: 'twoWay', amt: N.TWO_WAY, capOverride: 0, twoWay: { tid, games: 0 }, raise: 0, exp: 2027 });
         return;
       }
-      const m = c.sal.map(x => +(x / 1e6).toFixed(2)),
-        slope = (a: number[]) => (a.length > 1 ? +((a[a.length - 1] / a[0] - 1) / (a.length - 1)).toFixed(4) : 0);
-      let n = m.length;
-      if (c.type === 'rookie') n = cl(p.draft + 4 - 2026, 1, m.length);
-      else {
-        const j = m.findIndex((x, i) => i > 0 && x > 8 && x / m[i - 1] > 1.12);
-        if (j > 0) n = j;
+      let now = c.sal,
+        ext = c.ext;
+      if (!ext) {
+        let n = now.length;
+        if (c.type === 'rookie') n = cl(p.draft + 4 - 2026, 1, n);
+        else {
+          const j = now.findIndex((x, i) => i > 0 && x > 8e6 && x / now[i - 1] > 1.12 && !c.opt);
+          if (j > 0) n = j;
+        }
+        if (n < now.length) ext = { sal: now.slice(n, n + 5) };
+        now = now.slice(0, n);
       }
-      const now = m.slice(0, n),
-        later = m.slice(n, n + 5);
-      p.amt = p.raiseBase = now[0];
-      p.raise = slope(now);
-      p.exp = 2026 + n;
+      const d = payPlan(now, 2027);
+      Object.assign(p, { amt: d.amt, raiseBase: d.amt, raise: d.raise, exp: 2026 + now.length });
+      if (d.pay) p.pay = d.pay;
       p.opt = c.opt && c.opt.season <= p.exp ? { ...c.opt } : undefined;
-      if (later.length) p.ext = { amt: later[0], yrs: later.length, raise: slope(later), start: p.exp + 1, ovr: p.ovr };
+      if (ext) {
+        const e = payPlan(ext.sal, p.exp + 1);
+        p.ext = { amt: e.amt, yrs: ext.sal.length, raise: ext.max ? 0.08 : e.raise, start: p.exp + 1, ovr: p.ovr };
+        if (ext.max)
+          p.ext.maxPct = ext.max; // a max deal follows the cap of the season it starts in
+        else if (e.pay) p.ext.pay = e.pay;
+        if (ext.opt) p.ext.opt = { ...ext.opt };
+      }
+      const by = (a: number[]) => Object.fromEntries(a.map((x, i) => [2027 + i, +(x / 1e6).toFixed(2)]).filter(x => x[1]));
+      p.inc = (['likely', 'unlikely'] as const)
+        .filter(q => c[q]?.some(Boolean))
+        .map(q => {
+          const m = by(c[q]!);
+          return {
+            k: 'real',
+            label: q === 'likely' ? 'Likely bonuses' : 'Unlikely bonuses',
+            target: 0,
+            amt: m[2027] || 0,
+            likely: q === 'likely',
+            by: m,
+          };
+        });
+      p.kicker = c.kick || 0;
+      p.ntc = !!c.ntc;
       if (c.type === 'rookie') {
         p.ctype = 'rookie';
         p.rookieScale = { pick: p.dr?.pick ?? 30, tid };
-      } else p.ctype = p.amt <= N.min(p.yos0) * 1.05 ? 'min' : p.amt >= N.max(p.yos0) - 0.05 ? 'max' : 'standard';
+      } else if (c.type === 'min') {
+        // A one-year minimum for a veteran: the league pays what's above the two-year minimum, which is what the cap counts.
+        p.ctype = 'min';
+        if (now.length === 1 && p.yos0 > 2 && Math.abs(d.amt - N.min(2)) < 0.02) {
+          p.capOverride = d.amt;
+          p.amt = p.raiseBase = N.min(p.yos0);
+        }
+      } else p.ctype = p.amt >= N.max(p.yos0) - 0.35 ? 'max' : 'standard';
       if (p.yrsWith >= p.yos0) p.draftTid = tid;
       p.contractMeta = {
         season: 2027,
@@ -235,6 +299,49 @@ export function realContracts(g: Game, rosters: Record<number, number[]>) {
       };
     }),
   );
+}
+
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+// Each team's cap sheet on opening night: dead money, trade exceptions, the exceptions it used in the summer and its hard cap.
+export function realCaps(g: Game, caps: RealCaps[] | undefined) {
+  const s = g.state;
+  if (!caps) return;
+  const m = (x: number) => +(x / 1e6).toFixed(2),
+    byName = new Map((Object.values(g.db.P) as any[]).filter(p => p.rl).map(p => [p.name, p.id]));
+  s.cap = { ...(s.cap || {}) };
+  for (const c of caps) {
+    const tid = s.teams.findIndex((t: any) => t.abbr === SEAT[c.team]);
+    if (tid < 0) continue;
+    const exc: any = { ...freshExceptions(g), used: Object.keys(c.used || {}) },
+      cap: any = { ...(s.cap[tid] || {}), exc };
+    (['room', 'ntmle', 'tpmle', 'bae'] as const).forEach(k => (exc[k] = Math.max(0, +(exc[k] - m(c.used?.[k] || 0)).toFixed(2))));
+    if (c.used?.bae) cap.baeLast = 2027;
+    else if (c.baeLast) cap.baeLast = c.baeLast;
+    if (c.dead)
+      cap.dead = c.dead.map(([name, ...pay]) => ({
+        pid: byName.get(name) ?? null,
+        name,
+        amts: Object.fromEntries(pay.map((x, i) => [2027 + i, m(x)])),
+        mode: 'waive',
+        season: 2027,
+      }));
+    if (c.tpe)
+      cap.tpe = c.tpe.map(([from, amt, made]) => {
+        const [y, mo, d] = made.split('-').map(Number);
+        return { amt: m(amt), from, created: MONTHS[mo - 1] + ' ' + d + ' ' + y, until: exceptionEnds(g, made) };
+      });
+    s.cap[tid] = cap;
+    // A start that reshuffles the rosters can leave a team above the line it was capped at: no hard cap then.
+    if (c.hard && apronSalary(g, s, tid) <= nums(g)[c.hard]) cap.hardCap = c.hard;
+  }
+}
+// A trade exception lasts a year from the day it was made, on the game's own calendar (cba.ts stamp): this summer's end
+// when free agency opens, older ones during the season.
+function exceptionEnds(g: Game, made: string) {
+  const [y, mo, d] = made.split('-').map(Number);
+  if (y === 2026 && mo >= 7) return 2027300;
+  const days = Math.round((new Date(mo >= 7 ? 2026 : 2027, mo - 1, d).getTime() - g.dateOf(0).getTime()) / 864e5);
+  return 2027100 + cl(days, 1, 199);
 }
 
 // The worst-roster and hopeless starts move players between clubs: a two-way deal moves with him, and ends if he's now unsigned.

@@ -1,11 +1,12 @@
 import { canOfferSwap } from './pickRules';
 // The collective bargaining agreement: salary cap, tax and aprons, every contract type
 // and signing mechanism, extensions, trades, waivers and the calendar that governs them.
-// Two rule sets (capRules): the classic NBA soft cap before the 2023 CBA (the default for new leagues) and the 2023
-// CBA with its two aprons (a challenge in Settings). Dollar figures are the CBA's real ratios to the salary
+// Two rule sets (capRules): the classic NBA soft cap before the 2023 CBA (the default for leagues with generated
+// players) and the 2023 CBA with its two aprons (the default with real players). Dollar figures are the CBA's real ratios to the salary
 // cap (so everything scales when the cap grows, which it does by up to 10% a year).
 import type { Game } from './Game';
 import { capGrowthFor } from './capModel';
+import { expandedLimit, matchProblem, planMatch, type HeldException, type MatchPlan, type MatchRules, type MatchSide } from './tradeMatch';
 
 // ── League calendar (82 game days spread from late October to mid-April) ────────────
 export const DAY = {
@@ -85,14 +86,14 @@ export const capEasy = (g: Game) => !!g.state?.capEasy;
 // clauses, qualifying offers or offer sheets; a player can extend whenever one season is left. Rookie scale, two-ways,
 // Exhibit 10s, 10-days and hardship deals stay. Trades: a team can't end above the ceiling with more salary than before.
 export const easyK = (g: Game) => !!g.state?.easyContracts;
-// Cap rules (2026-12-05). 'classic', the default for new leagues: the NBA's cap before the 2023 CBA. A soft cap, the
+// Cap rules (2026-12-05). 'classic', the default with generated players: the NBA's cap before the 2023 CBA. A soft cap, the
 // luxury tax and repeater tax, and one apron (db.caps.AP1, about 5% of the cap above the tax line) that matters only
 // as a hard cap: the non-taxpayer mid-level and the bi-annual hard-cap a team there for the season, and a team over it
 // gets the smaller taxpayer mid-level (3 years, no hard cap). Exceptions and trade matching at the 2017 CBA's shares
 // of the cap (PCT_CLASSIC); a team over the tax after a trade takes back 125% + $100K. No aggregation limit, frozen
 // pick, draft-pick penalty or buyout limit, and veteran extensions start at up to 120% (not 140%). 'aprons': the 2023
-// CBA with its 1st and 2nd aprons, a challenge in Settings; leagues made before 2026-12-05 keep it (a save with no
-// capRules, Game.load). Cap easy mode ('hard', one hard cap) and Easy contracts ('simple') override both.
+// CBA with its 1st and 2nd aprons, the default with real players (2026-12-24); leagues made before 2026-12-05 keep it (a
+// save with no capRules, Game.load). Cap easy mode ('hard', one hard cap) and Easy contracts ('simple') override both.
 export type CapRules = 'classic' | 'aprons' | 'hard' | 'simple';
 export const rulesOf = (s: any): CapRules =>
   s?.easyContracts ? 'simple' : s?.capEasy ? 'hard' : s?.capRules === 'classic' ? 'classic' : 'aprons';
@@ -448,6 +449,8 @@ export function signingMethods(g: Game, s: any, tid: number, p: any): Method[] {
   // its pending qualifying offers and minimum deals up to the roster minimum.
   const qos = (s.fa || []).map((id: number) => g.db.P[id]).filter((q: any) => q && q.id !== p.id && q.rfa?.tid === tid);
   const owed = qos.reduce((a: number, q: any) => a + q.rfa.qo, 0) + Math.max(0, rosterMin(s) - stdCount - 1 - qos.length) * N.min(0);
+  // Unlikely bonuses on the roster count against the aprons too.
+  const asal = sal + (s.rosters[tid] || []).reduce((a: number, id: number) => a + unlikelyOf(g.db.P[id]), 0);
   const lvl = birdOf(p, tid),
     prev = p.prevAmt || p.amt || minS,
     age = p.age;
@@ -455,7 +458,7 @@ export function signingMethods(g: Game, s: any, tid: number, p: any): Method[] {
   // A hard cap (the team's, or the one this method triggers) also limits the first-year salary.
   const m = (key, label, maxFirst, maxYears, raise, note, ok = true, why?, hardCap?, minFirst?): Method => {
     const lim = Math.min(hard, hardCap === 'AP1' ? N.AP1 : hardCap === 'AP2' ? N.AP2 : Infinity),
-      fit = key === 'twoWay' ? Infinity : lim - sal - (lim < Infinity ? owed : 0);
+      fit = key === 'twoWay' ? Infinity : lim - asal - (lim < Infinity ? owed : 0);
     const mf = +Math.min(max, maxFirst, fit).toFixed(2);
     if (ok && fit < Math.min(maxFirst, minS) - 0.005) {
       ok = false;
@@ -479,8 +482,8 @@ export function signingMethods(g: Game, s: any, tid: number, p: any): Method[] {
           : lvl === 'early'
             ? 'Up to 175% of his last salary or 105% of the average salary; at least 2 years.'
             : 'Up to 120% of his last salary.',
-        sal + minS <= hard,
-        sal + minS > hard ? 'Hard-capped' : undefined,
+        asal + minS <= hard,
+        asal + minS > hard ? 'Hard-capped' : undefined,
         undefined,
         lvl === 'early' ? undefined : undefined,
       ),
@@ -494,7 +497,7 @@ export function signingMethods(g: Game, s: any, tid: number, p: any): Method[] {
   if (!exc.used.includes('cap') && classicCap(g)) {
     // Classic cap: under the apron the full (non-taxpayer) mid-level, which hard-caps the team there for the season;
     // over it (or ending over it) the smaller taxpayer mid-level, 3 years, no hard cap. One or the other each season.
-    const ntOk = exc.ntmle > 0.1 && !exc.used.includes('tpmle') && sal + minS <= N.AP1 && hard >= N.AP1;
+    const ntOk = exc.ntmle > 0.1 && !exc.used.includes('tpmle') && asal + minS <= N.AP1 && hard >= N.AP1;
     out.push(
       m(
         'ntmle',
@@ -514,7 +517,7 @@ export function signingMethods(g: Game, s: any, tid: number, p: any): Method[] {
         'AP1',
       ),
     );
-    const tpOk = exc.tpmle > 0.1 && !exc.used.includes('ntmle') && sal + exc.tpmle > N.AP1;
+    const tpOk = exc.tpmle > 0.1 && !exc.used.includes('ntmle') && asal + exc.tpmle > N.AP1;
     out.push(
       m(
         'tpmle',
@@ -533,7 +536,7 @@ export function signingMethods(g: Game, s: any, tid: number, p: any): Method[] {
               : 'Under the apron: use the non-taxpayer mid-level',
       ),
     );
-    const baeOk = exc.bae > 0.1 && cs.baeLast !== Y - 1 && sal + minS <= N.AP1;
+    const baeOk = exc.bae > 0.1 && cs.baeLast !== Y - 1 && asal + minS <= N.AP1;
     out.push(
       m(
         'bae',
@@ -548,7 +551,7 @@ export function signingMethods(g: Game, s: any, tid: number, p: any): Method[] {
       ),
     );
   } else if (!exc.used.includes('cap')) {
-    const ntOk = exc.ntmle > 0.1 && sal + minS <= N.AP1 && hard >= N.AP1;
+    const ntOk = exc.ntmle > 0.1 && asal + minS <= N.AP1 && hard >= N.AP1;
     out.push(
       m(
         'ntmle',
@@ -562,7 +565,7 @@ export function signingMethods(g: Game, s: any, tid: number, p: any): Method[] {
         'AP1',
       ),
     );
-    const tpOk = exc.tpmle > 0.1 && sal + minS <= N.AP2 && !exc.used.includes('ntmle');
+    const tpOk = exc.tpmle > 0.1 && asal + minS <= N.AP2 && !exc.used.includes('ntmle');
     out.push(
       m(
         'tpmle',
@@ -576,7 +579,7 @@ export function signingMethods(g: Game, s: any, tid: number, p: any): Method[] {
         'AP2',
       ),
     );
-    const baeOk = exc.bae > 0.1 && cs.baeLast !== Y - 1 && sal + minS <= N.AP1;
+    const baeOk = exc.bae > 0.1 && cs.baeLast !== Y - 1 && asal + minS <= N.AP1;
     out.push(
       m(
         'bae',
@@ -609,7 +612,7 @@ export function signingMethods(g: Game, s: any, tid: number, p: any): Method[] {
         'Replaces ' + (g.db.P[dpe.pid]?.name || 'an injured player') + ': one season, up to ' + dpe.amt.toFixed(2) + 'M.',
       ),
     );
-  const minOk = sal + minS <= hard;
+  const minOk = asal + minS <= hard;
   out.push(
     m(
       'min',
@@ -795,52 +798,147 @@ function easyMethods(g: Game, s: any, tid: number, p: any, m: any, c: any): Meth
 }
 
 // ── Trades: salary matching and apron rules, checked for both teams ────────────────
+// The most a team over the cap may take back for `out` in one match (its payroll after the trade decides which limits it
+// gets). A trade can be split into several matches: tradePlan.
 export function matchLimit(g: Game, out: number, after: number) {
-  const N = nums(g);
-  if (classicCap(g)) {
-    // Classic cap: a team over the tax after the trade takes back 125% + $100K; below it 175% + $100K up to $6.5M out,
-    // outgoing + $5M up to $19.6M, then 125% + $100K (at the 2022–23 cap; the bands scale with the cap).
-    if (after > N.TAX || out > N.TRADE_BIG) return out * 1.25 + N.TRADE_BUF;
-    return out <= N.TRADE_SMALL ? out * 1.75 + N.TRADE_BUF : out + N.TRADE_ADD;
-  }
-  if (after > N.AP1) return out; // above the 1st apron: 100%
-  if (out <= N.TRADE_SMALL) return out * 2 + N.TRADE_BUF;
-  if (out <= N.TRADE_BIG) return out + N.TRADE_ADD;
-  return out * 1.25 + N.TRADE_BUF;
+  const R = matchRules(g);
+  return R.kind === 'aprons' && after > R.AP1 ? out : expandedLimit(R, out, after);
 }
+function matchRules(g: Game): MatchRules {
+  const N = nums(g),
+    r = capRules(g);
+  return {
+    kind: r === 'classic' ? 'classic' : r === 'aprons' ? 'aprons' : 'hard',
+    CAP: N.CAP,
+    TAX: N.TAX,
+    AP1: N.AP1,
+    AP2: N.AP2,
+    ADD: N.TRADE_ADD,
+    BUF: N.TRADE_BUF,
+    MIN: N.min(0),
+  };
+}
+// Bonuses he isn't likely to earn: off the cap and the tax, but counted against the aprons and hard caps.
+export const unlikelyOf = (p: any) => (p?.inc || []).reduce((a: number, x: any) => a + (x.likely ? 0 : x.amt || 0), 0);
+// Team salary as the aprons count it.
+export const apronSalary = (g: Game, s: any, tid: number) =>
+  +(teamSalary(g, s, tid) + (s.rosters[tid] || []).reduce((a: number, id: number) => a + unlikelyOf(g.db.P[id]), 0)).toFixed(2);
+// What a hard-capped team still has to pay this season: its pending qualifying offers and minimum deals up to the roster
+// minimum, with `std` players on standard contracts.
+function stillOwed(g: Game, s: any, tid: number, std: number) {
+  let n = std,
+    sum = 0;
+  for (const id of s.fa || []) {
+    const r = g.db.P[id]?.rfa;
+    if (r && r.tid === tid) {
+      n++;
+      sum += r.qo;
+    }
+  }
+  return sum + Math.max(0, rosterMin(s) - n) * nums(g).min(0);
+}
+// The cap year a trade exception was made in: a new one opens with free agency (stamp).
+const capYearOf = (st: number) => Math.floor(st / 1000) + (st % 1000 >= 300 ? 1 : 0);
+// Seasons on his current contract, from the first.
+const dealYears = (g: Game, p: any) => (p.signed?.season ? p.exp - p.signed.season + 1 : p.exp - g.Y + 1);
+
+// One team's side of a trade, as the salary matcher reads it (tradeMatch.ts), and the way it splits it (null: no legal way).
+export interface TradePlan extends MatchSide {
+  tid: number;
+  plan: MatchPlan | null;
+  problem: ReturnType<typeof matchProblem> | null;
+  held: any[]; // the trade exceptions behind `exc` (the injury exception last)
+}
+export function tradePlan(g: Game, s: any, tid: number, out: number[], inn: number[]): TradePlan {
+  const P = g.db.P,
+    R = matchRules(g),
+    cs = capState(s, tid),
+    now = stamp(g, s),
+    sum = (a: { amt: number }[]) => a.reduce((n, p) => n + p.amt, 0),
+    before = teamSalary(g, s, tid),
+    sent = out.map(id => ({ id, amt: g.capHit(P[id]) })),
+    got = inn.map(id => ({
+      id,
+      amt: +tradeHit(g, P[id]).toFixed(2),
+      min: P[id].ctype === 'min' && dealYears(g, P[id]) <= 2,
+      last: P[id].exp <= g.Y && !P[id].ext,
+    })),
+    after = +(before - sum(sent) + sum(got)).toFixed(2),
+    held = cs.tpe.filter(t => t.until > now),
+    exc: HeldException[] = held.map(t => ({ amt: t.amt, old: capYearOf(t.until - 1000) < capYearOf(now) })),
+    dpe = s.cap?.[tid]?.dpe;
+  if (dpe && inSeasonPhase(s)) {
+    held.push(dpe);
+    exc.push({ amt: dpe.amt, injury: true });
+  }
+  const std = stdIds(g, s.rosters[tid] || []).length - stdIds(g, out).length + stdIds(g, inn).length,
+    bonus = (ids: number[]) => ids.reduce((n, id) => n + unlikelyOf(P[id]), 0),
+    side: MatchSide = {
+      before,
+      after,
+      apron: +(after + bonus(s.rosters[tid] || []) - bonus(out) + bonus(inn) + stillOwed(g, s, tid, std)).toFixed(2),
+      hard: R.kind === 'aprons' ? cs.hardCap : null,
+      out: sent,
+      inn: got,
+      exc,
+    },
+    plan = planMatch(R, side);
+  return { ...side, tid, plan, problem: plan ? null : matchProblem(R, side), held };
+}
+// A trade's salary matches for one team, in words: "Hachimura + Jones (24.48M) → Gordon (31.98M)".
+export function matchLines(g: Game, t: TradePlan): string[] {
+  const nm = (ids: number[]) => ids.map(id => g.db.P[id].last || g.db.P[id].name).join(' + '),
+    m = (x: number) => x.toFixed(2) + 'M';
+  return (t.plan?.parts || [])
+    .filter(p => p.inn.length || p.left)
+    .map(p => {
+      const got = p.inn.length ? nm(p.inn) + ' (' + m(p.inAmt) + ')' : 'nothing';
+      if (p.how === 'minimum') return got + ': minimum ' + (p.inn.length > 1 ? 'deals need' : 'deal, needs') + ' no match';
+      if (p.how === 'room') return got + ' into cap room';
+      if (p.how === 'exception') {
+        const e = t.held[p.exc!];
+        return got + ' into the ' + m(t.exc[p.exc!].amt) + (e.from ? ' exception from ' + e.from : ' injury exception');
+      }
+      return nm(p.out) + ' (' + m(p.outAmt) + ') → ' + got + (p.left ? ', leaving a ' + m(p.left) + ' exception' : '');
+    });
+}
+
 export function checkTrade(g: Game, s: any, a: number, b: number, fromA: number[], fromB: number[], picksA: string[], picksB: string[]) {
   const P = g.db.P,
     N = nums(g),
     errs: string[] = [],
     notes: string[] = [];
-  const hit = (ids: number[]) => ids.reduce((x, id) => x + tradeHit(g, P[id]), 0);
   const side = (tid: number, out: number[], inn: number[]) => {
-    const T = s.teams[tid],
-      before = teamSalary(g, s, tid),
-      o = hit(out),
-      i = hit(inn),
-      after = +(before - o + i).toFixed(2),
+    const t = tradePlan(g, s, tid, out, inn),
+      { after, before } = t,
+      i = t.inn.reduce((n, p) => n + p.amt, 0),
+      o = t.out.reduce((n, p) => n + p.amt, 0),
       cs = capState(s, tid);
-    const nm = T.abbr,
+    const nm = s.teams[tid].abbr,
       ez = easyK(g);
     // Easy contracts: no salary matching; a team can't end above the ceiling with more salary than it had.
     if (ez && after > N.AP2 && after > before + 0.005)
       errs.push(nm + ' would be over the ' + N.AP2.toFixed(1) + 'M payroll ceiling (' + after.toFixed(2) + 'M).');
-    if (!ez && after > N.CAP && i > 0) {
-      const tpe = cs.tpe.filter(t => t.until > stamp(g, s) && t.amt + N.TRADE_BUF >= i && out.length === 0 && inn.length === 1)[0];
-      if (tpe && (classicCap(g) || after <= N.AP1))
-        notes.push(nm + ' absorbs ' + P[inn[0]].name + ' into its ' + tpe.amt.toFixed(2) + 'M traded player exception.');
-      else if (i > matchLimit(g, o, after) + 1e-6)
+    if (!ez && !t.plan) {
+      const x = t.problem!;
+      if (x.combine) errs.push(nm + ' would be above the 2nd apron: it can’t aggregate salaries (' + out.length + ' players out).');
+      else
         errs.push(
           nm +
             ' takes back ' +
             i.toFixed(2) +
             'M for ' +
             o.toFixed(2) +
-            'M out; over the cap it may take back at most ' +
-            matchLimit(g, o, after).toFixed(2) +
-            'M' +
-            (apronRules(g) && after > N.AP1
+            'M out. ' +
+            (x.big
+              ? P[x.big.id].name +
+                ' (' +
+                x.big.amt.toFixed(2) +
+                'M) is more than it can match: at most ' +
+                x.most.toFixed(2) +
+                'M for one player'
+              : 'Matching each salary on its own or together, over the cap it may take back at most ' + x.all.toFixed(2) + 'M') +
+            (apronRules(g) && !x.expand
               ? ' (100% above the 1st apron)'
               : classicCap(g) && after > N.TAX
                 ? ' (125% + ' + N.TRADE_BUF.toFixed(2) + 'M over the tax)'
@@ -848,32 +946,30 @@ export function checkTrade(g: Game, s: any, a: number, b: number, fromA: number[
             '.',
         );
     }
-    if (apronRules(g) && after > N.AP2 && out.length > 1 && i > 0)
-      errs.push(nm + ' would be above the 2nd apron: it can’t aggregate salaries (' + out.length + ' players out).');
     // Under a hard cap the team must still be able to fill its roster to the minimum with minimum deals (2026-11-28: a
-    // trade took the room a mid-level signing had kept for the 14th player, and opening night's fill went over).
+    // trade took the room a mid-level signing had kept for the 14th player, and opening night's fill went over). A team
+    // already over its line may still make a trade that lowers its payroll.
     const std = stdIds(g, s.rosters[tid] || []).length - stdIds(g, out).length + stdIds(g, inn).length,
       lim = rosterMax(s),
-      qos = cs.hardCap ? (s.fa || []).map((id: number) => P[id]).filter((p: any) => p?.rfa?.tid === tid) : [],
-      owed = qos.reduce((sum: number, p: any) => sum + p.rfa.qo, 0) + Math.max(0, rosterMin(s) - std - qos.length) * N.min(0);
-    if (cs.hardCap === 'AP1' && after + owed > N.AP1 && !capEasy(g))
+      line = cs.hardCap === 'AP1' && !capEasy(g) ? N.AP1 : !ez && cs.hardCap === 'AP2' ? N.AP2 : Infinity,
+      was = () => apronSalary(g, s, tid) + stillOwed(g, s, tid, stdIds(g, s.rosters[tid] || []).length);
+    if (t.apron > line && !(was() > line && t.apron < was() - 0.005)) {
+      const k = cs.hardCap as 'AP1' | 'AP2';
       errs.push(
-        nm +
-          ' is hard-capped at ' +
-          capLineName(g, 'AP1') +
-          ' (' +
-          N.AP1 +
-          'M) this season' +
-          (after <= N.AP1 ? ', and needs room to fill its roster with minimum deals' : '') +
-          '.',
+        capEasy(g)
+          ? nm + ' would be over the hard cap (' + N.AP2 + 'M).'
+          : nm +
+              ' is hard-capped at ' +
+              capLineName(g, k) +
+              ' (' +
+              line +
+              'M) this season' +
+              (after <= line
+                ? ', and needs room to fill its roster with minimum deals' + (t.apron > after ? ' and for bonuses' : '')
+                : '') +
+              '.',
       );
-    if (!ez && cs.hardCap === 'AP2' && after + owed > N.AP2)
-      errs.push(
-        nm +
-          (capEasy(g)
-            ? ' would be over the hard cap (' + N.AP2 + 'M).'
-            : ' is hard-capped at ' + capLineName(g, 'AP2') + ' (' + N.AP2 + 'M) this season.'),
-      );
+    }
     if (std > lim && std > stdIds(g, s.rosters[tid] || []).length) errs.push(nm + ' would have ' + std + ' players (' + lim + ' max).');
     const twBefore = twoWayIds(g, s.rosters[tid] || []).length,
       twAfter = twBefore - twoWayIds(g, out).length + twoWayIds(g, inn).length;
@@ -923,22 +1019,46 @@ export function checkTrade(g: Game, s: any, a: number, b: number, fromA: number[
     });
     if (s.phase === 'regular' && s.day > g.ruleSlot(DAY.TRADE_DEADLINE))
       errs.push('The trade deadline (' + g.fmtS(g.ruleSlot(DAY.TRADE_DEADLINE)) + ') has passed.');
-    // TPE created when sending out more than taking back (over the cap, single-player out).
-    if (!ez && after > N.CAP && o > i && out.length === 1)
-      notes.push(nm + ' creates a ' + (o - i).toFixed(2) + 'M traded player exception (one year).');
-    return { after };
+    if (!ez && t.plan) {
+      t.plan.parts.forEach(p => {
+        if (p.how === 'exception')
+          notes.push(
+            nm +
+              ' takes in ' +
+              p.inn.map(id => P[id].name).join(' and ') +
+              ' with its ' +
+              t.exc[p.exc!].amt.toFixed(2) +
+              'M ' +
+              (t.exc[p.exc!].injury ? 'injury exception.' : 'trade exception.'),
+          );
+        if (p.how === 'match' && p.left) notes.push(nm + ' gets a ' + p.left.toFixed(2) + 'M trade exception, good for a year.');
+      });
+      if (t.plan.cap)
+        notes.push(
+          nm +
+            ' would be hard-capped at ' +
+            capLineName(g, t.plan.cap) +
+            ' (' +
+            N[t.plan.cap] +
+            'M) for the season: it ' +
+            (t.plan.cap === 'AP2' ? 'combines salaries.' : 'takes back more than it sends or uses an exception from last season.'),
+        );
+    }
+    return t;
   };
-  side(a, fromA, fromB);
-  side(b, fromB, fromA);
-  // Stepien rule: a team can't be without a first-round pick in consecutive future drafts.
+  const plans = [side(a, fromA, fromB), side(b, fromB, fromA)];
+  // Stepien rule: a trade can't leave a team without a first-round pick in consecutive future drafts (a gap it already had
+  // is no reason to stop it).
   [
     [a, picksA, picksB],
     [b, picksB, picksA],
   ].forEach(([tid, give, receive]: any) => {
-    const own = s.assets.filter(k => k.rd === 1 && ((k.owner === tid && !give.includes(k.id)) || receive.includes(k.id)));
-    const yrs = [...new Set(s.assets.filter(k => k.rd === 1).map(k => k.yr))].sort() as number[];
+    const firsts = s.assets.filter(k => k.rd === 1),
+      had = new Set(firsts.filter(k => k.owner === tid).map(k => k.yr)),
+      own = new Set(firsts.filter(k => (k.owner === tid && !give.includes(k.id)) || receive.includes(k.id)).map(k => k.yr));
+    const yrs = [...new Set(firsts.map(k => k.yr))].sort() as number[];
     for (let i = 1; i < yrs.length; i++)
-      if (!own.some(k => k.yr === yrs[i]) && !own.some(k => k.yr === yrs[i - 1])) {
+      if (!own.has(yrs[i]) && !own.has(yrs[i - 1]) && (had.has(yrs[i]) || had.has(yrs[i - 1]))) {
         errs.push(s.teams[tid].abbr + ' would have no first-round pick in both ' + yrs[i - 1] + ' and ' + yrs[i] + ' (Stepien rule).');
         break;
       }
@@ -978,12 +1098,13 @@ export function checkTrade(g: Game, s: any, a: number, b: number, fromA: number[
           errs.push('This first is committed to an existing swap.');
       }
     }
-  return { ok: errs.length === 0, errs: [...new Set(errs)], notes };
+  return { ok: errs.length === 0, errs: [...new Set(errs)], notes, plans };
 }
-// Salary a player counts for in a trade (trade kickers add their bonus, up to the max).
+// What a player's trade kicker adds to his salary when he's traded: that share of it, never past his max.
+export const kickerBump = (g: Game, p: any) => (p.kicker ? Math.min(p.amt * p.kicker, Math.max(0, nums(g).max(yosOf(g, p)) - p.amt)) : 0);
+// Salary a player counts for with the team that takes him in (his old team counts what it paid him).
 export function tradeHit(g: Game, p: any) {
-  const base = g.capHit(p);
-  return p.kicker ? Math.min(base * (1 + p.kicker), base + p.amt * p.kicker) : base;
+  return g.capHit(p) + kickerBump(g, p);
 }
 
 // ── Luxury tax (incremental brackets; repeaters pay a point more per bracket) ────────

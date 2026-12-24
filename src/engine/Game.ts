@@ -233,7 +233,7 @@ import {
 } from '../data/world';
 import { faceSvg, makeFace } from './faces';
 import { hopelessPicks, hopelessReport, hopelessTid, makeHopeless } from './startRoster';
-import { applyOpeningInjuries, realContracts, retieTwoWays, seatReal, type RealRoster } from './realRoster';
+import { applyOpeningInjuries, realCaps, realContracts, retieTwoWays, seatReal, type RealRoster } from './realRoster';
 import { officialHeadshot, OfficialPortrait, PlainPortrait, RealPortrait } from './PlainPortrait';
 import { realTeamSpecs } from '../data/realTeams';
 import { mulberry32, nextRandom } from './rng';
@@ -433,6 +433,7 @@ export class Game {
     else if (opts.hopeless) makeHopeless(g, Array.isArray(tids) ? tids : [tids]); // startRoster.ts
     if (opts.real) retieTwoWays(g);
     g.state = g.initState(Array.isArray(tids) ? tids : [tids]);
+    if (opts.real) realCaps(g, opts.real.caps); // each team's dead money, exceptions and hard cap on opening night
     g.state.teams = stampOwnerBgs(g.state.teams);
     g.db.ownerBgV = 1;
     ensureDeals(g, g.state.teams);
@@ -2010,7 +2011,7 @@ export class Game {
       nid: 1,
       P: {},
       C: countries(),
-      caps: { ...CAPS0 },
+      caps: { ...CAPS0, ...(real ? { TAX: 200.4 } : {}) }, // (the tax line is the only one of the season's real numbers that differs)
       capYear: 2027,
       firstSeason: 2027,
       lgRate: {},
@@ -2761,7 +2762,7 @@ export class Game {
     const box0 = { rosters: rosters0, fa: fa0, overseas: [], cap: {} },
       st0 = {
         ...base,
-        capRules: 'classic', // new leagues use the classic soft cap; the aprons are a challenge in Settings (cba.ts capRules)
+        capRules: d.real ? 'aprons' : 'classic', // the NBA's rules with real players, else the classic soft cap; switched in Settings (cba.ts capRules)
         teams: d.teams,
         phase: 'preseason',
         day: 0,
@@ -2790,7 +2791,7 @@ export class Game {
       overseas: d.os.slice(),
       listModal: null,
       god: false,
-      capRules: 'classic', // the classic soft cap; the aprons are a challenge in Settings (cba.ts capRules)
+      capRules: st0.capRules,
       phase: 'regular',
       season: 2027,
       po: null,
@@ -5147,10 +5148,14 @@ export class Game {
         .flat()
         .forEach((id: any) => {
           const p = P[id];
-          if (p.exp >= Y && p.signed?.season !== Y && p.raise) {
-            p.raiseBase ??= p.amt;
-            p.amt = +(p.amt + p.raiseBase * p.raise).toFixed(2);
+          if (p.exp >= Y && p.signed?.season !== Y) {
+            if (p.pay?.[Y] != null) p.amt = p.pay[Y];
+            else if (p.raise) {
+              p.raiseBase ??= p.amt;
+              p.amt = +(p.amt + p.raiseBase * p.raise).toFixed(2);
+            }
           }
+          if (p.pay && !(p.exp > Y)) delete p.pay;
         });
       // Breakthroughs to 99: one in about 150 seasons league-wide, shared among the ratings sitting at 98 this summer.
       const BK = TRAINABLE,
@@ -7046,8 +7051,8 @@ export class Game {
     // a hard-capped team could sit exactly at the apron with its minimum spots reserved in free agency, then be a cent
     // over after the rollover and unable to fill its roster).
     const next =
-      this.state?.phase === 'fa' && p.capOverride == null && p.exp > this.Y && p.signed?.season !== this.Y + 1 && p.raise
-        ? +(p.amt + (p.raiseBase ?? p.amt) * p.raise).toFixed(2)
+      this.state?.phase === 'fa' && p.capOverride == null && p.exp > this.Y && p.signed?.season !== this.Y + 1 && (p.raise || p.pay)
+        ? this.salAt(p, this.Y + 1)
         : p.amt;
     return (p.capOverride ?? next) + (p.inc || []).filter(x => x.likely).reduce((a, x) => a + x.amt, 0);
   }
@@ -8196,11 +8201,13 @@ export class Game {
       factors: out,
     };
   }
-  // Salary in a future season: this season's salary with the contract's annual raises.
+  // Salary in a future season: this season's salary with the contract's annual raises, or the exact amount where a real
+  // contract's raises aren't even (p.pay; realRoster.ts).
   salAt(p, y) {
+    if (y <= p.exp && y > this.Y && p.pay?.[y] != null) return p.pay[y];
     if (y <= p.exp) return +(p.amt + (p.raiseBase ?? p.amt) * (p.raise || 0) * Math.max(0, y - this.Y)).toFixed(2);
     if (p.ext && y <= p.exp + p.ext.yrs)
-      return +(extensionFirst(this, p) * (1 + (p.ext.raise ?? p.raise ?? 0) * (y - p.exp - 1))).toFixed(2);
+      return p.ext.pay?.[y] ?? +(extensionFirst(this, p) * (1 + (p.ext.raise ?? p.raise ?? 0) * (y - p.exp - 1))).toFixed(2);
     return 0;
   }
   // God Mode's Force Sign on the signing dialog: past the salary cap (cbaFlow.userSign).

@@ -104,8 +104,12 @@ test('trade preserves pending qualifying offers as well as minimum spots', () =>
   const s = f.g.state,
     A = f.tid,
     B = 5;
-  const a = s.rosters[A][0],
-    b = s.rosters[B][0],
+  const pay = (id: number) => tradeHit(f.g, f.P[id]),
+    pair = (more: (x: number, y: number) => boolean) =>
+      s.rosters[A].flatMap((x: number) =>
+        s.rosters[B].filter((y: number) => pay(x) > 4 && more(pay(x), pay(y))).map((y: number) => [x, y]),
+      )[0],
+    [a, b] = pair((x, y) => y > x + 0.4 && y < x * 1.25),
     q = f.P[f.box.fa[0]];
   q.rfa = { tid: A, qo: 5 * f.N.min(0) };
   const plus = tradeHit(f.g, f.P[b]) - tradeHit(f.g, f.P[a]);
@@ -115,6 +119,9 @@ test('trade preserves pending qualifying offers as well as minimum spots', () =>
     r.errs.some((e: string) => /hard-capped/.test(e)),
     JSON.stringify(r),
   );
+  // Over its line already, it may still make a trade that lowers its payroll.
+  const [c, d] = pair((x, y) => y < x - 0.4 && y > x * 0.8);
+  assert(checkTrade(f.g, s, A, B, [c], [d], [], []).ok, 'a trade that lowers its payroll stays open');
 });
 // A raise projected in free agency is the salary the summer's rollover stores, to the cent (2026-12-20: unrounded, a
 // team reserved its minimum spots exactly in free agency, then sat a cent over the apron at camp and couldn't fill).

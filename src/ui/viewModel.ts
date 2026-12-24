@@ -57,6 +57,9 @@ import {
   teamSalary,
   TWO_WAY_MAX,
   twoWayIds,
+  capLineName,
+  matchLines,
+  tradeHit,
 } from '../engine/cba';
 import { preFAPending } from '../engine/preFA';
 import { applyNav, loadNav, moveNav, navCustom, resetNav, stepNav } from './navLayout';
@@ -1274,7 +1277,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
         const send = s.tMine.map(id => P[id]),
           get = s.tTheirs.map(id => P[id]);
         const out = send.reduce((a, p) => a + gm.capHit(p), 0),
-          inc = get.reduce((a, p) => a + gm.capHit(p), 0),
+          inc = get.reduce((a, p) => a + tradeHit(gm, p), 0), // a trade kicker raises what he counts for his new team
           after = payroll - out + inc;
         const chk = checkTrade(gm, { ...s, god: false }, s.me, s.tTid, s.tMine, s.tTheirs, s.tkMine, s.tkTheirs),
           salOk = chk.ok,
@@ -1288,7 +1291,19 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
           after: money(after),
           sal: chk.ok ? (after <= gm.CAP ? 'Under the cap' : 'Passes the league office') : chk.errs[0],
           salColor: chk.ok ? 'var(--color-text)' : 'var(--gm-bad)',
-          ros: chk.errs.length > 1 ? chk.errs.slice(1).join(' ') : chk.notes.join(' ') || 'OK',
+          ros: chk.errs.length > 1 ? chk.errs.slice(1).join(' ') : 'OK',
+          // How each team's side splits into salary matches (tradeMatch.ts), and the hard cap it brings.
+          match: easyK(gm)
+            ? []
+            : chk.plans
+                .map(p => ({
+                  tid: p.tid,
+                  lines: matchLines(gm, p),
+                  cap: p.plan?.cap
+                    ? 'Hard-capped at ' + capLineName(gm, p.plan.cap) + ' (' + money(nums(gm)[p.plan.cap]) + ') for the season'
+                    : '',
+                }))
+                .filter(p => p.lines.length),
           rosColor: chk.errs.length > 1 ? 'var(--gm-bad)' : 'var(--color-text)',
           stratName: mine2(s.tTid) ? 'Also yours' : STRAT[tst][0],
           stratDesc: mine2(s.tTid)

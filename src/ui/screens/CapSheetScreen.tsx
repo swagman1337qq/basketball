@@ -4,6 +4,7 @@ import type { VM } from '../vm';
 import {
   capLineName,
   capLines,
+  apronSalary,
   capRules,
   BIRD_LABEL,
   birdOf,
@@ -48,7 +49,9 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
   const withHolds = s.phase === 'fa' || s.phase === 'draft';
   const pay = teamSalary(gm, s, tid),
     payH = teamSalary(gm, s, tid, { holds: true }),
-    payS = withHolds ? payH : pay;
+    payS = withHolds ? payH : pay,
+    apay = apronSalary(gm, s, tid), // the aprons also count bonuses he isn't likely to earn
+    bonusNote = apay !== pay ? ' · incl. ' + fmtMoney(apay - pay) + ' in unlikely bonuses' : '';
   const taxH = (cs as any).taxHist || s.cap?.[tid]?.taxHist || [],
     repeater = taxH.slice(-4).filter(Boolean).length >= 3,
     bill = taxBill(gm, pay, repeater);
@@ -195,8 +198,8 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
             Tax line {fmtMoney(N.TAX)} · {pay > N.TAX ? 'bill ' + fmtMoney(bill) + (repeater ? ' (repeater)' : '') : 'no tax bill'}
           </>,
         )}
-        {rules === 'aprons' && distance('apron1', '1st apron', N.AP1, pay, '1st apron ' + fmtMoney(N.AP1))}
-        {rules === 'aprons' && distance('apron2', '2nd apron', N.AP2, pay, '2nd apron ' + fmtMoney(N.AP2))}
+        {rules === 'aprons' && distance('apron1', '1st apron', N.AP1, apay, '1st apron ' + fmtMoney(N.AP1) + bonusNote)}
+        {rules === 'aprons' && distance('apron2', '2nd apron', N.AP2, apay, '2nd apron ' + fmtMoney(N.AP2) + bonusNote)}
         {rules === 'classic' && distance('apron1', 'the apron', N.AP1, pay, 'Apron ' + fmtMoney(N.AP1))}
         {rules === 'hard' || rules === 'simple'
           ? distance(
@@ -211,13 +214,21 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
                 'hard',
                 'hard cap',
                 cs.hardCap === 'AP1' ? N.AP1 : N.AP2,
-                pay,
+                apay,
                 capLineName(gm, cs.hardCap).replace(/^the (.)/, (_, c: string) => c.toUpperCase()) +
                   ' ' +
                   fmtMoney(cs.hardCap === 'AP1' ? N.AP1 : N.AP2) +
-                  ' · triggered by an exception you used',
+                  ' · for this season' +
+                  (apay !== pay ? ' · counts ' + fmtMoney(apay - pay) + ' in unlikely bonuses' : ''),
               )
-            : box('hard', 'Hard cap', 'None', 'Using the non-taxpayer mid-level or the bi-annual triggers one')}
+            : box(
+                'hard',
+                'Hard cap',
+                'None',
+                rules === 'aprons'
+                  ? 'A mid-level, the bi-annual, or a trade that combines salaries or takes back more than it sends triggers one'
+                  : 'Using the non-taxpayer mid-level or the bi-annual triggers one',
+              )}
       </div>
       <div className="cap-desk-bar">
         <CapBar gm={gm} s={s} tid={tid} compact style={{ marginBottom: 6 }} />
@@ -430,7 +441,7 @@ function CbaReference({ vm }: { vm: VM }) {
       rules === 'classic'
         ? 'Classic soft cap: the NBA’s rules before the 2023 CBA (Settings → Salary cap rules).'
         : rules === 'aprons'
-          ? 'Aprons: the 2023 CBA with both aprons, the challenge setting (Settings → Salary cap rules).'
+          ? 'Aprons: the NBA’s current rules, the 2023 CBA with both aprons (Settings → Salary cap rules).'
           : 'One hard cap at ' + M(N.AP2) + ' for every team (Settings → Salary cap rules).',
     ],
     [
@@ -607,15 +618,23 @@ function CbaReference({ vm }: { vm: VM }) {
           M(N.TRADE_BIG) +
           ', then 125% + ' +
           M(N.TRADE_BUF) +
-          '. Above the 1st apron: 100%. Above the 2nd apron: no aggregating. Newly signed players wait (' +
+          '. A team above the 1st apron after the trade: 100%. Taking back more than you send hard-caps you at the 1st apron for the season; combining players’ salaries hard-caps you at the 2nd, and a team above it can’t. Newly signed players wait (' +
           gm.fmtS(gm.ruleSlot(DAY.SIGNEE_TRADE)) +
           ' for offseason signings; ~3 months in season). Deadline ' +
           gm.fmtS(gm.ruleSlot(DAY.TRADE_DEADLINE)) +
           '. Stepien rule: never without a first-rounder in consecutive future drafts.',
     ],
     [
+      'Salary matching',
+      'A trade doesn’t have to match as a whole. Each team may split it into separate matches: a player against a player, two together against another, one into a trade exception or cap room. Every player taken in has to fit whole into one of them; minimum deals of up to two seasons need no match. The league office finds the split for you and shows it on the Trade screen. Likely bonuses count as salary; unlikely ones only count against ' +
+        (rules === 'aprons' ? 'the aprons' : 'a hard cap') +
+        '.',
+    ],
+    [
       'Traded player exception',
-      'Send out more salary than you take back while over the cap and you get the difference as an exception for one year, to absorb a player without sending salary back.',
+      'A player traded on his own for less than his salary, while you’re over the cap, leaves the difference as an exception for one year. Any later trade can use it to take in a player whose salary fits, next to other players' +
+        (rules === 'aprons' ? '; one from a past season hard-caps you at the 1st apron' : '') +
+        '.',
     ],
     [
       'Luxury tax',
@@ -627,7 +646,7 @@ function CbaReference({ vm }: { vm: VM }) {
       ? [
           [
             '1st apron limits',
-            'Above it: no non-taxpayer mid-level or bi-annual, trades take back at most 100% of outgoing salary, a traded player exception can’t absorb salary, and you can’t sign a player waived this season who earned more than the non-taxpayer mid-level.',
+            'Above it: no non-taxpayer mid-level or bi-annual, trades take back at most 100% of outgoing salary, a trade exception from a past season can’t be used, and you can’t sign a player waived this season who earned more than the non-taxpayer mid-level.',
           ],
           [
             '2nd apron penalties',

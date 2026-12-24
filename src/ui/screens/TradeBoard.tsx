@@ -661,6 +661,22 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
                 <strong style={{ color: vm.tr.rosColor }}>{text(vm.tr.ros)}</strong>
               </div>
             </div>
+            {vm.tr.match.length > 0 && (
+              <div className="trade-board-match">
+                <h4>How the salaries match</h4>
+                {vm.tr.match.map(m => (
+                  <div key={m.tid}>
+                    <b>{s.teams[m.tid].abbr}</b>
+                    <ul>
+                      {m.lines.map((l, i) => (
+                        <li key={i}>{l}</li>
+                      ))}
+                      {m.cap && <li className="trade-board-match-cap">{m.cap}</li>}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
             {vm.tr.hasMsg && (
               <div role="status" className="trade-board-message">
                 {text(vm.tr.msg)}

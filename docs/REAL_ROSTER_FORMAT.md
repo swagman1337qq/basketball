@@ -5,16 +5,19 @@
 chosen (and kept for offline play). Code: `src/engine/realRoster.ts` (load, seat, contracts). Test: `scripts/realRoster.mts`
 (add `season` to play all 82 games).
 
-**Where it came from.** Rosters and contracts from the public GitHub project
-diabetepanda/basketball-team-architect (Basketball Reference, Spotrac, ESPN, RealGM; December 11, 2026), with gaps filled from
-news reports, then moved back to opening night (October 21, 2026):
+**Where it came from.** Rosters from the public GitHub project diabetepanda/basketball-team-architect (Basketball Reference,
+Spotrac, ESPN, RealGM; December 11, 2026), with gaps filled from news reports. Contracts and cap sheets from SalarySwish's player,
+trade, exception and hard-cap pages (December 24, 2026). Everything is as of opening night (October 21, 2026):
 
 - Trades undone: Jalen Green (Phoenix) and Dejounte Murray (New Orleans), December 3; Nique Clifford (Sacramento), November 8.
-- Signed later, so free agents here: Kevin Porter Jr., Gabe Vincent, Cam Thomas, and the two-way deals of Dalton Knecht, Rafael
-  Castro, Zack Austin, Jonas Aidoo, Carson Cooper, Johni Broome, Richie Saunders, Sean Pedulla, Micah Peavy and Kobe Bufkin.
+- Signed later, so free agents here: Kevin Porter Jr., Gabe Vincent, Cam Thomas, Mason Plumlee, and the two-way deals of Dalton
+  Knecht, Rafael Castro, Zack Austin, Jonas Aidoo, Carson Cooper, Johni Broome, Richie Saunders, Sean Pedulla, Micah Peavy, Kobe
+  Bufkin and Norchad Omier.
 - Waived or moved later, so back on their teams: Tony Bradley and Trey Alexander (Utah), Kevin McCullar Jr. (New York).
-- Checked against the league-wide count that night: 13 teams with 15 on standard deals and 17 with 14. All match but the
-  Clippers, who have 15 here and had 14. Ten two-way spots are open because the player who held each isn't in the source.
+- Checked against the league-wide count that night: 13 teams with 15 on standard deals and 17 with 14. Eleven two-way spots are
+  open because the player who held each isn't in the source.
+- Checked against each team's payroll: pay, likely bonuses and dead money add up to the recorded total for the 16 teams that
+  haven't changed their roster since; the others differ by exactly the players who came or went.
 
 ### Opening injuries
 
@@ -50,7 +53,11 @@ Loading a save never reapplies the list.
       "yos": 3,
       "since": 2023,
       "with": 2024,
-      "contract": { "type": "rookie", "sal": [6500000, 30000000, 32400000], "opt": { "kind": "team", "season": 2027 } },
+      "contract": {
+        "type": "rookie",
+        "sal": [6500000],
+        "ext": { "sal": [30000000, 32400000], "opt": { "kind": "player", "season": 2029 } }
+      },
       "wing": 80,
       "r": [48, 66, 68, 62, 64, 40, 45, 58, 72, 60, 66, 62, 55, 24, 58, 68, 66, 40, 36, 60],
       "style": [24, 22, 16, 14, 6, 42, 0.22, 8, 55],
@@ -69,14 +76,17 @@ Loading a save never reapplies the list.
 | `draft`             | Year and overall pick (`pick: null` = undrafted); `null` if unknown.                                                                                                                                            |
 | `yos`, `since`      | NBA seasons before 2026–27; the year he joined his team.                                                                                                                                                        |
 | `with` | The first season of his current stretch with his team (2010: 2009–10), from his career rows, a season missed injured included; 2027 if he's new. Years with the team (YWT), Bird rights and loyalty count from it. Left out for free agents. |
-| `contract`          | `standard`, `rookie` or `twoWay`. `sal`: dollars for each season from 2026–27, option years included. `opt.season` is the year that season ends. Needed for anyone on a team.                                   |
+| `contract` | `type`: `standard`, `rookie`, `min` (signed with the minimum exception, one or two seasons) or `twoWay`. `sal`: dollars for each season from 2026–27, option years included, without bonuses. `opt`: `kind` (`player` or `team`) and the `season` it's for, named by the year it ends (rookies: the next team option). `likely` / `unlikely`: bonuses per season; likely ones count on the cap, unlikely ones only against the aprons and hard caps. `ext`: an extension already signed, with its own `sal` and `opt` (`max`: his share of that season's cap, for a maximum extension). `kick`: trade kicker, a share of his pay. `ntc`: can refuse a trade. Needed for anyone on a team. |
 | `wing` | Wingspan in inches. |
 | `photo` | His photo's file name in `public/faces/` (240×320 WebP), without the ending; left out if there's none. |
 | `r` | Twenty ratings, 1–98, in the order of `REAL_RATINGS` (`realRoster.ts`): strength, speed, burst, leaping, stamina, inside, dunk, layup, free throw, mid-range, three, offensive IQ, defensive IQ, block, steal, dribble, pass, rebound, box out, feel. Height comes from `hgt`. |
 | `style` | His habits, left out if unknown: usage %, then the share of his shots from the restricted area, paint, mid-range, corner three and other threes (adding up to 100), free throws per shot, dunks as % of shots at the rim, % of jumpers that are catch-and-shoot. |
 | `past` | His NBA career before this league: one row per season and team, playoffs apart. Season (the year it ended), team code, playoffs 0/1, position, then the totals in `PAST_FIELDS`: games to points; for regular seasons also PER × minutes and, when known, makes and attempts by zone (mid-range includes the paint outside the restricted area, as in the game's own lines). Left out if he has never played. |
 
-The file also has each team's dead money (`deadMoney`) and traded picks (`picks`), which the game doesn't use yet.
+`caps` has each team's cap sheet on opening night (`RealCaps`, `realCaps`): `hard` (hard-capped at `AP1` or `AP2`), `used` (cap room
+and exceptions spent this summer, in dollars), `baeLast` (the season it last used the bi-annual exception), `dead` (players waived:
+name, then what still counts each season from 2026–27) and `tpe` (trade exceptions: from whom, how much, when made). A one-year
+veteran minimum counts as the two-year one, as in the NBA. `picks` has the traded picks, which the game doesn't use yet.
 
 ## Careers
 

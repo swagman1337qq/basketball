@@ -569,7 +569,8 @@ function deepSteps(vm: VM): Step[] {
       section: 'Building the team',
       title: 'Trade rules',
       lines: [
-        'Salaries must match (roughly 125% plus a cushion when over the cap), newly signed players can’t be traded for a while, and trades stop at the deadline in February.',
+        'Over the cap, salaries must match. A trade can be split into several matches, player by player or together, and the trade screen shows the split that makes it legal.',
+        'Newly signed players can’t be traded for a while, and trades stop at the deadline in February.',
       ],
       screen: 'trade',
     },

@@ -6,6 +6,7 @@ import type { Game } from './Game';
 import { exerciseOption, pickCut } from './rosterAI';
 import { addTx, recordPick } from './txlog';
 import {
+  apronSalary,
   signingMethods,
   birdOf,
   capRoom,
@@ -33,7 +34,9 @@ import {
   stamp,
   stdIds,
   teamSalary,
-  tradeHit,
+  tradePlan,
+  kickerBump,
+  capLineName,
   TWO_WAY_MAX,
   twoWayIds,
   yosOf,
@@ -488,7 +491,8 @@ export function answerOfferSheet(g: Game, id: string, match: boolean) {
       T = s.teams,
       box = boxOf(s),
       N = nums(g);
-    if (match && !s.god && teamSalary(g, s, os.to) + os.terms.amt > N.AP2 && capState(s, os.to).hardCap)
+    const hcLine = capState(s, os.to).hardCap;
+    if (match && !s.god && hcLine && apronSalary(g, s, os.to) + os.terms.amt > N[hcLine as 'AP1' | 'AP2'])
       return { tMsg: null, offerMsg: 'Matching would break your hard cap.' };
     const tid = match ? os.to : os.from;
     if (!match) {
@@ -833,6 +837,7 @@ export function convertContract(g: Game, pid: number, to: ConvTo) {
     if (to === 'twoWay') {
       if (yosForContract(g, p) > 3) return { convMsg: p.name + ' has 4+ years of service: not two-way eligible.' };
       if (twoWayIds(g, ids).length >= TWO_WAY_MAX) return { convMsg: 'You already have ' + TWO_WAY_MAX + ' two-way players.' };
+      delete p.pay;
       Object.assign(p, { ctype: 'twoWay', amt: N.TWO_WAY, capOverride: 0, twoWay: { tid, games: 0 }, raise: 0 });
       if (p.exp < g.Y) p.exp = g.Y;
     } else {
@@ -850,10 +855,11 @@ export function convertContract(g: Game, pid: number, to: ConvTo) {
         newAmt = from === 'twoWay' ? Math.max(p.amt, minS) : minS,
         cap = capState(s, tid).hardCap;
       const extra = newAmt - (from === 'twoWay' ? 0 : g.capHit(p));
-      if (!s.god && extra > 0 && teamSalary(g, s, tid) + extra > (cap === 'AP1' ? N.AP1 : cap === 'AP2' ? N.AP2 : Infinity))
+      if (!s.god && extra > 0 && apronSalary(g, s, tid) + extra > (cap === 'AP1' ? N.AP1 : cap === 'AP2' ? N.AP2 : Infinity))
         return { convMsg: 'Converting would break your hard cap.' };
       Object.assign(p, { ctype: 'min', amt: newAmt, raise: 0 });
       delete p.capOverride;
+      delete p.pay;
       delete p.twoWay;
       delete p.tenDay;
       if (from === 'tenDay' || from === 'hardship') p.exp = g.Y;
@@ -901,6 +907,7 @@ export function signDraftee(
   });
   delete p.capOverride;
   delete p.opt;
+  delete p.pay;
   delete p.leftAsFA;
   recordPick(g, s, p, pk as any, tid);
   if (rd === 1) {
@@ -1000,15 +1007,18 @@ export function openFreeAgency(g: Game, s: any) {
     const p = P[id];
     if (p && !p.retired) p.ask = p.ask0 = askOf(g, p);
   });
-  Object.values(P).forEach((p: any) =>
-    (p.inc || []).forEach(x => {
+  Object.values(P).forEach((p: any) => {
+    if (!p.inc?.length) return;
+    p.inc.forEach(x => {
       if (x.nextLikely != null) {
         x.likely = x.nextLikely;
         delete x.nextLikely;
       }
       x.paid = 0;
-    }),
-  );
+      if (x.by) x.amt = x.by[Y + 1] || 0; // a real contract's bonus has its own amount each season
+    });
+    if (p.inc.some(x => x.by && !x.amt)) p.inc = p.inc.filter(x => !x.by || x.amt);
+  });
   const letGo: number[] = []; // your expiring players you chose not to re-sign (Pre-Free Agency): rights renounced
   const testers: number[] = []; // AI teams' stars who'd rather test free agency (stayChance)
   const note = (tid: number, text: string) => {
@@ -1045,7 +1055,8 @@ export function openFreeAgency(g: Game, s: any) {
       const p = P[id];
       // Extensions signed earlier take over when the old deal ends.
       if (p.ext && p.exp <= Y) {
-        const amt = extensionFirst(g, p),
+        const { pay, opt } = p.ext,
+          amt = extensionFirst(g, p),
           service = yosForSeason(g, p, Y + 1);
         Object.assign(p, {
           prevAmt: p.amt,
@@ -1061,6 +1072,9 @@ export function openFreeAgency(g: Game, s: any) {
         delete p.rookieScale;
         p.rookie = false;
         delete p.opt;
+        if (opt) p.opt = opt;
+        delete p.pay;
+        if (pay) p.pay = pay;
         delete p.capOverride;
         note(t, p.name + '’s new contract starts: ' + money(p.amt) + ' a year through ' + (p.exp - 1) + '–' + String(p.exp).slice(2) + '.');
         return true;
@@ -1105,6 +1119,7 @@ export function openFreeAgency(g: Game, s: any) {
       p.ask = p.ask0 = askOf(g, p);
       p.exp = Y + prefYears(p);
       delete p.optDeclined;
+      delete p.pay;
       delete p.capOverride;
       if (['tenDay', 'hardship', 'ex10'].includes(p.ctype)) p.birdTid = null;
       if (wantQo) {
@@ -1407,7 +1422,7 @@ export function acceptQualifyingOffers(g: Game, s: any, box: Box, lgLog: any[], 
     const hc = capState({ ...s, cap: box.cap }, t).hardCap,
       lim = hc === 'AP1' ? N.AP1 : hc === 'AP2' ? N.AP2 : Infinity,
       reserve = lim < Infinity ? Math.max(0, rosterMin(s) - stdIds(g, box.rosters[t]).length - 1) * N.min(0) : 0;
-    if (teamSalary(g, { ...s, rosters: box.rosters, cap: box.cap, fa: box.fa }, t) + p.rfa.qo + reserve > lim + 1e-6) {
+    if (apronSalary(g, { ...s, rosters: box.rosters, cap: box.cap, fa: box.fa }, t) + p.rfa.qo + reserve > lim + 1e-6) {
       const qo = p.rfa.qo;
       delete p.rfa;
       p.birdTid = null;
@@ -1531,7 +1546,7 @@ export function fillRoster(g: Game, s: any, box: Box, tid: number, lgLog: any[],
   // two-year cap charge (applySigning). If no legal deal fits, never bypass the hard cap with a fallback signing.
   const hc = capState({ ...s, cap: box.cap }, tid).hardCap,
     lim = easyK(g) ? Infinity : hc === 'AP1' ? N.AP1 : hc === 'AP2' ? N.AP2 : Infinity,
-    room = () => lim - teamSalary(g, { ...s, rosters: box.rosters, cap: box.cap, fa: box.fa }, tid);
+    room = () => lim - apronSalary(g, { ...s, rosters: box.rosters, cap: box.cap, fa: box.fa }, tid);
   while (stdIds(g, box.rosters[tid]).length < to && box.fa.length) {
     const free = box.fa.filter(x => !P[x].rfa),
       budget = lim < Infinity ? room() - Math.max(0, to - stdIds(g, box.rosters[tid]).length - 1) * N.min(0) : Infinity,
@@ -1681,49 +1696,45 @@ export function seasonTick(
 }
 
 // ── Trades: the cap side ─────────────────────────────────────────────────────────
-// After a trade: a team over the cap that sent out more salary than it took back gets a
-// traded player exception (good for a year); one that absorbed a player into an exception
-// uses it up; trade kickers pay out (raising the player's salary, up to the max).
+// After a trade, each team's salary matches take effect (tradeMatch.ts): an exception it used shrinks or is gone, a player
+// sent for less than his pay leaves a new one (good for a year), and combining salaries or taking back more than it sent
+// hard-caps it for the season under the apron rules. Then trade kickers pay out (raising the player's salary, up to the max).
 export function tradeCap(g: Game, s: any, cap: any, a: number, b: number, fromA: number[], fromB: number[]) {
   const P = g.db.P,
-    N = nums(g),
     notes: string[] = [],
-    now = stamp(g, s);
-  const hit = (ids: number[]) => ids.reduce((x, id) => x + tradeHit(g, P[id]), 0);
-  [
-    [a, fromA, fromB],
-    [b, fromB, fromA],
-  ].forEach(([t, out, inn]: any) => {
-    const o = hit(out),
-      i = hit(inn),
-      c = { ...(cap[t] || {}) },
-      before = teamSalary(g, s, t),
-      after = before - o + i;
-    let tpe = (c.tpe || []).slice();
-    if (after > N.CAP && out.length === 0 && inn.length === 1) {
-      const k = tpe.findIndex(x => x.until > now && x.amt + N.TRADE_BUF >= i);
-      if (k >= 0) {
-        tpe[k] = { ...tpe[k], amt: +(tpe[k].amt - i).toFixed(2) };
-        if (tpe[k].amt < 0.1) tpe.splice(k, 1);
-        notes.push(s.teams[t].abbr + ' used a traded player exception.');
+    now = stamp(g, s),
+    st = { ...s, cap };
+  if (!easyK(g))
+    [tradePlan(g, st, a, fromA, fromB), tradePlan(g, st, b, fromB, fromA)].forEach(t => {
+      if (!t.plan) return; // forced through in God Mode
+      const c = { ...(cap[t.tid] || {}) },
+        nm = s.teams[t.tid].abbr;
+      let tpe = (c.tpe || []).slice();
+      for (const p of t.plan.parts) {
+        if (p.how === 'exception') {
+          const e = t.held[p.exc!];
+          if (t.exc[p.exc!].injury) c.dpe = null;
+          else tpe = p.left ? tpe.map(x => (x === e ? { ...e, amt: p.left } : x)) : tpe.filter(x => x !== e);
+          notes.push(nm + ' used a ' + (t.exc[p.exc!].injury ? 'disabled player' : 'traded player') + ' exception.');
+        } else if (p.how === 'match' && p.left) {
+          tpe.push({ amt: p.left, until: now + 1000, from: p.out.map(id => P[id].name).join(', '), created: g.fmtS(s.day) + ' ' + g.Y });
+          notes.push(nm + ' created a ' + p.left.toFixed(2) + 'M traded player exception.');
+        }
       }
-    }
-    if (before > N.CAP - 1e-6 && o > i + 0.1 && out.length >= 1) {
-      tpe = [
-        ...tpe,
-        { amt: +(o - i).toFixed(2), until: now + 1000, from: out.map(id => P[id].name).join(', '), created: g.fmtS(s.day) + ' ' + g.Y },
-      ];
-      notes.push(s.teams[t].abbr + ' created a ' + (o - i).toFixed(2) + 'M traded player exception.');
-    }
-    c.tpe = tpe;
-    cap[t] = c;
-  });
+      c.tpe = tpe;
+      if (t.plan.cap && c.hardCap !== 'AP1' && c.hardCap !== t.plan.cap) {
+        c.hardCap = t.plan.cap;
+        notes.push(nm + ' is hard-capped at ' + capLineName(g, t.plan.cap) + ' for the season.');
+      }
+      cap[t.tid] = c;
+    });
   [...fromA, ...fromB].forEach(id => {
     const p = P[id];
     if (!p.kicker) return;
-    const bump = Math.min(p.amt * p.kicker, Math.max(0, N.max(yosOf(g, p)) - p.amt));
+    const bump = kickerBump(g, p);
     if (bump > 0.01) {
       p.amt = +(p.amt + bump).toFixed(2);
+      if (p.pay) p.pay = Object.fromEntries(Object.entries(p.pay).map(([y, x]: any) => [y, +(x + bump).toFixed(2)]));
       notes.push(p.name + '’s trade kicker added ' + bump.toFixed(2) + 'M.');
     }
     p.kicker = 0;

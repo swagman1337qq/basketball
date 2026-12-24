@@ -1147,6 +1147,7 @@ function ContractEditor({ vm, p, mut, grid }: { vm: VM; p: any; mut: (f: (p: any
           onValue={v =>
             mut(q => {
               q.amt = v;
+              delete q.pay; // from here on his raises apply
             })
           }
           suffix="$M"
@@ -1179,6 +1180,7 @@ function ContractEditor({ vm, p, mut, grid }: { vm: VM; p: any; mut: (f: (p: any
           onValue={v =>
             mut(q => {
               q.raise = v / 100;
+              delete q.pay;
             })
           }
           suffix="%"
@@ -1272,7 +1274,7 @@ function ContractEditor({ vm, p, mut, grid }: { vm: VM; p: any; mut: (f: (p: any
                 width={90}
                 onValue={v =>
                   mut(q => {
-                    q.ext = { ...q.ext, amt: v };
+                    q.ext = { ...q.ext, amt: v, pay: undefined };
                     delete q.ext.maxPct; // a God Mode dollar edit is an exact fixed amount
                   })
                 }

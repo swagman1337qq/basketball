@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isValidElement } from 'react';
 import { Game } from '../src/engine/Game';
-import { teamSalary } from '../src/engine/cba';
+import { apronSalary, capState, nums, teamSalary, unlikelyOf } from '../src/engine/cba';
 import { howAcquired, yearsWithTeam } from '../src/engine/txlog';
 import { BALANCED, loadRealRoster, PAST_FIELDS, REAL_RATINGS, syncPhotos, type RealRoster } from '../src/engine/realRoster';
 import { realTeamSpecs, SEAT } from '../src/data/realTeams';
@@ -123,10 +123,17 @@ function check(R: RealRoster) {
       assert(p.ctype === 'twoWay' && p.twoWay.tid >= 0 && p.exp === 2027, p.name + ': two-way');
       continue;
     }
-    assert(Math.abs(p.amt - c.sal[0] / 1e6) < 0.006, p.name + ': this season’s salary');
-    const last = 2026 + c.sal.length;
+    // What he counts this season, and to the cent in every season his deal and extension run (a max extension follows the cap).
+    const sal = [...c.sal, ...(c.ext?.sal || [])],
+      last = 2026 + sal.length,
+      lik = (c.likely?.[0] || 0) / 1e6;
+    assert(Math.abs(g.capHit(p) - lik - c.sal[0] / 1e6) < 0.02, p.name + ': this season’s cap hit');
+    assert(Math.abs(unlikelyOf(p) - (c.unlikely?.[0] || 0) / 1e6) < 0.006, p.name + ': bonuses he isn’t likely to earn stay apart');
     assert(g.salAt(p, last) > 0 && !g.salAt(p, last + 1), p.name + ': signed through ' + last);
-    assert(Math.abs(g.salAt(p, last) - c.sal[c.sal.length - 1] / 1e6) < 0.12, p.name + ': pay in his last season');
+    sal.forEach((x, i) => {
+      if (i && !(c.ext?.max && i >= c.sal.length))
+        assert(Math.abs(g.salAt(p, 2027 + i) - x / 1e6) < 0.021, p.name + ': pay in ' + (2027 + i));
+    });
   }
   s.teams.forEach((t: any) => {
     const ids = s.rosters[t.tid],
@@ -280,6 +287,47 @@ const { g: league, cut: over } = check(F),
   pay = league.state.teams.map((t: any) => teamSalary(league, league.state, t.tid)),
   full = process.argv[2] === 'season';
 assert.equal(over, 0, 'nobody is let go for room');
+// Payrolls, dead money included, as recorded on opening night (salaryswish.com, December 24, 2026); hard caps and exceptions.
+{
+  const s = league.state,
+    N = nums(league),
+    at = (nba: string) => s.teams.findIndex((t: any) => t.abbr === SEAT[nba]),
+    is = (n: string) => (Object.values(league.db.P) as any[]).find(p => p.rl && p.name === n);
+  const REAL = {
+    ATL: 201.08,
+    BOS: 198.72,
+    CHA: 168.58,
+    DET: 194.5,
+    GSW: 220.84,
+    HOU: 202.23,
+    MIL: 187.76,
+    NYK: 220.86,
+    PHI: 207.19,
+    SAS: 198.28,
+  };
+  for (const [k, v] of Object.entries(REAL))
+    assert(Math.abs(teamSalary(league, s, at(k)) - v) < 0.08, k + ': payroll ' + teamSalary(league, s, at(k)));
+  assert.equal(s.capRules, 'aprons', 'real players come with the NBA’s cap rules');
+  assert.equal(N.TAX, 200.4, 'and its tax line');
+  let capped = 0;
+  s.teams.forEach((t: any) => {
+    const c = capState(s, t.tid);
+    if (c.hardCap) capped++;
+    if (c.hardCap) assert(apronSalary(league, s, t.tid) <= N[c.hardCap as 'AP1'], t.abbr + ' starts under its hard cap');
+  });
+  assert.equal(capped, 24, 'teams hard-capped on opening night');
+  assert.equal(capState(s, at('CHA')).tpe.find((x: any) => x.from === 'LaMelo Ball').amt, 40.77, 'Charlotte’s exception');
+  assert.equal(capState(s, at('MIL')).dead.find((x: any) => x.name === 'Damian Lillard').amts[2030], 21.31, 'Milwaukee still pays Lillard');
+  const kid = is('Jaden McDaniels'),
+    vet = is('LeBron James'),
+    old = is('Mike Conley');
+  assert(kid.ext.pay == null && league.salAt(kid, 2030) === 40, 'an extension after three more seasons');
+  assert(vet.amt === 3.88 && old.amt > 3.8 && league.capHit(old) === 2.45, 'a one-year veteran minimum counts as the two-year one');
+  // His pay follows the contract season by season, in free agency and after the new year.
+  const uneven = is('Austin Reaves'),
+    was = [2028, 2029, 2030].map(y => league.salAt(uneven, y));
+  assert.deepEqual(was, [42.95, 46.25, 49.55]);
+}
 // Years with the team are real: they count from the season he joined it, and start over with a new team.
 {
   F.players.forEach(h => assert(h.team ? num(h.with, 2003, 2027) : !h.with, h.first + ' ' + h.last + ': the season he joined his team'));

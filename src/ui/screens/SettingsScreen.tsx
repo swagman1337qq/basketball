@@ -311,23 +311,23 @@ export function SettingsScreen({ vm }: { vm: VM }) {
           <div>
             <div>
               {vm.capRulesSet.v === 'aprons'
-                ? 'Aprons (challenge): the NBA’s current rules, with both aprons'
+                ? 'Aprons: the NBA’s current rules, with both aprons'
                 : vm.capRulesSet.v === 'hard'
                   ? 'One hard cap: a simpler cap no team can go over'
                   : 'Classic soft cap: the NBA’s rules before the aprons'}
             </div>
             <div style={{ fontSize: '12px', color: 'var(--color-neutral-700)' }}>
               {vm.capRulesSet.v === 'aprons'
-                ? 'The 2023 CBA. Above the 1st apron: no full mid-level or bi-annual, trades take back at most 100% of the salary sent out, and you can’t sign a player waived this season who earned more than the mid-level. Above the 2nd apron: no mid-level at all, no combining salaries in trades, your pick seven years out is frozen, and three seasons above it in five moves your first-rounder to the end of the round.'
+                ? 'The 2023 CBA. Above the 1st apron: no full mid-level or bi-annual, trades take back at most 100% of the salary sent out, and you can’t sign a player waived this season who earned more than the mid-level. Above the 2nd apron: no mid-level at all, no combining salaries in trades, your pick seven years out is frozen, and three seasons above it in five moves your first-rounder to the end of the round. Taking back more salary than you send, or combining salaries, hard-caps you for the season.'
                 : vm.capRulesSet.v === 'hard'
                   ? 'No aprons and none of their rules. You keep the soft cap and its exceptions, Bird rights, the luxury tax and the repeater tax, and one hard cap (at the old 2nd apron line) that no team can go over. Owners keep their payroll limits.'
                   : 'The NBA before 2023. Go as far over the tax as your owner will pay for, with the luxury tax and the repeater tax. One apron, which only matters as a hard cap: using the full mid-level or the bi-annual hard-caps you there for the season, and above it you get the smaller taxpayer mid-level. Over the cap, trades take back 175% (125% over the tax). No limits on combining salaries, frozen picks or buyouts.'}{' '}
-              Switch any time; leagues started before this setting existed use the aprons.
+              New leagues with real players start with the aprons, generated ones with the classic cap. Switch any time.
             </div>
           </div>
           <select className="input" value={vm.capRulesSet.v} onChange={e => vm.capRulesSet.set(e.target.value)} style={{ width: 'auto' }}>
             <option value="classic">Classic soft cap</option>
-            <option value="aprons">Aprons (challenge)</option>
+            <option value="aprons">Aprons (NBA today)</option>
             <option value="hard">One hard cap</option>
           </select>
         </div>

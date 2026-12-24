@@ -10,6 +10,7 @@
 //   npm run test:league                   the same with seeds 11, 12 and 3 seasons (offseasons included)
 //   npm run test:league:easy              the same with Settings → Easy contracts on
 //   npm run realism -- --aprons           the 2023 apron rules instead of the classic soft cap (Settings → Salary cap rules)
+//   npm run realism -- --real             the NBA's rosters, contracts and cap sheets (and its apron rules)
 //
 // A band is where real seasons sit with some room for a game league's spread; a failure means "look at this",
 // not always "this is wrong". Bands live in BANDS below.
@@ -17,6 +18,7 @@ import { appendFileSync, writeFileSync } from 'node:fs';
 import type { ShotEvent } from '../src/engine/sim';
 import { capState, nums, rosterMin, seasonMax, stdIds, teamSalary, twoWayIds, TWO_WAY_MAX, yosOf } from '../src/engine/cba';
 import { STAR_B } from '../src/engine/cbaFlow';
+import { loadRealRoster } from '../src/engine/realRoster';
 import { newLeague, offseason, playRegular, rostered } from './lib/headless.mts';
 
 const arg = (k: string, d: string) => {
@@ -28,6 +30,7 @@ if (shotReport) writeFileSync(shotReport, '');
 const contractReport = arg('contracts', '');
 if (contractReport) writeFileSync(contractReport, '');
 const easy = process.argv.includes('--easy-contracts'), // Settings → Easy contracts (cba.ts easyK)
+  real = process.argv.includes('--real') ? await loadRealRoster() : undefined,
   aprons = process.argv.includes('--aprons'), // Settings → Salary cap rules: the 2023 aprons (cba.ts capRules)
   seeds = arg('seeds', '11,12,13').split(',').map(Number),
   seasons = Math.max(1, +arg('seasons', '1'));
@@ -66,6 +69,8 @@ const BANDS: Record<string, [number, number]> = {
   // a little over, several top players changing teams a summer. Teams under the floor pay the shortfall at season's
   // end; this game has 0–9 of them on opening nights (most just under), so the band only catches a collapse.
   // Tax teams run low here (0–5 a season in the first years, NBA 5–10; FEATURE_MAP known issues), so 0 isn't a failure.
+  // The NBA itself started 2026-27 with 16 of them, and most of those contracts run on: REAL_TAX for a real league's
+  // second season.
   'tax teams': [0, 12],
   'max deals': [15, 45],
   'league payroll / cap': [0.95, 1.2],
@@ -73,14 +78,14 @@ const BANDS: Record<string, [number, number]> = {
   'top-30 who changed teams': [0, 10],
 };
 
+const REAL_TAX: [number, number] = [0, 18];
 // The best record averaged over the seasons of a run (NBA about .79, 65 wins; this game .79–.80 over 27–36 seasons).
 const BEST_AVG: [number, number] = [0.7, 0.845];
 
 type Row = { name: string; v: number; band: [number, number]; ok: boolean };
 const results: { seed: number; season: number; rows: Row[]; broken: string[] }[] = [];
 
-function check(rows: Row[], name: string, v: number) {
-  const band = BANDS[name];
+function check(rows: Row[], name: string, v: number, band = BANDS[name]) {
   rows.push({ name, v, band, ok: isFinite(v) && v >= band[0] && v <= band[1] });
 }
 
@@ -157,7 +162,7 @@ function economy(g: any, rows: Row[], before: Map<number, number>): string[] {
       );
     if (std < rosterMin(s)) out.push(T.abbr + ' has ' + std + ' players, under the roster minimum of ' + rosterMin(s));
   });
-  check(rows, 'tax teams', pay.filter((x: number) => x > N.TAX).length);
+  check(rows, 'tax teams', pay.filter((x: number) => x > N.TAX).length, real && Y === 2028 ? REAL_TAX : BANDS['tax teams']);
   check(
     rows,
     'max deals',
@@ -259,7 +264,7 @@ function observeShot(players: Map<number, Map<string, ShotBucket>>, shot: Readon
 
 const t0 = Date.now();
 for (const seed of seeds) {
-  const g: any = newLeague(seed);
+  const g: any = newLeague(seed, real);
   if (easy) g.setState({ easyContracts: true });
   if (aprons) g.setState({ capRules: 'aprons' });
   const start = rostered(g),

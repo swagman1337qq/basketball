@@ -471,6 +471,27 @@
 .trade-board .trade-board-checks span {
   color: var(--color-neutral-700);
 }
+.trade-board .trade-board-match {
+  order: 0;
+  font-size: 14px;
+}
+.trade-board .trade-board-match h4 {
+  margin: 0 0 3px;
+  font-size: inherit;
+}
+.trade-board .trade-board-match > div {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 6px;
+}
+.trade-board .trade-board-match ul {
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+.trade-board .trade-board-match-cap {
+  color: var(--gm-bad);
+}
 .trade-board .trade-board-message {
   order: 1;
   padding: 7px;

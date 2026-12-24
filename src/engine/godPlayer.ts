@@ -133,6 +133,7 @@ const HISTORY = [
   'waived',
   'leftAsFA',
   'exp',
+  'pay',
   'ctype',
   'opt',
   'kicker',
