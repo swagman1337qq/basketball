@@ -69,7 +69,9 @@ BKN, SEA → OKC).
 
 ## Photos
 
-From Wikimedia Commons, found through each player's Wikidata entry (matched by name and birth date). Only free licenses: public
+From Wikimedia Commons, found through each player's Wikidata entry (matched by name and birth date), or by a search for his name
+where it has none. 491 of the 585 have one. Every crop was looked at, and where a photo shows several people the player was picked by
+its caption and his jersey number; photos of someone else, or with the face hidden, were left out. Only free licenses: public
 domain, CC0, CC BY and CC BY-SA. Each is cropped to 3:4 around the face, with no other change. `src/data/photoCredits.json` holds
 the credit the license asks for: photo → player, photographer, license, license page, source page. The file name ends in a piece of
 the picture's fingerprint, so a replaced photo gets a new name and no browser shows the old one.
