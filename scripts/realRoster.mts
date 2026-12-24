@@ -3,6 +3,7 @@
 // normal new league is untouched; a save keeps it all; the league opens on opening night, 0–0, and plays its games.
 // Run: npx tsx scripts/realRoster.mts [season]   ("season": the real league plays all 82 games, with leaders)
 import assert from 'node:assert/strict';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isValidElement } from 'react';
@@ -12,7 +13,7 @@ import { BALANCED, loadRealRoster, PAST_FIELDS, REAL_RATINGS, syncPhotos, type R
 import { realTeamSpecs, SEAT } from '../src/data/realTeams';
 import { FRANCHISES } from '../src/data/franchises';
 import { defaultTeamSpecs } from '../src/data/world';
-import { PlainPortrait, RealPortrait } from '../src/engine/PlainPortrait';
+import { officialHeadshot, PlainPortrait, RealPortrait } from '../src/engine/PlainPortrait';
 import { POS_GROUP } from '../src/engine/ratings';
 import { mulberry32 } from '../src/engine/rng';
 import { clr, playRegular } from './lib/headless.mts';
@@ -277,6 +278,25 @@ const { g: league, cut: over } = check(F),
   pay = league.state.teams.map((t: any) => teamSalary(league, league.state, t.tid)),
   full = process.argv[2] === 'season';
 assert.equal(over, 0, 'nobody is let go for room');
+{
+  const real = (Object.values(league.db.P) as any[]).filter(p => p.rl);
+  const urls = real.map(p => officialHeadshot(p.name)).filter(Boolean);
+  assert.equal(new Set(urls).size, real.length - 3, 'unique NBA links apart from three known placeholders');
+  const luka = real.find(p => p.name === 'Luka Dončić');
+  const portrait = (p: any) => renderToStaticMarkup(league.faceEl(p.id, -1));
+  assert(!portrait(luka).includes('nba.com'));
+  league.setState({ officialHeadshots: true });
+  assert(portrait(luka).includes('https://cdn.nba.com/headshots/nba/latest/260x190/1629029.png'));
+  assert(portrait(real.find(p => p.name === 'Henri Veesaar')).includes('faces/henri-veesaar'));
+  assert(!officialHeadshot('Unknown player'));
+  luka.faceImg = 'custom.png';
+  assert(portrait(luka).includes('custom.png'));
+  delete luka.faceImg;
+  const loaded = Game.load(JSON.parse(JSON.stringify(league.toSave())));
+  assert(renderToStaticMarkup(loaded.faceEl(luka.id, -1)).includes('1629029.png'));
+  league.setState({ officialHeadshots: false });
+  assert(!portrait(luka).includes('nba.com'));
+}
 assert(league.state.season === 2027 && league.state.phase === 'regular' && league.state.day === 0, 'opening night');
 assert(
   league.state.teams.every((t: any) => t.w === 0 && t.l === 0),

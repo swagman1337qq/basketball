@@ -69,6 +69,14 @@ BKN, SEA → OKC).
 
 ## Photos
 
+In real-player leagues, **Add portrait** under the player's picture replaces the face editor for all players, including future draft classes. Each upload is cropped to 240 × 320 and saved with that player in the league. **Remove upload** restores the default.
+
+Real-player leagues can opt in to NBA.com photos in Settings. The game requests the 260 × 190 PNG for the player's NBA ID only when the portrait is in view. No official image files are bundled. Uploaded images take precedence. The local photo or grey figure stays visible while the NBA photo loads, if the request fails, or for three known placeholder IDs.
+
+The name-to-ID table in `src/data/nbaPortraitIds.json` matches the names in this season's roster. The IDs come from the [SportsDataverse player crosswalks](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/nba_crosswalk) for 2026 and 2027 and [NBA player pages](https://www.nba.com/players) for missing entries. New roster names need a verified ID to use official photos.
+
+### Built-in photos
+
 From Wikimedia Commons, found through each player's Wikidata entry (matched by name and birth date), or by a search for his name
 where it has none. 491 of the 585 have one. Every crop was looked at, and where a photo shows several people the player was picked by
 its caption and his jersey number; photos of someone else, or with the face hidden, were left out. Only free licenses: public

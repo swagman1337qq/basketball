@@ -29,6 +29,21 @@ export function SettingsScreen({ vm }: { vm: VM }) {
             {vm.themeLabel}
           </button>
         </div>
+        {vm.ctx.gm.db.real && (
+          <label
+            style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 0', borderBottom: '1px solid var(--color-divider)' }}
+          >
+            <span style={{ flex: '0 0 180px', fontFamily: 'var(--font-heading)', fontSize: 17, fontWeight: 600 }}>NBA headshots</span>
+            <span style={{ flex: 1, color: 'var(--color-neutral-700)' }}>
+              Load official photos from NBA.com as you browse. Your uploads take priority. Missing photos use the built-in portraits.
+            </span>
+            <input
+              type="checkbox"
+              checked={!!vm.ctx.s.officialHeadshots}
+              onChange={e => vm.ctx.gm.setState({ officialHeadshots: e.target.checked })}
+            />
+          </label>
+        )}
         <div
           style={{
             display: 'grid',

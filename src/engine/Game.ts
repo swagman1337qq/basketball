@@ -234,7 +234,7 @@ import {
 import { faceSvg, makeFace } from './faces';
 import { hopelessPicks, hopelessReport, hopelessTid, makeHopeless } from './startRoster';
 import { realContracts, retieTwoWays, seatReal, type RealRoster } from './realRoster';
-import { PlainPortrait, RealPortrait } from './PlainPortrait';
+import { officialHeadshot, OfficialPortrait, PlainPortrait, RealPortrait } from './PlainPortrait';
 import { realTeamSpecs } from '../data/realTeams';
 import { mulberry32, nextRandom } from './rng';
 import { drawLottery, expectedByRank, expectedPick, firstRoundOrder, lotteryField, lotteryOdds } from './lottery';
@@ -1949,7 +1949,11 @@ export class Game {
         alt: '',
         style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
       });
-    if (p?.rl) return p.photo ? createElement(RealPortrait, { key: p.photo, ph: p.photo }) : createElement(PlainPortrait); // a real player (realRoster.ts)
+    if (p?.rl) {
+      const url = this.state?.officialHeadshots && officialHeadshot(p.name);
+      if (url) return createElement(OfficialPortrait, { key: url, url, ph: p.photo });
+      return p.photo ? createElement(RealPortrait, { key: p.photo, ph: p.photo }) : createElement(PlainPortrait);
+    }
     const t = tid >= 0 && this.state?.teams[tid],
       f = this.face(pid),
       cols = t && t.colors ? t.colors : undefined;
