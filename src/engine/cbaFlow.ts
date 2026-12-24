@@ -41,7 +41,10 @@ import {
   twoWayIds,
   yosOf,
   easyK,
+  barredFrom,
+  BARRED,
 } from './cba';
+import { inRound } from './pickRules';
 import {
   acceptance,
   CONTEND_PREM_BIRD,
@@ -545,6 +548,7 @@ export function answerOfferSheet(g: Game, id: string, match: boolean) {
 // and the years bend to what he cares about (money, a ring, security, a long deal while he's young).
 // Done with you: no call, he just signs (and the agent lets you know).
 export function stayWith(g: Game, s: any, tid: number, p: any): { x: number; why: string[] } {
+  if (barredFrom(p, tid)) return { x: -1, why: [BARRED] };
   if (p.noResign?.tid === tid && p.noResign.season === g.Y)
     return { x: -1, why: ['He asked for a trade and you kept him. He’s done with you.'] };
   const T = s.teams[tid],
@@ -888,7 +892,7 @@ export function signDraftee(
   user: boolean,
 ) {
   const rd = pk.rd || 1,
-    n = rd === 1 ? pk.n : pk.n - s.teams.length,
+    n = inRound(s.picks, pk),
     Y = g.Y,
     deal = rookieDeal(g, n, rd),
     N = nums(g);
@@ -1042,7 +1046,7 @@ export function openFreeAgency(g: Game, s: any) {
         clause: 'Buyout',
         fee: 2.5,
       };
-      Object.assign(p, { cls: 0, dr: { rd: pk.rd || 1, pick: pk.rd === 2 ? pk.n - s.teams.length : pk.n }, draft: Y });
+      Object.assign(p, { cls: 0, dr: { rd: pk.rd || 1, pick: inRound(s.picks, pk) }, draft: Y });
       box.overseas.push(pk.pid);
       return;
     }
@@ -1110,12 +1114,13 @@ export function openFreeAgency(g: Game, s: any) {
       }
       if (p.exp > Y) return true;
       // Contract up. Restricted free agency for rookie-scale players and young veterans.
-      const gone = user && p.noResign?.tid === t && p.noResign.season === Y; // asked for a trade and you kept him (tradeRequests.ts): he walks
+      const banned = barredFrom(p, t), // the league doesn't let this team sign him again (realEvents.ts)
+        gone = banned || (user && p.noResign?.tid === t && p.noResign.season === Y); // asked for a trade and you kept him (tradeRequests.ts): he walks
       const qo = qoEligible(g, p) && !p.optDeclined && !gone ? qoFor(g, p) : 0,
         wantQo = qo > 0 && (user ? (dec['qo' + id] ?? g.fair(p.ovr) >= qo * 0.8) : g.fair(p.ovr) >= qo * 0.85);
       const exp0 = p.exp;
       p.prevAmt = p.amt;
-      p.birdTid = t;
+      p.birdTid = banned ? null : t;
       p.ask = p.ask0 = askOf(g, p);
       p.exp = Y + prefYears(p);
       delete p.optDeclined;
@@ -1153,10 +1158,14 @@ export function openFreeAgency(g: Game, s: any) {
       if (gone) {
         p.birdTid = null;
         delete p.rfa;
-        note(
-          t,
-          p.name + '’s contract expired. He asked for a trade and you kept him, so he won’t re-sign: he’s an unrestricted free agent',
-        );
+        if (user)
+          note(
+            t,
+            p.name +
+              '’s contract expired. ' +
+              (banned ? BARRED : 'He asked for a trade and you kept him, so he won’t re-sign.') +
+              ' He’s an unrestricted free agent.',
+          );
       } else if (user) {
         if (dec['let' + id]) letGo.push(id);
         else
@@ -1331,7 +1340,7 @@ export function aiFreeAgencyDay(g: Game, s: any, box: Box, lgLog: any[], offerSh
       (a, b) => (b === p.birdTid ? 1 : 0) - (a === p.birdTid ? 1 : 0) || under(b) - under(a) || Math.max(0, room(b)) - Math.max(0, room(a)),
     );
     for (const t of teams) {
-      if (p.noResign?.tid === t && p.noResign.season === g.Y) continue; // he left this team (or asked out of it)
+      if (barredFrom(p, t) || (p.noResign?.tid === t && p.noResign.season === g.Y)) continue; // he left this team (or asked out of it), or the league forbids it
       const ids = box.rosters[t],
         std = stdIds(g, ids).length,
         depth = ids.map(x => P[x].ovr).sort((a, b) => b - a),
@@ -1473,7 +1482,7 @@ export function floorSigning(g: Game, s: any, box: Box, tid: number, lgLog: any[
   const id = box.fa
     .filter(x => {
       const p = P[x];
-      return p && !p.retired && !p.rfa && !p.abroad && p.ovr >= 45;
+      return p && !p.retired && !p.rfa && !p.abroad && p.ovr >= 45 && !barredFrom(p, tid);
     })
     .sort((x, y) => P[y].ovr - P[x].ovr)[0];
   if (id == null) return false;
@@ -1548,7 +1557,7 @@ export function fillRoster(g: Game, s: any, box: Box, tid: number, lgLog: any[],
     lim = easyK(g) ? Infinity : hc === 'AP1' ? N.AP1 : hc === 'AP2' ? N.AP2 : Infinity,
     room = () => lim - apronSalary(g, { ...s, rosters: box.rosters, cap: box.cap, fa: box.fa }, tid);
   while (stdIds(g, box.rosters[tid]).length < to && box.fa.length) {
-    const free = box.fa.filter(x => !P[x].rfa),
+    const free = box.fa.filter(x => !P[x].rfa && !barredFrom(P[x], tid)),
       budget = lim < Infinity ? room() - Math.max(0, to - stdIds(g, box.rosters[tid]).length - 1) * N.min(0) : Infinity,
       fits = lim < Infinity ? free.filter(x => N.min(Math.min(2, yosForContract(g, P[x]))) <= budget + 1e-6) : free;
     const id = fits.sort((a, b) => P[b].ovr - P[a].ovr)[0];

@@ -6,7 +6,7 @@
 import type { Game } from './Game';
 
 export interface Tx {
-  k: 'draft' | 'sign' | 'waive' | 'trade' | 'expansion' | 'retire' | 'abroad' | 'extend' | 'request' | 'god';
+  k: 'draft' | 'sign' | 'waive' | 'trade' | 'expansion' | 'retire' | 'abroad' | 'extend' | 'request' | 'league' | 'god';
   season: number;
   date: string;
   tid?: number;

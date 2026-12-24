@@ -10,8 +10,10 @@
 //   · Streaks, by the team whose own pick it is (not whoever holds it now): no No. 1 pick in
 //     consecutive drafts, and no top-5 pick in three straight drafts. A drawn team that can't
 //     take the slot is skipped and the draw is repeated.
-// The rest of the first round follows, worst record first.
+// The rest of the first round follows, worst record first. A team whose own first the league took away (pickRules.ts
+// lostPick) has no balls and no place in the round, so everyone behind it moves up one.
 import type { Game } from './Game';
+import { lostPick } from './pickRules';
 
 export type Tier = 'bottom' | 'out' | 'playin' | 'loser78';
 export const BALLS: Record<Tier, number> = { bottom: 2, out: 3, playin: 2, loser78: 1 };
@@ -25,7 +27,7 @@ export const FLOOR = 12;
 
 export interface LotTeam {
   tid: number | null; // null: the 7-v-8 loser isn't known yet (see cand)
-  cand?: number[]; // the two teams who could be that loser
+  cand?: number[]; // the two teams who could be that loser (one, if the other has no first-round pick)
   conf: string;
   seed: number;
   tier: Tier;
@@ -65,7 +67,8 @@ function streaks(g: Game, s: any, tid: number) {
 export function lotteryField(g: Game, s: any): Field {
   const teams: LotTeam[] = [],
     confs = ['West', 'East'],
-    cmp = worstFirst(g, s);
+    cmp = worstFirst(g, s),
+    has = (t: number) => !lostPick(s, g.Y, t);
   const seedsOf = (c: string): number[] => (s.seeds?.[c] && s.playin ? s.seeds[c] : g.seeds(s, c));
   let projected = false;
   const out: { tid: number; conf: string; seed: number }[] = [];
@@ -76,10 +79,12 @@ export function lotteryField(g: Game, s: any): Field {
     [8, 9].forEach(
       i =>
         sd[i] != null &&
+        has(sd[i]) &&
         teams.push({ tid: sd[i], conf: c, seed: i + 1, tier: 'playin', balls: BALLS.playin, noOne: false, noTop5: false, why: [] }),
     );
     if (sd[6] == null || sd[7] == null) return;
     if (A?.done) {
+      if (!has(A.l)) return;
       teams.push({
         tid: A.l,
         conf: c,
@@ -92,9 +97,11 @@ export function lotteryField(g: Game, s: any): Field {
       });
     } else {
       projected = true;
+      const cand = [sd[6], sd[7]].filter(has);
+      if (!cand.length) return;
       teams.push({
         tid: null,
-        cand: [sd[6], sd[7]],
+        cand,
         conf: c,
         seed: 7,
         tier: 'loser78',
@@ -108,15 +115,17 @@ export function lotteryField(g: Game, s: any): Field {
   if (!s.playin) projected = true;
   out
     .sort((a, b) => cmp(a.tid, b.tid))
-    .forEach((x, i) =>
-      teams.push({ ...x, tier: i < 3 ? 'bottom' : 'out', balls: i < 3 ? BALLS.bottom : BALLS.out, noOne: false, noTop5: false, why: [] }),
+    .forEach(
+      (x, i) =>
+        has(x.tid) &&
+        teams.push({ ...x, tier: i < 3 ? 'bottom' : 'out', balls: i < 3 ? BALLS.bottom : BALLS.out, noOne: false, noTop5: false, why: [] }),
     );
   teams.forEach(x => {
     if (x.tid != null) Object.assign(x, streaks(g, s, x.tid));
   });
   // Display order: bottom three, then the rest of the non-play-in teams, then the play-in teams, each worst record first.
   const rank: Record<Tier, number> = { bottom: 0, out: 1, playin: 2, loser78: 3 };
-  const rec = (x: LotTeam) => (x.tid != null ? x.tid : x.cand![1]);
+  const rec = (x: LotTeam) => x.tid ?? x.cand![x.cand!.length - 1];
   teams.sort((a, b) => rank[a.tier] - rank[b.tier] || cmp(rec(a), rec(b)));
   return { teams, projected };
 }
@@ -239,10 +248,10 @@ export function firstRoundOrder(g: Game, s: any, drawn?: number[]) {
       .map(i => ({ i, e: expectedPick(lotteryOdds(f.teams)[i]) }))
       .sort((a, b) => a.e - b.e)
       .map(x => x.i);
-  const lotT = lotIdx.map(i => f.teams[i].tid ?? f.teams[i].cand![1]);
+  const lotT = lotIdx.map(i => f.teams[i].tid ?? f.teams[i].cand![f.teams[i].cand!.length - 1]);
   const rest = s.teams
     .map((t: any) => t.tid)
-    .filter((t: number) => !lotT.includes(t))
+    .filter((t: number) => !lotT.includes(t) && !lostPick(s, g.Y, t))
     .sort(cmp);
   return { field: f, lot: lotIdx, order: [...lotT, ...rest] };
 }

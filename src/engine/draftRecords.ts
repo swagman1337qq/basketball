@@ -10,7 +10,8 @@ export function draftClassRecords(g: Game, year: number) {
     if (key.startsWith(year + '-') && value?.pid != null) used.set(value.pid, { n: value.n, rd: +key.split('-')[1], tid: value.tid });
   const indexed = new Set<number>(g.db.cls?.[year] || []);
   const teamsThen = (Object.values(g.state.teamHist || {}) as any[][]).filter(rows => rows.some(row => row.season === year)).length;
-  const roundSize = teamsThen || (year < (g.db.firstSeason || 2027) ? 30 : g.state.teams.length);
+  const firsts = Object.keys(g.state.lotHist?.[year] || {}).length, // the first round's picks that year (shorter when the league took one away)
+    roundSize = firsts || teamsThen || (year < (g.db.firstSeason || 2027) ? 30 : g.state.teams.length);
   return (Object.values(g.db.P) as any[])
     .filter(p => used.has(p.id) || draftYearOf(p) === year || (indexed.has(p.id) && !p.dr))
     .map(p => {

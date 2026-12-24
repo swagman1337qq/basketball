@@ -128,7 +128,7 @@ export function extAsk(g: Game, p: any): { amt: number; years: number } {
 
 // Which of his complaints, if any, is bad enough to ask out over, and fits who he is.
 function causeOf(g: Game, s: any, tid: number, p: any, hap: number, factors: [string, number][]): ReqCause | null {
-  if (hap >= 35) return null;
+  if (hap >= 35 || p.barred?.tid === tid) return null; // barred: the league doesn't let this team trade him (realEvents.ts)
   const neg = factors.filter(f => f[1] < 0),
     total = neg.reduce((a, f) => a + f[1], 0);
   if (total > -10) return null;

@@ -299,9 +299,7 @@ function DraftBoard({ vm }: { vm: VM }) {
         >
           {vm.dr.isCurrent && (
             <>
-              <div className="draft-kicker">
-                {clockPick ? 'Round ' + (clockPick.n > s.teams.length ? 2 : 1) + ' · Overall #' + clockPick.n : cls + ' draft'}
-              </div>
+              <div className="draft-kicker">{clockPick ? 'Round ' + clockPick.rd + ' · Overall #' + clockPick.n : cls + ' draft'}</div>
               <strong className="draft-clock-team">
                 {clockPick && (
                   <span className="draft-clock-logo" aria-hidden="true">

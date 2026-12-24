@@ -355,7 +355,7 @@ export function SettingsScreen({ vm }: { vm: VM }) {
                 ? 'Trade offers, agents’ calls and the owner’s questions can expire while you sim. Free agency still stops for offer sheets and agents’ calls.'
                 : vm.mailStopSet.v === 'all'
                   ? 'News from around the league, awards and updates stop the sim too, until you open the Mailbox.'
-                  : 'A trade offer, an agent’s call, a player’s request, an owner’s question or payroll order, and the owner’s year-end letter stop the sim. News and updates wait in the Mailbox.'}
+                  : 'A trade offer, an agent’s call, a player’s request, an owner’s question or payroll order, a league punishment and the owner’s year-end letter stop the sim. News and updates wait in the Mailbox.'}
             </div>
           </div>
           <select className="input" value={vm.mailStopSet.v} onChange={e => vm.mailStopSet.set(e.target.value)} style={{ width: 'auto' }}>

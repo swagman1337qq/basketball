@@ -39,6 +39,8 @@ const REAL: [nba: string, club: string, div: string][] = [
 ];
 // NBA team code → this game's team
 export const SEAT: Record<string, string> = Object.fromEntries(REAL.map(([nba, club]) => [nba, club]));
+// NBA team code → its place in a real-player league (tid), whatever the club has been renamed or moved to since
+export const SEAT_TID: Record<string, number> = Object.fromEntries(REAL.map(([nba], i) => [nba, i]));
 
 export const realTeamSpecs = (): TeamSpec[] => {
   const own = defaultTeamSpecs();

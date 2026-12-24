@@ -347,6 +347,11 @@ export function capHold(g: Game, s: any, p: any, avg?: number) {
   return +Math.min(maxFor(g, s, p, p.birdTid).amt, Math.max(N.min(yosForSeason(g, p, contractSeason(g, s))), prev * r)).toFixed(2);
 }
 
+// The league forbids a team a player (realEvents.ts): p.barred = { tid, ruled }. While the league looks into his contract the
+// team can't trade or extend him; once it has ruled, it can't trade him, sign him or bring him back.
+export const barredFrom = (p: any, tid: number): boolean => !!p?.barred?.ruled && p.barred.tid === tid;
+export const BARRED = 'The league doesn’t allow this team to sign him again.';
+
 // ── Team cap state (kept for every team in s.cap[tid]) ────────────────────────────
 export function capState(s: any, tid: number) {
   const c = (s.cap || {})[tid] || {};
@@ -460,6 +465,10 @@ export function signingMethods(g: Game, s: any, tid: number, p: any): Method[] {
     const lim = Math.min(hard, hardCap === 'AP1' ? N.AP1 : hardCap === 'AP2' ? N.AP2 : Infinity),
       fit = key === 'twoWay' ? Infinity : lim - asal - (lim < Infinity ? owed : 0);
     const mf = +Math.min(max, maxFirst, fit).toFixed(2);
+    if (barredFrom(p, tid)) {
+      ok = false;
+      why = BARRED;
+    }
     if (ok && fit < Math.min(maxFirst, minS) - 0.005) {
       ok = false;
       why = why || 'Would put you over ' + capLineName(g, lim === N.AP1 ? 'AP1' : 'AP2');
@@ -1015,7 +1024,17 @@ export function checkTrade(g: Game, s: any, a: number, b: number, fromA: number[
         );
     });
     out.forEach(id => {
-      if (P[id].ntc && !s.god) errs.push(P[id].name + ' has a no-trade clause and won’t waive it.');
+      const q = P[id];
+      if (q.ntc && !s.god) errs.push(q.name + ' has a no-trade clause and won’t waive it.');
+      if (q.barred?.tid === tid && !s.god)
+        errs.push(
+          q.barred.ruled
+            ? 'The league doesn’t allow ' + nm + ' to trade ' + q.name + '.'
+            : 'The league is looking into ' + q.name + '’s contract, so ' + nm + ' can’t trade him.',
+        );
+    });
+    inn.forEach(id => {
+      if (barredFrom(P[id], tid) && !s.god) errs.push('The league doesn’t allow ' + nm + ' to bring ' + P[id].name + ' back.');
     });
     if (s.phase === 'regular' && s.day > g.ruleSlot(DAY.TRADE_DEADLINE))
       errs.push('The trade deadline (' + g.fmtS(g.ruleSlot(DAY.TRADE_DEADLINE)) + ') has passed.');
@@ -1204,7 +1223,8 @@ export function describeContract(g: Game, p: any) {
       ? ' · ' + (p.opt.kind === 'player' ? 'player' : 'team') + ' option ' + (p.opt.season - 1) + '–' + String(p.opt.season).slice(2)
       : '') +
     (p.kicker ? ' · ' + Math.round(p.kicker * 100) + '% trade kicker' : '') +
-    (p.ntc ? ' · no-trade clause' : '')
+    (p.ntc ? ' · no-trade clause' : '') +
+    (p.barred && g.tidOf(g.state.rosters, p.id) === p.barred.tid ? ' · can’t be traded' : '')
   );
 }
 
@@ -1219,6 +1239,8 @@ export function extWindow(g: Game, s: any, p: any): { ok: boolean; kind: 'rookie
     ph = s.phase,
     fa = ph === 'fa',
     fd = fa ? g.faDayOf(s) : 0;
+  if (p.barred && g.tidOf(s.rosters, p.id) === p.barred.tid)
+    return { ok: false, kind: null, why: p.barred.ruled ? BARRED : 'The league is looking into his contract.', left: 0 };
   const offWin = (fa && fd >= 6) || ph === 'preseason' || (ph === 'regular' && s.day === 0);
   const left = fa ? p.exp - Y : p.exp - Y + 1; // seasons left on the deal, counting the current one
   const july = (y: number) => 'July 6, ' + y;

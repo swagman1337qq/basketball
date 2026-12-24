@@ -3,6 +3,7 @@
 // results once it's drawn.
 import type { VM } from '../vm';
 import { h4Style, Link, muted, td, th } from '../kit';
+import { forfeitNote } from '../../engine/pickRules';
 import { BALLS, FLOOR, TIER_LABEL, expectedPick, liveNo1, lotteryField, lotteryOdds, type LotTeam, type Tier } from '../../engine/lottery';
 
 const TIER_SHORT: Record<Tier, string> = { bottom: 'Bottom 3', out: 'Missed play-in', playin: 'Play-in 9/10', loser78: '7 v 8 loser' };
@@ -287,6 +288,7 @@ export function LotteryScreen({ vm }: { vm: VM }) {
               play-in losers aren’t known yet, so both candidates are shown.
             </>
           )}
+          {forfeitNote(s, gm.Y) && <div style={{ ...muted, marginTop: 4 }}>{forfeitNote(s, gm.Y)}</div>}
         </div>
         {s.phase === 'lottery' && (
           <button className="btn btn-primary" onClick={() => gm.runLottery()}>

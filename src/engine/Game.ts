@@ -16,7 +16,8 @@ import { darkoUpdate, hollingerU, PER_TEAM_FIELDS } from './advanced';
 import { PRESET_CARDS, retuneCarriers, upgradePresetCard } from './playerCard';
 import { allStarDay, runAllStar } from './allStar';
 import { placeNamedOwners, stampOwnerBgs } from './owners';
-import { protFactor, protLabel, settlePickRules } from './pickRules';
+import { expansionNotice, openRealEvents, realEventsTick, realExpansion } from './realEvents';
+import { lostPick, pickList, protFactor, protLabel, settlePickRules } from './pickRules';
 import { LOUD_COLORS, LOUD_V2, LOUD_V4, LOUD_V6, LOUD_V7, PALETTE_V } from '../data/palette';
 import { realign } from '../data/geo';
 import { CLASSIC_COLORS } from '../data/franchises';
@@ -504,6 +505,8 @@ export class Game {
     syncHeadCoaches(g, g.state); // and a head coach for every AI team (coachCareer.ts)
     ensureAnalytics(g); // an analytics department for each of your teams (analytics.ts)
     if (opts.real?.openingInjuries) applyOpeningInjuries(g, opts.real.openingInjuries);
+    if (opts.real) openRealEvents(g); // what the league did over the summer (realEvents.ts)
+    g.mailNotices();
     return g;
   }
 
@@ -677,17 +680,20 @@ export class Game {
     return out;
   }
 
+  // Notices written while a league was being made or loaded, sent on to the Mailbox (setState).
+  private mailNotices() {
+    const n = this.state.notices;
+    if (!n?.length) return;
+    this.state.notices = [];
+    this.setState({ notices: n });
+  }
   static load(data: SaveData) {
     const g = new Game();
     data = { db: decodeDb(data.db), state: decodeState(data.state) }; // compact saves (saveCodec.ts)
     g.db = { ...data.db, C: countries() };
     g.state = { ...data.state, ...TRANSIENT, simming: null, screen: data.state.screen === 'game' ? 'dash' : data.state.screen };
     if (g.state.gm && g.state.gm.y0 == null) g.state.gm = { ...g.state.gm, y0: g.Y - ((g.state.career?.seasons || []).length || 0) }; // older saves: your age counts from your first season (gmCareer.gmAge)
-    if (g.state.notices?.length) {
-      const n = g.state.notices;
-      g.state.notices = [];
-      g.setState({ notices: n });
-    } // pop-ups from older saves go to the Mailbox
+    g.mailNotices(); // pop-ups from older saves go to the Mailbox
     if ((g.db.v || 1) < 2) g.migrateV1();
     if (g.state.capRules == null) g.state.capRules = 'aprons'; // 2026-12-05: leagues made before the classic cap keep their aprons
     // 2026-12-05: Summer League keeps no stats: drop the lines profiles kept (p.sl, up to three summers) and close an
@@ -1780,8 +1786,8 @@ export class Game {
   // Mail you haven't read (new Mailbox items, an unopened owner letter) holds the game: no sims, no next
   // phase, until you open the Mailbox. Not in Spectator Mode.
   // What holds the sim (s.mailStop, Settings → Mail stops the sim, 2026-12-05): by default only unread mail that
-  // needs your answer (a live trade offer, an agent's call, a player's request, an owner's question or payroll order)
-  // and the owner's year-end letter; 'all' stops for every new message, 'none' for nothing.
+  // needs your answer (a live trade offer, an agent's call, a player's request, an owner's question or payroll order), a
+  // league punishment (m.stop, realEvents.ts) and the owner's year-end letter; 'all' stops for every new message, 'none' for nothing.
   mailWaiting(s = this.state): number {
     if (s.spectator || s.mailStop === 'none') return 0;
     const unread = Math.max(0, (s.mailSeq || 0) - (s.mailRead || 0)),
@@ -1794,7 +1800,7 @@ export class Game {
   mailNeedsAnswer(s: any, m: any): boolean {
     if (m.offerId) return (s.inOffers || []).some((o: any) => o.id === m.offerId);
     if (m.callId) return (s.agentCalls || []).some((c: any) => c.id === m.callId);
-    if (m.reqPid != null) return true;
+    if (m.reqPid != null || m.stop) return true;
     if (m.inboxItem) {
       const live = this.clubOf(s, m.inboxTid)?.inbox?.find((x: any) => x.mailId === m.id) || m.inboxItem;
       return !live.done || (live.kind === 'mandate' && !live.resolved);
@@ -2816,10 +2822,7 @@ export class Game {
       tkTheirs: [],
       tMsg: null,
       assets: d.assets.map(a => ({ ...a })),
-      picks: [
-        ...d.order.map((orig, i) => ({ n: i + 1, rd: 1, orig, pid: null })),
-        ...d.order.map((orig, i) => ({ n: d.order.length + i + 1, rd: 2, orig, pid: null })),
-      ],
+      picks: pickList(d.order, d.order),
       pi: 0,
       dClass: 2027,
       adv: {},
@@ -4639,10 +4642,7 @@ export class Game {
       const demoted = rulesOf(s) === 'aprons' ? r1.filter(t => (s.cap?.[t]?.ap2Hist || []).slice(-5).filter(Boolean).length >= 3) : [];
       const first = [...r1.filter(t => !demoted.includes(t)), ...demoted],
         second = s.teams.map(t => t.tid).sort((a, b) => byW(a, b) || a - b);
-      const picks = [
-        ...first.map((orig, i) => ({ n: i + 1, rd: 1, orig, pid: null })),
-        ...second.map((orig, i) => ({ n: first.length + i + 1, rd: 2, orig, pid: null })),
-      ];
+      const picks = pickList(first, second);
       if (demoted.length)
         lgLog0.push(
           ...demoted.map(t => ({
@@ -5105,7 +5105,8 @@ export class Game {
       if (left > 0) this.advanceFA(left);
     }
     let dealNote: any = null,
-      abroadNote: any = null;
+      abroadNote: any = null,
+      joinNote: any = null;
     this.setState(s => {
       if (s.phase !== 'fa' || (s.offerSheets || []).length || (s.agentCalls || []).length || this.mailWaiting(s)) return null;
       snapEnd(this, s); // ratings at the end of the season, before summer development
@@ -5491,7 +5492,7 @@ export class Game {
         teams.forEach(t =>
           [1, 2].forEach(rd => {
             const id = Y + 2 + '-' + rd + '-' + t.tid;
-            if (!have.has(id)) assets.push({ id, yr: Y + 2, rd, orig: t.tid, owner: t.tid });
+            if (!have.has(id) && !(rd === 1 && lostPick(s, Y + 2, t.tid))) assets.push({ id, yr: Y + 2, rd, orig: t.tid, owner: t.tid });
           }),
         );
       }
@@ -5500,8 +5501,11 @@ export class Game {
       let expanded = s.expanded,
         expansion = s.expansion,
         expTeams = s.expTeams;
-      const nBefore = teams.length;
-      if (s.expansion) {
+      const nBefore = teams.length,
+        taken: { id: number; from: number; to: number }[] = [],
+        moved: number[] = [];
+      let real: any[] = realExpansion(this, Y, teams); // Las Vegas and Seattle, 2029-30 (realEvents.ts)
+      if (s.expansion || real.length) {
         const picks = (s.expTeams || [])
           .filter(Boolean)
           .filter(n => !teams.some(t => t.abbr === n.abbr || t.region + t.name === n.region + n.name));
@@ -5518,14 +5522,16 @@ export class Game {
             colors: f.colors,
             icon: f.icon,
           }));
-        const NEW = picks.length >= 2 && picks.length % 2 === 0 ? picks : dflt;
+        const own = !s.expansion ? [] : picks.length >= 2 && picks.length % 2 === 0 ? picks : dflt;
+        real = realExpansion(this, Y, [...teams, ...own]);
+        const NEW = [...own, ...real];
         NEW.forEach(n => {
           const tid = teams.length;
           const t = {
             tid,
             ...n,
             str: 46,
-            owner: namePools().us.f[(tid * 7) % 20] + ' ' + OWNER_SURNAMES[(tid * 3) % OWNER_SURNAMES.length],
+            owner: n.owner || namePools().us.f[(tid * 7) % 20] + ' ' + OWNER_SURNAMES[(tid * 3) % OWNER_SURNAMES.length],
             arch: OWNER_ARCHETYPES[tid % OWNER_ARCHETYPES.length],
             gm: namePools().us.f[(tid * 5) % 20] + ' ' + namePools().us.l[(tid * 11) % 20],
             seq: [],
@@ -5557,6 +5563,7 @@ export class Game {
           rosters[t] = rosters[t].filter(x => x !== id);
           const nt = newT[t % newT.length];
           rosters[nt] = [...rosters[nt], id];
+          taken.push({ id, from: t, to: nt });
           addTx(this, s, P[id], { k: 'expansion', from: t, to: nt });
         }
         newT.forEach(nt => {
@@ -5592,7 +5599,8 @@ export class Game {
         realign(teams.map(t => (fresh.has(t.tid) ? { ...t, div: undefined } : t))).forEach((x, i) => {
           const t = teams[i];
           if (t.conf === x.conf && t.div === x.div) return;
-          if (!fresh.has(t.tid) && t.conf !== x.conf)
+          if (!fresh.has(t.tid) && t.conf !== x.conf) {
+            moved.push(t.tid);
             lgLog = [
               {
                 day: s.day,
@@ -5602,10 +5610,12 @@ export class Game {
               },
               ...lgLog,
             ];
+          }
           teams[i] = { ...t, ...x };
           const dt = d.teams.find((y: any) => y.tid === t.tid);
           if (dt) Object.assign(dt, x);
         });
+        if (real.length) joinNote = expansionNotice(this, s, teams, [...fresh], taken, moved);
       }
       // Restricted free agents nobody signed take their qualifying offers; AI clubs fill to the minimum
       // (14) with minimum deals and cut to the limit (15; guaranteed money they waive stays on their cap).
@@ -5846,10 +5856,10 @@ export class Game {
         playin: null,
         playinRes: [],
         lotto: null,
-        picks: [
-          ...order.map((orig, i) => ({ n: i + 1, rd: 1, orig, pid: null })),
-          ...order.map((orig, i) => ({ n: order.length + i + 1, rd: 2, orig, pid: null })),
-        ],
+        picks: pickList(
+          order.filter(t => !lostPick(s, Y, t)),
+          order,
+        ),
         pi: 0,
         dClass: Y,
         adv: {},
@@ -5875,6 +5885,7 @@ export class Game {
     }
     if (dealNote) this.setState(st => ({ notices: addNotice(st, dealNote) })); // the summer's deals in the Mailbox
     if (abroadNote) this.setState(st => ({ notices: addNotice(st, abroadNote) })); // shortlisted players who signed abroad
+    if (joinNote) this.setState(st => ({ notices: addNotice(st, joinNote) })); // Las Vegas and Seattle (realEvents.ts)
   }
   // Opening night: every club needs 13 players. Short-handed managed clubs sign the best
   // remaining free agents to minimum deals (logged), as the league would require.
@@ -6186,13 +6197,9 @@ export class Game {
     const T = s.teams,
       pct = t => this.pct(t),
       gp = this.gamesPlayed(s);
-    const list = (r1: number[], r2: number[]) => [
-      ...r1.map((orig, i) => ({ n: i + 1, rd: 1, orig, pid: null })),
-      ...r2.map((orig, i) => ({ n: r1.length + i + 1, rd: 2, orig, pid: null })),
-    ];
     let out = s.picks;
     if (['regular', 'playin', 'playoffs', 'lottery'].includes(s.phase) && gp > 0)
-      out = list(
+      out = pickList(
         firstRoundOrder(this, s).order,
         T.map(t => t.tid).sort((a, b) => pct(T[a]) - pct(T[b]) || a - b),
       );
@@ -6205,7 +6212,7 @@ export class Game {
         .map((orig, i) => ({ orig, e: ex[i + 1] }))
         .sort((a, b) => a.e - b.e)
         .map(x => x.orig);
-      out = list(
+      out = pickList(
         [...lot, ...r1.slice(L)],
         s.picks.filter(x => x.rd === 2).map(x => x.orig),
       );
@@ -7104,7 +7111,14 @@ export class Game {
     box.assets = box.assets.map(k => (x.aK.includes(k.id) ? { ...k, owner: x.b } : x.bK.includes(k.id) ? { ...k, owner: x.a } : k));
     return { day, type: 'Trade', teams: T[x.a].abbr + ' · ' + T[x.b].abbr, pids: [...x.aP, ...x.bP], got: x.bP[0] ?? null, text }; // got: the main player the first team took in (press story)
   }
-  // Every team's picks exist through the trading horizon (God Mode setting; default four drafts ahead).
+  // The trade you're building without picks that no longer exist (the league took them: realEvents.ts).
+  dropPicks(s: any, assets: any[]) {
+    const has = new Set(assets.map(a => a.id)),
+      left = (ks: string[]) => (ks || []).filter(k => Game.isSwap(k) || has.has(k));
+    return { tkMine: left(s.tkMine), tkTheirs: left(s.tkTheirs) };
+  }
+  // Every team's picks exist through the trading horizon (God Mode setting; default four drafts ahead), except firsts the
+  // league took away (pickRules.ts lostPick).
   ensureAssets(s = this.state) {
     const H = pickHorizon(s),
       have = new Set((s.assets || []).map(a => a.id)),
@@ -7113,7 +7127,7 @@ export class Game {
       s.teams.forEach(t =>
         [1, 2].forEach(rd => {
           const id = yr + '-' + rd + '-' + t.tid;
-          if (!have.has(id)) add.push({ id, yr, rd, orig: t.tid, owner: t.tid });
+          if (!have.has(id) && !(rd === 1 && lostPick(s, yr, t.tid))) add.push({ id, yr, rd, orig: t.tid, owner: t.tid });
         }),
       );
     return add.length ? [...(s.assets || []), ...add] : s.assets;
@@ -7706,8 +7720,16 @@ export class Game {
     aiStarRequests(this, { ...s, teams, rosters: box.rosters }, day, lgLog); // AI teams' stars ask out too
     const rq = tradeRequestTick(this, { ...s, teams, rosters: box.rosters, games: gameLog }, day, notices);
     notices = rq.notices;
+    // What the real league did by the new date (real players): punishments, expansion votes.
+    const real = realEventsTick(this, s, day, box, lgLog, notices);
+    if (real) {
+      notices = real.notices;
+      const has = new Set(box.assets.map(a => a.id));
+      inOffers = inOffers.filter((o: any) => [...o.aK, ...o.bK].every((k: string) => Game.isSwap(k) || has.has(k)));
+    }
     return {
       ...patch,
+      ...(real ? { ...real, ...this.dropPicks(s, box.assets) } : {}),
       clubs,
       news,
       tstats,

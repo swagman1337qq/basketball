@@ -7,7 +7,39 @@
 //
 // A swap right (s.swaps: { yr, from, to }) lets team `to` trade its own first for team `from`'s
 // that year if `from`'s lands higher. Protections settle first, then swaps.
+//
+// A first the league took away (s.lostFirsts, realEvents.ts) doesn't exist: it's never created, has no balls in the lottery,
+// and everyone behind it in the round moves up one, so a round can be shorter than the league.
 import type { Game } from './Game';
+
+export const lostPick = (s: any, yr: number, tid: number): boolean => !!s?.lostFirsts?.[tid]?.includes(yr);
+// The teams with no first-round pick of their own in a draft, by league punishment, and a line saying so ('' for none).
+export const forfeited = (s: any, yr: number): number[] => s.teams.map((t: any) => t.tid).filter((t: number) => lostPick(s, yr, t));
+export const forfeitNote = (s: any, yr: number): string => {
+  const f = forfeited(s, yr).map(t => 'the ' + s.teams[t].region + ' ' + s.teams[t].name);
+  return f.length
+    ? 'No ' + yr + ' first-round pick for ' + f.join(' and ') + ': the league took ' + (f.length > 1 ? 'them' : 'it') + ' away.'
+    : '';
+};
+// What the league has taken from one team, in the drafts still to come.
+export const takenNote = (s: any, yr: number, tid: number): string => {
+  const y = (s.lostFirsts?.[tid] || []).filter((x: number) => x >= yr);
+  return y.length
+    ? 'The league took away the ' +
+        (y.length > 1 ? y.slice(0, -1).join(', ') + ' and ' + y.at(-1) : y[0]) +
+        ' first' +
+        (y.length > 1 ? 's' : '') +
+        '.'
+    : '';
+};
+// A draft's picks in order (the original teams of rounds 1 and 2); n counts through both rounds.
+export const pickList = (r1: number[], r2: number[]) => [
+  ...r1.map((orig, i) => ({ n: i + 1, rd: 1, orig, pid: null as number | null })),
+  ...r2.map((orig, i) => ({ n: r1.length + i + 1, rd: 2, orig, pid: null as number | null })),
+];
+// Its place within the round.
+export const inRound = (picks: { rd?: number }[], pk: { n: number; rd?: number }) =>
+  pk.rd === 2 ? pk.n - picks.filter(x => (x.rd || 1) === 1).length : pk.n;
 
 export const PROT_OPTIONS: [number, string][] = [
   [0, 'Unprotected'],

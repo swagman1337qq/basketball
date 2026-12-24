@@ -93,6 +93,20 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
     std = stdIds(gm, ids),
     tw = twoWayIds(gm, ids);
   const holds = withHolds ? s.fa.filter(id => P[id].birdTid === tid) : [];
+  // Dead money still to come: whose it is, why, and how much counts each season.
+  const DEAD: Record<string, string> = {
+      league: 'The league cut his contract short; it still counts on your cap',
+      stretch: 'Waived, his salary stretched over more seasons',
+      buyout: 'Bought out',
+    },
+    dead = (cs.dead as any[])
+      .map(d => ({
+        ...d,
+        due: Object.keys(d.amts || {})
+          .map(Number)
+          .filter(y => y >= Y0 && d.amts[y] > 0),
+      }))
+      .filter(d => d.due.length);
   const box = (key: string, label: string, value: string, context: React.ReactNode, tone?: 'over' | 'under' | 'at') => (
     <div className="cap-desk-metric" data-cap-metric={key} data-tone={tone}>
       <h3>{label}</h3>
@@ -380,6 +394,44 @@ export function CapSheetScreen({ vm }: { vm: VM }) {
               <p className="cap-desk-note">
                 Cap holds count until the player signs or you renounce him. Renouncing clears his hold and gives up his Bird rights.
               </p>
+            </section>
+          )}
+          {dead.length > 0 && (
+            <section className="cap-desk-holds" aria-label="Dead money">
+              <h4>Dead money</h4>
+              <div className="cap-desk-scroll">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Player</th>
+                      <th className="cap-desk-number">Counts on your cap</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dead.map((d, i) => (
+                      <tr key={i} data-dead={d.name}>
+                        <td>
+                          {P[d.pid] && !P[d.pid].gone ? (
+                            <Link pid={d.pid} onClick={() => open(d.pid)} style={fullName}>
+                              {d.name}
+                            </Link>
+                          ) : (
+                            d.name
+                          )}
+                          <div className="cap-desk-note">{DEAD[d.mode] || 'Waived'}</div>
+                        </td>
+                        <td className="cap-desk-number">
+                          {d.due.map((y: number) => (
+                            <div key={y}>
+                              {fmtMoney(d.amts[y])} <span className="cap-desk-note">in {y - 1 + '–' + String(y).slice(2)}</span>
+                            </div>
+                          ))}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </section>
           )}
         </section>

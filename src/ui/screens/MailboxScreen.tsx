@@ -13,7 +13,7 @@ import { DAY } from '../../engine/cba';
 import { resolveInbox } from '../../engine/frontOffice';
 import { mailTeamLinks } from '../mailTeamLinks';
 
-type Kind = 'agent' | 'request' | 'trade' | 'owner' | 'sheet' | 'shortlist' | 'retire' | 'update';
+type Kind = 'agent' | 'request' | 'trade' | 'owner' | 'league' | 'sheet' | 'shortlist' | 'retire' | 'update';
 interface Item {
   key: string;
   kind: Kind;
@@ -32,6 +32,7 @@ const KINDS: [Kind | 'all', string][] = [
   ['request', 'Trade requests'],
   ['trade', 'Trade offers'],
   ['owner', 'Owner'],
+  ['league', 'League office'],
   ['sheet', 'Offer sheets'],
   ['shortlist', 'Shortlist moves'],
   ['retire', 'Retirements'],
@@ -42,6 +43,7 @@ const TAG: Record<Kind, string> = {
   request: 'Trade request',
   trade: 'Trade offer',
   owner: 'Owner',
+  league: 'League office',
   sheet: 'Offer sheet',
   shortlist: 'Shortlist',
   retire: 'Retirement',
@@ -250,7 +252,7 @@ export function MailboxScreen({ vm }: { vm: VM }) {
     const live = m.offerId ? vm.inOffersV.has(m.offerId) : false;
     items.push({
       key: 'm' + m.id,
-      kind: m.offerId ? 'trade' : 'update',
+      kind: m.offerId ? 'trade' : m.league ? 'league' : 'update',
       ms: when(m.date, m.season),
       date: m.date,
       title: m.title,
@@ -484,7 +486,7 @@ export function MailboxScreen({ vm }: { vm: VM }) {
     </div>
   );
   const profiles = (x: Item) =>
-    (x.kind === 'trade' || x.kind === 'update' || x.kind === 'agent' || x.kind === 'request') &&
+    ['trade', 'update', 'league', 'agent', 'request'].includes(x.kind) &&
     (x.pids || []).some(id => P[id] && !P[id].gone) && (
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', fontSize: '12px' }}>
         <span style={muted}>Profile:</span>

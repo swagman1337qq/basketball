@@ -345,6 +345,7 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
       q: qMine,
       setQ: setQMine,
       picks: vm.tMinePicks || [],
+      taken: vm.tMineTaken,
       incoming: theirs.rows.filter(p => p.mark),
       incomingPicks: (vm.tTheirPicks || []).filter(k => k.mark),
       salary: vm.tr.in,
@@ -368,6 +369,7 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
       q: qTheirs,
       setQ: setQTheirs,
       picks: vm.tTheirPicks || [],
+      taken: vm.tTheirTaken,
       incoming: mine.rows.filter(p => p.mark),
       incomingPicks: (vm.tMinePicks || []).filter(k => k.mark),
       salary: vm.tr.out,
@@ -543,6 +545,7 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
                     <span title="The second checkbox excludes the asset from AI trade searches">X = exclude</span>
                   </div>
                   <PickTable rows={side.picks} vm={vm} text={text} />
+                  {side.taken && <p className="trade-board-muted">{side.taken}</p>}
                 </section>
               </div>
               <footer className="trade-board-side-footer">

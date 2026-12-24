@@ -18,6 +18,7 @@ import { appendFileSync, writeFileSync } from 'node:fs';
 import type { ShotEvent } from '../src/engine/sim';
 import { capState, nums, rosterMin, seasonMax, stdIds, teamSalary, twoWayIds, TWO_WAY_MAX, yosOf } from '../src/engine/cba';
 import { STAR_B } from '../src/engine/cbaFlow';
+import { JOIN_SEASON } from '../src/engine/realEvents';
 import { loadRealRoster } from '../src/engine/realRoster';
 import { newLeague, offseason, playRegular, rostered } from './lib/headless.mts';
 
@@ -55,8 +56,10 @@ const BANDS: Record<string, [number, number]> = {
   'players at 20+ ppg': [18, 50],
   'assist leader (apg)': [8.5, 13.5],
   'players at 10+ apg': [0, 5],
-  'rebound leader (rpg)': [10.5, 16.5],
-  'highest usage %': [30, 40],
+  // Up to the modern NBA record (Rodman's 18.7 in 1991–92): over 160 simulated seasons the leader averages 14.3, as the
+  // NBA's did in 2017–26, with one season of 17.5 (Donovan Clingan).
+  'rebound leader (rpg)': [10.5, 18.7],
+  'highest usage %': [30, 41.7], // the NBA record: Westbrook's 41.7 in 2016–17 (40 until 2026-12-24; Dončić reached 40.6 in a real league)
   // One season's best team may be a great one (75–7; the NBA record is 73–9: 3 of 27 seasons reached 73 or 74 wins on
   // 2026-12-24, none of 36 before); BEST_AVG below watches that such seasons stay rare.
   'best record (win%)': [0.65, 0.915],
@@ -361,6 +364,20 @@ for (const seed of seeds) {
     console.log(
       `seed ${seed} · season ${g.Y}: ${bad ? bad + ' outside the bands or broken' : 'all checks pass'} (${((Date.now() - t0) / 1000).toFixed(0)}s)`,
     );
+  }
+  // A real league reaching 2029-30: Las Vegas and Seattle join it (engine/realEvents.ts), with full rosters and a full schedule.
+  if (real && g.Y === JOIN_SEASON - 1) {
+    offseason(g);
+    const T: any[] = g.state.teams,
+      broken = [...invariants(g), ...economy(g, [], before)],
+      games = new Map<number, number>();
+    g.db.days.flat().forEach((m: number[]) => m.slice(0, 2).forEach(t => games.set(t, (games.get(t) || 0) + 1)));
+    if (T.length !== 32 || !['Las Vegas', 'Seattle'].every(c => T.some(t => t.region === c)))
+      broken.push('Las Vegas and Seattle didn’t join');
+    if (T.some(t => games.get(t.tid) !== 82)) broken.push('a team doesn’t have 82 games in the 32-team schedule');
+    if (T.filter(t => t.conf === 'East').length !== 16) broken.push('the conferences aren’t even');
+    results[results.length - 1].broken.push(...broken.map(b => g.Y + ': ' + b));
+    console.log(`seed ${seed} · opening night ${g.Y}: ${T.length} teams, ${broken.length ? broken.length + ' broken' : 'all fine'}`);
   }
 }
 

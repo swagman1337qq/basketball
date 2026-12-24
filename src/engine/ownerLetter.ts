@@ -106,8 +106,10 @@ export function yearEndLetter(g: Game, s: any, tid: number, fin: string): OwnerL
     if (st !== 'Met') next.push(d);
   });
   // Money and the building.
-  if (F.net >= 10) right.push('We turned a ' + money(F.net) + ' profit.');
-  else if (F.net < 0) wrong.push('We lost ' + money(-F.net) + ' this season.');
+  const profit = F.net + F.fines,
+    but = F.fines ? ', not counting the league’s fine' : ''; // the last GM's doing (realEvents.ts)
+  if (profit >= 10) right.push('We turned a ' + money(profit) + ' profit' + but + '.');
+  else if (profit < 0) wrong.push('We lost ' + money(-profit) + ' this season' + but + '.');
   if (F.taxBill > 0 && ['Frugal Profit-Seeker', 'Asset Hoarder'].includes(me.arch))
     wrong.push('We paid ' + money(F.taxBill) + ' in luxury tax. You know how I feel about that.');
   if (F.full >= 0.9) right.push('The building was ' + Math.round(F.full * 100) + '% full. People want to watch this team.');

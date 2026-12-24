@@ -135,11 +135,12 @@ export function DraftPickOrder({
           </div>
           <ol className="draft-pick-list" aria-label="Draft pick order" ref={orderList}>
             {order.map((pick: any, index: number) => {
-              const round = pick.n > s.teams.length ? 2 : 1;
-              const previousRound = index > 0 ? (order[index - 1].n > s.teams.length ? 2 : 1) : null;
+              const round = pick.rd;
+              const previousRound = index > 0 ? order[index - 1].rd : null;
               return (
                 <Fragment key={pick.n}>
                   {round !== previousRound && <li className="draft-round-divider">{round === 1 ? '1st round' : '2nd round'}</li>}
+                  {round === 1 && !index && vm.dr.taken && <li className="draft-round-divider draft-muted draft-taken">{vm.dr.taken}</li>}
                   {pickRow(pick)}
                 </Fragment>
               );
@@ -179,6 +180,7 @@ export function DraftPickOrder({
               </div>
             ))}
           </div>
+          {vm.dr.taken && <p className="draft-board-note">{vm.dr.taken}</p>}
           <p className="draft-board-note">{vm.dr.scoutLine}</p>
         </>
       )}

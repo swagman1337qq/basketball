@@ -67,7 +67,7 @@ export function DraftResults({ vm }: { vm: VM }) {
                 style={pick.mine ? { background: teamWash(pick.primaryColor) } : undefined}
               >
                 <td title={'Overall pick #' + pick.n}>
-                  {pick.n > s.teams.length ? 2 : 1}-{((pick.n - 1) % s.teams.length) + 1}
+                  {pick.rd}-{pick.k}
                 </td>
                 <td>
                   <div className="draft-result-team">

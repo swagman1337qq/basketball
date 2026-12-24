@@ -203,6 +203,10 @@ export function revenueSharing(g: Game, s: any, tid: number) {
 }
 
 // ── Finances ─────────────────────────────────────────────────────────────────────
+// This season's league fines (realEvents.ts): what the team did under its last GM. They come out of the books, but the owner
+// judges you without them.
+const finesOf = (g: Game, s: any, tid: number): number =>
+  (s.cap?.[tid]?.fines || []).reduce((a: number, f: any) => a + (f.season === g.Y ? f.amt : 0), 0);
 export function financesOf(g: Game, s: any, tid: number) {
   const T = s.teams[tid],
     { b, att, cap, tix, lf, parts } = localOf(g, s, tid);
@@ -225,10 +229,15 @@ export function financesOf(g: Game, s: any, tid: number) {
   const rev: [string, number][] = [parts[0], ['National media rights', 152.0 * lf], ...parts.slice(1)];
   if (share > 0.05) rev.push(['Revenue sharing received', share]);
   if (payroll <= g.TAX) rev.push(['Tax distribution (est.)', 11.5 * lf]);
-  const dead = s.cap?.[tid]?.dead?.reduce((a, d) => a + (d.amts?.[g.Y] || 0), 0) || 0;
+  const fines = finesOf(g, s, tid);
+  // Money still owed to players it waived, less what only counts on the cap (a contract the league cut short: realEvents.ts).
+  const deadBy = (paid: boolean) =>
+    (s.cap?.[tid]?.dead || []).reduce((a, d) => a + ((d.mode !== 'league') === paid ? d.amts?.[g.Y] || 0 : 0), 0);
+  const dead = deadBy(true),
+    capOnly = deadBy(false);
   const exp: [string, number][] = [
     ...(share < -0.05 ? [['Revenue sharing paid', -share] as [string, number]] : []),
-    ['Player payroll', payroll - dead - (T.capAdj || 0) - likelyBonus],
+    ['Player payroll', payroll - dead - capOnly - (T.capAdj || 0) - likelyBonus],
     ...(dead ? [['Dead money (waived players)', dead] as [string, number]] : []),
     ...(T.capAdj ? [['Payroll adjustment (God Mode)', T.capAdj] as [string, number]] : []),
     ...(payroll < g.MINP ? [['Salary-floor shortfall (paid to players)', g.MINP - payroll] as [string, number]] : []),
@@ -237,6 +246,7 @@ export function financesOf(g: Game, s: any, tid: number) {
     ['Front office & staff', 25.0 * lf],
     ['Team travel', 9.0 * lf],
     ...(share > 0 ? [['Revenue sharing paid', share] as [string, number]] : []),
+    ...(fines ? [['League fine', fines] as [string, number]] : []),
     ...(club?.buyoutCash ? [['Overseas buyouts', club.buyoutCash] as [string, number]] : []),
     ...(bonusPaid ? [[settled ? 'Incentive bonuses paid' : 'Incentive bonuses (projected)', bonusPaid] as [string, number]] : []),
     hasStaff(g, s, tid) ? ['Coaching staff', staffCost(g, s, tid)] : ['Coaching', b.Coaching * lf], // your assistants' salaries and support staff (staff.ts)
@@ -260,6 +270,7 @@ export function financesOf(g: Game, s: any, tid: number) {
     rev,
     exp,
     net,
+    fines,
     budget: hasStaff(g, s, tid) ? { ...b, Coaching: staffBudget(g, s, tid) } : b,
   };
 }
@@ -307,7 +318,11 @@ export function ownerReview(g: Game, s: any, tid: number) {
   const confT = T.filter(t => t.conf === me.conf).sort((a, b) => g.pct(b) - g.pct(a) || b.w - a.w),
     seed = confT.indexOf(me) + 1;
   const usedPick = a => a.yr === g.Y && s.picks.some(x => x.orig === a.orig && (x.rd || 1) === a.rd && x.pid);
-  const firsts = s.assets.filter(a => a.owner === tid && a.rd === 1 && !usedPick(a)).length;
+  // Firsts the league took away aren't your doing: they count as if you still had them.
+  const far = Math.max(...s.assets.map(a => a.yr)),
+    taken = (s.lostFirsts?.[tid] || []).filter((y: number) => y > g.Y && y <= far).length,
+    firsts = s.assets.filter(a => a.owner === tid && a.rd === 1 && !usedPick(a)).length + taken,
+    profit = fin.net + fin.fines;
   const avgAge = ids.reduce((a, id) => a + P[id].age, 0) / Math.max(1, ids.length),
     bestOvr = Math.max(...ids.map(id => P[id].ovr));
   const fav = ownerFavorite(g, s, tid),
@@ -323,12 +338,16 @@ export function ownerReview(g: Game, s: any, tid: number) {
       ['Keep payroll under ' + (apronRules(g) ? 'the 2nd apron' : money(g.AP2)), money(payroll), st3(payroll <= g.AP2, false)],
     ],
     'Frugal Profit-Seeker': [
-      ['Turn a profit of at least $10M', money(fin.net), st3(fin.net >= 10, fin.net >= 0)],
+      ['Turn a profit of at least $10M', money(profit) + (fin.fines ? ' before the league’s fine' : ''), st3(profit >= 10, profit >= 0)],
       ['Stay under the luxury tax', money(payroll), st3(payroll <= g.TAX, false)],
       ['Win at least 40% of games', pctS(me), st3(g.pct(me) >= 0.4, g.pct(me) >= 0.35)],
     ],
     'Asset Hoarder': [
-      ['Hold 4+ first-round picks across the next 3 drafts', String(firsts), st3(firsts >= 4, firsts === 3)],
+      [
+        'Hold 4+ first-round picks across the next 3 drafts',
+        firsts + (taken ? ' (' + taken + ' taken by the league)' : ''),
+        st3(firsts >= 4, firsts === 3),
+      ],
       ['Keep the roster’s average age at 27 or under', avgAge.toFixed(1), st3(avgAge <= 27, avgAge <= 28)],
     ],
     'Hype Focus': [
@@ -410,7 +429,8 @@ export function fireReasons(g: Game, s: any, tid: number, rv: ReturnType<typeof 
   if (rv.arch === 'Win-Now Spender' && missed(finThis) && prev2.length === 2 && prev2.every(x => missed(x.fin)))
     out.push('Missed the playoffs three seasons in a row');
   if (rv.arch === 'Frugal Profit-Seeker') {
-    if (rv.fin.net < -5 && prev2.length === 2 && prev2.every(x => x.net < -5)) out.push('Lost money three seasons in a row');
+    if (rv.fin.net + rv.fin.fines < -5 && prev2.length === 2 && prev2.every(x => x.net + (x.fine || 0) < -5))
+      out.push('Lost money three seasons in a row');
     if (rv.fin.taxBill > 25) out.push('Paid a luxury tax bill of ' + money(rv.fin.taxBill));
     else if (rv.fin.taxBill > 0 && (last?.tax || 0) > 0) out.push('Paid the luxury tax two seasons in a row');
   }
@@ -616,6 +636,7 @@ export function seasonReview(g: Game) {
           l: t.l,
           fin: finOf(t.tid),
           net: +rv.net.toFixed(1),
+          ...(rv.fines ? { fine: rv.fines } : {}),
           payroll: +rv.payroll.toFixed(1),
           att: rv.att,
           tax: +(rv.taxBill || 0).toFixed(1),

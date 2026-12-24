@@ -30,6 +30,8 @@ import {
   deadSchedule,
   easyK,
   type Method,
+  barredFrom,
+  BARRED,
 } from './cba';
 
 export interface Terms {
@@ -60,6 +62,7 @@ export function acceptance(g: Game, s: any, tid: number, p: any, t: Terms) {
   const N = numsForSeason(g, firstSeason(g, s)),
     yos = yosForSeason(g, p, firstSeason(g, s)),
     minS = N.min(yos);
+  if (barredFrom(p, tid)) return { ok: false, ask: p.ask || minS, why: BARRED };
   if (p.noResign?.tid === tid && p.noResign.season === g.Y)
     return { ok: false, ask: p.ask || minS, why: 'He asked for a trade and you kept him: he won’t re-sign with you.' }; // tradeRequests.ts
   const askBase = s.me === tid ? g.askFor(p, s) : p.ask || minS;

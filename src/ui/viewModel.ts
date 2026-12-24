@@ -1,4 +1,4 @@
-import { canOfferSwap, toggleTradePick } from '../engine/pickRules';
+import { canOfferSwap, forfeitNote, inRound, takenNote, toggleTradePick } from '../engine/pickRules';
 import { tradePickLabel } from './tradePickLabel';
 import { simToDraftPick } from './draftDesk';
 import { openSeasonRecap, seasonRecapYear } from './seasonRecap';
@@ -1082,7 +1082,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
             ? pp.from.team + ' (' + pp.from.lg + ')'
             : pp.from.team + (C[pp.from.country]?.n ? ', ' + C[pp.from.country].n : '');
         if (status === 'pro' && !pk) return 'Playing for ' + fr;
-        const dd = pk ? { rd: 1, pick: pk.n } : pp.dr;
+        const dd = pk ? { rd: pk.rd || 1, pick: inRound(s.picks, pk) } : pp.dr,
+          all = pk?.n ?? (pp.tx || []).find((x: any) => x.k === 'draft')?.n; // rounds aren't always 30 picks
         return dd
           ? 'Drafted ' +
               pp.draft +
@@ -1091,7 +1092,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
               ', pick #' +
               dd.pick +
               ', overall #' +
-              ((dd.rd - 1) * 30 + dd.pick) +
+              (all ?? (dd.rd - 1) * 30 + dd.pick) +
               (pp.rl ? '' : ' – out of ' + fr)
           : 'Undrafted in ' + pp.draft + (pp.rl ? '' : ' – out of ' + fr);
       })(),
@@ -1746,12 +1747,15 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     noSimMine: !cur || onClock || !myNext,
     done: !cur,
     mineClock: !!cur && !!onClock,
+    taken: forfeitNote(s, s.dClass), // firsts the league took away (realEvents.ts)
     order: pkList.map((x, i) => {
       const ow = gm.owner2027(x.orig, s.assets, x.rd),
         a0 = s.assets.find(a => a.yr === gm.Y && a.rd === (x.rd || 1) && a.orig === x.orig),
         ak = a0 && (!x.pid || gm.draftRights(a0, s)) ? a0 : null;
       return {
         n: x.n,
+        rd: x.rd || 1,
+        k: inRound(pkList, x),
         canTrade: !!ak && !spect,
         tradeLbl: x.pid ? 'Trade for player' : mine2(ow) ? 'Trade pick' : 'Trade for pick',
         tradePick: ak ? () => openDraftPickTrade(gm, ak.id, true) : null,
@@ -4678,6 +4682,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     tMine: visible('trade') ? mine.map(tRow('tMine')) : [],
     tTheirs: visible('trade') ? s.rosters[s.tTid].map(tRow('tTheirs')) : [],
     tMinePicks: visible('trade') ? [...myAssets.map(kRow('tkMine')), ...(mine2(s.tTid) ? [] : swapYears.map(sRow('tkMine', true)))] : [],
+    tMineTaken: takenNote(s, gm.Y, s.me),
+    tTheirTaken: takenNote(s, gm.Y, s.tTid),
     tTheirPicks: visible('trade')
       ? [...theirAssets.map(kRow('tkTheirs')), ...(mine2(s.tTid) ? [] : swapYears.map(sRow('tkTheirs', false)))]
       : [],
