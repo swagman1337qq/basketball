@@ -140,7 +140,7 @@ export function TitleNewLeague({
                   onClick={() => pickReal(on)}
                   style={{ flex: 1, fontSize: '12.5px' }}
                 >
-                  {on ? 'Real players' : 'Made-up players'}
+                  {on ? 'Real players' : 'Generated players'}
                 </button>
               ))}
             </div>
@@ -150,7 +150,7 @@ export function TitleNewLeague({
                 style={{ fontSize: '12.5px', marginTop: '6px', color: loadErr ? 'var(--gm-bad)' : 'var(--color-neutral-700)' }}
               >
                 {file
-                  ? file.label + ' · ' + file.players.length + ' players. Future draft classes are made up.'
+                  ? file.label + ' · ' + file.players.length + ' players. Future draft classes are generated.'
                   : loadErr
                     ? 'Couldn’t load the rosters. Check your connection, then choose Real players again.'
                     : 'Loading the rosters…'}
