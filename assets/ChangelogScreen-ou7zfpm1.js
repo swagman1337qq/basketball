@@ -1,10 +1,13 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-CWsnm7av.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-CfervD95.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
 ## 2026-12-25
 
 ### Added
+- **A mail when you take over a team.** It says who you replace, such as "President Pat Riley has mutually parted ways with the Miami Flamingos", and that you've taken over duties. Then it introduces you: where you're from, your age, your years in front offices, your playing career, your success and accomplishments, your reputation and your contract. You get it at the start of a new league and with every new job.
+- **A mail when a team fires its GM, with a button to apply.** It shows the team's record, its owner and its best players. Click **Apply for the job** and the team answers right away. An offer waits on your Career page until opening night. A team that would replace its own GM with you writes to you too. When a new owner lets the GM go, that job is open as well, and in real-player leagues so is Milwaukee's from December 22. The Mailbox has a new filter for all of this, **GM moves**.
+- **Your years of experience.** On the Create your GM page you can set how many years you spent in front offices and how many seasons you played.
 - **A traded player stays with his new team for 20 days.** Until then nobody can trade him again, neither you nor a computer team. The Trade page shows the date under his name, such as "No trade until Nov 10", and so does the Contract tab of his profile. Players don't ask for a trade while they can't be traded. In God Mode you can still force one.
 - **Real draft picks.** New real-player leagues start with the picks each team really owns through 2033: traded firsts and seconds, swaps and protections. Brooklyn and Memphis start with ten first-rounders in the next five drafts; New York, Cleveland, Minneapolis and Los Angeles have two. When teams share picks by where they land, a pick says what it is, such as "better of BKN and HOU", and becomes a real pick on lottery night. If your pick is promised to another team, you can't trade it until that's settled, and the Trade page tells you why. Leagues you already started keep their picks.
 - **Your picks.** A new button on the Draft tab lists every pick you have in the next drafts, where it should land and what can still change about it. It also shows who has your own picks that you don't. It works in every league, with a Trade button for each pick.
@@ -13,6 +16,13 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **Every player's overall at all five positions.** It's on his profile, under Ratings, and in the position list when you edit him in God Mode.
 
 ### Changed
+- **Close games end the way NBA games do.** We compared the last minute with all 2,466 games of two NBA seasons. A team that's behind now fouls on purpose when NBA teams do, and stops when it's hopeless. A shot to tie or win is harder, and a team three points ahead gives up the easy two instead of the three. With a lead late in the game, teams take their time and play it safe.
+- **Far fewer players foul out.** It was almost one a game and is now about one every four games (one every five in the NBA). Coaches sit a player in foul trouble earlier, and he's careful once he's back. Who commits the fouls depends on position, age and stamina. Good defenders used to foul much less than others, which isn't true in the NBA.
+- **Real players foul and lose the ball about as often as they do in real life,** based on their last three seasons. It's part of their playing style. Real-player leagues you already started get this when you open them.
+- **Ready-made player cards** have new foul habits to go with this, so they still foul as often as the real player did. Cards and players you changed yourself stay as they are.
+- **Every team plays 41 games at home and 41 on the road.** Eight to ten teams a season used to get one too many or too few. In a league you already started, this begins with next season's schedule.
+- **A waived player goes to the team with the worst record** that has room for him, as in the NBA. It used to be a random one.
+- **The Mailbox on a phone** shows the title of every mail in the list, on a line of its own. It was cut off after a few letters.
 - **The season summary waits for you.** After the Finals you stay on the playoffs page. The awards and the rest of the summary open when you click **Next: Season summary** on the sim bar, and the owner's letter comes after that.
 - **Computer teams stick to their plans.** A few wins or losses could turn a contender into a rebuilding team and back within days, and a team sometimes sold a player it had just bought. Now only the roster counts for the first 20 games. After that, all teams take stock of their record every ten games.
 - **The Inglewood Kings lose Indiana's 2029 first,** not their own, as in the NBA's ruling: they had traded for it. This goes for new real-player leagues.
@@ -21,6 +31,15 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **Coaches keep a guard and a big man on the floor.** A lineup with nobody to bring the ball up now turns it over more, and one without size gives up easier shots. Coaches make their substitutions with that in mind. The Depth chart puts your starters where they play in games and tells you when one is out of position.
 
 ### Fixed
+- **A team that runs down the clock keeps the ball.** Late in a close game, a team with the lead could dribble for a few seconds and then lose the ball to the other team for no reason.
+- **Ties in the standings follow the NBA's rules:** first the games between the two teams, then who won the division, then the records in the division and the conference. Before, the same few teams won every tie. Home court in the Finals follows the NBA's rules too, and a tie in the draft order is a drawing.
+- **Free throws in overtime and in the last two minutes.** Overtime fouls bring free throws from a team's fourth foul, not its fifth. In the last two minutes of any quarter or overtime, they start with the second.
+- **Undrafted players develop in their first summer** and turn a year older, like the drafted ones. They used to skip it.
+- **A player claimed off waivers** shows the right years with his team and how he got there.
+- **Quotes about your trades, picks and titles** no longer mention or come from the GM you replaced.
+- **Changing teams between the draft and free agency works.** Your old team signed its draft picks twice and your new team never got its own. Later on, the next season could fail to start. Now every pick signs once, and with a team you take over they sign right away.
+- **A job you take in the preseason starts that season.** Its contract used to begin a year later.
+- **A first-time GM's reputation is "Unknown",** not "Damaged". It only says damaged if it was better before.
 - **Looking back at an old season summary** no longer takes the sim buttons away.
 - **Teams no longer sign a free agent and trade him days later.** Players who sign in the summer can't be traded until December 16, but that only counted from training camp on, so some signed on June 30 and were traded in July. The wait now starts the day they sign. A player whose contract extension has just begun can be traded.
 - **Players who signed last summer can be traded at the draft and in the next summer.** They were blocked again as soon as the season ended.

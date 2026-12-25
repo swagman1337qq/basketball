@@ -55,3 +55,10 @@ docs/PLAYER_CARD_REFINEMENT_2026-11-27.json
 
 docs/PLAYER_CARD_REALISM_2026-11-27.md
 docs/PLAYER_CARD_REALISM_2026-11-27.json
+
+December 25, 2026: who commits a foul now depends on a player's position, age and
+stamina, as in the NBA, and no longer on his Defensive IQ, so 25 cards' foul
+habits were fitted to their real fouls per 36 minutes again (all but the
+draft-night cards and those already within 4 points). Nothing else changed. The
+files here have the new habits; the zip pack keeps the November 27 builds. The
+list is in docs/PLAYER_CARD_FOULS_2026-12-25.json.
