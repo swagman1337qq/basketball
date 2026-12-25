@@ -10,6 +10,8 @@ import {
   PASS_KNEE,
   PASS_SLOPE,
   passQ,
+  STOPPER,
+  stopperAst,
   creMeanOf,
   creSkill,
   lineupCre,
@@ -79,6 +81,7 @@ export function computeNorms(entries: NormEntry[], season: number): Norms {
   n.interiorD = wmean(bigs) || DEFAULT_NORMS.interiorD;
   n.diq = wmean(E.map(e => ({ v: e.p.r.diq, w: e.min })));
   n.oiq = wmean(E.map(e => ({ v: e.p.r.oiq, w: e.min })));
+  n.stop = stopperAst(STOPPER.share) / stopperAst(wmean(E.map(e => ({ v: e.p.pers?.padder ? 1 : 0, w: e.min }))));
   n.stl = wmean(E.map(e => ({ v: stealSkill(e.p.r), w: e.min })));
   n.gamB = wmean(E.map(e => ({ v: gambleB(e.p.r), w: e.min })));
   n.gamS = wmean(E.map(e => ({ v: gambleS(e.p.r), w: e.min })));

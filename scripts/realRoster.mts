@@ -13,6 +13,7 @@ import { howAcquired, yearsWithTeam } from '../src/engine/txlog';
 import { BALANCED, loadRealRoster, PAST_FIELDS, REAL_RATINGS, syncPhotos, type RealRoster } from '../src/engine/realRoster';
 import { realTeamSpecs, SEAT } from '../src/data/realTeams';
 import { FRANCHISES } from '../src/data/franchises';
+import { LEAGUES } from '../src/data/leagues';
 import { defaultTeamSpecs } from '../src/data/world';
 import { officialHeadshot, OfficialPortrait, PlainPortrait, RealPortrait } from '../src/engine/PlainPortrait';
 import { POS_GROUP } from '../src/engine/ratings';
@@ -116,6 +117,8 @@ function check(R: RealRoster) {
     }
     if (!h.team) {
       assert(!where.has(p.id), p.name + ' is unsigned');
+      assert.deepEqual(p.abroad && [p.abroad.club, p.abroad.lg, p.abroad.country], h.abroad, p.name + ': his club abroad');
+      assert((h.abroad ? s.overseas : s.fa).includes(p.id), p.name + (h.abroad ? ' plays abroad' : ' is a free agent'));
       continue;
     }
     const c = h.contract!;
@@ -287,6 +290,21 @@ const { g: league, cut: over } = check(F),
   pay = league.state.teams.map((t: any) => teamSalary(league, league.state, t.tid)),
   full = process.argv[2] === 'season';
 assert.equal(over, 0, 'nobody is let go for room');
+// The NBA players who went abroad: at real clubs, in leagues the game knows, with a few made-up players among them.
+{
+  const { overseas, fa } = league.state,
+    away = F.players.filter(h => h.abroad),
+    fake = (ids: number[]) => ids.filter(id => !league.db.P[id].rl).length;
+  for (const h of away) {
+    const [club, lg, country] = h.abroad!;
+    assert(!h.team && club && (lg === 'EuroLeague' || LEAGUES[country]?.[lg]), h.last + ': ' + club + ' in the ' + lg);
+  }
+  assert(away.length >= 35 && overseas.length === 45 && fake(overseas) === 45 - away.length, 'abroad: real players and a few made up');
+  const pool = fa.filter((id: number) => !league.db.P[id].gl); // (G League players apart)
+  assert(fake(pool) > 0 && fake(pool) < pool.length / 2, 'free agents: mostly real players, a few made up');
+  const names = new Set(F.players.map(h => h.first + ' ' + h.last));
+  assert(!(Object.values(league.db.P) as any[]).some(p => !p.rl && names.has(p.name)), 'nobody made up shares a real player’s name');
+}
 // Payrolls, dead money included, as recorded on opening night (salaryswish.com, December 24, 2026); hard caps and exceptions.
 {
   const s = league.state,
@@ -387,7 +405,11 @@ assert.equal(over, 0, 'nobody is let go for room');
 {
   const real = (Object.values(league.db.P) as any[]).filter(p => p.rl);
   const urls = real.map(p => officialHeadshot(p.name)).filter(Boolean);
-  assert.equal(new Set(urls).size, real.length - 3, 'unique NBA links apart from three known placeholders');
+  assert.equal(
+    new Set(urls).size,
+    real.length - 4,
+    'unique NBA links apart from three known placeholders and one player without a picture',
+  );
   const luka = real.find(p => p.name === 'Luka Dončić');
   const portrait = (p: any) => renderToStaticMarkup(league.faceEl(p.id, -1));
   assert(portrait(luka).includes('https://cdn.nba.com/headshots/nba/latest/260x190/1629029.png'));
@@ -400,17 +422,18 @@ assert.equal(over, 0, 'nobody is let go for room');
   assert(renderToStaticMarkup(loaded.faceEl(luka.id, -1)).includes('1629029.png'));
   for (const p of real) {
     const url = officialHeadshot(p.name);
-    assert(url || p.photo, p.name + ' needs at least one portrait');
+    assert(url || p.photo || p.name === 'Josh Oduro', p.name + ' needs at least one portrait');
     const face = league.faceEl(p.id, -1);
-    assert.equal(face.type, url ? OfficialPortrait : RealPortrait, p.name);
+    assert.equal(face.type, url ? OfficialPortrait : p.photo ? RealPortrait : PlainPortrait, p.name);
     assert.equal(face.props.ph, p.photo);
   }
   league.setState({ officialHeadshots: false });
   assert(!portrait(luka).includes('nba.com'));
   for (const p of real) {
-    const face = league.faceEl(p.id, -1);
-    assert.equal(face.type, p.photo ? RealPortrait : OfficialPortrait, p.name);
-    assert.equal(p.photo ? face.props.fallbackUrl : face.props.url, officialHeadshot(p.name));
+    const face = league.faceEl(p.id, -1),
+      url = officialHeadshot(p.name);
+    assert.equal(face.type, p.photo ? RealPortrait : url ? OfficialPortrait : PlainPortrait, p.name);
+    if (p.photo || url) assert.equal(p.photo ? face.props.fallbackUrl : face.props.url, url);
   }
   const alt = Game.load(JSON.parse(JSON.stringify(league.toSave())));
   assert.equal(alt.faceEl(luka.id, -1).type, RealPortrait);

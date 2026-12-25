@@ -523,6 +523,12 @@ export const glassSkill = (r: any) => rebSkill(r) * 0.65 + (r.box ?? r.reb) * 0.
 export const PASS_FLOOR = 42;
 export const PASS_KNEE = 0.58,
   PASS_SLOPE = 0.32;
+// Ball-stoppers (stat padders, 8% of a made-up league): assisted shots with one among the other four, and his own. RATE.astF was
+// set with them on the floor, so a league of real players, whose personalities are neutral, had too many assists (2026-12-24: 28.1
+// a team and four players a season at 10+; the NBA has 26.5 and one to three). norms.ts puts every league on the usual level (27.5,
+// three); what's left comes from real shooters' catch-and-shoot threes, nearly all assisted.
+export const STOPPER = { near: 0.9, own: 0.85, share: 0.08 };
+export const stopperAst = (share: number) => (1 - (1 - STOPPER.near) * (1 - (1 - share) ** 4)) * (1 - (1 - STOPPER.own) * share);
 const REB_FLOOR = 36,
   BLOCK_FLOOR = 30; // the steal floor is STEAL_CREDIT.floor
 
@@ -545,6 +551,7 @@ export interface Norms {
   blkL?: number; // the typical lineup's two best shot-blockers on the floor (BLK_RIM)
   diq?: number;
   oiq?: number;
+  stop?: number; // assists a league gets back or gives up for having more or fewer ball-stoppers than usual (STOPPER)
   blk?: number;
   stl?: number;
   gamB?: number;
@@ -2044,9 +2051,9 @@ export class GameSim {
               110,
           ) +
         0.02 * connectors;
-      const stopper = onO.some(p => p.selfish && p !== sh) ? 0.9 : 1,
-        iso = sh.selfish ? 0.85 : 1; // a selfish player stops the ball: less sharing around him, and he makes his own shots off the dribble
-      const aChance = putback ? 0 : cl(aRate * (cre && cm ? CRE_AST[cre] / cm.ast : 1) * stopper * iso, 0.05, 0.97); // a self-creator's makes come off his own dribble
+      const stopper = onO.some(p => p.selfish && p !== sh) ? STOPPER.near : 1,
+        iso = sh.selfish ? STOPPER.own : 1; // a selfish player stops the ball: less sharing around him, and he makes his own shots off the dribble
+      const aChance = putback ? 0 : cl(aRate * (cre && cm ? CRE_AST[cre] / cm.ast : 1) * stopper * iso * (n.stop ?? 1), 0.05, 0.97); // a self-creator's makes come off his own dribble
       // A soft ceiling on one passer's share (2026-11-01): past PASS_KNEE of his teammates' assisted baskets, his share
       // grows only PASS_SLOPE as fast, so even an elite pass-first guard tops out near the NBA's best (about 50% AST%).
       // Vision (Feel) and decision-making (Offensive IQ) sharpen his passing a little; the best passer gets about 40% of

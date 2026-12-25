@@ -70,6 +70,7 @@ const SCRIPTS = [
   'rotationEfficiency',
   'rotationPlan',
   'pickAndRoll',
+  'openingMood',
   'efficiencyBalance',
   'starTradeSearch',
   'calendar',

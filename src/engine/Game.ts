@@ -235,7 +235,7 @@ import {
 } from '../data/world';
 import { faceSvg, makeFace } from './faces';
 import { hopelessPicks, hopelessReport, hopelessTid, makeHopeless } from './startRoster';
-import { applyOpeningInjuries, realCaps, realContracts, retieTwoWays, seatReal, type RealRoster } from './realRoster';
+import { applyOpeningInjuries, realCaps, realContracts, retieTwoWays, seatReal, type Club, type RealRoster } from './realRoster';
 import { officialHeadshot, realPortrait } from './PlainPortrait';
 import { realTeamSpecs } from '../data/realTeams';
 import { mulberry32, nextRandom } from './rng';
@@ -264,6 +264,7 @@ import { aiStarRequests, losingYears, requestFactors, tradeRequestTick } from '.
 import { BASE, blankLine, GameSim, zoneSkill, type FourFactors, type GameResult, type ShotEvent, type SimTeam } from './sim';
 import { agingEdge } from './agingOutlook';
 
+const OVERSEAS_MAX = 45; // players abroad the league keeps track of: every summer the best ones stay on the list
 // 2026–27 cap figures ($M). They rise 2% when the league expands, so they live on the save.
 export const CAPS0 = { CAP: 165.0, MINP: 148.5, TAX: 201.0, AP1: 209.0, AP2: 221.7, VMIN: 3.87, MLE: 15.0, MAXC: 57.7 };
 // What a player of a given overall is worth per year at the 2026-27 scale ($M, before the league's
@@ -2148,7 +2149,8 @@ export class Game {
       ps.sort((a, b) => b.ovr - a.ovr);
       rosters[t.tid] = ps.map(p => p.id);
     };
-    const realFA = real ? seatReal(this, real, teams, rosters) : null;
+    if (real) this.rlNames = new Set(real.players.map(h => h.first + ' ' + h.last));
+    const seated = real ? seatReal(this, real, teams, rosters) : null;
     if (!real) teams.forEach((t, ti) => buildRoster(t, ti));
     // 2026-11-27: no new team starts more than ROSTER_FLOOR points of team rating below the league. A roster that does
     // (the draws went badly: a weak team type, several raw kids, a low star) is made again a little stronger, up to three
@@ -2167,7 +2169,7 @@ export class Game {
     }
     // About 90 unsigned players at any time in season, like the NBA's pool of veterans, CCP
     // call-up candidates and undrafted players: a few useful vets, the rest end-of-bench types.
-    const fa: any[] = [...(realFA || [])];
+    const fa: any[] = [...(seated?.fa || [])];
     // (with real players, made-up ones fill the end of the pool)
     if (real) for (let k = fa.length; k < 90; k++) fa.push(mk(34 + rnd() * 6, 22 + Math.floor(rnd() * 8), W_NBA, 0).id);
     else
@@ -2184,10 +2186,17 @@ export class Game {
         [5, 28, 32, 46, 55, 1, 2, 0.55],
         [6, 32, 35, 44, 53, 3, 10, 0.65],
       ];
+    // With real players (2026-12-24): the NBA players who went abroad, at the clubs they signed with, and a few made-up players of
+    // each kind, no better than they are, for the places left (the pool is cut to OVERSEAS_MAX every summer).
+    (seated?.abroad || []).forEach(([id, club]) => {
+      this.sendAbroad(P[id], rnd, club);
+      os.push(id);
+    });
+    const few = os.length ? Math.max(0, Math.ceil((OVERSEAS_MAX - os.length) / AB.length)) : Infinity;
     AB.forEach(([n, a0, a1, o0, o1, y0, y1, dp]) => {
-      for (let k = 0; k < n; k++) {
+      for (let k = 0; k < Math.min(n, few); k++) {
         const age = a0 + Math.floor(rnd() * (a1 - a0 + 1)),
-          p = mk(o0 + rnd() * (o1 - o0), age, W_NBA, 0);
+          p = mk(few < n ? 36 + rnd() * 8 : o0 + rnd() * (o1 - o0), age, W_NBA, 0);
         p.yos0 = y0 + Math.floor(rnd() * (y1 - y0 + 1));
         p.dr = rnd() < dp ? { rd: 2, pick: 1 } : null; // (draft slots are dealt out below)
         this.sendAbroad(p, rnd);
@@ -2481,13 +2490,21 @@ export class Game {
     const k = pick(cc);
     return { team: k[0], lg: k[1], country: raised };
   }
+  // The names of a league's real players (2026-12-24): nobody made up gets one, or the free agents had a second Jalen Smith.
+  rlNames: Set<string> | null = null;
+  realNames() {
+    if (!this.rlNames) this.rlNames = new Set(this.db.real ? (Object.values(this.db.P) as any[]).filter(p => p.rl).map(p => p.name) : []);
+    return this.rlNames;
+  }
   mkPlayer(base, age, Wt, cls, forceGrp?) {
     const rnd = () => this.rnd(),
       cl = this.cl,
       pick = a => a[Math.floor(rnd() * a.length)],
       wpick = o => this.wpick(o);
     const P = this.db.P,
-      b = this.bio(Wt);
+      taken = this.realNames();
+    let b = this.bio(Wt);
+    for (let k = 0; k < 30 && taken.has(b.name); k++) b = this.bio(Wt);
     const [pos, grp] = forceGrp ? pick(POS.filter(x => x[1] === forceGrp)) : pick(POS);
     const raw = Math.round(cl(base, 22, 92)),
       ovr = Math.round(squeezeTop(raw)); // the top of the scale squeezed (potential.ts squeezeTop); pay and potential from the unsqueezed level
@@ -5712,12 +5729,12 @@ export class Game {
             text: p.name + ' signed with ' + p.abroad.club + ' (' + p.abroad.lg + ')',
           });
         });
-        if (box.overseas.length > 45) {
+        if (box.overseas.length > OVERSEAS_MAX) {
           const keepA = new Set(
             box.overseas
               .slice()
               .sort((a, b) => v(b) - v(a))
-              .slice(0, 45),
+              .slice(0, OVERSEAS_MAX),
           );
           box.overseas = box.overseas.filter(id => {
             if (keepA.has(id)) return true;
@@ -6101,6 +6118,12 @@ export class Game {
   }
   pct(t) {
     return t.w + t.l ? t.w / (t.w + t.l) : 0;
+  }
+  // The record as his players feel it (2026-12-24): until the team has played 20 games, the missing ones count as a win
+  // and a loss in equal parts. At 0–0 nobody is losing yet.
+  moodPct(t) {
+    const gp = t.w + t.l;
+    return gp >= 20 ? t.w / gp : (t.w + (20 - gp) / 2) / 20;
   }
   inches(h) {
     const m = String(h || '').match(/(\d+)\D+(\d+)/);
@@ -8064,8 +8087,8 @@ export class Game {
   // A player signs with a club abroad (2026-10-28). Where: a league about his level (overseas.ts leagueStr: a
   // EuroLeague club for the best, second divisions and smaller leagues for the rest), often at home if his country has
   // one, and China's CBA is a favourite of former NBA players and veterans (it pays the most). Japan, Australia, Korea,
-  // the Philippines, Puerto Rico and the rest take their share.
-  sendAbroad(p: any, r: () => number = Math.random) {
+  // the Philippines, Puerto Rico and the rest take their share. `at`: the club a real player signed with.
+  sendAbroad(p: any, r: () => number = Math.random, at?: Club) {
     const CL: Record<string, [string, string][]> = clubs() as any,
       home = p.raised || p.born,
       nba = (p.stats || []).length > 0 || (p.yos0 || 0) > 0;
@@ -8121,6 +8144,7 @@ export class Game {
         break;
       }
     }
+    if (at) k2 = [...at, 0];
     const out = r() < 0.45;
     p.abroad = {
       club: k2[0],
@@ -8148,7 +8172,7 @@ export class Game {
   }
   moodOf(p, idx, s, tid = s.me, noRoom = false) {
     const me = s.teams[tid],
-      wp = this.pct(me),
+      wp = this.moodPct(me),
       m = p.pers.mot,
       w = k => (m === k ? 2 : 1),
       P = this.db.P;

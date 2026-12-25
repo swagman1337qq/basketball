@@ -14,6 +14,11 @@ trade, exception and hard-cap pages (December 24, 2026). Everything is as of ope
   Knecht, Rafael Castro, Zack Austin, Jonas Aidoo, Carson Cooper, Johni Broome, Richie Saunders, Sean Pedulla, Micah Peavy, Kobe
   Bufkin and Norchad Omier.
 - Waived or moved later, so back on their teams: Tony Bradley and Trey Alexander (Utah), Kevin McCullar Jr. (New York).
+- Playing abroad (`abroad`): 40 players with NBA seasons who signed with foreign clubs, from Hoops Rumors'
+  [list](https://www.hoopsrumors.com/2026/10/nba-free-agents-who-signed-with-overseas-teams-2.html) and club news through
+  December 24, 2026. 33 of them, and six free agents (Dwight Powell, waived by Dallas on October 19, Blake Wesley, Riley Minix, Drew
+  Peterson, Christian Koloko, Chris Boucher), were added that day: 624 players in all. Players who retired (Russell Westbrook) or whose
+  plans aren't known are left out.
 - Checked against the league-wide count that night: 13 teams with 15 on standard deals and 17 with 14. Eleven two-way spots are
   open because the player who held each isn't in the source.
 - Checked against each team's payroll: pay, likely bonuses and dead money add up to the recorded total for the 16 teams that
@@ -71,12 +76,13 @@ Loading a save never reapplies the list.
 
 | Field               | Meaning                                                                                                                                                                                                         |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `team`              | NBA team code (`src/data/realTeams.ts` says which of the game's teams takes its players); `null` for a free agent. Each team has 14 or 15 players on standard contracts and up to 3 two-ways. |
+| `team`              | NBA team code (`src/data/realTeams.ts` says which of the game's teams takes its players); `null` for a free agent or a player abroad. Each team has 14 or 15 players on standard contracts and up to 3 two-ways. |
 | `pos`, `age`, `hgt` | Required. Position (PG, SG, G, GF, SF, F, PF, FC, C), age on opening night, `[feet, inches]`.                                                                                                                   |
 | `draft`             | Year and overall pick (`pick: null` = undrafted); `null` if unknown.                                                                                                                                            |
 | `yos`, `since`      | NBA seasons before 2026–27; the year he joined his team.                                                                                                                                                        |
 | `with` | The first season of his current stretch with his team (2010: 2009–10), from his career rows, a season missed injured included; 2027 if he's new. Years with the team (YWT), Bird rights and loyalty count from it. Left out for free agents. |
 | `contract` | `type`: `standard`, `rookie`, `min` (signed with the minimum exception, one or two seasons) or `twoWay`. `sal`: dollars for each season from 2026–27, option years included, without bonuses. `opt`: `kind` (`player` or `team`) and the `season` it's for, named by the year it ends (rookies: the next team option). `likely` / `unlikely`: bonuses per season; likely ones count on the cap, unlikely ones only against the aprons and hard caps. `ext`: an extension already signed, with its own `sal` and `opt` (`max`: his share of that season's cap, for a maximum extension). `kick`: trade kicker, a share of his pay. `ntc`: can refuse a trade. Needed for anyone on a team. |
+| `abroad` | `[club, league, country]` for a player under contract abroad: he starts on the Overseas page at that club. His buyout and his numbers there are the game's own. Left out for everyone else. |
 | `wing` | Wingspan in inches. |
 | `photo` | His photo's file name in `public/faces/` (240×320 WebP), without the ending; left out if there's none. |
 | `r` | Twenty ratings, 1–98, in the order of `REAL_RATINGS` (`realRoster.ts`): strength, speed, burst, leaping, stamina, inside, dunk, layup, free throw, mid-range, three, offensive IQ, defensive IQ, block, steal, dribble, pass, rebound, box out, feel. Height comes from `hgt`. |
@@ -103,12 +109,12 @@ Real-player leagues use NBA.com headshots by default. The game requests the 260 
 
 **Alternative portraits** in Settings prefers the built-in collection. If a player has no local photo or the file fails to load, the game tries his official headshot. If neither photo is available, the grey figure remains. Existing saves keep explicit choices.
 
-The name-to-ID table in `src/data/nbaPortraitIds.json` matches the names in this season's roster. The IDs come from the [SportsDataverse player crosswalks](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/nba_crosswalk) for 2026 and 2027 and [NBA player pages](https://www.nba.com/players) for missing entries. New roster names need a verified ID to use official photos.
+The name-to-ID table in `src/data/nbaPortraitIds.json` matches the names in this season's roster. The IDs come from the [SportsDataverse player crosswalks](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/nba_crosswalk) for 2026 and 2027 and [NBA player pages](https://www.nba.com/players) for missing entries. New roster names need a verified ID to use official photos. Josh Oduro has none: the NBA has no picture of him.
 
 ### Built-in photos
 
 From Wikimedia Commons, found through each player's Wikidata entry (matched by name and birth date), or by a search for his name
-where it has none. 491 of the 585 have one. Every crop was looked at, and where a photo shows several people the player was picked by
+where it has none. 491 of the 624 have one (the 39 added on December 24 use the NBA's headshots only). Every crop was looked at, and where a photo shows several people the player was picked by
 its caption and his jersey number; photos of someone else, or with the face hidden, were left out. Only free licenses: public
 domain, CC0, CC BY and CC BY-SA. Each is cropped to 3:4 around the face, with no other change. `src/data/photoCredits.json` holds
 the credit the license asks for: photo → player, photographer, license, license page, source page. The file name ends in a piece of
@@ -139,7 +145,7 @@ website has its bias).
    line: each stat by how many minutes or shots the forecast is worth for it (300 minutes or more for points, shots and assists,
    about 1,300–2,000 for steals, blocks and offensive boards, 1,500 attempts for three-point %). What moved for the whole league is
    taken out first. First-year players get a line of their own, blended with their draft slot's average.
-2. **Skills.** Set by hand for all 585 from how each one plays, then moved halfway toward what his numbers say (strength, dunk and
+2. **Skills.** Set by hand for the first 585 from how each one plays, then moved halfway toward what his numbers say (strength, dunk and
    box out less), a year older, with injuries, on the game's own scale for his position group. Offensive IQ, defensive IQ and feel
    lean toward what he adds on the floor.
 3. **Overall.** His place in the league by skills and his place by what he adds, about half each for a regular (less of the second
@@ -157,7 +163,11 @@ website has its bias).
    seasons, with limits so the ratings still describe the player. Typical miss per 36 minutes in three seasons not used for that, 280
    rotation players, first ratings (2026-12-23) → now: points 2.5 → 1.7, rebounds 1.5 → .8, assists 1.2 → .8, steals .27 → .20,
    blocks .40 → .35, true shooting 4.3 → 3.5 points; turnovers no better (.48 → .51).
-5. **Ages.** Worked out from birth dates for opening night (567 of the 585 have one); 49 were a year off.
+5. **Ages.** Worked out from birth dates for opening night (567 of the first 585 have one); 49 were a year off.
+6. **The 39 added on December 24** got their ratings from how the other players' ratings go with their numbers: 472 players, their last
+   seasons' box scores, shot zones, age, size and draft slot. Left out one by one, those 472 came out 3.1 overall points from their own
+   ratings on average, with no lean. Two were changed by hand: Nigel Hayes-Davis, who has played only 195 NBA minutes since 2018, from his
+   EuroLeague seasons, and Jonas Valančiūnas, slightly up.
 
 Checked on seasons left out: full-time centers come out about right as a group (−.3 ±.3 per 100); high-scoring guards and wings of
 middling value are still rated a bit kindly (−1.1 ±.3). Over simulated seasons a team's
@@ -168,5 +178,5 @@ The game's overall was checked the same way: 343 real and 316 made-up players ea
 (199,000 games), and what a player was worth followed his overall closely (r = .87). The same games, with 300,000 more in which
 ratings were nudged at random, set the overall's new weights (2026-12-24, `ratings.ts`): one formula for every listed position.
 
-It's the view from opening night: nothing from the 2026–27 season itself is used, except injuries already known then. Top rookies'
-`style` is an estimate from college.
+Rosters, contracts and injuries are as of opening night; the ratings also count the season's first weeks (above). Top rookies' `style` is
+an estimate from college.
