@@ -1,4 +1,4 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-DdcYzQyL.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-CWsnm7av.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
@@ -13,6 +13,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **Every player's overall at all five positions.** It's on his profile, under Ratings, and in the position list when you edit him in God Mode.
 
 ### Changed
+- **The season summary waits for you.** After the Finals you stay on the playoffs page. The awards and the rest of the summary open when you click **Next: Season summary** on the sim bar, and the owner's letter comes after that.
 - **Computer teams stick to their plans.** A few wins or losses could turn a contender into a rebuilding team and back within days, and a team sometimes sold a player it had just bought. Now only the roster counts for the first 20 games. After that, all teams take stock of their record every ten games.
 - **The Inglewood Kings lose Indiana's 2029 first,** not their own, as in the NBA's ruling: they had traded for it. This goes for new real-player leagues.
 - **The Draft lottery page** says which picks are part of a swap, who gets what, and how a traded pick is protected.
@@ -20,6 +21,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **Coaches keep a guard and a big man on the floor.** A lineup with nobody to bring the ball up now turns it over more, and one without size gives up easier shots. Coaches make their substitutions with that in mind. The Depth chart puts your starters where they play in games and tells you when one is out of position.
 
 ### Fixed
+- **Looking back at an old season summary** no longer takes the sim buttons away.
 - **Teams no longer sign a free agent and trade him days later.** Players who sign in the summer can't be traded until December 16, but that only counted from training camp on, so some signed on June 30 and were traded in July. The wait now starts the day they sign. A player whose contract extension has just begun can be traded.
 - **Players who signed last summer can be traded at the draft and in the next summer.** They were blocked again as soon as the season ended.
 - **The Contract tab shows the right date** from which a newly signed player can be traded. It was about a month too early.
