@@ -69,8 +69,11 @@ The fifth type, the owner who meddles, is never used for a real person. God Mode
 ## Photos
 
 133 of the 206 coaches and two general managers have an official NBA headshot, shown the way players' are (`headshotById`: the save holds
-only a number, never an address). Everyone else has the plain grey portrait. `ph` in the data can name a picture in `public/faces`; add its
-author and license to `src/data/photoCredits.json`.
+only a number, never an address). 62 more people have a free photo from Wikimedia Commons (2026-12-25): 34 coaches, 11 general managers and
+17 owners. Each was picked by its title, caption and jersey number, cropped to 3:4 around the face and not changed otherwise. `ph` in the
+data names the picture in `public/faces`; its author and license are in `src/data/photoCredits.json`. Everyone else has the plain grey
+portrait: Commons has no photo of them, or only one we can't be sure about (Kevin Pritchard's shows two people and doesn't say who is who;
+the only Elston Turner there is the coach's son). `syncStaffPhotos` gives the photos to leagues already under way.
 
 ## Sources
 

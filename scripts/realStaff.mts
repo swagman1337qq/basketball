@@ -8,7 +8,18 @@ import { careerSummary, coachRows, playRows } from '../src/engine/coachCareer';
 import { newGms } from '../src/engine/frontOffice';
 import { headshotById } from '../src/engine/PlainPortrait';
 import { loadRealRoster } from '../src/engine/realRoster';
-import { asOffice, gmAfterYou, gmLabel, gmTitle, ownerFields, ownerSays, ownerTag, realGm, realOwner } from '../src/engine/realStaff';
+import {
+  asOffice,
+  gmAfterYou,
+  gmLabel,
+  gmTitle,
+  ownerFields,
+  ownerSays,
+  ownerTag,
+  realGm,
+  realOwner,
+  syncStaffPhotos,
+} from '../src/engine/realStaff';
 import { ageText, coachAge, coachDb, coachOvr, coachWording, coachYears, CR_KEYS, POOL, staffOf } from '../src/engine/staff';
 import { SEAT_TID } from '../src/data/realTeams';
 import { mulberry32 } from '../src/engine/rng';
@@ -201,6 +212,15 @@ for (const bad of ['1787', '../x', 'https://example.com/a.png', -4, 1.5, NaN, nu
       ]);
   assert.deepEqual(pick(g), pick(g0));
   assert.equal(realOwner(g.state.teams[MIA])?.name, R.teams.MIA.owner.name);
+  // A league from before a photo existed gets it, and loses one the game no longer has.
+  const old = structuredClone(R),
+    kidd: any = Object.values(coachDb(g)).find((c: any) => c.name === 'Jason Kidd');
+  assert.ok(kidd.photo && realGm(g.state.teams[MIA])?.ph && realOwner(g.state.teams[MIA])?.ph, 'photos of all three kinds');
+  [...Object.values(old.coaches), ...Object.values(old.teams).flatMap(T => [T.gm, T.owner])].forEach(o => delete o.ph);
+  assert.ok(syncStaffPhotos(g, old) && !syncStaffPhotos(g, old) && !kidd.photo && !realGm(g.state.teams[MIA])?.ph);
+  assert.ok(syncStaffPhotos(g, R) && !syncStaffPhotos(g, R), 'photos reach a started league');
+  assert.deepEqual(pick(g), pick(g0));
+  assert.equal(realOwner(g.state.teams[MIA])?.ph, R.teams.MIA.owner.ph);
 }
 
 // ── A league with made-up players has nobody real ──

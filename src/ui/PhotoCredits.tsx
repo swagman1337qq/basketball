@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-// Who took the photos of the real players (data/photoCredits.json: photo → [player, photographer, license, license page,
-// source page]). The licenses ask for this wherever a photo is used, so Settings lists them all.
+// Who took the photos of the real players, coaches, general managers and owners (data/photoCredits.json: photo → [person,
+// photographer, license, license page, source page]). The licenses ask for this wherever a photo is used, so Settings lists them all.
 type Credit = [name: string, by: string, license: string, licenseUrl: string, page: string];
 let loaded: Record<string, Credit> | null = null;
 function useCredits(on: boolean) {
@@ -34,8 +34,8 @@ export function PhotoCreditList() {
   return (
     <>
       <p style={{ margin: '0 0 8px' }}>
-        Official headshots come from NBA.com. Alternative portraits come from Wikimedia Commons. Each alternative portrait is cropped to fit
-        and shared under its photographer’s own license.
+        Official headshots come from NBA.com. Alternative portraits, and some coaches, general managers and owners, come from Wikimedia
+        Commons. Each of those photos is cropped to fit and shared under its photographer’s own license.
       </p>
       <button className="btn btn-secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? 'Hide the credits' : 'Show the credits'}

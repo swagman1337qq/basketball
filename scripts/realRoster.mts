@@ -235,18 +235,22 @@ assert(q.rl && q.name === p4.name && q.heritage === '' && q.ext.yrs === 3, 'a sa
 // The rosters the game ships: every row complete, and each team as it was on opening night (14 or 15 on standard deals).
 const F = await loadRealRoster(),
   num = (v: any, a: number, b: number) => typeof v === 'number' && v >= a && v <= b;
-// Photos: a file and a credit for each, a free license, and nothing left over.
+// Photos of players, coaches, general managers and owners: a file and a credit for each, a free license, and nothing left over.
 const CREDITS: Record<string, string[]> = JSON.parse(readFileSync(new URL('../src/data/photoCredits.json', import.meta.url), 'utf8')),
-  shots = F.players.filter(h => h.photo),
+  shots = [
+    ...F.players.map(h => ({ who: h.first + ' ' + h.last, photo: h.photo })),
+    ...Object.values(F.staff!.coaches).map(c => ({ who: c.n.join(' '), photo: c.ph })),
+    ...Object.values(F.staff!.teams).flatMap(T => [T.gm, T.owner].map(o => ({ who: o.name, photo: o.ph }))),
+  ].filter(h => h.photo),
   faces = new URL('../public/faces/', import.meta.url);
 for (const h of shots) {
   const c = CREDITS[h.photo!];
-  assert(existsSync(new URL(h.photo + '.webp', faces)), h.last + ': the photo is there');
-  assert(c && c[0] === h.first + ' ' + h.last && c[1] && /^https:/.test(c[4]), h.last + ': credited');
-  assert(/^(CC0|CC BY(-SA)? \d|Public domain)/i.test(c[2]) && (!/^CC BY/.test(c[2]) || /^https:/.test(c[3])), h.last + ': free to use');
+  assert(existsSync(new URL(h.photo + '.webp', faces)), h.who + ': the photo is there');
+  assert(c && c[0] === h.who && c[1] && /^https:/.test(c[4]), h.who + ': credited');
+  assert(/^(CC0|CC BY(-SA)? \d|Public domain)/i.test(c[2]) && (!/^CC BY/.test(c[2]) || /^https:/.test(c[3])), h.who + ': free to use');
 }
 assert.equal(Object.keys(CREDITS).length, shots.length, 'no credit without a photo');
-assert.equal(existsSync(faces) ? readdirSync(faces).length : 0, shots.length, 'no photo without a player');
+assert.equal(existsSync(faces) ? readdirSync(faces).length : 0, shots.length, 'no photo without its person');
 assert(F.players.length > 550 && new Set(F.players.map(h => h.first + ' ' + h.last)).size === F.players.length, 'no player twice');
 for (const h of F.players) {
   const who = h.first + ' ' + h.last;

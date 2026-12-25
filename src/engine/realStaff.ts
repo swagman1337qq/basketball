@@ -184,6 +184,20 @@ export function realOffices(teams: any[], R: RealStaff) {
     Object.assign(teams[SEAT_TID[code]], ownerFields(T.owner), { gm: T.gm.name, gmR: { ...T.gm } }),
   );
 }
+// A league already under way takes the photos the game has now (as realRoster.ts syncPhotos does for players).
+export function syncStaffPhotos(g: Game, R: RealStaff): boolean {
+  let changed = false;
+  const put = (o: any, key: 'ph' | 'photo', ph: string | undefined) => {
+    if (o[key] === ph) return;
+    if (ph) o[key] = ph;
+    else delete o[key];
+    changed = true;
+  };
+  for (const c of Object.values(coachDb(g))) if (c.rl && R.coaches[c.rl]) put(c, 'photo', R.coaches[c.rl].ph);
+  const office = new Map(Object.values(R.teams).flatMap(T => [T.gm, T.owner].map((o): [string, string | undefined] => [o.name, o.ph])));
+  for (const t of g.state.teams as any[]) for (const o of [t.gmR, t.ownerR]) if (o && office.has(o.name)) put(o, 'ph', office.get(o.name));
+  return changed;
+}
 // The real one behind a team's owner or GM, until someone else has the job (or God Mode has renamed him).
 export const realOwner = (t: any): RealOwner | null => (t?.ownerR && t.ownerR.name === t.owner ? t.ownerR : null);
 export const realGm = (t: any): RealPerson | null => (t?.gmR && t.gmR.name === t.gm ? t.gmR : null);

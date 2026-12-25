@@ -13,6 +13,7 @@ import { adoptLeagueCards, loadCards } from './db/cards';
 import type { TeamSpec } from './data/world';
 import { Game } from './engine/Game';
 import { loadRealRoster, syncPhotos } from './engine/realRoster';
+import { syncStaffPhotos } from './engine/realStaff';
 import { GMView } from './ui/GMView';
 import { TitleScreen } from './ui/TitleScreen';
 import { applyTheme, rememberTheme } from './ui/theme';
@@ -82,7 +83,10 @@ export function App() {
     }
     if (game.db.real)
       loadRealRoster().then(
-        R => syncPhotos(game.db, R) && game.setState({}),
+        R => {
+          const staff = !!R.staff && syncStaffPhotos(game, R.staff);
+          if (syncPhotos(game.db, R) || staff) game.setState({});
+        },
         () => {},
       ); // no photos offline: the ones it has
     setOpen({ id, name: row.name, createdAt: row.createdAt, game });
