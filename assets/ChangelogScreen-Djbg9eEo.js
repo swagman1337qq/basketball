@@ -1,10 +1,11 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-0RJIBurq.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-DdcYzQyL.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
 ## 2026-12-25
 
 ### Added
+- **A traded player stays with his new team for 20 days.** Until then nobody can trade him again, neither you nor a computer team. The Trade page shows the date under his name, such as "No trade until Nov 10", and so does the Contract tab of his profile. Players don't ask for a trade while they can't be traded. In God Mode you can still force one.
 - **Real draft picks.** New real-player leagues start with the picks each team really owns through 2033: traded firsts and seconds, swaps and protections. Brooklyn and Memphis start with ten first-rounders in the next five drafts; New York, Cleveland, Minneapolis and Los Angeles have two. When teams share picks by where they land, a pick says what it is, such as "better of BKN and HOU", and becomes a real pick on lottery night. If your pick is promised to another team, you can't trade it until that's settled, and the Trade page tells you why. Leagues you already started keep their picks.
 - **Your picks.** A new button on the Draft tab lists every pick you have in the next drafts, where it should land and what can still change about it. It also shows who has your own picks that you don't. It works in every league, with a Trade button for each pick.
 - **62 more real faces.** 34 coaches, 11 general managers and 17 owners in real-player leagues now have a photo, such as Pat Riley, Brad Stevens, Steve Ballmer and Jason Kidd. Every NBA head coach has one now. Leagues you already started get them too. People without a free photo keep the plain portrait.
@@ -12,12 +13,17 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **Every player's overall at all five positions.** It's on his profile, under Ratings, and in the position list when you edit him in God Mode.
 
 ### Changed
+- **Computer teams stick to their plans.** A few wins or losses could turn a contender into a rebuilding team and back within days, and a team sometimes sold a player it had just bought. Now only the roster counts for the first 20 games. After that, all teams take stock of their record every ten games.
 - **The Inglewood Kings lose Indiana's 2029 first,** not their own, as in the NBA's ruling: they had traded for it. This goes for new real-player leagues.
 - **The Draft lottery page** says which picks are part of a swap, who gets what, and how a traded pick is protected.
 - **Positions matter now.** If you move a player to a position he can't play, his overall drops and he plays that much worse in games. His own numbers fall, and so does his team. Rudy Gobert goes from 60 at center to 20 at point guard, Walker Kessler from 60 to 25, and Luka Dončić from 71 at point guard to 61 at center. A player who can handle the new spot loses nothing: Luka is a 71 anywhere from point guard to small forward, and LeBron James can still run the point. Move a player back and he's himself again. Players you already moved in older leagues change when you open them.
 - **Coaches keep a guard and a big man on the floor.** A lineup with nobody to bring the ball up now turns it over more, and one without size gives up easier shots. Coaches make their substitutions with that in mind. The Depth chart puts your starters where they play in games and tells you when one is out of position.
 
 ### Fixed
+- **Teams no longer sign a free agent and trade him days later.** Players who sign in the summer can't be traded until December 16, but that only counted from training camp on, so some signed on June 30 and were traded in July. The wait now starts the day they sign. A player whose contract extension has just begun can be traded.
+- **Players who signed last summer can be traded at the draft and in the next summer.** They were blocked again as soon as the season ended.
+- **The Contract tab shows the right date** from which a newly signed player can be traded. It was about a month too early.
+- **Ask for Counter tells you why** when a player in the deal can't be traded yet, instead of "No deal found".
 - **A protected pick now goes back to the team that traded it.** If you traded a protected first that you had got from another team, and it landed in the protected range, it went back to that other team instead of you.
 - **A prospect's weaknesses no longer say "undefined".** Steals and shot blocking had no name there.
 
