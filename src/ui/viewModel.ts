@@ -2,7 +2,7 @@ import { pickNotes, tied } from '../engine/pickPools';
 import { canOfferSwap, forfeitNote, inRound, takenNote, toggleTradePick } from '../engine/pickRules';
 import { tradePickLabel } from './tradePickLabel';
 import { simToDraftPick } from './draftDesk';
-import { openSeasonRecap, seasonRecapYear } from './seasonRecap';
+import { continueSeasonRecap, openSeasonRecap, pendingSeasonRecapYear, recapNextLabel } from './seasonRecap';
 import { naturalDepthPositions } from './depthChart';
 import { openDraftPickTrade } from './tradeAssetTabs';
 import { excludePicks, excludePlayers, pickExcluded, playerExcluded } from '../engine/tradeExclusions';
@@ -4094,6 +4094,20 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       ph.actions = ph.actions.map(a => ({ ...a, dis: true }));
     }
   }
+  // A champion: the next step is the season's summary, before the mail and the owner's letter. It opens from this button,
+  // never on its own. A spectator can also move on without it (the ▾ menu).
+  const recapYear = s.simming ? null : pendingSeasonRecapYear(s, gm.Y);
+  if (recapYear != null) {
+    const step = !away('seasonRecap')
+      ? act(recapNextLabel(s, gm.Y, recapYear), () => gm.setState(st => continueSeasonRecap(st, gm.Y, recapYear)), true)
+      : act(
+          (s.seasonRecapStarted || 0) >= recapYear ? 'Back to season summary' : 'Next: Season summary',
+          () => gm.setState(st => openSeasonRecap(st, recapYear)),
+          true,
+        );
+    ph.note = (spect ? 'Spectator Mode · ' : '') + T[s.po.champ].region + ' ' + T[s.po.champ].name + ' are champions';
+    ph.actions = [{ ...step, lead: true }, ...(spect ? ph.actions : [])];
+  }
   ph.actions = s.simming ? [{ label: '■ Stop', go: () => gm.stopSim(), cls: 'btn-secondary' }] : ph.actions;
   if (s.simming && !spect) ph.note = s.simming.label ? s.simming.label + '…' : ph.note;
   {
@@ -4463,21 +4477,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
   if (s.screen === 'game' && watched) {
     ph.note = 'Game result recorded · watching play by play';
     ph.actions = [act('Finish watching', () => finishWatching(gm), true)];
-  } else {
-    const recapYear = seasonRecapYear(s, gm.Y);
-    if (recapYear != null && !s.simming) {
-      ph.note = 'Season complete · review the season summary before continuing';
-      ph.actions = [
-        {
-          ...act(
-            away('seasonRecap') ? 'Back to season summary' : 'Season summary',
-            () => gm.setState(st => openSeasonRecap(st, recapYear)),
-            true,
-          ),
-          lead: true,
-        },
-      ];
-    }
   }
   const dg = s.dialog,
     dp = dg && P[dg.pid];

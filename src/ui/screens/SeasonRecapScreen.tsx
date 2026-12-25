@@ -1,5 +1,5 @@
 import type { VM } from '../vm';
-import { continueSeasonRecap, pendingSeasonRecapYear, seasonRecap, seasonRecapYear } from '../seasonRecap';
+import { continueSeasonRecap, recapNextLabel, seasonRecap, seasonRecapYear } from '../seasonRecap';
 import { teamWash } from '../teamTint';
 import './SeasonRecapScreen.css';
 
@@ -10,12 +10,7 @@ export function SeasonRecapScreen({ vm }: { vm: VM }) {
   const recap = seasonRecap(gm, year);
   if (!recap) return null;
   const close = () => gm.setState(st => continueSeasonRecap(st, gm.Y, year));
-  const finishing = pendingSeasonRecapYear(s, gm.Y) === year;
-  const nextLabel = finishing
-    ? !s.spectator && s.letters?.[year]?.length && (s.letterUnread === year || s.letterOpen === year)
-      ? 'Continue to owner letter'
-      : 'Continue'
-    : 'Return to awards';
+  const nextLabel = recapNextLabel(s, gm.Y, year);
   const player = (p: any) => (
     <div
       className="season-recap-player"

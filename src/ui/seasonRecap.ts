@@ -2,9 +2,10 @@ import type { Game } from '../engine/Game';
 
 const complete = (s: any, year: number) => !!s.awards?.[year] && (s.history || []).some((h: any) => h.year === year && h.champ != null);
 
-/** Only an official completed season enters the summary; completion survives a reload. */
+/** A season's summary waits from the last game of the Finals until you've been through it. It never opens on its own
+ *  (2026-12-25, the user's wish): the sim bar's next step does it (viewModel.ts). Survives a reload. */
 export function pendingSeasonRecapYear(s: any, year: number): number | null {
-  return s.po?.champ != null && (s.seasonRecapSeen ?? 0) < year && complete(s, year) ? year : null;
+  return s.phase === 'playoffs' && s.po?.champ != null && (s.seasonRecapSeen ?? 0) < year && complete(s, year) ? year : null;
 }
 
 export function seasonRecapYear(s: any, year: number): number | null {
@@ -27,37 +28,28 @@ export function openSeasonRecap(s: any, year: number) {
   };
 }
 
-/** Route once, after a watched game/simulation and other open UI have finished. */
-export function automaticSeasonRecap(s: any, year: number) {
-  const pending = pendingSeasonRecapYear(s, year);
-  if (
-    pending == null ||
-    (s.seasonRecapStarted || 0) >= pending ||
-    (s.seasonRecapOpen != null && s.seasonRecapOpen !== pending) ||
-    s.screen === 'game' ||
-    s.simming ||
-    s.modal ||
-    s.teamModal != null ||
-    s.listModal ||
-    s.boxId ||
-    s.dialog ||
-    s.coachPid != null ||
-    s.anPid != null ||
-    s.gmSetup ||
-    s.tour != null ||
-    s.specPick
-  )
-    return null;
-  return openSeasonRecap(s, pending);
-}
-
 export function dismissSeasonRecap(s: any, year: number) {
   return { seasonRecapSeen: Math.max(s.seasonRecapSeen || 0, year), seasonRecapOpen: null };
 }
 
+// The owner's letter comes after the summary, unless you've read it.
+const letterNext = (s: any, currentYear: number, year: number) =>
+  pendingSeasonRecapYear(s, currentYear) === year &&
+  !s.spectator &&
+  s.letters?.[year]?.length > 0 &&
+  (s.letterUnread === year || s.letterOpen === year);
+
+/** What the button at the end of the summary says, on the page and on the sim bar. */
+export const recapNextLabel = (s: any, currentYear: number, year: number) =>
+  pendingSeasonRecapYear(s, currentYear) !== year
+    ? 'Return to awards'
+    : letterNext(s, currentYear, year)
+      ? 'Continue to owner letter'
+      : 'Continue';
+
 export function continueSeasonRecap(s: any, currentYear: number, year: number) {
   const finishing = pendingSeasonRecapYear(s, currentYear) === year;
-  const letter = finishing && !s.spectator && s.letters?.[year]?.length > 0 && (s.letterUnread === year || s.letterOpen === year);
+  const letter = letterNext(s, currentYear, year);
   return {
     ...dismissSeasonRecap(s, year),
     screen: finishing ? 'playoffs' : 'awards',

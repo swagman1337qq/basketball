@@ -1,6 +1,6 @@
 // Rarely visited screens load on demand (a smaller first download).
 import { godFill } from './kit';
-import { Fragment, lazy, Suspense, useEffect } from 'react';
+import { Fragment, lazy, Suspense } from 'react';
 import { AlmanacSidebar } from './shell/AlmanacSidebar';
 import { DeskRail } from './shell/DeskRail';
 import { BroadsheetMasthead } from './shell/BroadsheetMasthead';
@@ -70,16 +70,9 @@ import { BoxScoreModal } from './modals/BoxScoreModal';
 import { SimMenu } from './SimMenu';
 import { GMSetupModal } from './modals/GMSetupModal';
 import { SeasonRecapScreen } from './screens/SeasonRecapScreen';
-import { automaticSeasonRecap, pendingSeasonRecapYear } from './seasonRecap';
 import type { VM } from './vm';
 
 export function GMView({ vm }: { vm: VM }) {
-  const { gm, s } = vm.ctx;
-  const recapPending = pendingSeasonRecapYear(s, gm.Y) != null;
-  useEffect(() => {
-    const next = automaticSeasonRecap(gm.state, gm.Y);
-    if (next) gm.setState(next);
-  }, [gm, s]);
   return (
     <>
       <div
@@ -271,7 +264,7 @@ export function GMView({ vm }: { vm: VM }) {
           (vm.ctx.s.dialog.type === 'sign' || vm.ctx.s.dialog.type === 'release' ? <ContractDialog vm={vm} /> : <ConfirmDialog vm={vm} />)}
         {vm.ctx.s.coachPid != null && <CoachProfile vm={vm} />}
         {vm.ctx.s.anPid != null && <AnalystProfile vm={vm} />}
-        {!!vm.ctx.s.letterOpen && !vm.spec.on && !recapPending && !vm.is.seasonRecap && <OwnerLetterModal vm={vm} />}
+        {!!vm.ctx.s.letterOpen && !vm.spec.on && !vm.is.seasonRecap && <OwnerLetterModal vm={vm} />}
         {!!vm.ctx.s.specPick && vm.spec.on && <SpectatorPicker vm={vm} />}
         {!!vm.ctx.s.gmSetup && <GMSetupModal vm={vm} />}
         {vm.ctx.s.tour != null && (

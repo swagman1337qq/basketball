@@ -9,7 +9,7 @@ const dir = await mkdtemp(resolve('.review/season-recap-draft-'));
 try {
   await build({
     stdin: {
-      contents: `export {Game} from './src/engine/Game'; export {buildView} from './src/ui/viewModel'; export {seasonRecapYear,pendingSeasonRecapYear,automaticSeasonRecap,openSeasonRecap,dismissSeasonRecap,continueSeasonRecap,seasonRecap} from './src/ui/seasonRecap'; export {draftResultRows,draftResultPreferences,simToDraftPick} from './src/ui/draftDesk'; export {tradeAssetTabs} from './src/ui/tradeAssetTabs'; export {DraftScreen} from './src/ui/screens/DraftScreen'; export {SeasonRecapScreen} from './src/ui/screens/SeasonRecapScreen'; export {GMView} from './src/ui/GMView'; export {createElement} from 'react'; export {renderToString} from 'react-dom/server';`,
+      contents: `export {Game} from './src/engine/Game'; export {buildView} from './src/ui/viewModel'; export {seasonRecapYear,pendingSeasonRecapYear,openSeasonRecap,dismissSeasonRecap,continueSeasonRecap,seasonRecap} from './src/ui/seasonRecap'; export {draftResultRows,draftResultPreferences,simToDraftPick} from './src/ui/draftDesk'; export {tradeAssetTabs} from './src/ui/tradeAssetTabs'; export {DraftScreen} from './src/ui/screens/DraftScreen'; export {SeasonRecapScreen} from './src/ui/screens/SeasonRecapScreen'; export {GMView} from './src/ui/GMView'; export {createElement} from 'react'; export {renderToString} from 'react-dom/server';`,
       resolveDir: process.cwd(),
       loader: 'tsx',
     },
@@ -73,6 +73,7 @@ try {
   };
   assert.equal(m.seasonRecapYear(h.state, y), null, 'regular-season awards alone do not trigger a recap');
   h.state.po = { champ: 0, runner: 1, rounds: [], finals: [], cf: {} };
+  h.state.phase = 'playoffs';
   assert.equal(m.seasonRecapYear(h.state, y), null, 'championship must be committed to season history');
   h.state.history = [{ year: y, champ: 0, runner: 1, teams: snapshot }];
   clear(h);
@@ -108,32 +109,33 @@ try {
     assert(html.includes(text), text + ' visible in recap');
   assert(!html.includes('<details'), 'recap does not hide selections in disclosures');
   assert(!html.includes('<dialog'), 'summary is an ordinary page, not a dialog');
-  for (const patch of [
-    { screen: 'game' },
-    { modal: true },
-    { teamModal: 0 },
-    { listModal: {} },
-    { boxId: 'box' },
-    { dialog: {} },
-    { coachPid: 0 },
-    { anPid: 0 },
-    { gmSetup: true },
-    { tour: 0 },
-    { specPick: true },
-    { simming: { left: 1 } },
-  ])
-    assert.equal(m.automaticSeasonRecap({ ...h.state, ...patch }, y), null, 'waits for existing UI / simulation: ' + JSON.stringify(patch));
-  h.setState({ screen: 'game' });
-  assert.equal(m.automaticSeasonRecap(h.state, y), null, 'a pre-recorded final result never spoils a watched game');
-  assert(!view(h).is.seasonRecap, 'watched game keeps its actual screen');
+  // It never opens on its own: you stay where you are, and the sim bar's next step leads to it.
   h.setState({ screen: 'dash' });
-  const transition = m.automaticSeasonRecap(h.state, y);
-  assert.equal(transition.screen, 'seasonRecap');
-  h.setState(transition);
+  const bar = (g: any) => view(g).ph;
+  assert.equal(h.state.screen, 'dash', 'a champion leaves you on your screen');
+  assert(!render(m.GMView, view(h)).includes('season-recap-screen'));
+  assert.deepEqual(
+    bar(h).actions.map((a: any) => a.label),
+    ['Next: Season summary'],
+  );
+  assert(bar(h).actions[0].lead && /are champions$/.test(bar(h).note));
+  assert.deepEqual(
+    m
+      .buildView({ ...h, state: { ...h.state, simming: { left: 1 } }, __proto__: Object.getPrototypeOf(h) }, { current: null }, extras)
+      .ph.actions.map((a: any) => a.label),
+    ['■ Stop'],
+    'a running sim shows only Stop',
+  );
+  bar(h).actions[0].go();
+  assert.equal(h.state.screen, 'seasonRecap', 'Next opens the summary');
   assert.equal(view(h).is.seasonRecap, true, 'the normal screen router selects the summary');
   assert.equal(view(h).page.title, 'Season summary');
   assert(render(m.GMView, view(h)).includes('season-recap-screen'), 'summary renders inside the main game screen');
-  assert.equal(m.automaticSeasonRecap(h.state, y), null, 'entry happens once, not on every render');
+  assert.deepEqual(
+    bar(h).actions.map((a: any) => a.label),
+    ['Continue'],
+    'on the summary, the sim bar goes on like the button on the page',
+  );
   const playerButton = buttons(m.SeasonRecapScreen({ vm: view(h) })).find(b => b.props['data-pid'] === pid);
   playerButton.props.onClick();
   assert.equal(h.state.modal, true, 'summary player link opens his actual profile');
@@ -143,7 +145,6 @@ try {
   assert.equal(h.state.modal, false);
   view(h).ctx.openTeam(0, y);
   assert.equal(h.state.screen, 'roster');
-  assert.equal(m.automaticSeasonRecap(h.state, y), null, 'team links do not get redirected back immediately');
   assert.equal(view(h).ph.actions[0].label, 'Back to season summary');
   view(h).goBack();
   assert.equal(h.state.screen, 'seasonRecap', 'Back from a team roster returns to the summary');
@@ -162,6 +163,7 @@ try {
   reloaded.setState(m.openSeasonRecap(reloaded.state, y));
   assert.equal(m.seasonRecapYear(reloaded.state, y), y, 'Awards screen can reopen the saved recap');
   assert.equal(view(reloaded).is.seasonRecap, true, 'historical recap is also a real screen');
+  assert(!bar(reloaded).actions.some((a: any) => /summary|Return/.test(a.label)), 'looking back never takes over the sim bar');
   summaryButton(reloaded, 'Return to awards').props.onClick();
   assert.equal(reloaded.state.screen, 'awards');
   assert.equal(reloaded.state.letterOpen, null, 'reopening history never opens an owner letter');
@@ -193,12 +195,32 @@ try {
   }
   clear(g);
   assert(g.state.po?.champ != null, 'real postseason reaches a champion');
-  assert.equal(m.seasonRecapYear(g.state, g.Y), g.Y, 'real championship transition opens the recap');
-  g.setState({ letterUnread: g.Y });
+  assert.equal(m.pendingSeasonRecapYear(g.state, g.Y), g.Y, 'a real champion makes the summary the next step');
+  g.setState({ letterUnread: g.Y, screen: 'playoffs' });
   const letterBefore = JSON.stringify(g.state.letters[g.Y]);
-  g.setState(m.automaticSeasonRecap(g.state, g.Y));
-  assert.equal(g.state.screen, 'seasonRecap', 'playoffs lead directly to summary');
+  let html2 = render(m.GMView, view(g));
+  assert(!html2.includes('season-recap-screen') && html2.includes('Next: Season summary'), 'the bracket stays up after the Finals');
+  assert(!html2.includes('Next: Owner letter') && !html2.includes('End the season'), 'one next step at a time');
+  // The letter can be read first, from the Mailbox.
+  g.setState({ letterOpen: g.Y, letterUnread: null });
+  assert(render(m.GMView, view(g)).includes('From the desk of the owner'), 'a letter you open yourself shows before the summary');
+  g.setState({ letterOpen: null });
+  assert.equal(bar(g).actions[0].label, 'Next: Season summary');
+  g.setState({ letterUnread: g.Y });
+  // In Spectator Mode it's the first choice, and the other steps stay in the menu.
+  const watching = { ...g.state, spectator: true, managed: [] },
+    mine = g.state;
+  g.state = watching;
+  assert.equal(bar(g).actions[0].label, 'Next: Season summary');
+  assert(bar(g).actions.length > 2 && bar(g).actions.some((a: any) => /^End the season/.test(a.label)));
+  g.state = mine;
+  bar(g).actions[0].go();
+  assert.equal(g.state.screen, 'seasonRecap');
   assert.equal(g.state.letterOpen, null, 'owner letter waits until after the summary');
+  assert.deepEqual(
+    bar(g).actions.map((a: any) => a.label),
+    ['Continue to owner letter'],
+  );
   assert(render(m.GMView, view(g)).includes('season-recap-screen'));
   // A queued/open letter cannot cover the summary, including one retained by an older save.
   g.setState({ letterOpen: g.Y });
@@ -211,12 +233,21 @@ try {
   assert.equal(JSON.stringify(g.state.letters[g.Y]), letterBefore, 'the original owner letter is retained');
   assert(render(m.GMView, view(g)).includes('From the desk of the owner'), 'owner letter renders only after Continue');
   const done = m.Game.load(JSON.parse(JSON.stringify(g.toSave())));
-  assert.equal(m.automaticSeasonRecap(done.state, done.Y), null, 'completed summary does not reopen after save/reload');
+  assert.equal(m.pendingSeasonRecapYear(done.state, done.Y), null, 'completed summary does not come back after save/reload');
+  assert(
+    bar(done).actions.some((a: any) => /^End the season/.test(a.label)),
+    'then the season can end',
+  );
   const oldSummary = { ...g.state, seasonRecapSeen: g.Y - 1, seasonRecapOpen: g.Y - 1 };
   assert.equal(m.continueSeasonRecap(oldSummary, g.Y, g.Y - 1).letterOpen, undefined, 'an older recap cannot open the new owner letter');
   const spectatorSummary = { ...g.state, spectator: true, seasonRecapSeen: g.Y - 1 };
   assert.equal(m.continueSeasonRecap(spectatorSummary, g.Y, g.Y).letterOpen, undefined, 'spectators never receive owner letters');
   clear(g);
+  assert.equal(
+    m.pendingSeasonRecapYear({ ...g.state, phase: 'lottery', seasonRecapSeen: g.Y - 1 }, g.Y),
+    null,
+    'a spectator who moved on isn’t sent back to it',
+  );
   g.setState({ phase: 'lottery' });
   g.runLottery();
   clear(g);
@@ -294,7 +325,9 @@ try {
   m.draftResultPreferences(g.db, g.Y).sort = ['age', -1];
   assert.deepEqual(m.draftResultPreferences(g.db, g.Y).sort, ['age', -1]);
   assert.deepEqual(m.draftResultPreferences(g.db, g.Y + 1).sort, ['n', 1]);
-  console.log('PASS: automatic season recap, saved dismissal, real winners/stats, open draft board/results and safe draft controls.');
+  console.log(
+    'PASS: season recap from the sim bar, saved dismissal, real winners/stats, open draft board/results and safe draft controls.',
+  );
 } finally {
   await rm(dir, { recursive: true, force: true });
 }
