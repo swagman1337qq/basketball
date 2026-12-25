@@ -1,4 +1,4 @@
-import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-CfervD95.js";var r=`# Changelog
+import{t as e}from"./jsx-runtime-D3jfb0Ew.js";import{O as t,m as n}from"./index-5BYy4OEP.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
@@ -16,6 +16,7 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **Every player's overall at all five positions.** It's on his profile, under Ratings, and in the position list when you edit him in God Mode.
 
 ### Changed
+- **The schedule works like the NBA's.** You meet each division rival four times, the rest of your conference three or four times and the other conference twice, so 52 of your 82 games are in your conference. It used to be two or three games against everybody. Every team now has 12 to 17 back-to-backs (it was 11 to 23), and real homestands and road trips. Opening night has two games, one of them at last season's champion (New York in a new real-player league). Nobody plays on Thanksgiving, on Christmas Eve or during the All-Star break (around the third Sunday of February), and the calendar tells you why a day is empty. On the last day every team plays. A league you just started gets the new schedule when you open it. If the season is already under way, it comes with the next one.
 - **Close games end the way NBA games do.** We compared the last minute with all 2,466 games of two NBA seasons. A team that's behind now fouls on purpose when NBA teams do, and stops when it's hopeless. A shot to tie or win is harder, and a team three points ahead gives up the easy two instead of the three. With a lead late in the game, teams take their time and play it safe.
 - **Far fewer players foul out.** It was almost one a game and is now about one every four games (one every five in the NBA). Coaches sit a player in foul trouble earlier, and he's careful once he's back. Who commits the fouls depends on position, age and stamina. Good defenders used to foul much less than others, which isn't true in the NBA.
 - **Real players foul and lose the ball about as often as they do in real life,** based on their last three seasons. It's part of their playing style. Real-player leagues you already started get this when you open them.
@@ -31,6 +32,11 @@ Every change to Basketball Manager, newest first. The game shows this page under
 - **Coaches keep a guard and a big man on the floor.** A lineup with nobody to bring the ball up now turns it over more, and one without size gives up easier shots. Coaches make their substitutions with that in mind. The Depth chart puts your starters where they play in games and tells you when one is out of position.
 
 ### Fixed
+- **Overtime in a live game.** The scoreboard has a column for every overtime. A second one used to be added to the first.
+- **The 24-second clock.** Some possessions lasted up to 29 seconds. Now none goes past 24.
+- **A team that fouls to stop the clock keeps fouling.** About once in 90 games it fouled once and then let the time run out.
+- **Computer teams don't cut a player and sign him back the same day for more money.** A team far under the salary floor could do that on opening night, once for $22.6 million. Now it only cuts someone if a better free agent takes his place.
+- **A player who signs with his own team again keeps his years there.** If you gave up his rights first, or signed him with the mid-level or cap space, he started again at one year and you lost full Bird rights to him the next summer. Now his years only start again if he plays somewhere else, is waived or sits out a season.
 - **A team that runs down the clock keeps the ball.** Late in a close game, a team with the lead could dribble for a few seconds and then lose the ball to the other team for no reason.
 - **Ties in the standings follow the NBA's rules:** first the games between the two teams, then who won the division, then the records in the division and the conference. Before, the same few teams won every tie. Home court in the Finals follows the NBA's rules too, and a tie in the draft order is a drawing.
 - **Free throws in overtime and in the last two minutes.** Overtime fouls bring free throws from a team's fourth foul, not its fifth. In the last two minutes of any quarter or overtime, they start with the second.
