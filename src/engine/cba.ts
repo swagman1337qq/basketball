@@ -913,6 +913,73 @@ export function matchLines(g: Game, t: TradePlan): string[] {
     });
 }
 
+// After a trade a player stays with his new team for 20 days: nobody can trade him before that (2026-12-25, the user's
+// rule, so nobody flips players; the NBA's own only stops a team combining his salary with others' for two months). A
+// trade puts the day on him (txlog.ts recordTrade: p.traded); a new contract somewhere else ends the wait.
+export const TRADE_WAIT = 20;
+// The day (Game.calNow) team `tid` can trade a player it traded for lately, or 0 if he can go now.
+export function tradedUntil(g: Game, s: any, tid: number, p: any): number {
+  if (p?.traded?.tid !== tid) return 0;
+  const until = p.traded.day + TRADE_WAIT;
+  return g.calNow(s) < until ? until : 0;
+}
+// Why team `tid` can't trade a player right now, whoever the partner: traded or signed too recently, an extension with a
+// big raise, a no-trade clause, a contract the league is looking into. `short` goes next to his name. None in God Mode.
+export interface TradeHold {
+  short: string;
+  text: string;
+}
+export function tradeHolds(g: Game, s: any, tid: number, id: number): TradeHold[] {
+  if (s.god) return [];
+  const q = g.db.P[id],
+    holds: TradeHold[] = [],
+    hold = (text: string, day = '') => holds.push({ short: day ? 'No trade until ' + day : 'Can’t be traded', text: q.name + ' ' + text });
+  const back = tradedUntil(g, s, tid, q);
+  if (back) {
+    const day = g.fmtDay(back, false);
+    hold('was traded on ' + g.fmtDay(back - TRADE_WAIT, false) + ' and can’t be traded again until ' + day + '.', day);
+  }
+  // Up to a day of the season that is coming or under way. (Once it's over, that day is past: until 2026-12-25 the wait of
+  // everyone who signed last summer came back in the playoffs and lasted through the draft and the next free agency.)
+  const before = (slot: number) => s.phase === 'preseason' || (s.phase === 'regular' && s.day < slot);
+  // Newly signed players can't be traded yet: until mid-December after a summer signing, about three months in season. The
+  // wait starts the day he signs (2026-12-25: in free agency a contract counts for the season to come, so players signed on
+  // June 30 were traded in July). An extension that starts now isn't a new signing (the rule below is for those).
+  const sg = q.signed;
+  if (sg && sg.method !== 'extension') {
+    const inSeason = sg.phase === 'regular',
+      from = inSeason ? g.ruleWaitSlot(sg.day, DAY.INSEASON_SIGNEE_WAIT) : g.ruleSlot(DAY.SIGNEE_TRADE),
+      thisSummer = s.phase === 'fa' && sg.phase === 'fa' && sg.season === g.Y + 1;
+    if (thisSummer || (sg.season === g.Y && (inSeason ? s.day < from : ['fa', 'draft', 'preseason'].includes(sg.phase) && before(from)))) {
+      const day = inSeason ? g.fmtRuleWait(sg.day, DAY.INSEASON_SIGNEE_WAIT) : g.fmtS(from);
+      hold('signed recently and can’t be traded until ' + day + '.', day);
+    }
+  }
+  // Extend-and-trade rule: an extension with a raise over 5% blocks trades for six months.
+  const x = q.extNoTrade;
+  if (x && !easyK(g)) {
+    const inSeason = ['regular', 'playin', 'playoffs'].includes(x.phase),
+      summer = ['lottery', 'draft', 'fa'].includes(x.phase),
+      from = g.ruleSlot(DAY.EXT_TRADE);
+    if (x.season === g.Y ? inSeason || summer || before(from) : summer && x.season === g.Y - 1 && before(from))
+      hold(
+        'signed an extension with a raise over 5% and can’t be traded for six months' +
+          (inSeason ? ' (not again this season).' : ' (until ' + g.fmtS(from) + ').'),
+        inSeason ? '' : g.fmtS(from),
+      );
+  }
+  if (q.ntc) holds.push({ short: 'No-trade clause', text: q.name + ' has a no-trade clause and won’t waive it.' });
+  if (q.barred?.tid === tid) {
+    const nm = s.teams[tid].abbr;
+    holds.push({
+      short: 'Can’t be traded',
+      text: q.barred.ruled
+        ? 'The league doesn’t allow ' + nm + ' to trade ' + q.name + '.'
+        : 'The league is looking into ' + q.name + '’s contract, so ' + nm + ' can’t trade him.',
+    });
+  }
+  return holds;
+}
 export function checkTrade(g: Game, s: any, a: number, b: number, fromA: number[], fromB: number[], picksA: string[], picksB: string[]) {
   const P = g.db.P,
     N = nums(g),
@@ -985,55 +1052,7 @@ export function checkTrade(g: Game, s: any, a: number, b: number, fromA: number[
       twAfter = twBefore - twoWayIds(g, out).length + twoWayIds(g, inn).length;
     if (twAfter > TWO_WAY_MAX && twAfter > twBefore)
       errs.push(nm + ' would have ' + twAfter + ' two-way players (' + TWO_WAY_MAX + ' max).');
-    // Newly signed players can't be traded yet.
-    out.forEach(id => {
-      const q = P[id],
-        sg = q.signed;
-      if (!sg) return;
-      const wait =
-        sg.season === g.Y && (sg.phase === 'fa' || sg.phase === 'draft' || sg.phase === 'preseason')
-          ? s.phase === 'regular'
-            ? s.day < g.ruleSlot(DAY.SIGNEE_TRADE)
-            : true
-          : sg.season === g.Y && sg.phase === 'regular'
-            ? s.day < g.ruleWaitSlot(sg.day, DAY.INSEASON_SIGNEE_WAIT)
-            : false;
-      if (wait && !s.god)
-        errs.push(
-          q.name +
-            ' signed recently and can’t be traded until ' +
-            (sg.phase === 'regular' ? g.fmtRuleWait(sg.day, DAY.INSEASON_SIGNEE_WAIT) : g.fmtS(g.ruleSlot(DAY.SIGNEE_TRADE))) +
-            '.',
-        );
-    });
-    // Extend-and-trade rule: an extension with a raise over 5% blocks trades for six months.
-    out.forEach(id => {
-      const x = P[id].extNoTrade;
-      if (!x || s.god || ez) return;
-      const inSeason = x.phase === 'regular' || x.phase === 'playin' || x.phase === 'playoffs';
-      const until = inSeason ? null : g.ruleSlot(DAY.EXT_TRADE),
-        blocked = inSeason
-          ? x.season === g.Y
-          : (x.season === g.Y && (s.phase !== 'regular' || s.day < (until as number))) ||
-            ((x.phase === 'fa' || x.phase === 'draft') && x.season === g.Y - 1 && s.phase === 'regular' && s.day < (until as number)) ||
-            ((x.phase === 'fa' || x.phase === 'draft') && x.season === g.Y - 1 && s.phase === 'preseason');
-      if (blocked)
-        errs.push(
-          P[id].name +
-            ' signed an extension with a raise over 5% and can’t be traded for six months' +
-            (inSeason ? ' (not again this season).' : ' (until ' + g.fmtS(until as number) + ').'),
-        );
-    });
-    out.forEach(id => {
-      const q = P[id];
-      if (q.ntc && !s.god) errs.push(q.name + ' has a no-trade clause and won’t waive it.');
-      if (q.barred?.tid === tid && !s.god)
-        errs.push(
-          q.barred.ruled
-            ? 'The league doesn’t allow ' + nm + ' to trade ' + q.name + '.'
-            : 'The league is looking into ' + q.name + '’s contract, so ' + nm + ' can’t trade him.',
-        );
-    });
+    out.forEach(id => tradeHolds(g, s, tid, id).forEach(h => errs.push(h.text)));
     inn.forEach(id => {
       if (barredFrom(P[id], tid) && !s.god) errs.push('The league doesn’t allow ' + nm + ' to bring ' + P[id].name + ' back.');
     });

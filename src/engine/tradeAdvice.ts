@@ -12,12 +12,7 @@ export interface Advice {
 }
 
 export function ourStrategy(g: Game, s: any): 'contend' | 'middle' | 'rebuild' {
-  const sc = (t: any) => g.pct(t) * 0.65 + ((t.str - 45) / 12) * 0.35;
-  const rank = s.teams
-    .slice()
-    .sort((a: any, b: any) => sc(b) - sc(a))
-    .findIndex((t: any) => t.tid === s.me);
-  return rank < 9 ? 'contend' : rank >= 20 ? 'rebuild' : 'middle';
+  return (g.strategies(s.teams, s, true) as any)[s.me] || 'middle';
 }
 
 // kind 'offer': they already said yes (an offer they made us). kind 'proposal': our own offer to them.

@@ -7,7 +7,7 @@ import { keepFreeAgent, retirementChance, retirementProduction } from './retirem
 import { archiveDashboardMail } from './dashboardMail';
 import { collegeRouteChance, youthBackground } from './prospectPathways';
 import { TRAINABLE, MENTAL, ratingLimit, growIntangible, breakthroughEligible } from './ratingCeilings';
-import { askOffers } from './tradeOffers';
+import { askOffers, tradeBlocked } from './tradeOffers';
 import { excludesTrade } from './tradeExclusions';
 // The league: world generation, the season engine, and a tiny observable store.
 // Rules follow HANDOFF.md and the Claude Design prototype; the UI reads a view
@@ -389,6 +389,8 @@ const LIVE_VIEW_KEYS = new Set([
 // UI-only keys that should not survive a reload.
 const SHORT_DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }),
   MONTH_YR = new Intl.DateTimeFormat('en-US', { month: 'short', year: '2-digit' });
+// A date as a day number (days since 1970), the same in every time zone (Game.calNow, fmtDay).
+const dayNum = (d: Date) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 const TRANSIENT = {
   navArrange: false,
   tour: null,
@@ -5176,7 +5178,7 @@ export class Game {
       dealNote = dl.notice; // local TV and sponsorship deals: raises, renewals, new partners (mediaDeals.ts), on last season's record
       let rosters = { ...s.rosters },
         fa = s.fa.slice(),
-        teams = dl.teams.map(t => ({ ...t, seq: [], w: 0, l: 0, hw: 0, hl: 0, rw: 0, rl: 0 })),
+        teams = dl.teams.map(t => ({ ...t, seq: [], w: 0, l: 0, hw: 0, hl: 0, rw: 0, rl: 0, look: null })),
         assets = s.assets.filter(a => a.yr > this.Y),
         log = s.log,
         lgLog = s.lgLog,
@@ -6204,13 +6206,29 @@ export class Game {
         .map(p => ovrExact(p)),
     );
   }
-  // Where each AI team is headed (`all`: the teams you run too): contending, the middle, rebuilding.
+  // Where each AI team is headed (`all`: the teams you run too): contending, the middle, rebuilding, by its record and its
+  // roster's strength. A plan doesn't follow the record day by day (2026-12-25: after a handful of games teams switched
+  // between buying and selling all the time, about 160 changes of plan a season before the trade deadline; now about 20).
+  // Until every team has played 20 games only the roster counts, then the record at the league's last check (planCheck).
+  static PLAN_GAMES = 20;
+  static PLAN_EVERY = 10;
   strategies(T, s = this.state, all = false) {
-    const sc = t => this.pct(t) * 0.65 + ((t.str - 45) / 12) * 0.35;
+    const early = T.some(t => t.w + t.l < Game.PLAN_GAMES),
+      rec = t => (early ? 0.5 : s.phase === 'regular' ? (t.look ?? this.pct(t)) : this.pct(t)),
+      sc = t => rec(t) * 0.65 + (((t.str ?? 45) - 45) / 12) * 0.35;
     const srt = T.filter(t => all || !this.isUser(s, t.tid)).sort((a, b) => sc(b) - sc(a)),
       out = {};
     srt.forEach((t, i) => (out[t.tid] = i < 9 ? 'contend' : i >= 20 ? 'rebuild' : 'middle'));
     return out;
+  }
+  // After a day's games: every ten games from the 20th on, all teams take stock of their record at once (t.look). `was`:
+  // the teams before the day. A league that comes in mid-season takes stock on its first day here.
+  planCheck(was, teams) {
+    const least = T => T.reduce((n, t) => Math.min(n, t.w + t.l), Infinity),
+      now = least(teams),
+      check = n => Math.floor((n - Game.PLAN_GAMES) / Game.PLAN_EVERY);
+    if (now < Game.PLAN_GAMES || (check(now) === check(least(was)) && teams.every(t => t.look != null))) return;
+    teams.forEach(t => (t.look = +this.pct(t).toFixed(3)));
   }
   // Where a team ranks, worst first: by record, or before any games by roster strength (the
   // order this season's picks were set in).
@@ -6357,19 +6375,17 @@ export class Game {
   // pace (a game every ~2.14 days), so 10 games is about three weeks, and a torn ACL 9 to 12 months.
   // Today, as a day number: game days spread over the real calendar (dateOf), fixed dates in the summer.
   calNow(s = this.state) {
-    const dn = (d: Date) => Math.floor(d.getTime() / 864e5),
-      Y = s.season || this.Y,
+    const Y = s.season || this.Y,
       ph = s.phase;
-    if (ph === 'lottery') return dn(new Date(Y, 5, 20));
-    if (ph === 'draft') return dn(new Date(Y, 5, s.preFA ? 28 : 25));
-    if (ph === 'fa') return dn(new Date(Y, 6, 1 + this.faDayOf(s)));
-    if (ph === 'preseason') return dn(new Date(Y - 1, 8, 29));
-    return dn(this.dateOf(s.day));
+    if (ph === 'lottery') return dayNum(new Date(Y, 5, 20));
+    if (ph === 'draft') return dayNum(new Date(Y, 5, s.preFA ? 28 : 25));
+    if (ph === 'fa') return dayNum(this.faDate(s));
+    if (ph === 'preseason') return dayNum(new Date(Y - 1, 8, 29));
+    return dayNum(this.dateOf(s.day));
   }
   // The day he's back after `games` more of his team's games. last: the last game day played; gp: games
   // played through it (between game days: the defaults; inside a day's injury tick: that day).
   injUntil(s, games, last = s.day - 1, tid = -1) {
-    const dn = (d: Date) => Math.floor(d.getTime() / 864e5);
     // In season the game days run on through the playoffs and into the summer on the same calendar (dateOf):
     // the day of his first game back, or that much time later. Out of season: that much time from today.
     if (s.phase === 'regular' && this.db.calendarV) {
@@ -6377,17 +6393,16 @@ export class Game {
         tid < 0
           ? []
           : this.db.days.flatMap((matches, day) => (day > last && matches.some(([h, a]) => h === tid || a === tid) ? [day] : []));
-      if (future[games] != null) return dn(this.dateOf(future[games]));
-      return dn(this.dateOf(Math.max(0, last + 1))) + Math.round(Math.max(0, games) * 2.14);
+      if (future[games] != null) return dayNum(this.dateOf(future[games]));
+      return dayNum(this.dateOf(Math.max(0, last + 1))) + Math.round(Math.max(0, games) * 2.14);
     }
-    if (s.phase === 'regular' || s.phase === 'playin' || s.phase === 'playoffs') return dn(this.dateOf(last + Math.max(0, games) + 1));
+    if (s.phase === 'regular' || s.phase === 'playin' || s.phase === 'playoffs') return dayNum(this.dateOf(last + Math.max(0, games) + 1));
     return this.calNow(s) + Math.round(Math.max(0, games) * 2.14);
   }
   // Next season's games that fall before a day (out of season, or while his team isn't playing).
   injGamesNext(s, until) {
-    const dn = (d: Date) => Math.floor(d.getTime() / 864e5),
-      Y = s.season || this.Y,
-      open = dn(new Date(s.phase === 'preseason' ? Y - 1 : Y, 9, 21));
+    const Y = s.season || this.Y,
+      open = dayNum(new Date(s.phase === 'preseason' ? Y - 1 : Y, 9, 21));
     return until <= open ? 0 : 1 + Math.floor((until - open) / 2.14);
   }
   // Everyone heals on the calendar (rosters, free agents, players abroad): when his day comes he's back,
@@ -6442,9 +6457,14 @@ export class Game {
     h.back = this.calNow(s);
     h.missed = i.miss || 0;
   }
-  // A day number (calNow) as a date: "Mar 4, 2031".
-  fmtDay(dn: number) {
-    return new Date(dn * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  // A day number (calNow) as a date: "Mar 4, 2031", or "Mar 4".
+  fmtDay(dn: number, year = true) {
+    return new Date(dn * 864e5).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      ...(year ? { year: 'numeric' } : {}),
+      timeZone: 'UTC',
+    });
   }
   // God Mode: injure a player by hand (any type, or a made-up one, for `games` games). It never costs him
   // ratings, now or when he's back (god: true skips the rust a major injury can leave). On a team you run
@@ -6510,13 +6530,12 @@ export class Game {
   }
   injGamesTo(s, until) {
     if (this.db.calendarV) return Math.max(0, Math.ceil((until - this.calNow(s)) / 2.14));
-    const dn = (d: Date) => Math.floor(d.getTime() / 864e5),
-      gp = this.gamesPlayed(s),
+    const gp = this.gamesPlayed(s),
       left = Math.max(0, 82 - gp),
       now = this.calNow(s),
-      end = dn(this.dateOf(s.day - 1 + left));
+      end = dayNum(this.dateOf(s.day - 1 + left));
     if (until <= end) return Math.max(1, Math.round((until - now) / 2.14));
-    return left + Math.max(0, Math.round((until - dn(new Date(s.season || this.Y, 9, 21))) / 2.14));
+    return left + Math.max(0, Math.round((until - dayNum(new Date(s.season || this.Y, 9, 21))) / 2.14));
   }
   // A team you run: an injured player who won't play through it drops to the end of the roster (out of
   // the rotation), and when he's healthy he goes back to his old spot and minutes. (Without a record of
@@ -7587,6 +7606,7 @@ export class Game {
       gameLog.push({ day, h, a, hp: res.home.pts, ap: res.away.pts, ot: res.ot, bid });
       yield;
     }
+    this.planCheck(s.teams, teams);
     if (touched.length) this.refreshAverages(touched);
     touched.forEach(id => {
       const q = this.db.P[id];
@@ -8541,6 +8561,8 @@ export class Game {
         checkTrade(this, { ...s, god: false }, s.me, s.tTid, s.tMine, s.tTheirs, s.tkMine, s.tkTheirs).ok
       )
         return { tMsg: 'They would accept the current offer. It passes the league office.' };
+      const blocked = [...tradeBlocked(this, s, s.me, s.tMine), ...tradeBlocked(this, s, s.tTid, s.tTheirs)];
+      if (blocked.length) return { tMsg: 'League office: ' + [...new Set(blocked)].join(' ') };
       const best = askOffers(this, s, s.tTid, s.tTheirs, s.tkTheirs, s.tMine, s.tkMine)[0];
       if (!best) return { tMsg: 'No deal found using the allowed players and picks. Try asking for less or changing your exclusions.' };
       return {

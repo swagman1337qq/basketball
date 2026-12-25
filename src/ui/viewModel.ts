@@ -23,7 +23,7 @@ import { baseline, deltas, potChange } from '../engine/progress';
 import { addTx, lastTeam } from '../engine/txlog';
 import { intelF } from '../engine/overseas';
 import { badgesOf, setOverall, setRating, setWing, syncOvr, teamRating, wngOf } from '../engine/ratings';
-import { askOffers, shopBlocked, shopOffers } from '../engine/tradeOffers';
+import { askOffers, shopOffers, tradeBlocked } from '../engine/tradeOffers';
 import { gapsOf, homePos, outOfPosition, overallsByJob, recommendPos } from '../engine/ratings';
 import { assignJobs, gapOf, JOBS, JOBS_OF } from '../engine/jobs';
 import { dealLine } from '../engine/mediaDeals';
@@ -58,6 +58,7 @@ import {
   signingMethods,
   stdIds,
   teamSalary,
+  tradeHolds,
   TWO_WAY_MAX,
   twoWayIds,
   capLineName,
@@ -1192,6 +1193,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
   const tRow = key => id => ({
     ...pBase(id),
     contract: money(P[id].amt),
+    hold: tradeHolds(gm, { ...s, god: false }, key === 'tMine' ? s.me : s.tTid, id)[0], // why he can't be traded now
     ...box(s[key].includes(id)),
     toggle: tog(key, id),
     excluded: playerExcluded(s, id),
@@ -1351,7 +1353,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     // Let the "calling around" message paint before the search runs.
     setTimeout(() => {
       const st = gm.state as any;
-      const blocked = kind === 'shop' ? shopBlocked(gm, st, st.tMine, st.tkMine) : [];
+      const blocked = kind === 'shop' ? tradeBlocked(gm, st, st.me, st.tMine) : tradeBlocked(gm, st, st.tTid, st.tTheirs);
       const list = blocked.length
         ? []
         : kind === 'shop'
@@ -1379,12 +1381,10 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
           pos: OF.list.length ? OF.i + 1 : 0,
           empty: !OF.loading && OF.list.length === 0,
           emptyMsg:
-            OF.kind === 'shop' && OF.blocked?.length
-              ? 'Nobody can trade for this right now: ' + OF.blocked.join(' ')
+            OF.kind !== 'incoming' && OF.blocked?.length
+              ? (OF.kind === 'shop' ? 'Nobody can trade for this right now: ' : 'They can’t trade this right now: ') + OF.blocked.join(' ')
               : OF.kind === 'shop'
-                ? 'No team made an offer. Nobody can build a deal they like that also passes the league office' +
-                  (s.phase === 'regular' && s.day > gm.ruleSlot(DAY.TRADE_DEADLINE) ? ' (the trade deadline has passed)' : '') +
-                  '.'
+                ? 'No team made an offer. Nobody can build a deal they like that also passes the league office.'
                 : 'They don’t see a deal: nothing on your roster works for them (or the salaries can’t be matched).',
           ...(ofc
             ? {
@@ -2508,12 +2508,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
             )
             .join(' · ')
         : '';
-    const trWait =
-      pp.signed && pp.signed.season === gm.Y && pp.signed.tid === ptid
-        ? pp.signed.phase === 'regular'
-          ? 'Tradable from ' + gm.fmtS(pp.signed.day + 42)
-          : 'Tradable from ' + gm.fmtS(26)
-        : '';
+    const holds = ptid >= 0 ? tradeHolds(gm, { ...s, god: false }, ptid, pp.id) : [];
     const holder =
       pp.birdTid != null && T[pp.birdTid]
         ? T[pp.birdTid].abbr + ' hold ' + BIRD_LABEL[birdOf(pp, pp.birdTid) || 'non'] + ' rights · cap hold ' + money(capHold(gm, s, pp))
@@ -2585,7 +2580,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
                 { k: 'Bird rights', v: bird + ' · ' + (pp.yrsWith || 0) + ' season' + (pp.yrsWith === 1 ? '' : 's') + ' with the team' },
                 { k: 'Service', v: yosP + ' season' + (yosP === 1 ? '' : 's') },
                 { k: 'Max salary', v: money(maxSal) + ' (' + mx.tier + ')' },
-                ...(trWait ? [{ k: 'Newly signed', v: trWait }] : []),
+                ...(holds.length ? [{ k: 'Trades', v: holds.map(h => h.text).join(' ') }] : []),
               ];
     pl.cStatus =
       status === 'retired'

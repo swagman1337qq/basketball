@@ -153,12 +153,8 @@ export function autoBudget(g: Game, s: any, tid: number, k: string, b: any = g.c
   else if (arch === 'Win-Now Spender') f *= 1.15;
   if (k === 'Facilities' && arch === 'Hype Focus') f *= 1.2;
   if (k === 'Scouting' || k === 'Coaching') {
-    const sc = (t: any) => g.pct(t) * 0.65 + ((t.str - 45) / 12) * 0.35,
-      place = s.teams
-        .slice()
-        .sort((a: any, c: any) => sc(c) - sc(a))
-        .findIndex((t: any) => t.tid === tid);
-    if (k === 'Scouting') f *= place >= 20 ? 1.3 : place < 9 ? 0.85 : 1;
+    const plan = (g.strategies(s.teams, s, true) as any)[tid];
+    if (k === 'Scouting') f *= plan === 'rebuild' ? 1.3 : plan === 'contend' ? 0.85 : 1;
     const ids = s.rosters?.[tid] || [],
       age = ids.length ? ids.reduce((a: number, id: number) => a + (g.db.P[id]?.age || 27), 0) / ids.length : 27;
     if (k === 'Coaching' && age < 25.5) f *= 1.1;

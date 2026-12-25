@@ -570,7 +570,7 @@ function deepSteps(vm: VM): Step[] {
       title: 'Trade rules',
       lines: [
         'Over the cap, salaries must match. A trade can be split into several matches, player by player or together, and the trade screen shows the split that makes it legal.',
-        'Newly signed players can’t be traded for a while, and trades stop at the deadline in February.',
+        'A traded player can’t be traded again for 20 days, newly signed players have to wait longer, and trades stop at the deadline in February.',
       ],
       screen: 'trade',
     },

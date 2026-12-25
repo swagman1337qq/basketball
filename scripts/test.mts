@@ -61,6 +61,7 @@ const SCRIPTS = [
   'tradeExclusions',
   'tradeMatch',
   'tradeStatus',
+  'tradeWait',
   'twoWayTrades',
   'contractCalendar',
   'extensionLimits',

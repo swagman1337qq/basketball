@@ -2,7 +2,7 @@
 // offer (one it would accept, that passes the league office). "Ask" another team what it wants
 // for one of its players: it names every package from your roster it would take.
 import type { Game } from './Game';
-import { checkTrade } from './cba';
+import { DAY, checkTrade, tradeHolds } from './cba';
 import { mulberry32 } from './rng';
 import { pickHorizon } from './tradeLogic';
 import { tied } from './pickPools';
@@ -100,17 +100,16 @@ function myValuer(g: Game, s: any) {
     );
 }
 
-// Reasons your package can't be traded right now whoever the partner (just signed, a recent extension, a no-trade
-// clause, the deadline): the Shop screen says so instead of searching every team for nothing (2026-11-29).
-const FIXED = /signed recently|extension with a raise|no-trade clause|trade deadline/;
-export function shopBlocked(g: Game, s: any, mine: number[], kMine: string[]): string[] {
-  const other = s.teams.find((t: any) => t.tid !== s.me && !g.isUser(s, t.tid));
-  if (!other) return [];
-  const names = mine.map(id => g.db.P[id]?.name).filter(Boolean);
-  return checkTrade(g, { ...s, god: false }, s.me, other.tid, mine, [], kMine, []).errs.filter(
-    e => FIXED.test(e) && (/trade deadline/.test(e) || names.some(n => e.startsWith(n))),
-  );
+// Why team `tid` can't trade these players right now, whoever the partner (just traded or signed, a recent extension, a
+// no-trade clause: cba.ts tradeHolds; the deadline): the search says so instead of trying every deal for nothing.
+export function tradeBlocked(g: Game, s: any, tid: number, ids: number[]): string[] {
+  const gd = { ...s, god: false },
+    why = ids.flatMap(id => tradeHolds(g, gd, tid, id)).map(h => h.text),
+    last = g.ruleSlot(DAY.TRADE_DEADLINE);
+  if (s.phase === 'regular' && s.day > last) why.push('The trade deadline (' + g.fmtS(last) + ') has passed.');
+  return why;
 }
+const free = (g: Game, gd: any, tid: number, id: number) => !tradeHolds(g, gd, tid, id).length; // gd: the state, God Mode off
 // How many of a team's best packages are checked against its own judgement and the league office's rules, per
 // package of yours (2026-11-29: a player nobody could take checked thousands, 3–10 seconds).
 const LEGAL_TRIES = Infinity,
@@ -121,7 +120,7 @@ const LEGAL_TRIES = Infinity,
 // package alone doesn't get a deal done, or for a bigger deal that's better for you; then you see both.
 export function shopOffers(g: Game, s: any, mine: number[], kMine: string[]): Offer[] {
   if (mine.some(id => playerExcluded(s, id)) || kMine.some(id => pickExcluded(s, s.me, id))) return [];
-  if (shopBlocked(g, s, mine, kMine).length) return [];
+  if (tradeBlocked(g, s, s.me, mine).length) return [];
   const mvF = myValuer(g, s),
     out: Offer[] = [],
     giveV = mvF(mine, kMine, true),
@@ -130,7 +129,7 @@ export function shopOffers(g: Game, s: any, mine: number[], kMine: string[]): Of
   const myStrat = g.strategies(s.teams)[s.me] || 'middle';
   // Your other players (least valuable to you first) and picks that could go with it.
   const others = (s.rosters[s.me] || [])
-    .filter((id: number) => !mine.includes(id) && !playerExcluded(s, id) && !shopBlocked(g, s, [id], []).length)
+    .filter((id: number) => !mine.includes(id) && !playerExcluded(s, id) && free(g, gd, s.me, id))
     .sort((a: number, b: number) => g.pVal(P[a], myStrat) - g.pVal(P[b], myStrat));
   // Your least valuable players, for when the rules need you to add one (full roster, salary matching).
   const throwIns = others.slice(0, 4);
@@ -151,7 +150,7 @@ export function shopOffers(g: Game, s: any, mine: number[], kMine: string[]): Of
     const tid = t.tid;
     if (tid === s.me || g.isUser(s, tid)) return;
     const ev = evaluator(g, s, tid),
-      roster: number[] = (s.rosters[tid] || []).filter((id: number) => !playerExcluded(s, id)),
+      roster: number[] = (s.rosters[tid] || []).filter((id: number) => !playerExcluded(s, id) && free(g, gd, tid, id)),
       picks = assetsOf(g, s, tid)
         .filter((a: any) => !pickExcluded(s, tid, a.id))
         .map((a: any) => a.id);
@@ -211,10 +210,14 @@ export function askOffers(
   requiredPicks: string[] = [],
 ): Offer[] {
   if (excludesTrade(s, tid, requiredMine, theirs, requiredPicks, kTheirs)) return [];
+  if (tradeBlocked(g, s, tid, theirs).length || tradeBlocked(g, s, s.me, requiredMine).length) return [];
   const ev = evaluator(g, s, tid),
     mvF = myValuer(g, s),
     gd = { ...s, god: false },
-    roster: number[] = (s.rosters[s.me] || []).filter((id: number) => !requiredMine.includes(id) && !playerExcluded(s, id)),
+    plan = g.strategies(s.teams)[tid],
+    roster: number[] = (s.rosters[s.me] || []).filter(
+      (id: number) => !requiredMine.includes(id) && !playerExcluded(s, id) && free(g, gd, s.me, id),
+    ),
     picks = assetsOf(g, s, s.me)
       .filter((a: any) => !requiredPicks.includes(a.id) && !pickExcluded(s, s.me, a.id))
       .map((a: any) => a.id);
@@ -224,8 +227,8 @@ export function askOffers(
   // Over the apron they can't take back more salary than they send, so they may add a small
   // contract of their own to make the money work (their least valuable players).
   const fill = (s.rosters[tid] || [])
-    .filter((id: number) => !theirs.includes(id) && !playerExcluded(s, id))
-    .sort((a: number, b: number) => g.pVal(g.db.P[a], g.strategies(s.teams)[tid]) - g.pVal(g.db.P[b], g.strategies(s.teams)[tid]))
+    .filter((id: number) => !theirs.includes(id) && !playerExcluded(s, id) && free(g, gd, tid, id))
+    .sort((a: number, b: number) => g.pVal(g.db.P[a], plan) - g.pVal(g.db.P[b], plan))
     .slice(0, 5);
   const cands: any[] = [];
   combos.forEach(c =>

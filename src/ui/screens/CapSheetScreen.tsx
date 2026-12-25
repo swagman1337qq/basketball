@@ -19,6 +19,7 @@ import {
   stdIds,
   taxBill,
   teamSalary,
+  TRADE_WAIT,
   twoWayIds,
 } from '../../engine/cba';
 import { decisionsFor, renounce } from '../../engine/cbaFlow';
@@ -480,7 +481,13 @@ function CbaReference({ vm }: { vm: VM }) {
     M = fmtMoney,
     mx = seasonMax(s),
     rules = capRules(gm),
-    classic = rules === 'classic';
+    classic = rules === 'classic',
+    waits =
+      'A traded player can’t be traded again for ' +
+      TRADE_WAIT +
+      ' days; a newly signed one waits longer (until ' +
+      gm.fmtS(gm.ruleSlot(DAY.SIGNEE_TRADE)) +
+      ' after an offseason signing, about 3 months in season).';
   const lines =
     rules === 'classic'
       ? ', apron ' + M(N.AP1)
@@ -655,9 +662,9 @@ function CbaReference({ vm }: { vm: VM }) {
           M(N.TRADE_BUF) +
           '; a team over the tax after the trade takes back 125% + ' +
           M(N.TRADE_BUF) +
-          '. Any team may combine salaries. A hard-capped team can’t end above the apron. Newly signed players wait (' +
-          gm.fmtS(gm.ruleSlot(DAY.SIGNEE_TRADE)) +
-          ' for offseason signings; ~3 months in season). Deadline ' +
+          '. Any team may combine salaries. A hard-capped team can’t end above the apron. ' +
+          waits +
+          ' Deadline ' +
           gm.fmtS(gm.ruleSlot(DAY.TRADE_DEADLINE)) +
           '. Stepien rule: never without a first-rounder in consecutive future drafts.'
         : 'Over the cap you may take back 200% + ' +
@@ -670,9 +677,9 @@ function CbaReference({ vm }: { vm: VM }) {
           M(N.TRADE_BIG) +
           ', then 125% + ' +
           M(N.TRADE_BUF) +
-          '. A team above the 1st apron after the trade: 100%. Taking back more than you send hard-caps you at the 1st apron for the season; combining players’ salaries hard-caps you at the 2nd, and a team above it can’t. Newly signed players wait (' +
-          gm.fmtS(gm.ruleSlot(DAY.SIGNEE_TRADE)) +
-          ' for offseason signings; ~3 months in season). Deadline ' +
+          '. A team above the 1st apron after the trade: 100%. Taking back more than you send hard-caps you at the 1st apron for the season; combining players’ salaries hard-caps you at the 2nd, and a team above it can’t. ' +
+          waits +
+          ' Deadline ' +
           gm.fmtS(gm.ruleSlot(DAY.TRADE_DEADLINE)) +
           '. Stepien rule: never without a first-rounder in consecutive future drafts.',
     ],

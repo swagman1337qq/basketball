@@ -58,10 +58,15 @@ export function recordTrade(
   const d: any = g.db,
     P = d.P,
     list: Trade[] = (d.trades = d.trades || []),
-    id = list.length;
+    id = list.length,
+    day = g.calNow(s); // he can't be traded again for a while (cba.ts tradedUntil)
   list.push({ id, season: g.Y, date: dateOf(g, s), a, b, aP: aP.slice(), bP: bP.slice(), aK: aK.slice(), bK: bK.slice(), note });
-  aP.forEach(pid => addTx(g, s, P[pid], { k: 'trade', from: a, to: b, trade: id }));
-  bP.forEach(pid => addTx(g, s, P[pid], { k: 'trade', from: b, to: a, trade: id }));
+  const moved = (pid: number, from: number, to: number) => {
+    addTx(g, s, P[pid], { k: 'trade', from, to, trade: id });
+    if (P[pid]) P[pid].traded = { tid: to, day };
+  };
+  aP.forEach(pid => moved(pid, a, b));
+  bP.forEach(pid => moved(pid, b, a));
   return id;
 }
 // A draft pick was used: remember which player it became.

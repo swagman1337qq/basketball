@@ -131,14 +131,7 @@ const MIN_GRP: Record<string, number> = { G: 4, W: 4, B: 3 }; // a roster needs 
 
 // A team's timeline: an AI team's strategy, or for a team you run, where it stands in the league.
 export function timelineOf(g: Game, s: any, tid: number): 'contend' | 'middle' | 'rebuild' {
-  const st = (g.strategies(s.teams, s) as any)[tid];
-  if (st) return st;
-  const sc = (t: any) => g.pct(t) * 0.65 + (((t.str ?? 45) - 45) / 12) * 0.35,
-    rank = s.teams
-      .slice()
-      .sort((a: any, b: any) => sc(b) - sc(a))
-      .findIndex((t: any) => t.tid === tid);
-  return rank < 9 ? 'contend' : rank >= s.teams.length - 10 ? 'rebuild' : 'middle';
+  return (g.strategies(s.teams, s) as any)[tid] || (g.strategies(s.teams, s, true) as any)[tid] || 'middle';
 }
 // The team's draft investment in him: by where he was picked, fading over his rookie deal (half as
 // much for a team that traded for him).

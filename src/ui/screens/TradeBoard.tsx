@@ -201,6 +201,11 @@ function PlayerTable({
                         {p.name}
                       </button>
                       {p.injTag && <span className="trade-board-injury"> · {p.injTag}</span>}
+                      {p.hold && (
+                        <span className="trade-board-sub" title={p.hold.text}>
+                          {p.hold.short}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </td>
@@ -404,7 +409,11 @@ export function TradeBoard({ vm, advice, text }: { vm: VM; advice: ReactNode; te
           side.asset +
           ':' +
           side.visible
-            .map(p => [p.id, p.name, p.pos, p.age, p.ovr, p.pot, p.injTag, p.contract, p.exp, p.ctype, p.ext?.yrs, p.opt?.kind].join('|'))
+            .map(p =>
+              [p.id, p.name, p.pos, p.age, p.ovr, p.pot, p.injTag, p.hold?.short, p.contract, p.exp, p.ctype, p.ext?.yrs, p.opt?.kind].join(
+                '|',
+              ),
+            )
             .join(';'),
       )
       .join('/'),

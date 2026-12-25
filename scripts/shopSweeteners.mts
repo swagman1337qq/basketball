@@ -4,7 +4,7 @@
 // turned down at once with the reason. Run: npx tsx scripts/shopSweeteners.mts
 import assert from 'node:assert/strict';
 import { clr, newLeague } from './lib/headless.mts';
-import { shopBlocked, shopOffers } from '../src/engine/tradeOffers';
+import { shopOffers, tradeBlocked } from '../src/engine/tradeOffers';
 import { checkTrade } from '../src/engine/cba';
 
 const g: any = newLeague(14);
@@ -53,7 +53,7 @@ assert.ok(onlyWithAdd > 0, 'some teams only deal when you add something');
 // A player who just signed: turned down at once, with the reason.
 const fresh = roster[3];
 P[fresh].signed = { season: g.Y, phase: 'regular', day: s.day };
-const why = shopBlocked(g, s, [fresh], []);
+const why = tradeBlocked(g, s, s.me, [fresh]);
 assert.ok(
   why.some(w => /signed recently/.test(w)),
   why.join(' '),

@@ -16,7 +16,7 @@
 //    has to approve. AI teams also bring you offers that fit their plans.
 import type { Game } from './Game';
 import { playerTradeStatus } from './tradeStatus';
-import { checkTrade, nums, seasonMax, teamSalary } from './cba';
+import { checkTrade, nums, seasonMax, teamSalary, tradeHolds } from './cba';
 import { expectedByRank } from './lottery';
 import { poolOf, poolTeams, resolvePool, tied, type PickPool } from './pickPools';
 import { protFactor } from './pickRules';
@@ -277,6 +277,13 @@ function subsets(xs: any[], k: number): any[][] {
   return out;
 }
 
+// The players a team may trade now: the searches leave out anyone the league office would stop whoever the partner
+// (cba.ts tradeHolds: traded or signed too recently, a no-trade clause).
+const movable = (g: Game, s: any, tid: number): number[] => {
+  const gd = s.god ? { ...s, god: false } : s;
+  return (s.rosters[tid] || []).filter((id: number) => !tradeHolds(g, gd, tid, id).length);
+};
+
 export interface TradeIdea {
   a: number;
   b: number;
@@ -326,14 +333,14 @@ function buildPackage(
       .slice()
       .sort((a: number, b: number) => P[b].ovr - P[a].ovr)
       .slice(0, keep);
-  const outP = (s.rosters[buyer] || [])
+  const outP = movable(g, s, buyer)
     .filter((id: number) => !top.includes(id) && !want.includes(id))
     .sort((a: number, b: number) => P[b].amt - P[a].amt)
     .slice(0, 6);
   if (wideRequest) {
     // Salary alone misses inexpensive young assets. Keep the same protected
     // core, adding at most two non-core players the seller actually values.
-    const extra = (s.rosters[buyer] || [])
+    const extra = movable(g, s, buyer)
       .filter((id: number) => !top.includes(id) && !want.includes(id) && !outP.includes(id))
       .sort((a: number, b: number) => requestValues!.player(seller, b, false) - requestValues!.player(seller, a, false))
       .slice(0, 2);
@@ -436,7 +443,7 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
   // one worth most to it (a rebuilding seller wants young players and picks, which contenders usually have fewer of).
   // A Winning player only hears from contenders and teams on the rise; anyone else can go anywhere. Each buyer keeps
   // its best three and sends salary, young players and picks (buildPackage).
-  const asked = ai.flatMap(t => (s.rosters[t] || []).filter((id: number) => P[id]?.aiReq?.tid === t && P[id].aiReq.season === g.Y));
+  const asked = ai.flatMap(t => movable(g, s, t).filter(id => P[id]?.aiReq?.tid === t && P[id].aiReq.season === g.Y));
   if (asked.length && rnd() < 0.6) {
     const id = pick(asked),
       p = P[id],
@@ -503,7 +510,7 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
       .filter(t => t !== buyer && (strat[t] === 'rebuild' || (strat[t] === 'middle' && rnd() < 0.4)))
       .sort(() => rnd() - 0.5);
     for (const seller of sellers.slice(0, 4)) {
-      const targets = (s.rosters[seller] || [])
+      const targets = movable(g, s, seller)
         .map((id: number) => P[id])
         .filter((p: any) => p.age >= 24 && p.ovr >= fifth + 2 && (!need || p.grp === need))
         .sort((a: any, b: any) => b.ovr - a.ovr)
@@ -543,7 +550,7 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
     if (dumper == null) return null;
     const st = strat[dumper] || 'middle',
       k = (id: number) => g.pVal(P[id], st, dumper);
-    const bad = (s.rosters[dumper] || [])
+    const bad = movable(g, s, dumper)
       .map((id: number) => P[id])
       .filter((p: any) => badContract(g, p))
       .sort((a: any, b: any) => k(a.id) - k(b.id))[0];
@@ -557,13 +564,13 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
         .map((a: any) => a.id)
         .sort(() => rnd() - 0.5)
         .slice(0, 4),
-      young = (s.rosters[dumper] || [])
+      young = movable(g, s, dumper)
         .filter((id: number) => P[id].age <= 22 && id !== bad.id && throwIn(P[id]))
         .sort((x: number, y: number) => k(x) - k(y))
         .slice(0, 2); // his least valuable young players
     const backs = [
       [],
-      ...(s.rosters[recv] || [])
+      ...movable(g, s, recv)
         .filter((id: number) => P[id].amt <= 4 && P[id].exp <= g.Y + 1)
         .slice(0, 3)
         .map((id: number) => [id]),
@@ -592,20 +599,24 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
   if (!na) return null;
   // (2026-12-05: up to six partners in turn, not one)
   const partners = ai.filter(t => t !== a && needOf(g, s, t) && needOf(g, s, t) !== na).sort(() => rnd() - 0.5);
-  const gd = { ...s, god: false };
+  const gd = { ...s, god: false },
+    freeA = movable(g, s, a);
   for (const b of partners.slice(0, 6)) {
-    const nb = needOf(g, s, b);
+    const nb = needOf(g, s, b),
+      freeB = movable(g, s, b);
     if (!nb) continue;
     const pa = (s.rosters[a] || [])
         .map((id: number) => P[id])
         .filter((p: any) => p.grp === nb)
         .sort((x: any, y: any) => y.ovr - x.ovr)
-        .slice(1, 4),
+        .slice(1, 4)
+        .filter((p: any) => freeA.includes(p.id)),
       pb = (s.rosters[b] || [])
         .map((id: number) => P[id])
         .filter((p: any) => p.grp === na)
         .sort((x: any, y: any) => y.ovr - x.ovr)
-        .slice(1, 4);
+        .slice(1, 4)
+        .filter((p: any) => freeB.includes(p.id));
     for (const x of pa)
       for (const y of pb) {
         if (Math.abs(x.ovr - y.ovr) > 4) continue;
@@ -641,7 +652,7 @@ export function floorTradeIdea(g: Game, s: any, recv: number): TradeIdea | null 
   const full = (s.rosters[recv] || []).filter((id: number) => P[id].ctype !== 'twoWay').length >= seasonMax(s);
   // What it can send back: nothing (if it has a roster spot) or one of its three least valuable players on a
   // standard deal (never a recent top-14 pick), so the salary coming in is more than going out.
-  const spare = (s.rosters[recv] || [])
+  const spare = movable(g, s, recv)
     .filter((id: number) => P[id].ctype !== 'twoWay' && throwIn(P[id]))
     .sort((x: number, y: number) => kR(x) - kR(y))
     .slice(0, 3);
@@ -651,7 +662,7 @@ export function floorTradeIdea(g: Game, s: any, recv: number): TradeIdea | null 
     .sort((x: number, y: number) => teamSalary(g, s, y) - teamSalary(g, s, x));
   for (const a of givers) {
     const k = (id: number) => g.pVal(P[id], strat[a] || 'middle', a);
-    const cands = (s.rosters[a] || [])
+    const cands = movable(g, s, a)
       .map((id: number) => P[id])
       .filter((p: any) => p.amt >= 3 && p.exp <= g.Y + 2 && !p.rookieScale && p.ctype !== 'rookie' && p.ctype !== 'twoWay')
       .sort((x: any, y: any) => k(x.id) / x.amt - k(y.id) / y.amt)
@@ -695,7 +706,7 @@ export function offerToUser(
     ai: number[] = T.map((t: any) => t.tid).filter((t: number) => !g.isUser(s, t));
   const pick = <X>(xs: X[]) => xs[Math.floor(rnd() * xs.length)],
     r = rnd(),
-    mine: number[] = s.rosters[me] || [],
+    mine = movable(g, s, me),
     gd = { ...s, god: false };
   const ok = (x: TradeIdea | null) => (x && myGain(x.aP, x.bP, x.aK, x.bK) > -3 ? x : null); // fair enough for you (a = the AI team, giving aP/aK; b = you)
   const onBlock = mine.some(id => playerTradeStatus(P[id], me) === 'block');
@@ -741,7 +752,7 @@ export function offerToUser(
     // A rebuilding team sells a veteran for youth or picks.
     const t = pick(ai.filter(x => strat[x] === 'rebuild'));
     if (t == null) return null;
-    const vet = (s.rosters[t] || [])
+    const vet = movable(g, s, t)
       .map((id: number) => P[id])
       .filter((p: any) => p.age >= 27 && p.ovr >= 54)
       .sort((a: any, b: any) => b.ovr - a.ovr)[0];
@@ -788,7 +799,9 @@ export function offerToUser(
     .filter(x => teamSalary(g, s, x) > (strat2[x] === 'contend' && !g.taxWeary(s, x) ? N.AP2 : N.TAX))
     .sort(() => rnd() - 0.5)
     .slice(0, 3)) {
-    const bad = (s.rosters[t] || []).map((id: number) => P[id]).filter((p: any) => badContract(g, p))[0];
+    const bad = movable(g, s, t)
+      .map((id: number) => P[id])
+      .filter((p: any) => badContract(g, p))[0];
     if (!bad || teamSalary(g, s, me) + bad.amt > N.TAX - 2) continue;
     const sweet = tradablePicks(g, s, t)
       .map((a: any) => a.id)

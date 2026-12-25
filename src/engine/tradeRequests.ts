@@ -7,11 +7,12 @@
 //   market — a Fame player in a small market: he names the biggest markets;
 //   ext    — in the last year of his deal with no extension offered: extend him at his price, or he
 //            walks in free agency.
-// He only names AI teams that would actually want him (tradeLogic.teamGain). Trade him (or, for an
+// He only names AI teams that would actually want him (tradeLogic.teamGain), and nobody asks for a trade while he can't be
+// traded (cba.ts tradeHolds: traded or signed too recently, a no-trade clause; 2026-12-25). Trade him (or, for an
 // extension ultimatum, extend him) by the deadline; if you don't, his mood drops hard for this season and
 // the next, and if his contract is expiring he won't re-sign with you (p.noResign). One request a season.
 import type { Game } from './Game';
-import { DAY, extWindow, nums } from './cba';
+import { DAY, extWindow, nums, tradeHolds } from './cba';
 import { fmtMoney as money } from './capModel';
 import { addNotice } from './preFA';
 import { teamGain } from './tradeLogic';
@@ -37,6 +38,7 @@ export function aiStarRequests(g: Game, s: any, day: number, lgLog: any[]) {
     (s.rosters[T.tid] || []).forEach((id: number) => {
       const p = P[id];
       if (!p || p.aiReqChk === Y || g.priceOvr(p.ovr) < STAR_B || (p.age ?? 0) < 24 || p.exp <= Y || p.rookieScale) return;
+      if (tradeHolds(g, s, T.tid, id).length) return; // later, once he can be traded
       p.aiReqChk = Y;
       const mot = p.pers?.mot,
         small = (T.mkt ?? 1) < 1;
@@ -154,7 +156,8 @@ function causeOf(g: Game, s: any, tid: number, p: any, hap: number, factors: [st
       bv = v;
     }
   });
-  if (best !== 'ext' && s.day >= g.ruleSlot(DAY.TRADE_DEADLINE - 5)) return null; // too close to the deadline to get a trade done: only an extension can fix it
+  // Too close to the deadline to get a trade done, or he can't be traded yet: only an extension can fix it.
+  if (best !== 'ext' && (s.day >= g.ruleSlot(DAY.TRADE_DEADLINE - 5) || tradeHolds(g, s, tid, p.id).length)) return null;
   return best;
 }
 
@@ -308,7 +311,8 @@ export function tradeRequestTick(g: Game, s: any, day: number, notices: any[]): 
               ? 'Demanded an extension at his price (' + money(r.ask!.amt) + ' × ' + r.ask!.years + ') or he leaves in free agency'
               : 'Asked for a trade (wants ' + teams.map(t => s.teams[t].abbr).join(', ') + ')',
         });
-        const dl = 'the trade deadline (' + g.fmtS(g.ruleSlot(DAY.TRADE_DEADLINE)) + ')';
+        const dl = 'the trade deadline (' + g.fmtS(g.ruleSlot(DAY.TRADE_DEADLINE)) + ')',
+          canGo = cause !== 'ext' || (s.day < g.ruleSlot(DAY.TRADE_DEADLINE) && !tradeHolds(g, s, tid, id).length);
         notices = addNotice(
           { notices },
           {
@@ -318,7 +322,7 @@ export function tradeRequestTick(g: Game, s: any, day: number, notices: any[]): 
             reqPid: id,
             lines: [
               reasonLine(g, s, p, r),
-              ...(cause !== 'ext' || s.day < g.ruleSlot(DAY.TRADE_DEADLINE)
+              ...(canGo
                 ? [
                     (cause === 'ext' ? 'If you’d rather trade him, his camp says he’d welcome a move to the ' : 'He’d like to go to the ') +
                       list(teams.map(t => teamName(s, t))) +
@@ -327,7 +331,7 @@ export function tradeRequestTick(g: Game, s: any, day: number, notices: any[]): 
                 : ['Other teams are ready to pay him: ' + list(teams.map(t => 'the ' + teamName(s, t))) + ' have the room.']),
               cause === 'ext'
                 ? 'Extend him at his price (his Contract tab) before the regular season ends' +
-                  (s.day < g.ruleSlot(DAY.TRADE_DEADLINE) ? ', or trade him by ' + dl : '') +
+                  (canGo ? ', or trade him by ' + dl : '') +
                   '. If you don’t, he won’t re-sign with you, and his mood sinks.'
                 : 'Trade him by ' +
                   dl +
