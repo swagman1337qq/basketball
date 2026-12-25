@@ -88,6 +88,7 @@ const SCRIPTS = [
   'realRoster',
   'realEvents',
   'realStaff',
+  'realDraft',
   'shotSense',
   'analyticsReports',
   'analyticsProspects',
@@ -113,6 +114,7 @@ const SCRIPTS = [
 ];
 const SLOW = new Set([
   'gamePoolRules',
+  'realDraft',
   'simulationYield',
   'profileHistoryCache',
   'playerPersistence',

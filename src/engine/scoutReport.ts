@@ -707,7 +707,7 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
           .join(', ') +
         (p.pers?.prone && persKnown ? '. Durability is a concern.' : '.'),
     );
-  else notes.push('Medical: no significant injury history.');
+  else notes.push(p.rl ? 'Medical: no injuries on our record.' : 'Medical: no significant injury history.');
   if (p.gp)
     notes.push(
       'This season: ' +

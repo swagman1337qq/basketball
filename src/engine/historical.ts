@@ -247,7 +247,7 @@ export function exportDraftClass(g: Game, year: number): { label: string; player
       tpot: p.tpot ?? p.pot,
       ovr: p.ovr,
       read: p.pot,
-      real: p.real ? p.real.map(({ season, ...l }: any) => ({ ...l, y: season - year })) : null,
+      real: p.real?.length ? p.real.map(({ season, ...l }: any) => ({ ...l, y: season - year })) : null,
     }));
   return { label: year + ' draft class', players };
 }

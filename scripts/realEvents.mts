@@ -28,6 +28,9 @@ const league = (tid: number, extra: any = {}): any => {
 const copy = (g: any): any => Game.load(structuredClone(g.toSave()));
 const read = (g: any) => g.setState({ mailRead: g.state.mailSeq || 0, letterUnread: null, letterOpen: null, inOffers: [], dialog: null });
 const mails = (g: any, words: string) => (g.state.mail || []).filter((m: any) => m.title.includes(words));
+// League news you haven't read that holds the sim (a trade offer or an agent's call can be waiting too).
+const holding = (g: any) =>
+  g.state.mail.filter((m: any) => m.league && (m.seq || 0) > (g.state.mailRead || 0) && g.mailNeedsAnswer(g.state, m)).length;
 const firsts = (g: any, tid: number): number[] => g.state.assets.filter((a: any) => a.rd === 1 && a.orig === tid).map((a: any) => a.yr);
 const trentOf = (g: any): any => Object.values(g.db.P).find((p: any) => p.rl && p.name === 'Gary Trent Jr.');
 // Skip to a day and simulate it (the games in between aren't played).
@@ -79,10 +82,10 @@ const g0 = league(0);
   assert.equal(mails(g, 'punished the Milwaukee').length, 1);
   assert.equal(mails(g, 'fire GM Jon Horst').length, 1);
   assert.equal(g.state.teams[MIL].gm, 'Front office committee');
-  assert.equal(g.mailWaiting(), 1, 'only the punishment holds the sim');
+  assert(holding(g) === 1 && g.mailWaiting() >= 1, 'only the punishment holds the sim');
   await play(g, 103);
   assert.equal(mails(g, 'Seattle')[0].date, 'Feb 2, 2027');
-  assert.equal(g.mailWaiting(), 0);
+  assert.equal(holding(g), 0);
   assert.deepEqual(g.state.realDone, ['lac', 'mil', 'horst', 'lv', 'sea']);
   await play(g, 104);
   assert.equal(g.state.mail.filter((m: any) => m.league).length, 5, 'nothing comes twice');

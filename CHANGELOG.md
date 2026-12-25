@@ -2,6 +2,14 @@
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
+## 2026-12-25
+
+### Added
+- **A real 2027 draft class.** In new real-player leagues your first draft has 105 real prospects: 95 from college, such as Quentin Coleman of Illinois, Caleb Holt of Arizona and Tyran Stokes of Kansas, and 10 who play in Europe. They come with their real size, hometown, school, photo and college seasons. They are rated from their own numbers and what became of college players like them, never from mock drafts or rankings, so some famous names sit lower than you may expect. The class is about as good as any other, and every league has its own steals and busts. Everyone in it is already 18, and freshmen whose age we couldn't confirm are left out. The classes of 2028 and later are made up, because most of those players are still in high school.
+
+### Fixed
+- **A prospect's weaknesses no longer say "undefined".** Steals and shot blocking had no name there.
+
 ## 2026-12-24
 
 ### Added

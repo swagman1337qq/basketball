@@ -171,6 +171,8 @@ export function woReport(p: any) {
     ['Mid-range', made(40, 0.3 + (R.fg ?? 45) * 0.005 + n(0.04)), 40],
     ['Free throws', made(20, 0.45 + (R.ft ?? 60) * 0.0055 + n(0.03)), 20],
   ];
+  // Nothing is made up about a real prospect's health or character (realDraft.ts).
+  if (p.rl) return { drills, medical: 'Clean.', flagged: false, interview: 'It went fine; nothing stood out either way.' };
   const pers = p.pers || {},
     flagged = pers.prone ? r() < 0.8 : r() < 0.03;
   const medical = flagged ? 'Flagged: the doctors don’t like his injury history.' : 'Clean.';

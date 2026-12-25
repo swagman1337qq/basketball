@@ -1094,8 +1094,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
               dd.pick +
               ', overall #' +
               (all ?? (dd.rd - 1) * 30 + dd.pick) +
-              (pp.rl ? '' : ' – out of ' + fr)
-          : 'Undrafted in ' + pp.draft + (pp.rl ? '' : ' – out of ' + fr);
+              (pp.from.team ? ' – out of ' + fr : '')
+          : 'Undrafted in ' + pp.draft + (pp.from.team ? ' – out of ' + fr : '');
       })(),
     contractLine:
       status === 'retired'
@@ -3351,6 +3351,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       drb: 'handle',
       pss: 'passing',
       reb: 'rebounding',
+      stl: 'steals',
+      blk: 'shot blocking',
     };
     const relK = Object.keys(pp.r).sort((x, y) => pp.r[y] - pp.r[x]);
     let comp: any = null,

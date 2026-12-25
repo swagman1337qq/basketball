@@ -507,8 +507,9 @@ export function moveSchool(p: any, old: { team?: string; lg?: string } | null | 
   }
   if (p.real?.length) {
     // A loaded class's record may spell the school its own way: then his last school's seasons move.
+    // (A real prospect's are spelled the game's way, and his last one can be a school he left: realDraft.ts.)
     const last = p.real.reduce((a: any, b: any) => (b.season > a.season ? b : a)).team,
-      key = p.real.some((r: any) => r.team === old.team) ? old.team : last;
+      key = p.rl || p.real.some((r: any) => r.team === old.team) ? old.team : last;
     p.real = p.real.map((r: any) => (r.team === key ? { ...r, team: nw.team, ...(nw.lg ? { lg: nw.lg } : {}) } : r));
   } // (the class's stats memo is keyed by the edit counter, gv, which every God Mode edit bumps)
 }
@@ -600,21 +601,26 @@ export function realLines(g: Game, p: any): AmLine[] {
     ...recorded,
   ].sort((a, b) => a.season - b.season);
 }
-export function classStats(g: Game, cls: number, ids: number[], gv = 0): Record<number, (AmLine & { adv: StatLine })[]> {
-  const key = cls + '|' + g.Y + '|' + gv + '|' + ids.length;
+// `own`: the game's own numbers for real prospects too (realDraft.ts). The analytics department goes by those, because its
+// models are fitted to them (analytics.ts AM_NOW); with the real ones it read a real class 6 to 8 points too high.
+export function classStats(g: Game, cls: number, ids: number[], gv = 0, own = false): Record<number, (AmLine & { adv: StatLine })[]> {
+  const P = g.db.P,
+    key = cls + '|' + g.Y + '|' + gv + '|' + ids.length + (own && ids.some(id => P[id]?.rl) ? '|own' : '');
   const memo = MEMO.get(g.db);
   if (memo?.key === key) return memo.v;
-  const P = g.db.P,
-    bySeason: Record<number, { p: any; line: AmLine }[]> = {};
+  const bySeason: Record<number, { p: any; line: AmLine }[]> = {};
   ids.forEach(id => {
-    const p = P[id];
+    const p = P[id],
+      put = (line: AmLine) => (bySeason[line.season] = bySeason[line.season] || []).push({ p, line });
     if (p?.real) {
-      realLines(g, p).forEach(line => (bySeason[line.season] = bySeason[line.season] || []).push({ p, line }));
+      const lines = own && p.rl ? [] : realLines(g, p);
+      // A real prospect who plays abroad has no numbers on record: his draft season is the game's own.
+      if (p.rl && cls <= g.Y && hasAmateur(g, p) && !lines.some(l => l.season === cls))
+        lines.push(seasonLine(p, cls, 0, { team: p.from.team, lg: p.from.lg }));
+      lines.forEach(put);
       return;
     }
-    amateurSeasons(g, p).forEach(({ season, back, st }) =>
-      (bySeason[season] = bySeason[season] || []).push({ p, line: seasonLine(p, season, back, st) }),
-    );
+    amateurSeasons(g, p).forEach(({ season, back, st }) => put(seasonLine(p, season, back, st)));
   });
   const out: Record<number, (AmLine & { adv: StatLine })[]> = {};
   Object.keys(bySeason).forEach(y => {

@@ -166,7 +166,10 @@ export function TitleNewLeague({
                 style={{ fontSize: '12.5px', marginTop: '6px', color: loadErr ? 'var(--gm-bad)' : 'var(--color-neutral-700)' }}
               >
                 {file
-                  ? file.label + ' · 30 teams · ' + file.players.length + ' players. Future draft classes are generated.'
+                  ? file.label +
+                    ' · 30 teams · ' +
+                    file.players.length +
+                    ' players. The 2027 draft class is real too; later ones are generated.'
                   : loadErr
                     ? 'Couldn’t load the rosters. Check your connection, then choose Real players again.'
                     : 'Loading the rosters…'}

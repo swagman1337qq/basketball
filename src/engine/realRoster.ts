@@ -1,8 +1,9 @@
 // Real players: a new league with the NBA's opening-night rosters of 2026-27 (start screen → Players → Real players), from
 // data/nba-2026-27.json (names, teams, contracts and last season's stats; docs/REAL_ROSTER_FORMAT.md). Game.makeDB seats
-// these players instead of making rosters; coaches, general managers and owners come with them (realStaff.ts). Draft classes and
-// players abroad are the game's own, and so are the teams (data/realTeams.ts). Each real player carries p.rl: he gets a photo when available
-// (engine/PlainPortrait.tsx), no invented hometown, college, relatives or past seasons, and a neutral personality.
+// these players instead of making rosters. Coaches, general managers and owners come with them (realStaff.ts), and so does the
+// 2027 draft class (realDraft.ts); later classes and the teams (data/realTeams.ts) are the game's own. Each real player carries
+// p.rl: he gets a photo when available (engine/PlainPortrait.tsx), no invented hometown, college, relatives or past seasons, and
+// a neutral personality.
 import type { Game } from './Game';
 import { apronSalary, freshExceptions, nums } from './cba';
 import { initCeil, refreshPot, setTruePot, unsqueezeTop } from './potential';
@@ -10,6 +11,7 @@ import { hgtFromInches, ovrExact, syncOvr, teamRating } from './ratings';
 import { anchorCardStyle, cardDom, ensureTen, initTendencies, round100, tenScore, usageScoreFor } from './tendencies';
 import { SEAT } from '../data/realTeams';
 import type { RealStaff } from './realStaff';
+import type { RealProspect } from './realDraft';
 
 type RealOption = { kind: 'player' | 'team'; season: number }; // the season (the year it ends) the option is for
 // Dollars, one amount per season from 2026-27 on. Bonuses are apart from his pay: likely ones count on the cap, unlikely
@@ -60,6 +62,7 @@ export interface RealPlayer {
 }
 export interface RealRoster {
   staff?: RealStaff; // coaches, general managers and owners (realStaff.ts)
+  prospects?: RealProspect[]; // the 2027 draft class (realDraft.ts)
   label: string;
   players: RealPlayer[];
   caps?: RealCaps[];
@@ -137,6 +140,24 @@ function realStyle(p: any, st: NonNullable<RealPlayer['style']>, roles: string[]
   anchorCardStyle(p, p.ten);
 }
 
+// A made-up player becomes a real one: his name, size and number, and only what the file says about him. No hometown, college
+// or ethnic background is made up, and he has a neutral personality.
+export function takeIdentity(g: Game, p: any, h: Pick<RealPlayer, 'first' | 'last' | 'pos' | 'hgt' | 'wt' | 'num' | 'country' | 'wing'>) {
+  const c = g.db.C[h.country] ? h.country : 'US';
+  ['native', 'nativeFirst', 'nativeLast', 'familyFirst', 'nOrder', 'nSep', 'state', 'gem', 'mix', 'tribe2', 'nat', 'race'].forEach(
+    k => delete p[k],
+  );
+  Object.assign(p, { rl: 1, first: h.first, last: h.last, name: h.first + ' ' + h.last, pos: h.pos, posLock: true });
+  p.grp = GRP[h.pos]; // mkPlayer may have moved the player it made to another group (autoPos), which weighs his overall differently
+  Object.assign(p, { rep: c, born: c, raised: c, her: c, heritage: '', city: '', elig: [{ c, why: 'citizen by birth' }] });
+  p.from = { team: '', lg: '', country: c };
+  p.pers = { mot: BALANCED, work: 50, mal: 50 };
+  p.hgt = h.hgt[0] + '′' + h.hgt[1] + '″';
+  p.wing = h.wing;
+  if (h.wt) p.wt = h.wt;
+  if (h.num != null) p.num = p.numFav = String(h.num);
+}
+
 // Make the file's players and put them on their clubs. Returns the unsigned ones and the ones playing abroad (with their club).
 export function seatReal(
   g: Game,
@@ -174,25 +195,13 @@ export function seatReal(
     const c = db.C[h.country] ? h.country : 'US',
       p: any = g.mkPlayer(unsqueezeTop(v), h.age, { [c]: 1 }, 0, GRP[h.pos]),
       tid = h.team && !cut.has(h) ? tidOf[h.team] : null;
-    ['native', 'nativeFirst', 'nativeLast', 'familyFirst', 'nOrder', 'nSep', 'state', 'gem', 'mix', 'tribe2', 'nat', 'race'].forEach(
-      k => delete p[k],
-    );
-    Object.assign(p, { rl: 1, first: h.first, last: h.last, name: h.first + ' ' + h.last, pos: h.pos, posLock: true });
-    p.grp = GRP[h.pos]; // mkPlayer may have moved the player it made to another group (autoPos), which weighs his overall differently
-    // Only what the file says: no hometown, college or ethnic background is made up for him.
-    Object.assign(p, { rep: c, born: c, raised: c, her: c, heritage: '', city: '', elig: [{ c, why: 'citizen by birth' }] });
-    p.from = { team: '', lg: '', country: c };
-    p.pers = { mot: BALANCED, work: 50, mal: 50 };
-    p.hgt = h.hgt[0] + '′' + h.hgt[1] + '″';
-    p.wing = h.wing;
+    takeIdentity(g, p, h);
     const { r, feel } = ratings(h);
     p.r = r;
     p.intg = { feel, poise: Math.round(cl(44 + 1.6 * (h.yos ?? 0), 44, 66)) }; // composure: only what experience gives him
     delete p.rx;
     p.stats = (h.past || []).map(a => pastRow(a, tidOf));
     if (h.photo) p.photo = h.photo;
-    if (h.wt) p.wt = h.wt;
-    if (h.num != null) p.num = p.numFav = String(h.num);
     syncOvr(p);
     delete p.ceil;
     initCeil(p, p.ovr);

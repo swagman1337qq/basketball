@@ -101,7 +101,7 @@ function check(R: RealRoster) {
   const g: any = Game.create(11, [0], { real: R }),
     P = g.db.P,
     s = g.state,
-    real = (Object.values(P) as any[]).filter(p => p.rl);
+    real = (Object.values(P) as any[]).filter(p => p.rl && !p.cls);
   assert.equal(real.length, R.players.length, 'every player in the file is in the league');
   const byName = new Map(real.map(p => [p.name, p])),
     where = new Map<number, string>();
@@ -169,10 +169,8 @@ function check(R: RealRoster) {
   const pic = g.faceEl(first.id, 0);
   assert(isValidElement(pic) && (pic.props as any).ph === 'a-b-123456', 'local photo is available to either renderer');
   assert(syncPhotos(g.db, R) && first.photo === R.players[0].photo, 'and back');
-  assert(
-    !isValidElement(g.faceEl(g.db.cls[2027][0], -1)) || g.faceEl(g.db.cls[2027][0], -1).type !== PlainPortrait,
-    'prospects keep their faces',
-  );
+  const kid = g.faceEl(g.db.cls[2028][0], -1); // (the real 2027 class: scripts/realDraft.mts)
+  assert(!isValidElement(kid) || kid.type !== PlainPortrait, 'made-up prospects keep their faces');
   return { g, cut };
 }
 
@@ -403,7 +401,7 @@ assert.equal(over, 0, 'nobody is let go for room');
   assert.equal(injured(league).length, 66, 'a healthy start leaves the roster snapshot and existing leagues alone');
 }
 {
-  const real = (Object.values(league.db.P) as any[]).filter(p => p.rl);
+  const real = (Object.values(league.db.P) as any[]).filter(p => p.rl && !p.cls); // (prospects: scripts/realDraft.mts)
   const urls = real.map(p => officialHeadshot(p.name)).filter(Boolean);
   assert.equal(
     new Set(urls).size,

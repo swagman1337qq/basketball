@@ -572,7 +572,7 @@ function amLines(g: Game, cls: number, pid: number): any[] {
   if (!m) AMC.set(g.db, (m = new Map()));
   let v = m.get(key);
   if (!v) {
-    v = classStats(g, cls, ids, gv);
+    v = classStats(g, cls, ids, gv, true);
     if (m.size > 12) m.clear();
     m.set(key, v);
   }

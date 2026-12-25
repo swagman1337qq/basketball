@@ -13,6 +13,11 @@ export const headshotById = (id: unknown) =>
   Number.isSafeInteger(id) && (id as number) > 0 && !placeholders.has(id as number)
     ? 'https://cdn.nba.com/headshots/nba/latest/260x190/' + id + '.png'
     : undefined;
+// A draft prospect's college headshot, by his number at ESPN (realDraft.ts), the same way.
+export const collegeHeadshot = (id: unknown) =>
+  Number.isSafeInteger(id) && (id as number) > 0
+    ? 'https://a.espncdn.com/combiner/i?img=/i/headshots/mens-college-basketball/players/full/' + id + '.png&w=260&h=189'
+    : undefined;
 // A real person's portrait: his official headshot, unless alternative portraits are chosen in Settings and he has one;
 // without either, the plain figure.
 export function realPortrait(url: string | undefined, ph: string | undefined, official = true) {

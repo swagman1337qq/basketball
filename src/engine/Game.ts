@@ -236,7 +236,8 @@ import {
 import { faceSvg, makeFace } from './faces';
 import { hopelessPicks, hopelessReport, hopelessTid, makeHopeless } from './startRoster';
 import { applyOpeningInjuries, realCaps, realContracts, retieTwoWays, seatReal, type Club, type RealRoster } from './realRoster';
-import { officialHeadshot, realPortrait } from './PlainPortrait';
+import { seatProspects } from './realDraft';
+import { collegeHeadshot, officialHeadshot, realPortrait } from './PlainPortrait';
 import { realTeamSpecs } from '../data/realTeams';
 import { mulberry32, nextRandom } from './rng';
 import { drawLottery, expectedByRank, expectedPick, firstRoundOrder, lotteryField, lotteryOdds } from './lottery';
@@ -1962,7 +1963,7 @@ export class Game {
         style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
       });
     // Older leagues without an explicit preference also use official headshots by default.
-    if (p?.rl) return realPortrait(officialHeadshot(p.name), p.photo, this.state?.officialHeadshots !== false);
+    if (p?.rl) return realPortrait(officialHeadshot(p.name) ?? collegeHeadshot(p.espn), p.photo, this.state?.officialHeadshots !== false);
     const t = tid >= 0 && this.state?.teams[tid],
       f = this.face(pid),
       cols = t && t.colors ? t.colors : undefined;
@@ -2149,7 +2150,7 @@ export class Game {
       ps.sort((a, b) => b.ovr - a.ovr);
       rosters[t.tid] = ps.map(p => p.id);
     };
-    if (real) this.rlNames = new Set(real.players.map(h => h.first + ' ' + h.last));
+    if (real) this.rlNames = new Set([...real.players, ...(real.prospects || [])].map(h => h.first + ' ' + h.last));
     const seated = real ? seatReal(this, real, teams, rosters) : null;
     if (!real) teams.forEach((t, ti) => buildRoster(t, ti));
     // 2026-11-27: no new team starts more than ROSTER_FLOOR points of team rating below the league. A roster that does
@@ -2209,6 +2210,7 @@ export class Game {
       p.pot = this.prospectPot(p, rnd);
       cls[2027].push(p.id);
     }
+    if (real?.prospects) seatProspects(this, real.prospects, cls[2027], rnd); // the real class takes their places (realDraft.ts)
     for (let k = 0; k < 100; k++) {
       const p = this.mkProspect(25 + rnd() * 11, 2028, 1, W_NBA);
       p.pot = this.prospectPot(p, rnd);

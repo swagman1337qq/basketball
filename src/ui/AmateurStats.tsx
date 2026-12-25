@@ -91,6 +91,13 @@ const ADV: Col[] = [
 const note =
   'Worked out from how he really played (not your scouts’ read) against his level of competition: college (Division I, junior college, Division II and III, the NAIA), high school, junior or pro leagues abroad. Redshirt years and seasons lost to injury are shown without stats. A year of luck is in every line. BPM, EPM, LEBRON and DARKO compare him with this draft class; amateurs have no lineup data.';
 
+// A real prospect's (realDraft.ts).
+const compare = ' BPM, EPM, LEBRON and DARKO compare him with this draft class; amateurs have no lineup data.';
+const realNote = (p: any) =>
+  p.real?.length
+    ? 'His real college seasons. 2026–27 is his real average through December 24, 2026, kept up over a full season.' + compare
+    : 'The game’s own numbers for his season abroad.' + compare;
+
 function useClass(vm: VM, cls: number, ids: number[]) {
   const { gm, s } = vm.ctx;
   return useMemo(() => classStats(gm, cls, ids, s.gv || 0), [gm, cls, ids.join(','), s.gv, gm.Y]);
@@ -106,7 +113,7 @@ export function AmateurTab({ vm }: { vm: VM }) {
   if (!lines.length) return <p style={muted}>No college or club seasons to show.</p>;
   return (
     <>
-      <p style={{ ...muted, fontSize: '12px', margin: '0 0 10px' }}>{note}</p>
+      <p style={{ ...muted, fontSize: '12px', margin: '0 0 10px' }}>{p.rl ? realNote(p) : note}</p>
       {[
         ['Per game', BOX],
         ['Advanced', ADV],
