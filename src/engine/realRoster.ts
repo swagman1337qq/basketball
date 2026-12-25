@@ -6,7 +6,7 @@
 // a neutral personality.
 import type { Game } from './Game';
 import { apronSalary, freshExceptions, nums } from './cba';
-import { initCeil, refreshPot, setTruePot, unsqueezeTop } from './potential';
+import { initCeil, keepRoom, refreshPot, setTruePot, unsqueezeTop } from './potential';
 import { hgtFromInches, ovrExact, syncOvr, teamRating } from './ratings';
 import { anchorCardStyle, cardDom, ensureTen, initTendencies, round100, tenScore, usageScoreFor } from './tendencies';
 import { SEAT } from '../data/realTeams';
@@ -114,6 +114,20 @@ export function syncPhotos(db: any, R: RealRoster): boolean {
     if (!p.rl || !at.has(p.name) || p.photo === at.get(p.name)) continue;
     if (at.get(p.name)) p.photo = at.get(p.name);
     else delete p.photo;
+    changed = true;
+  }
+  return changed;
+}
+
+// A real player's own position is the file's. In a league from before 2026-12-25 one you had moved by hand doesn't say where
+// from (`p.home`, ratings.ts homePos), so his new position still costs him nothing: fill it in. Returns true if any did.
+export function syncPositions(db: any, R: RealRoster): boolean {
+  const own = new Map([...R.players, ...(R.prospects || [])].map(h => [h.first + ' ' + h.last, h.pos]));
+  let changed = false;
+  for (const p of Object.values(db.P) as any[]) {
+    const pos = p.rl && p.r && !p.home && own.get(p.name);
+    if (!pos || pos === p.pos) continue;
+    keepRoom(p, () => (p.home = pos));
     changed = true;
   }
   return changed;

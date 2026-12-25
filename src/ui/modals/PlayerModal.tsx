@@ -294,9 +294,7 @@ export function PlayerModal({ vm }: { vm: VM }) {
                       style={{ gridColumn: '1 / -1', fontSize: '12px', color: 'var(--color-neutral-700)', margin: '-2px 0 4px' }}
                       title={vm.pl.ed.posRec?.why}
                     >
-                      {vm.pl.ed.posRec?.locked
-                        ? 'Set by hand: it stays where you put it. Pick (Auto) to let it follow his game again.'
-                        : 'Auto: follows how the game reads his ratings (' + (vm.pl.ed.posRec?.why || '') + ')'}
+                      {vm.pl.ed.posRec?.text}
                     </span>
                     <span style={{ color: 'var(--color-neutral-700)' }}>Motivation</span>
                     <span style={{ display: 'flex', gap: 6 }}>

@@ -23,7 +23,8 @@ import { addTx, lastTeam } from '../engine/txlog';
 import { intelF } from '../engine/overseas';
 import { badgesOf, setOverall, setRating, setWing, syncOvr, teamRating, wngOf } from '../engine/ratings';
 import { askOffers, shopBlocked, shopOffers } from '../engine/tradeOffers';
-import { recommendPos } from '../engine/ratings';
+import { gapsOf, homePos, outOfPosition, overallsByJob, recommendPos } from '../engine/ratings';
+import { assignJobs, gapOf, JOBS, JOBS_OF } from '../engine/jobs';
 import { dealLine } from '../engine/mediaDeals';
 import { knownBadges } from '../engine/scoutReport';
 import { applyCoachPlans, coachAssign, coachFocus, isCoached } from '../engine/coaches';
@@ -77,7 +78,7 @@ import { groupFilter, groupTitle, searchAll } from './search';
 import { ensureIntg } from '../engine/intangibles';
 import { DEFAULT_BRIEF, runBriefs } from '../engine/scoutBrief';
 import { kindOf, scoutRead } from '../engine/scoutReport';
-import { liftCeil, potView, refreshPot, scoutSd, setTruePot } from '../engine/potential';
+import { keepRoom, liftCeil, potView, refreshPot, scoutSd, setTruePot } from '../engine/potential';
 import { woPot, worked } from '../engine/workouts';
 import { rampLine } from '../engine/injuryReturn';
 import { draftedBy, draftedLabel, nowLabel } from '../engine/godMove';
@@ -779,45 +780,18 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     benchBest = Math.max(...mine.slice(5).map(id => P[id].ovr));
   const lineupHint = benchBest > Math.min(...starterOvr) ? 'Your best bench player is rated higher than one of your starters.' : '';
 
-  const SL = ['PG', 'SG', 'SF', 'PF', 'C'];
-  const POSF = {
-    PG: [1, 0.7, 0.3, 0.1, 0],
-    SG: [0.6, 1, 0.7, 0.2, 0],
-    G: [0.9, 0.9, 0.4, 0.1, 0],
-    SF: [0.2, 0.7, 1, 0.7, 0.2],
-    GF: [0.3, 0.9, 0.9, 0.4, 0.1],
-    F: [0.1, 0.4, 0.9, 0.9, 0.4],
-    PF: [0, 0.1, 0.6, 1, 0.6],
-    FC: [0, 0, 0.3, 0.9, 0.9],
-    C: [0, 0, 0.1, 0.6, 1],
-  };
-  const st5 = mine.slice(0, 5);
-  let bestPerm = [0, 1, 2, 3, 4],
-    bestFit = -1;
-  const perm = (a, k) => {
-    if (k === a.length) {
-      const f = a.reduce((x, pi, j) => x + (st5[pi] ? POSF[P[st5[pi]].pos][j] : 0), 0);
-      if (f > bestFit) {
-        bestFit = f;
-        bestPerm = a.slice();
-      }
-      return;
-    }
-    for (let i = k; i < a.length; i++) {
-      [a[k], a[i]] = [a[i], a[k]];
-      perm(a, k + 1);
-      [a[k], a[i]] = [a[i], a[k]];
-    }
-  };
-  perm([0, 1, 2, 3, 4], 0);
+  // Your five on the five jobs, as games share them out (engine/jobs.ts): where they lose the least.
+  const SL: string[] = [...JOBS],
+    st5 = mine.slice(0, 5),
+    stJob = assignJobs(st5.map(id => ({ pos: P[id].pos, gaps: gapsOf(P[id]), set: outOfPosition(P[id]) })));
   const benchBy = SL.map((): number[] => []);
   mine.slice(5).forEach(id => {
     naturalDepthPositions(P[id].pos).forEach(pos => benchBy[SL.indexOf(pos)].push(id));
   });
   const depth = SL.map((pos, j) => {
-    const sid = st5[bestPerm[j]],
+    const sid = st5[stJob.indexOf(j)],
       sp = P[sid],
-      fit = sp ? POSF[sp.pos][j] : 0;
+      lost = sp ? gapOf(gapsOf(sp)[j]) : 0; // what he gives up there against his own position
     return {
       pos,
       count: (sp ? 1 : 0) + benchBy[j].length + ' deep',
@@ -829,7 +803,12 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
             ovr: sp.ovr,
             open: open(sid),
             face: gm.faceEl(sid, s.me),
-            note: fit < 0.8 ? 'Out of position' : '',
+            note:
+              lost < 1
+                ? ''
+                : outOfPosition(sp)
+                  ? 'Out of position: ' + overallsByJob(sp)[JOBS_OF[homePos(sp)][0]] + ' at ' + homePos(sp)
+                  : 'Out of position: plays like a ' + overallsByJob(sp)[j],
           }
         : { name: '—', pos: '', ovr: '', open: () => {}, face: null, note: '' },
       bench: benchBy[j].map(id => ({ id, name: P[id].name, pos: P[id].pos, ovr: P[id].ovr, tone: tone(P[id].ovr), open: open(id) })),
@@ -2877,28 +2856,49 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
           const opts = Object.keys(C).filter(c => c !== pp.rep);
           pl.ed.setRep({ target: { value: opts[Math.floor(Math.random() * opts.length)] } });
         },
-        // Position: '(Auto) GF' (his game's position, kept up by Game.autoPos) or one picked by hand (p.posLock, stays put).
+        // Position: '(Auto) GF' (his game's position, kept up by Game.autoPos) or one picked by hand (p.posLock, stays put),
+        // each with what he'd be rated there: one that isn't his costs him, in games too (engine/jobs.ts).
         ...(() => {
-          const x = recommendPos(pp);
+          const x = recommendPos(pp),
+            at = overallsByJob(pp),
+            there = (v: string) => Math.max(...JOBS_OF[v].map(j => at[j])),
+            home = homePos(pp);
           return {
             posOpts: [
               { v: 'auto', label: '(Auto) ' + x.pos + ' · ' + POS_NAME[x.pos] },
-              ...['PG', 'SG', 'G', 'SF', 'GF', 'F', 'PF', 'FC', 'C'].map(v => ({ v, label: v + ' · ' + POS_NAME[v] })),
+              ...['PG', 'SG', 'G', 'SF', 'GF', 'F', 'PF', 'FC', 'C'].map(v => ({ v, label: v + ' · ' + POS_NAME[v] + ' · ' + there(v) })),
             ],
-            posRec: { pos: x.pos, why: x.why, locked: !!pp.posLock },
+            posRec: {
+              pos: x.pos,
+              why: x.why,
+              locked: !!pp.posLock,
+              text: outOfPosition(pp)
+                ? 'Not his position: he’s ' +
+                  there(home) +
+                  ' at ' +
+                  home +
+                  ' and ' +
+                  there(pp.pos) +
+                  ' here, and plays that much worse in games.'
+                : pp.posLock
+                  ? 'Set by hand: it stays where you put it. Pick (Auto) to let it follow his game again. The number is his overall there.'
+                  : 'Auto: follows how the game reads his ratings (' + x.why.replace(/\.$/, '') + '). The number is his overall there.',
+            },
             posV: pp.posLock ? pp.pos : 'auto',
             setPos: e =>
               mut(p => {
                 const v = e.target.value;
-                if (v === 'auto') {
-                  delete p.posLock;
-                  gm.autoPos(p);
-                } else {
-                  p.pos = v;
-                  p.grp = POS_GRP[v] || p.grp;
-                  p.posLock = true;
-                  syncOvr(p, true);
-                }
+                keepRoom(p, () => {
+                  if (p.rl && p.posLock && !p.home) p.home = p.pos; // a real player's own position stays the file's
+                  if (v === 'auto') {
+                    delete p.posLock;
+                    gm.autoPos(p);
+                  } else {
+                    p.pos = v;
+                    p.grp = POS_GRP[v] || p.grp;
+                    p.posLock = true;
+                  }
+                });
               }),
           };
         })(), // set by hand: it stays (Game.autoPos skips it); Use (the recommendation) puts him back on auto

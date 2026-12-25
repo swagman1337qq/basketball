@@ -5,7 +5,7 @@ import { newLeague } from './lib/headless.mts';
 import { Game } from '../src/engine/Game';
 import { HISTORICAL_CLASSES } from '../src/data/historicalClasses';
 import { parseDraftClass, loadDraftClass, exportDraftClass } from '../src/engine/historical';
-import { inchesOf } from '../src/engine/ratings';
+import { inchesOf, outOfPosition } from '../src/engine/ratings';
 const H = HISTORICAL_CLASSES[2013];
 assert.equal(H.players.length, 100);
 assert.deepEqual(JSON.parse(readFileSync('public/draft-classes/2013.json', 'utf8')), H);
@@ -64,6 +64,7 @@ for (const seed of [11, 44, 2027]) {
       inch = h.hgt![0] * 12 + h.hgt![1];
     assert.equal(p.name, h.first + ' ' + h.last);
     assert.equal(p.rep, h.rep);
+    assert(p.pos === h.pos && !outOfPosition(p), p.name + ' is at home where he really played');
     assert.equal(p.wt, h.wt);
     assert.equal(p.dAge, h.age);
     assert.equal(inchesOf(p.hgt), inch);

@@ -146,6 +146,7 @@ export function loadDraftClass(g: Game, H: { label: string; players: HistProspec
     p.pos = h.pos;
     p.grp = grp;
     p.posLock = true;
+    p.home = h.pos; // where he really played
     p.first = h.first;
     p.last = h.last;
     p.name = h.first + ' ' + h.last;

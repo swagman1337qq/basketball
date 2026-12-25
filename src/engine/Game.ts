@@ -90,6 +90,10 @@ import {
   ovrWeightsV8,
   sameOvrWeights,
   overallWith,
+  asListed,
+  gapsOf,
+  homeGrp,
+  outOfPosition,
   POS_GROUP,
   recommendPos,
   setHgtKeepOvr,
@@ -3190,12 +3194,15 @@ export class Game {
       stO: hasStaff(this, s, tid) ? staffFx(this, s, tid).stO : 0,
       stD: hasStaff(this, s, tid) ? staffFx(this, s, tid).stD : 0,
       players: ids.map((id, i) => {
-        const p = P[id];
+        const moved = outOfPosition(P[id]) ? asListed(P[id]) : null,
+          p = moved ? moved.p : P[id]; // moved to a position that isn't his: he plays like his rating there
         return {
           id,
           name: p.name,
           pos: p.pos,
-          grp: p.grp,
+          grp: homeGrp(p),
+          jobs: moved ? undefined : gapsOf(p),
+          moved: moved?.ball,
           ovr: p.ovr,
           age: p.age,
           r: { ...p.r, ape: (p.wing ?? 0) ? p.wing - this.inches(p.hgt) : 4, hIn: this.inches(p.hgt) }, // hIn: listed height, for dunking (finishing.ts)
@@ -7046,6 +7053,7 @@ export class Game {
     let moved = 0;
     for (const p of Object.values(this.db.P) as any[]) {
       if (!p?.r || p.gone) continue;
+      if (!was.J && p.real && !p.rl && p.posLock) p.home ??= p.pos; // a past class: listed where he really played (historical.ts)
       const old = overallWith(p, was),
         next = ovrExact(p),
         delta = Math.round(next) - Math.round(old);

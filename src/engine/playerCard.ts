@@ -1,7 +1,7 @@
 // Player cards: a player's whole build (bio, ratings, potential, intangibles, personality, shot
 // tendencies in the NBA's categories) as JSON, to copy from one player and load onto another in God Mode. Loading keeps
 // who he is in this league: his ID, team, contract, stats and history.
-import { syncOvr } from './ratings';
+import { homePos, naturalPos, outOfPosition, syncOvr } from './ratings';
 import { setTruePot } from './potential';
 import {
   anchorCardStyle,
@@ -54,13 +54,14 @@ export function exportCard(p: any) {
   KEEP.forEach(k => {
     if (p[k] !== undefined && p[k] !== '') c[k] = JSON.parse(JSON.stringify(p[k]));
   });
+  if (outOfPosition(p)) c.home = homePos(p); // listed where you moved him: the position he's really at home in goes along
   c.ovr = p.ovr; // for reference: the overall comes from the ratings when loaded
   return c;
 }
 
 export function cardUndoSnapshot(p: any) {
   const style = Object.fromEntries(
-    ['tenBase', 'tenQ', 'tenLock', 'cardName', 'cardPreset'].map(k => [
+    ['tenBase', 'tenQ', 'tenLock', 'cardName', 'cardPreset', 'posLock', 'home'].map(k => [
       k,
       p[k] === undefined ? null : { value: JSON.parse(JSON.stringify(p[k])) },
     ]),
@@ -72,8 +73,9 @@ export function cardUndoSnapshot(p: any) {
 export function restoreCardUndo(p: any, card: any, C: Record<string, any>): string {
   const error = applyCard(p, card, C);
   if (error) return error;
-  for (const k of ['tenBase', 'tenQ', 'tenLock', 'cardName', 'cardPreset']) {
+  for (const k of ['tenBase', 'tenQ', 'tenLock', 'cardName', 'cardPreset', 'posLock', 'home']) {
     const saved = card._undoStyle?.[k];
+    if (saved === undefined && (k === 'posLock' || k === 'home')) continue; // an undo from before 2026-12-25 doesn't say
     if (saved) p[k] = JSON.parse(JSON.stringify(saved.value));
     else delete p[k];
   }
@@ -118,8 +120,12 @@ export function applyCard(p: any, card: any, C: Record<string, any>): string {
   delete p.tenBase; // the new build starts its own playing style
   if (card.pos) {
     p.grp = GRP[card.pos];
-    p.posLock = true;
-  } // a card's position stays (Game.autoPos)
+    p.posLock = true; // a card's position stays (Game.autoPos)
+    // One his build can't play costs him, as it does anybody (ratings.ts homePos); every ready-made card is at home at its own.
+    const home = card.home && GRP[card.home] ? card.home : p.rl ? naturalPos(p) : null;
+    if (home) p.home = home;
+    else delete p.home;
+  }
   p.rx = card._rx ?? {};
   p.px = card._px ?? 0;
   if (card._gem !== undefined) p.gem = card._gem;

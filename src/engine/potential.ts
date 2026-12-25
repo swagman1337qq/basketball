@@ -16,7 +16,7 @@
 //    changing it; subsequent growth still stops there. An explicit potential/card edit can set a new
 //    skill plan; a veteran with no plan years left gets three seasons (dv0.n). Ratings still stop at 99.
 import { BODY, bodyLeft, devProfile, groupOf, SKILLS } from './development';
-import { ovrExact, overallAt, ownWeights, softTop, TOP } from './ratings';
+import { ovrExact, overallAt, ownWeights, softTop, syncOvr, TOP } from './ratings';
 import { mulberry32 } from './rng';
 import { rollGem } from './intangibles';
 import { ensureIntg } from './intangibles';
@@ -292,6 +292,21 @@ export function refreshPot(p: any) {
   if (p.ovr > p.tpot) p.tpot = p.ovr;
   floorCeil(p);
   p.pot = Math.max(p.ovr, Math.min(99, Math.round(reachOf(p) + (p.perr || 0))));
+}
+// A new position by hand (the God Mode editor, or a real player's own once the game knows it): whatever `change` does to
+// his overall, his potentials and his plan move by as much, so his room to grow stays what it was.
+export function keepRoom(p: any, change: () => void) {
+  const before = ovrExact(p),
+    { tpot, godPot } = p,
+    o = p.dv0?.o;
+  change();
+  const now = ovrExact(p),
+    d = Math.round(now) - Math.round(before);
+  if (tpot != null) p.tpot = Math.max(1, Math.min(99, tpot + d));
+  if (godPot != null) p.godPot = Math.max(1, Math.min(100, godPot + d));
+  if (o != null && p.dv0) p.dv0.o = +(o + now - before).toFixed(2);
+  syncOvr(p, true);
+  refreshPot(p);
 }
 // The scouts' miss on a new player (points of potential, either way; fixed from his id).
 export function rollPerr(p: any, sd: number) {

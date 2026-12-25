@@ -39,6 +39,7 @@ import {
 import { rimDenial, rimOpening, finishMean, finishMix, finishingPct, dunkOpening, type FinishType } from './finishing';
 import { ccpAffilOf, CCP_CLUBS, CCP_INDEPENDENT, CCP_SPARES, ccpClub } from '../data/ccp';
 import { natDefault } from '../data/world';
+import { asListed, gapsOf, homeGrp, outOfPosition } from './ratings';
 import { nums } from './cba';
 import { makeFringe } from './potential';
 
@@ -239,12 +240,15 @@ export function simSide(g: Game, tid: number, name: string, abbr: string, ids: n
     abbr,
     rec: '',
     players: ids.map((id, i) => {
-      const p = P[id];
+      const moved = outOfPosition(P[id]) ? asListed(P[id]) : null,
+        p = moved ? moved.p : P[id]; // as in Game.simTeam
       return {
         id,
         name: p.name,
         pos: p.pos,
-        grp: p.grp,
+        grp: homeGrp(p),
+        jobs: moved ? undefined : gapsOf(p),
+        moved: moved?.ball,
         ovr: p.ovr,
         r: { ...p.r, ape: (p.wing ?? 0) ? p.wing - g.inches(p.hgt) : 4 },
         roles: g.rolesOf(p),

@@ -159,6 +159,9 @@ export function CardLibrary({ vm, p }: { vm: VM; p: any | null }) {
     ? (() => {
         const q: any = {
           r: draft.r,
+          pos: draft.pos || 'SF',
+          posLock: true,
+          home: draft.home,
           grp: GRP[draft.pos] || 'W',
           hgt: draft.hgt,
           wing: draft.wing,
@@ -673,6 +676,8 @@ function cardPlayer(draft: any) {
   const q: any = {
     id: 0,
     pos: draft.pos || 'SF',
+    posLock: true,
+    home: draft.home,
     grp: GRP[draft.pos] || 'W',
     age: draft.age ?? 25,
     r: { ...(draft.r || {}) },

@@ -7,6 +7,7 @@
 // Badges describe what a player does best. Each is earned at a rating threshold and
 // upgrades Bronze → Silver → Gold → Hall of Fame every 6 points above it. They're drawn
 // from the same ratings the game engine uses, so a badge always shows up in his play.
+import { gapOf, jobGaps, JOBS_OF, playSize, type JobGap } from './jobs';
 
 const W = [34, 33, 32, 30, 28, 24, 20, 17, 14, 6, 2, 1, 1, 1, 1];
 
@@ -846,15 +847,78 @@ function groupReading(p: any, grp: string, w: OvrWeights, over?: Record<string, 
   }
   return (t ? a / t : 50) + (wngRating(p) - 50) * ((w.L ?? WNG_W_V1)[grp] ?? 0.06) - (w.A[grp] ?? 2.5);
 }
+const blended = (side: number, big: number, S: number) => Math.max(side, big) + S * Math.log1p(Math.exp(-Math.abs(side - big) / S));
 function weightedOverall(p: any, w: OvrWeights, over?: Record<string, number>): number {
   let o: number;
   if (w.S) {
-    const side = groupReading(p, 'W', w, over),
-      big = groupReading(p, 'B', w, over),
-      top = Math.max(side, big);
-    o = top + w.S * Math.log1p(Math.exp(-Math.abs(side - big) / w.S));
+    const side = groupReading(p, 'W', w, over);
+    o = blended(side, groupReading(p, 'B', w, over), w.S);
+    if (w.J && p.posLock) o -= w.J * lostHere(p, o, side, over);
   } else o = groupReading(p, p.grp, w, over);
   return Math.max(1, Math.min(100, o));
+}
+// ── His position is a job (2026-12-25, jobs.ts) ──
+// The position a man is at home in is his listed one, unless somebody moved him by hand (p.posLock) to one he can't play:
+// then a real player's is his real one (`p.home`, kept when he's moved) and a made-up one's follows his build (naturalPos),
+// as Game.autoPos keeps it while his position isn't locked.
+const exactSkills = (p: any) => {
+  const r = { ...p.r };
+  for (const k in p.rx) if (r[k] != null) r[k] += p.rx[k] || 0;
+  return r;
+};
+const atHome = (pos: string, home: string) => pos === home || !JOBS_OF[pos] || JOBS_OF[pos].some(j => JOBS_OF[home]?.includes(j));
+// Overall points he loses at his listed position (at the better one, if it covers two); half a point is nothing.
+function lostHere(p: any, L: number, side: number, over?: Record<string, number>): number {
+  if (!p.posLock || (p.rl && !p.home) || atHome(p.pos, p.home ?? naturalPos(p))) return 0;
+  const h = inchesOf(p.hgt),
+    r = exactSkills(p),
+    G = jobGaps(over ? { ...r, ...over } : r, h, p.wing ?? h + 4, L, side),
+    lost = Math.min(...JOBS_OF[p.pos].map(j => gapOf(G[j])));
+  return lost < 0.5 ? 0 : lost;
+}
+// His skills alone, before what a wrong position costs him.
+export function skillOverall(p: any): { L: number; side: number } {
+  const w = (now ??= NOW()),
+    side = groupReading(p, 'W', w);
+  return { L: blended(side, groupReading(p, 'B', w), OVR_BLEND), side };
+}
+// Moved to a position he can't play as well as his own.
+export function outOfPosition(p: any): boolean {
+  if (!p.posLock || (p.rl && !p.home)) return false;
+  const { L, side } = skillOverall(p);
+  return lostHere(p, L, side) > 0;
+}
+export const homePos = (p: any): string => (p.posLock ? (p.home ?? (outOfPosition(p) ? naturalPos(p) : p.pos)) : p.pos);
+// Guard, wing or big as he plays, whatever he's listed at.
+export const homeGrp = (p: any): string => (p.posLock ? (POS_GROUP[homePos(p)] ?? p.grp) : p.grp);
+// What he loses at each of the five jobs on the floor (PG, SG, SF, PF, C): nothing where he's at home.
+export function gapsOf(p: any): JobGap[] {
+  const { L, side } = skillOverall(p),
+    h = inchesOf(p.hgt),
+    G = jobGaps(exactSkills(p), h, p.wing ?? h + 4, L, side);
+  for (const j of JOBS_OF[homePos(p)] || []) G[j] = { o: 0, d: 0 };
+  return G;
+}
+// His overall at each of the five jobs (the position picker, the depth chart).
+export function overallsByJob(p: any): number[] {
+  const { L } = skillOverall(p);
+  return gapsOf(p).map(g => Math.round(Math.max(1, Math.min(100, L - gapOf(g)))));
+}
+// How a man moved to a position he can't play (outOfPosition) goes into games: his own numbers and his team fall as far as
+// his rating does. `p` has every skill but his height down by what he can't guard there; what he can't do with the ball
+// (`ball`, overall points) comes as turnovers and worse shots while he's on the floor (sim.ts JOB).
+export function asListed(p: any): { p: any; ball: number } {
+  const G = gapsOf(p),
+    at = JOBS_OF[p.pos].map(j => G[j]).reduce((a, b) => (gapOf(b) < gapOf(a) ? b : a)),
+    to = skillOverall(p).L - at.d,
+    q = { ...p, r: { ...p.r } },
+    f = 1 / Math.max(0.5, 1 - ownShare(p, 'hgt'));
+  for (let i = 0; i < 8; i++) {
+    const d = to - skillOverall(q).L;
+    if (Math.abs(d) < 0.1) break;
+    for (const k in q.r) if (k !== 'hgt') q.r[k] = Math.max(1, Math.min(RMAX, q.r[k] + d * f));
+  }
+  return { p: q, ball: at.o };
 }
 // The weights a save's overalls were computed with (2026-11-08). Each save records them (db.ovrW); when OVR_W, FEEL_W
 // or OVR_ADJ change, Game.load recomputes every overall from the recorded ones (Game.migrateOverallWeights), so a new
@@ -863,8 +927,10 @@ function weightedOverall(p: any, w: OvrWeights, over?: Record<string, number>): 
 // L (2026-12-03): wingspan per point (WNG_W); saves without it were made with WNG_W_V1.
 // S (2026-12-24): one formula for every position, the better of the perimeter and the big reading (OVR_BLEND); saves
 // without it were made with the formula of the listed position.
-export type OvrWeights = { W: typeof OVR_W; F: typeof FEEL_W; A: typeof OVR_ADJ; D?: number; L?: typeof WNG_W; S?: number };
-const NOW = (): OvrWeights => ({ W: OVR_W, F: FEEL_W, A: OVR_ADJ, D: 1, L: WNG_W, S: OVR_BLEND });
+// J (2026-12-25): a position he was moved to by hand and can't play costs him (lostHere); saves without it were made when a
+// listed position cost nothing.
+export type OvrWeights = { W: typeof OVR_W; F: typeof FEEL_W; A: typeof OVR_ADJ; D?: number; L?: typeof WNG_W; S?: number; J?: number };
+const NOW = (): OvrWeights => ({ W: OVR_W, F: FEEL_W, A: OVR_ADJ, D: 1, L: WNG_W, S: OVR_BLEND, J: 1 });
 let now: OvrWeights | null = null;
 export const ovrExact = (p: any) => weightedOverall(p, (now ??= NOW()));
 export const ovrExactV7 = (p: any) => weightedOverall(p, { W: OVR_W_V7, F: FEEL_W_V7, A: OVR_ADJ_V8 });
@@ -1079,37 +1145,40 @@ export function setWing(p: any, inches: number) {
 // bigger) and by whether his skills are a guard's (handling, passing, speed) or a big's
 // (rebounding, inside scoring, strength). A 7-footer is a center; a 6′9″ playmaker is a wing.
 export const POS_GROUP: Record<string, string> = { PG: 'G', SG: 'G', G: 'G', GF: 'W', SF: 'W', F: 'W', PF: 'B', FC: 'B', C: 'B' };
+export function naturalPos(p: any): string {
+  const r = p.r || {},
+    h = inchesOf(p.hgt),
+    eff = playSize(r, h, p.wing ?? h + 4),
+    creator = (r.pss ?? 50) * 0.6 + (r.drb ?? 50) * 0.4,
+    shooter = ((r.tp ?? 50) + (r.fg ?? 50)) / 2;
+  return eff < 75
+    ? creator >= shooter + 3
+      ? 'PG'
+      : creator <= shooter - 3
+        ? 'SG'
+        : 'G'
+    : eff < 77
+      ? creator >= shooter + 6
+        ? 'G'
+        : 'SG'
+      : eff < 78.5
+        ? 'GF'
+        : eff < 80
+          ? 'SF'
+          : eff < 81
+            ? 'F'
+            : eff < 82.5
+              ? 'PF'
+              : eff < 83.5
+                ? 'FC'
+                : 'C';
+}
 export function recommendPos(p: any): { pos: string; why: string } {
   const r = p.r || {},
     h = inchesOf(p.hgt),
-    ape = (p.wing ?? h + 4) - h;
-  const gs = ((r.drb ?? 50) + (r.pss ?? 50) + (r.spd ?? 50)) / 3,
+    ape = (p.wing ?? h + 4) - h,
+    gs = ((r.drb ?? 50) + (r.pss ?? 50) + (r.spd ?? 50)) / 3,
     bs = ((r.reb ?? 50) + (r.ins ?? 50) + (r.box ?? r.reb ?? 50) + (r.stre ?? 50)) / 4;
-  const eff = h + (ape - 4) * 0.25 + (bs - gs) / 10;
-  const creator = (r.pss ?? 50) * 0.6 + (r.drb ?? 50) * 0.4,
-    shooter = ((r.tp ?? 50) + (r.fg ?? 50)) / 2;
-  const pos =
-    eff < 75
-      ? creator >= shooter + 3
-        ? 'PG'
-        : creator <= shooter - 3
-          ? 'SG'
-          : 'G'
-      : eff < 77
-        ? creator >= shooter + 6
-          ? 'G'
-          : 'SG'
-        : eff < 78.5
-          ? 'GF'
-          : eff < 80
-            ? 'SF'
-            : eff < 81
-              ? 'F'
-              : eff < 82.5
-                ? 'PF'
-                : eff < 83.5
-                  ? 'FC'
-                  : 'C';
   const ft = (n: number) => Math.floor(n / 12) + '′' + (n % 12) + '″';
   const lean =
     bs - gs >= 6
@@ -1117,5 +1186,5 @@ export function recommendPos(p: any): { pos: string; why: string } {
       : gs - bs >= 6
         ? 'guard skills (handling ' + (r.drb ?? 50) + ', passing ' + (r.pss ?? 50) + ')'
         : 'a balanced skill set';
-  return { pos, why: ft(h) + ' with a ' + ft(h + ape) + ' wingspan and ' + lean + '.' };
+  return { pos: naturalPos(p), why: ft(h) + ' with a ' + ft(h + ape) + ' wingspan and ' + lean + '.' };
 }

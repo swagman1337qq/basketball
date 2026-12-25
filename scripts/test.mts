@@ -69,6 +69,7 @@ const SCRIPTS = [
   'aiRosterUpgrade',
   'rotationEfficiency',
   'rotationPlan',
+  'positions',
   'pickAndRoll',
   'openingMood',
   'efficiencyBalance',

@@ -136,7 +136,8 @@ setOverall(P[big], 75);
 const adv: any = lineupAdvice(g, s, s.me);
 assert.ok(adv.order.slice(0, 5).includes(big) && adv.minutes[big] >= 33, 'the 75 center plays ' + adv.minutes[big]);
 
-// The listed position is only a label: it never changes the overall, and every rating raises it.
+// The label alone never changes an overall (one set by hand to a position he can't play does: positions.mts), and every
+// rating raises it.
 for (const p of Object.values(P).slice(0, 300) as any[]) {
   if (!p.r) continue;
   const o = ovrExact(p),

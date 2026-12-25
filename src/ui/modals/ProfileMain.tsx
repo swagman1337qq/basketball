@@ -3,7 +3,8 @@
 import type { VM } from '../vm';
 import { fmtChange } from '../../engine/progress';
 import { yosOf } from '../../engine/cba';
-import { BADGE_FLAVOR, TIERS } from '../../engine/ratings';
+import { BADGE_FLAVOR, homePos, outOfPosition, overallsByJob, TIERS } from '../../engine/ratings';
+import { JOBS, JOBS_OF } from '../../engine/jobs';
 import { knownBadges } from '../../engine/scoutReport';
 import { BadgeChip } from '../BadgeChip';
 import { HoverCard } from '../HoverCard';
@@ -92,6 +93,33 @@ function Ring({ v, label, ceiling }: { v: number; label: string; ceiling?: boole
         {t.name}
         {ceiling ? ' ceiling' : ''}
       </div>
+    </div>
+  );
+}
+
+// His overall at each position, the one he's listed at marked: what a wrong one costs him, in his rating and in games.
+function ByPosition({ p }: { p: any }) {
+  const at = overallsByJob(p),
+    here = JOBS_OF[p.pos] || [],
+    own = Math.max(...(JOBS_OF[homePos(p)] || []).map(j => at[j]));
+  return (
+    <div style={{ margin: '0 0 6px', fontSize: '12.5px' }}>
+      <div
+        style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', alignItems: 'baseline' }}
+        title="A position he can’t play costs him, in his overall and just as much in games"
+      >
+        <span style={muted}>By position</span>
+        {JOBS.map((pos, j) => (
+          <span key={pos} style={{ fontWeight: here.includes(j) ? 700 : 400 }}>
+            {pos} <b style={{ color: ratingTier(at[j]).color }}>{at[j]}</b>
+          </span>
+        ))}
+      </div>
+      {outOfPosition(p) && (
+        <div style={{ marginTop: 2 }}>
+          Out of position: he’s a {homePos(p)} ({own}). At {p.pos} he’s a {p.ovr}, and he plays like one.
+        </div>
+      )}
     </div>
   );
 }
@@ -813,6 +841,7 @@ export function ProfileOverview({ vm }: { vm: VM }) {
               . Year by year on the Development tab.
             </div>
           )}
+          {!kb.partial && !p.retired && <ByPosition p={p} />}
           {(pl.groups || []).map((g: any, gi: number) => (
             <div key={gi} style={{ marginBottom: '12px' }}>
               <div style={{ ...muted, fontSize: '10.5px', letterSpacing: '.1em', textTransform: 'uppercase', margin: '6px 0 2px' }}>

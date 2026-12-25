@@ -7,6 +7,11 @@ Every change to Basketball Manager, newest first. The game shows this page under
 ### Added
 - **62 more real faces.** 34 coaches, 11 general managers and 17 owners in real-player leagues now have a photo, such as Pat Riley, Brad Stevens, Steve Ballmer and Jason Kidd. Every NBA head coach has one now. Leagues you already started get them too. People without a free photo keep the plain portrait.
 - **A real 2027 draft class.** In new real-player leagues your first draft has 105 real prospects: 95 from college, such as Quentin Coleman of Illinois, Caleb Holt of Arizona and Tyran Stokes of Kansas, and 10 who play in Europe. They come with their real size, hometown, school, photo and college seasons. They are rated from their own numbers and what became of college players like them, never from mock drafts or rankings, so some famous names sit lower than you may expect. The class is about as good as any other, and every league has its own steals and busts. Everyone in it is already 18, and freshmen whose age we couldn't confirm are left out. The classes of 2028 and later are made up, because most of those players are still in high school.
+- **Every player's overall at all five positions.** It's on his profile, under Ratings, and in the position list when you edit him in God Mode.
+
+### Changed
+- **Positions matter now.** If you move a player to a position he can't play, his overall drops and he plays that much worse in games. His own numbers fall, and so does his team. Rudy Gobert goes from 60 at center to 20 at point guard, Walker Kessler from 60 to 25, and Luka Dončić from 71 at point guard to 61 at center. A player who can handle the new spot loses nothing: Luka is a 71 anywhere from point guard to small forward, and LeBron James can still run the point. Move a player back and he's himself again. Players you already moved in older leagues change when you open them.
+- **Coaches keep a guard and a big man on the floor.** A lineup with nobody to bring the ball up now turns it over more, and one without size gives up easier shots. Coaches make their substitutions with that in mind. The Depth chart puts your starters where they play in games and tells you when one is out of position.
 
 ### Fixed
 - **A prospect's weaknesses no longer say "undefined".** Steals and shot blocking had no name there.

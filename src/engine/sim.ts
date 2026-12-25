@@ -11,6 +11,7 @@ import { tacticEffects, type TacFx, type Tactics } from './tactics';
 import { gamePlan, liveTactics, type CoachPlan, type CoachWay, type LiveMemory, type TacKey } from './coach';
 import { roleRamp } from '../data/world';
 import { dunkEff } from './ratings';
+import { assignJobs, jobCosts, leastLost, type JobGap } from './jobs';
 import {
   observeOffensiveWorkload,
   offensiveWorkloadExtra,
@@ -437,9 +438,11 @@ export function matchups(
   onD: SimPlayer[],
   useOf: (p: SimPlayer) => number,
   exec?: (p: SimPlayer) => { perim: number; loss: number },
+  tall?: (p: SimPlayer) => number, // a man moved to another position lines up with the men who play it
 ): Map<SimPlayer, SimPlayer> {
-  const o = onO.slice().sort((a, b) => a.r.hgt - b.r.hgt),
-    d = onD.slice().sort((a, b) => a.r.hgt - b.r.hgt),
+  const bySize = tall ? (a: SimPlayer, b: SimPlayer) => tall(a) - tall(b) : (a: SimPlayer, b: SimPlayer) => a.r.hgt - b.r.hgt,
+    o = onO.slice().sort(bySize),
+    d = onD.slice().sort(bySize),
     m = new Map<SimPlayer, SimPlayer>(),
     per = (p: SimPlayer) => (exec ? exec(p).perim : perimD(p.r)),
     hidden = (p: SimPlayer) => !!exec && exec(p).loss >= HIDE.loss;
@@ -718,6 +721,8 @@ export interface SimPlayer {
   // playing style: showtime passes; heat checks when hot; forced shots when frustrated
   tend?: Tend; // shot tendencies: how often he takes each shot and draws fouls (1 = what his skills suggest)
   hot?: number; // a streaky shooter's current run, −1 (ice cold) to +1 (on fire); 0 for everyone else
+  jobs?: JobGap[]; // what he loses at each of the five jobs on the floor (jobs.ts); absent: nothing anywhere
+  moved?: number; // moved by hand to a position that isn't his: that's the job he does, and this is what he costs with the ball there (ratings.ts asListed; what he can't guard is already in `r`)
   target: number; // minutes per 48 the coach wants him to play
   manual?: boolean; // you set his minutes by hand (Roster: Manual): a lineup style doesn't push him far past them
 }
@@ -980,6 +985,7 @@ const FEEL_MID = 54,
   POISE_MID = 55;
 const TIRED0 = 0.13; // a typical player's tiredness on the floor: fatigue effects are measured from it, so league totals hold
 const SUB_MARGIN = 285; // seconds ahead of his minutes target before a bench player comes in
+export const SUB = { fit: 25 }; // seconds he waits, or hurries, for each point the change costs or saves in men out of position (jobs.ts)
 
 interface DefensiveExecution extends DefensiveWorkload {
   capacity: number;
@@ -1014,8 +1020,35 @@ interface PlayerCache {
   cre: number;
   workload: OffensiveWorkload;
   defense: DefensiveExecution;
+  jobCost: number[]; // what he costs at each of the five jobs (jobs.ts), for the coach's substitutions
+  bit: number; // his place in this team's list, as a bit: a five is five of them
 } // q: his shot-making against the league, over his own shot mix
 type Ev = (ids: number[], text: () => string, sub?: () => string, scoring?: boolean) => void;
+
+// ── Five men, five jobs (2026-12-25, jobs.ts) ──
+// Who brings the ball up, who guards whom and who holds the middle. A five where everybody does his own job plays exactly
+// as it always did. A man doing one that isn't his costs his team about what the same points off his overall would: .41 per
+// 100 possessions for each point of his gap. The game itself charges nearly half of that (a guard under the basket is
+// small, a center on the perimeter is slow); these add the rest, per point: on offense turnovers (his own) and worse shots
+// for everybody, on defense easier shots for the other team, JOB.own of it for the man he guards. A man moved there by
+// hand has his skills down already (ratings.ts asListed) and pays the ball's share in full (JOB.full times).
+export const JOB = { tov: 0.0013, shot: 0.0005, def: 0.0017, own: 0.5, full: 1.8 };
+// How tall the men at each job usually rate (Height): whom a man moved to that job guards.
+const JOB_HGT = [35, 42, 52, 61, 70];
+export interface LineupJobs {
+  at: number[]; // each man's job, in the lineup's order
+  o: number[]; // what he costs on offense there
+  d: number[]; // and on defense
+  oSum: number;
+  dSum: number;
+}
+export function lineupJobs(five: SimPlayer[]): LineupJobs {
+  const at = assignJobs(five.map(p => ({ pos: p.pos, gaps: p.jobs, set: p.moved != null }))),
+    o = five.map((p, i) => (p.moved != null ? p.moved * JOB.full : (p.jobs?.[at[i]].o ?? 0))),
+    d = five.map((p, i) => p.jobs?.[at[i]].d ?? 0);
+  return { at, o, d, oSum: o.reduce((a, x) => a + x, 0), dSum: d.reduce((a, x) => a + x, 0) };
+}
+const ALL_HOME: LineupJobs = { at: [], o: [0, 0, 0, 0, 0], d: [0, 0, 0, 0, 0], oSum: 0, dSum: 0 }; // (nobody asks who does what)
 
 export class GameSim {
   q = 1;
@@ -1037,7 +1070,7 @@ export class GameSim {
   teams: Record<Side, SimTeam>;
   norms: Norms;
   private cache = new Map<SimPlayer, PlayerCache>();
-  private lineupCache: Partial<Record<Side, { players: SimPlayer[]; key: string; caches: PlayerCache[] }>> = {};
+  private lineupCache: Partial<Record<Side, { players: SimPlayer[]; key: string; caches: PlayerCache[]; jobs: LineupJobs }>> = {};
   private lineup(k: Side) {
     const players = this.on[k],
       previous = this.lineupCache[k];
@@ -1051,6 +1084,15 @@ export class GameSim {
         .sort((a, b) => a - b)
         .join(','),
       caches: players.map(p => this.cache.get(p)!),
+      // Most fives fit: nothing to work out.
+      jobs:
+        this.moved ||
+        this.oddness(
+          k,
+          players.reduce((a, p) => a | this.cache.get(p)!.bit, 0),
+        )
+          ? lineupJobs(players)
+          : ALL_HOME,
     });
   }
   private afterOrb = false;
@@ -1181,7 +1223,7 @@ export class GameSim {
         this.plan[k] = gamePlan(T.players, this.teams[other(k)].players, T.coach ?? 0.65, Math.random, this.norms.quick, T.way);
     });
     (['home', 'away'] as Side[]).forEach(k => {
-      this.teams[k].players.forEach(p => {
+      this.teams[k].players.forEach((p, i) => {
         const use = usageRaw(p),
           rel = use / this.norms.usage;
         const prof = shotProfile(p, this.norms),
@@ -1224,7 +1266,10 @@ export class GameSim {
           cre: creSkill(p.r),
           workload: { load: 0, samples: 0 },
           defense: this.defensiveExecution(p),
+          jobCost: jobCosts({ pos: p.pos, gaps: p.jobs, set: p.moved != null }),
+          bit: 1 << i,
         });
+        if (p.moved != null) this.moved = true;
       });
       this.on[k] = this.avail(k).slice(0, 5);
       this.on[k].forEach(p => (this[k].box[p.id].gs = 1));
@@ -1291,15 +1336,56 @@ export class GameSim {
       (p.target * 60 * el) / 2880 - S.box[p.id].min * 60 - (trouble(p) ? 900 : 0) - Math.max(0, 66 - (this.en.get(p) ?? 100)) * 8; // a gassed player sits (2026-10-17: from 66, was 72 × 10 s: stars play star minutes)
     let on = this.on[k].filter(p => ps.includes(p));
     for (const p of ps) if (on.length < 5 && !on.includes(p)) on.push(p);
+    // The change most due, a little sooner when it leaves a better-fitting five on the floor and a little later when a
+    // worse one (2026-12-25): a big man for a big man where he can. Everybody still gets his minutes, he just doesn't get
+    // them next to four other guards.
+    const owed = ps.map(deficit),
+      bits = ps.map(p => this.cache.get(p)!.bit),
+      floor = on.map(p => ps.indexOf(p));
+    let five = 0;
+    for (const i of floor) five |= bits[i];
     for (let guard = 0; guard < 5; guard++) {
-      const bench = ps.filter(p => !on.includes(p));
-      if (!bench.length) break;
-      const inP = bench.reduce((a, b) => (deficit(b) > deficit(a) ? b : a));
-      const outP = on.reduce((a, b) => (deficit(b) < deficit(a) ? b : a));
-      if (deficit(inP) <= deficit(outP) + SUB_MARGIN) break;
-      on = on.map(p => (p === outP ? inP : p));
+      const odd = SUB.fit * this.oddness(k, five);
+      let top = -Infinity,
+        low = Infinity;
+      for (let i = 0; i < ps.length; i++)
+        if (five & bits[i]) low = Math.min(low, owed[i]);
+        else top = Math.max(top, owed[i]);
+      let best = SUB_MARGIN,
+        come = -1,
+        go = 0;
+      if (top - low + odd <= best) break; // nobody is due, not even with a perfect fit
+      for (let i = 0; i < ps.length; i++) {
+        if (five & bits[i]) continue;
+        for (let j = 0; j < floor.length; j++) {
+          const due = owed[i] - owed[floor[j]] + odd;
+          if (due <= best) continue;
+          const v = due - SUB.fit * this.oddness(k, (five & ~bits[floor[j]]) | bits[i]);
+          if (v > best) {
+            best = v;
+            come = i;
+            go = j;
+          }
+        }
+      }
+      if (come < 0) break;
+      five = (five & ~bits[floor[go]]) | bits[come];
+      floor[go] = come;
     }
+    on = floor.map(i => ps[i]);
     this.on[k] = this.shape(k, on, ps, deficit);
+  }
+
+  // What a five gives up in men out of position, remembered for the game: a coach goes back to the same few fives.
+  private odds: Record<Side, Map<number, number>> = { home: new Map(), away: new Map() };
+  private moved = false; // somebody tonight was moved by hand to a position that isn't his
+  private oddness(k: Side, five: number): number {
+    const seen = this.odds[k].get(five);
+    if (seen !== undefined) return seen;
+    const men = this.teams[k].players.filter((_, i) => (five >> i) & 1).map(p => this.cache.get(p)!.jobCost),
+      v = men.length > 5 ? 0 : leastLost(men);
+    this.odds[k].set(five, v);
+    return v;
   }
 
   // Lineup style: small ball keeps at most one big on the floor, twin towers two when available.
@@ -1554,10 +1640,21 @@ export class GameSim {
               onD,
               p => C(p).use,
               p => C(p).defense,
+              this.moved
+                ? p => {
+                    if (p.moved == null) return p.r.hgt;
+                    const L = onO.includes(p) ? lineupO : lineupD;
+                    return JOB_HGT[L.jobs.at[L.players.indexOf(p)]];
+                  }
+                : undefined,
             ),
           )
           .get(mk)!,
       manOf = (p: SimPlayer) => M.get(p) || onD[0];
+    // Somebody bringing the ball up who can't: more turnovers, his own.
+    const jobO = lineupO.jobs,
+      jobD = lineupD.jobs,
+      jobTov = JOB.tov * jobO.oSum;
     const pTov =
       (1 + 0.02 * onO.filter(p => p.flashy).length) *
         (1 + 0.3 * (avg(onO, p => this.tired(p)) - TIRED0)) *
@@ -1573,6 +1670,7 @@ export class GameSim {
         (1 + 0.025 * poa) *
         (1 - 0.08 * cAdv) *
         Math.exp(-oiqO / TOV_K.oiq + handsD / TOV_K.hands) +
+      jobTov +
       (fx ? fx.tov * (fx.tov > 0 ? cl(1 - (poiseO - POISE_MID) / 100, 0.5, 1.5) : 1) : 0) -
       (fb ? 0.03 : 0);
     const drawO =
@@ -1595,7 +1693,8 @@ export class GameSim {
     // Who coughs it up: whoever has the ball, so usage first. Creators handle it most and throw the
     // riskiest passes (star playmakers lead the NBA in turnovers: about 4 a game); a good handle
     // only trims that a little.
-    const handler = wpick(onO, p => turnoverWeight(p, use(p)));
+    const handler =
+      jobTov > 0 && Math.random() * pTov < jobTov ? wpick(onO, p => jobO.o[onO.indexOf(p)]) : wpick(onO, p => turnoverWeight(p, use(p)));
     const r = Math.random();
     const kind0 =
       hackT && Math.random() < 0.5 ? 'hack' : possessionKind(r, pNsf, pTov, pTrip, roadPen(handler) + (handler.adj ? 0.015 : 0));
@@ -2136,7 +2235,9 @@ export class GameSim {
         (onD.some(p => p.selfish) ? 0.012 : 0) +
         ((this.teams[offK].chem ?? 50) - 50) * 0.00015 +
         (this.teams[offK].stO ?? 0) -
-        (this.teams[defK].stD ?? 0);
+        (this.teams[defK].stD ?? 0) -
+        JOB.shot * jobO.oSum +
+        (jobD.dSum ? JOB.def * ((1 - JOB.own) * jobD.dSum + JOB.own * 5 * jobD.d[onD.indexOf(man)]) : 0);
 
       if (finish === 'dunk') {
         const positive =
