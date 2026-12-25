@@ -302,6 +302,61 @@ const OLD_PRESET_TEN3 = [
 // 2026-10-14 Jeremy Lin's shot mix, 2026-10-18 every card retuned for today's engine) takes today's ratings,
 // potential, intangibles, work ethic and playing style.
 export function upgradePresetCard(row: { id: string; card: any }): boolean {
+  const changed = upgradeBuild(row);
+  return refitFouls(row) || changed;
+}
+// 2026-12-25: a good defender no longer fouls less for that alone (sim.ts foulWeight), so 22 cards' foul habits were fitted to
+// their real rates again (docs/PLAYER_CARD_FOULS_2026-12-25.json). What each had before: a copy that is otherwise today's card
+// takes the new habit, and so do the players who carry it.
+const FOULS_BEFORE: Record<number, number> = {
+  1: 25,
+  2: 59,
+  4: 67,
+  6: 53.86319844223326,
+  7: 29,
+  9: 19,
+  10: 74,
+  11: 67,
+  12: 80,
+  13: 62.95,
+  15: 49,
+  16: 63.18,
+  17: 46,
+  18: 60.93,
+  20: 67.94,
+  24: 41,
+  26: 50,
+  29: 20,
+  30: 37,
+  31: 32,
+  33: 58,
+  34: 58,
+};
+function refitFouls(row: { id: string; card: any }): boolean {
+  const i = +(/^preset(\d+)$/.exec(row.id || '')?.[1] ?? -1),
+    was = FOULS_BEFORE[i],
+    c = row.card,
+    now = PRESET_CARDS[i]?.card,
+    same = (a: any, b: any) => JSON.stringify(a) === JSON.stringify(b);
+  if (was == null || !now || c?.name !== now.name || c.ten?.fouls !== was) return false;
+  if (!same({ ...c.ten, fouls: now.ten.fouls }, now.ten) || !same(c.r, now.r) || !same(c.intg, now.intg)) return false;
+  if (c.pot !== now.pot || c.pers?.work !== now.pers.work || !same(c.am ?? null, now.am ?? null)) return false;
+  c.ten = { ...now.ten };
+  return true;
+}
+export function refitCarrierFouls(P: Record<number, any>): number {
+  let n = 0;
+  Object.values(P).forEach((p: any) => {
+    const was = FOULS_BEFORE[p?.cardPreset],
+      now = PRESET_CARDS[p?.cardPreset]?.card.ten.fouls;
+    if (was == null || !p.ten || p.tenLock || p.tenBase?.ten?.fouls !== was || p.ten.fouls !== was) return;
+    p.ten = { ...p.ten, fouls: now };
+    p.tenBase.ten = { ...p.tenBase.ten, fouls: now };
+    n++;
+  });
+  return n;
+}
+function upgradeBuild(row: { id: string; card: any }): boolean {
   const m = /^preset(\d+)$/.exec(row.id || ''),
     i = m ? +m[1] : -1,
     c = row.card,
@@ -348,7 +403,17 @@ export function upgradePresetCard(row: { id: string; card: any }): boolean {
       changed = true;
     }
   }
-  if (c.name === P0.name && same(c.r, P0.r) && previous?.ten && sameStyle(c.ten, previous.ten) && P0.ten && !sameStyle(c.ten, P0.ten)) {
+  // Only the style is behind (an older potential or feel takes everything, below).
+  if (
+    c.name === P0.name &&
+    same(c.r, P0.r) &&
+    c.pot === P0.pot &&
+    same(c.intg, P0.intg) &&
+    previous?.ten &&
+    sameStyle(c.ten, previous.ten) &&
+    P0.ten &&
+    !sameStyle(c.ten, P0.ten)
+  ) {
     c.ten = { ...P0.ten };
     return true;
   }
@@ -1179,7 +1244,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 4.2895,
         fade: 1.8767,
         turnovers: 20,
-        fouls: 25,
+        fouls: 39,
         crash: 28,
         dom: 69.22,
         dunk: 50,
@@ -1781,7 +1846,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 7.563,
         fade: 16.8067,
         turnovers: 57,
-        fouls: 59,
+        fouls: 50,
         crash: 61,
         dunk: 51,
       },
@@ -3036,7 +3101,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 0,
         fade: 0.8696,
         turnovers: 65,
-        fouls: 67,
+        fouls: 60,
         crash: 50,
         dunk: 6,
       },
@@ -4108,7 +4173,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 6.4,
         fade: 5.7,
         turnovers: 36,
-        fouls: 53.86319844223326,
+        fouls: 37,
         crash: 73.903722558279,
       },
       label: 'Kawhi Leonard – Rookie year (2011–12)',
@@ -4691,7 +4756,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 0,
         fade: 3.3333,
         turnovers: 61,
-        fouls: 29,
+        fouls: 40,
         crash: 44,
         dom: 53.27,
         dunk: 70,
@@ -5848,7 +5913,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 0,
         fade: 2.4768,
         turnovers: 67,
-        fouls: 19,
+        fouls: 48,
         crash: 34,
         dom: 64.5,
         dunk: 41,
@@ -6368,7 +6433,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 10.9,
         fade: 4.5,
         turnovers: 48,
-        fouls: 74,
+        fouls: 52,
         crash: 78,
         dunk: 54.5,
       },
@@ -6694,7 +6759,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 35.1,
         fade: 4,
         turnovers: 43,
-        fouls: 67,
+        fouls: 71,
         crash: 83,
         dunk: 0,
       },
@@ -7198,7 +7263,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 0.3922,
         fade: 0.3922,
         turnovers: 39,
-        fouls: 80,
+        fouls: 74,
         crash: 88,
         dunk: 7.7,
       },
@@ -7715,7 +7780,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 11.2,
         fade: 39.1,
         turnovers: 56.08,
-        fouls: 62.95,
+        fouls: 73,
         crash: 62.16,
       },
       label: 'Jan Veselý – Rookie year (2011–12)',
@@ -8805,7 +8870,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 20.5128,
         fade: 5.1282,
         turnovers: 49,
-        fouls: 49,
+        fouls: 44,
         crash: 62,
         dunk: 0.8,
         dom: 60,
@@ -9381,7 +9446,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 12.8,
         fade: 2.4,
         turnovers: 53.33,
-        fouls: 63.18,
+        fouls: 55,
         crash: 75.6,
       },
       label: 'Jarrett Culver – Rookie year (2019–20)',
@@ -9992,7 +10057,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 1.0638,
         fade: 0,
         turnovers: 64,
-        fouls: 46,
+        fouls: 54,
         crash: 30,
         dunk: 56,
       },
@@ -10621,7 +10686,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 0,
         fade: 3,
         turnovers: 32.88,
-        fouls: 60.93,
+        fouls: 56,
         crash: 42.18,
       },
       label: 'Maxi Kleber – Prime (2019–20)',
@@ -11416,7 +11481,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 3.2,
         fade: 12.7,
         turnovers: 88.43,
-        fouls: 67.94,
+        fouls: 63,
         crash: 29.73,
         dom: 77.5,
       },
@@ -13107,7 +13172,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 1.5267,
         fade: 10.687,
         turnovers: 55,
-        fouls: 41,
+        fouls: 47,
         crash: 26,
         dunk: 52,
       },
@@ -14520,7 +14585,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 0,
         fade: 3.4483,
         turnovers: 43,
-        fouls: 50,
+        fouls: 62,
         crash: 33,
       },
       notes:
@@ -16211,7 +16276,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 19.7861,
         fade: 1.426,
         turnovers: 37,
-        fouls: 20,
+        fouls: 26,
         crash: 39,
       },
       notes:
@@ -16856,7 +16921,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 4,
         fade: 4,
         turnovers: 59,
-        fouls: 37,
+        fouls: 48,
         crash: 42,
       },
       notes:
@@ -17185,7 +17250,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 9.375,
         fade: 1.875,
         turnovers: 36,
-        fouls: 32,
+        fouls: 38,
         crash: 84,
       },
       am: {
@@ -18433,7 +18498,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         fade: 4,
         dunk: 27,
         turnovers: 47,
-        fouls: 58,
+        fouls: 54,
         crash: 60,
       },
       historical: {
@@ -19177,7 +19242,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         step: 6,
         fade: 14,
         turnovers: 52,
-        fouls: 58,
+        fouls: 31,
         crash: 40,
       },
       label: 'Kawhi Leonard – Prime (2016–17)',

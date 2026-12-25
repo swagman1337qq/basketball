@@ -103,6 +103,7 @@ import {
   startWatchedGame,
 } from './live/watchedGame';
 import { TACTIC_GROUPS } from '../engine/tactics';
+import { byRecord } from '../engine/standings';
 import type { VM } from './vm';
 
 export interface ViewExtras {
@@ -270,7 +271,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
   s.fa.forEach(id => (tidOf[id] = -1));
   (s.overseas || []).forEach(id => (tidOf[id] = -2));
   const fpct = t => pct(t).toFixed(3).replace(/^0/, ''),
-    byPct = (a, b) => pct(b) - pct(a) || b.w - a.w;
+    byPct = byRecord(gm, s); // ties as the NBA breaks them
   const gb = (t, lead) => {
     const g = (lead.w - t.w + (t.l - lead.l)) / 2;
     return g <= 0 ? '—' : String(g);
@@ -3183,7 +3184,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
               : pay > gm.CAP
                 ? money(pay - gm.CAP) + ' over the cap'
                 : money(gm.CAP - pay) + ' in cap space',
-          staff: 'Owner ' + tmT.owner + ' (' + ownerTag(tmT) + ') · ' + gmLabel(tmT),
+          staff: 'Owner ' + tmT.owner + ' (' + ownerTag(tmT) + ') · ' + (mine2(tid) ? 'GM ' + (s.gm?.name || 'you') : gmLabel(tmT)),
           region: tmT.region,
           nm: tmT.name,
           setRegion: e => {

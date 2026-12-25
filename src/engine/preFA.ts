@@ -22,7 +22,9 @@ export interface Notice {
   reqPid?: number;
   league?: boolean;
   stop?: boolean;
-} // league: news from the league office (realEvents.ts), stop: which holds the sim until you've read it; offerId: an AI team's trade offer (s.inOffers); callId: an agent's last call on your free agent (s.agentCalls); reqPid: a player's trade request (p.treq)
+  jobTid?: number;
+  move?: boolean;
+} // jobTid: a team whose GM's job is open, or that wants you (gmMoves.ts), move: other GM news; league: news from the league office (realEvents.ts), stop: which holds the sim until you've read it; offerId: an AI team's trade offer (s.inOffers); callId: an agent's last call on your free agent (s.agentCalls); reqPid: a player's trade request (p.treq)
 let seq = 0;
 // Spectator Mode: nothing stops to tell you anything (the notices would be about a team you don't run).
 export function addNotice(s: any, n: Omit<Notice, 'id'>): Notice[] {

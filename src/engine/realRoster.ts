@@ -8,7 +8,8 @@ import type { Game } from './Game';
 import { apronSalary, freshExceptions, nums } from './cba';
 import { initCeil, keepRoom, refreshPot, setTruePot, unsqueezeTop } from './potential';
 import { hgtFromInches, ovrExact, syncOvr, teamRating } from './ratings';
-import { anchorCardStyle, cardDom, ensureTen, initTendencies, round100, tenScore, usageScoreFor } from './tendencies';
+import { foulWeight, turnoverWeight, usageRaw } from './sim';
+import { anchorCardStyle, cardDom, effTend, ensureTen, initTendencies, round100, tenScore, usageScoreFor } from './tendencies';
 import { SEAT } from '../data/realTeams';
 import type { RealStaff } from './realStaff';
 import type { RealProspect } from './realDraft';
@@ -82,6 +83,11 @@ const pastRow = (a: (number | string)[], tidOf: Record<string, number>) => {
   row.posMin = { [a[3]]: row.min }; // the position he was listed at that year
   return row;
 };
+const realRatings = (h: RealPlayer) => {
+  const r: Record<string, number> = { hgt: cl(hgtFromInches(h.hgt[0] * 12 + h.hgt[1]), 4, 99) };
+  REAL_RATINGS.forEach((k, i) => k !== 'feel' && (r[k] = h.r[i]));
+  return { r, feel: h.r[REAL_RATINGS.indexOf('feel')] };
+};
 // The motive of a real player: nothing counts double for him (Game.moodOf), and no motive is made up for him.
 export const BALANCED = 'A bit of everything';
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -154,6 +160,63 @@ function realStyle(p: any, st: NonNullable<RealPlayer['style']>, roles: string[]
   anchorCardStyle(p, p.ten);
 }
 
+// The two habits his shots don't show: how often he fouls and turns the ball over, beyond what his position, age, ratings and
+// part in the offense say (tendencies.ts, 50 = as they say). From his real seasons, the latest counting most; with few minutes
+// played he stays closer to 50. Read from the file and the style he started with, so a league under way gets the same.
+const HABIT_SEASONS: Record<number, number> = { 2026: 1, 2025: 0.6, 2024: 0.3 },
+  HABIT_MIN = 300,
+  HABIT_USE = 2,
+  HABIT_K = 42; // 35 points are e times as often (tendencies.ts effTend); a bit more, because who guards whom evens it out
+export function syncHabits(db: any, R: RealRoster): boolean {
+  const of = new Map((Object.values(db.P) as any[]).filter(p => p.rl).map(p => [p.name, p])),
+    at = (k: string) => PAST_FIELDS.indexOf(k) + 4,
+    [MIN, PF, TOV] = ['min', 'pf', 'tov'].map(at),
+    men: { p: any; min: number; pf: number; tov: number; pf0: number; use: number; tov0: (use: number) => number }[] = [];
+  for (const h of R.players) {
+    const p = of.get(h.first + ' ' + h.last);
+    if (!p?.tenBase?.ten || !h.past) continue;
+    let min = 0,
+      pf = 0,
+      tov = 0;
+    for (const a of h.past) {
+      const w = a[2] ? 0 : HABIT_SEASONS[a[0] as number] || 0;
+      min += w * +(a[MIN] ?? 0);
+      pf += w * +(a[PF] ?? 0);
+      tov += w * +(a[TOV] ?? 0);
+    }
+    if (min < 100) continue;
+    const r = realRatings(h).r,
+      tend = effTend({ ...p, r, tenBase: undefined, ten: { ...p.tenBase.ten, fouls: 50, turnovers: 50 } })!,
+      use = usageRaw({ ovr: p.ovr, r, tend });
+    men.push({
+      p,
+      min,
+      pf,
+      tov,
+      pf0: min * foulWeight({ r, grp: GRP[h.pos], age: h.age }),
+      use,
+      tov0: u => min * turnoverWeight({ r, tend }, u),
+    });
+  }
+  const sum = (f: (m: (typeof men)[number]) => number) => men.reduce((a, m) => a + f(m), 0),
+    most = (HABIT_USE * sum(m => m.min * m.use)) / sum(m => m.min), // no one uses more than about a third of his team's trips (sim.ts USG_CAP)
+    tov0 = (m: (typeof men)[number]) => m.tov0(Math.min(m.use, most)),
+    kF = sum(m => m.pf0) / sum(m => m.pf),
+    kT = sum(tov0) / sum(m => m.tov);
+  let changed = false;
+  for (const m of men) {
+    if (m.p.tenLock || (m.p.ten.fouls ?? 50) !== 50 || (m.p.ten.turnovers ?? 50) !== 50) continue;
+    const habit = (real: number, usual: number, k: number) =>
+        +cl(50 + (HABIT_K * Math.log((Math.max(1, real) * k) / usual) * m.min) / (m.min + HABIT_MIN), 5, 95).toFixed(1),
+      own = { fouls: habit(m.pf, m.pf0, kF), turnovers: habit(m.tov, tov0(m), kT) };
+    if (own.fouls === 50 && own.turnovers === 50) continue;
+    Object.assign(m.p.ten, own);
+    Object.assign(m.p.tenBase.ten, own);
+    changed = true;
+  }
+  return changed;
+}
+
 // A made-up player becomes a real one: his name, size and number, and only what the file says about him. No hometown, college
 // or ethnic background is made up, and he has a neutral personality.
 export function takeIdentity(g: Game, p: any, h: Pick<RealPlayer, 'first' | 'last' | 'pos' | 'hgt' | 'wt' | 'num' | 'country' | 'wing'>) {
@@ -189,13 +252,8 @@ export function seatReal(
     rosters[t.tid] = [];
     t.str = 50;
   });
-  const ratings = (h: RealPlayer) => {
-    const r: Record<string, number> = { hgt: cl(hgtFromInches(h.hgt[0] * 12 + h.hgt[1]), 4, 99) };
-    REAL_RATINGS.forEach((k, i) => k !== 'feel' && (r[k] = h.r[i]));
-    return { r, feel: h.r[REAL_RATINGS.indexOf('feel')] };
-  };
   const level = (h: RealPlayer) => {
-    const { r, feel } = ratings(h);
+    const { r, feel } = realRatings(h);
     return ovrExact({ grp: GRP[h.pos], hgt: h.hgt[0] + '′' + h.hgt[1] + '″', wing: h.wing, r, intg: { feel } });
   };
   const ranked = R.players.map(h => ({ h, v: level(h) })).sort((a, b) => b.v - a.v);
@@ -210,7 +268,7 @@ export function seatReal(
       p: any = g.mkPlayer(unsqueezeTop(v), h.age, { [c]: 1 }, 0, GRP[h.pos]),
       tid = h.team && !cut.has(h) ? tidOf[h.team] : null;
     takeIdentity(g, p, h);
-    const { r, feel } = ratings(h);
+    const { r, feel } = realRatings(h);
     p.r = r;
     p.intg = { feel, poise: Math.round(cl(44 + 1.6 * (h.yos ?? 0), 44, 66)) }; // composure: only what experience gives him
     delete p.rx;
@@ -240,6 +298,7 @@ export function seatReal(
     if (tid == null && h.abroad) abroad.push([p.id, h.abroad]);
     else (tid != null ? rosters[tid] : fa).push(p.id);
   });
+  syncHabits(db, R);
   teams.forEach(t => rosters[t.tid].sort((a, b) => db.P[b].ovr - db.P[a].ovr));
   const avg = teams.reduce((a, t) => a + teamRating(db.P, rosters[t.tid]), 0) / teams.length;
   teams.forEach(t => (t.str = 50 + (teamRating(db.P, rosters[t.tid]) - avg)));

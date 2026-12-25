@@ -93,15 +93,19 @@ export const pickTrades = (g: Game, id: string): (Trade & { by: number; got: num
 // "Signed as a free agent in 2027", "Traded from NSH in 2028". A later extension or
 // re-signing replaces the arrival note ("extended 2028"). Players on the opening roster get nothing
 // (unless they've since re-signed or extended).
-// The move that brought him to `tid` this time (his latest draft, trade, expansion pick or signing there), -1 if none
-// (he was on the team when the league began).
-function arrivalIdx(tx: Tx[], tid: number) {
+// Claimed off waivers by `t`. Before 2026-12-25 only the text said so ("Seattle SuperSonics claimed …").
+const claimedBy = (e: Tx, t: any) =>
+  e.k === 'waive' && (e.to != null ? e.to === t?.tid : !!t && !!e.text?.startsWith(t.region + ' ' + t.name + ' claimed '));
+// The move that brought him to team `t` this time (his latest draft, trade, expansion pick, waiver claim or signing there), -1
+// if none (he was on the team when the league began).
+function arrivalIdx(tx: Tx[], tid: number, t: any) {
   let arrive = -1;
   tx.forEach((e, i) => {
     if (
       (e.k === 'draft' && e.tid === tid) ||
       (e.k === 'trade' && e.to === tid) ||
       (e.k === 'expansion' && e.to === tid) ||
+      claimedBy(e, t) ||
       (e.k === 'sign' && e.tid === tid && !/^Re-signed/.test(e.text || ''))
     )
       arrive = i;
@@ -113,7 +117,7 @@ function arrivalIdx(tx: Tx[], tid: number) {
 // counts from its first season, or from the season a real player really joined it (p.arrived, realRoster.ts).
 export function yearsWithTeam(g: Game, p: any, tid: number): number {
   const tx: Tx[] = p.tx || [],
-    i = arrivalIdx(tx, tid);
+    i = arrivalIdx(tx, tid, g.state.teams[tid]);
   let first = p.arrived?.tid === tid ? p.arrived.season : (g.db.firstSeason ?? 2027);
   if (i >= 0) {
     const e = tx[i],
@@ -132,7 +136,7 @@ export function howAcquired(g: Game, s: any, p: any, tid: number): string {
       const m = String(e.date || '').match(/(\d{4})$/);
       return m ? m[1] : String(e.season);
     };
-  const arrive = arrivalIdx(tx, tid);
+  const arrive = arrivalIdx(tx, tid, T[tid]);
   let head = '';
   // A real player who has only ever played for the team that picked him.
   if (arrive < 0 && p.arrived?.tid === tid && p.draftTid === tid && p.dr)
@@ -146,11 +150,13 @@ export function howAcquired(g: Game, s: any, p: any, tid: number): string {
           ? 'Traded from ' + (T[e.from!]?.abbr || '?') + ' in ' + yr(e)
           : e.k === 'expansion'
             ? 'Expansion draft, ' + yr(e)
-            : /two-way/i.test(e.text || '')
-              ? 'Signed to a two-way in ' + yr(e)
-              : /10-day/i.test(e.text || '')
-                ? 'Signed to a 10-day in ' + yr(e)
-                : 'Signed as a free agent in ' + yr(e);
+            : e.k === 'waive'
+              ? 'Claimed off waivers from ' + (T[e.tid!]?.abbr || '?') + ' in ' + yr(e)
+              : /two-way/i.test(e.text || '')
+                ? 'Signed to a two-way in ' + yr(e)
+                : /10-day/i.test(e.text || '')
+                  ? 'Signed to a 10-day in ' + yr(e)
+                  : 'Signed as a free agent in ' + yr(e);
   }
   // The latest extension or re-signing since he arrived.
   const later = tx
@@ -170,7 +176,12 @@ export function lastTeam(s: any, p: any): { tid: number; season: number; drafted
   for (const r of p.stats || [])
     if (r.tid != null && T[r.tid] && (!best || r.season >= best.season)) best = { tid: r.tid, season: r.season };
   for (const e of (p.tx || []) as Tx[]) {
-    const tid = e.k === 'trade' ? e.to : ['sign', 'draft', 'waive', 'expansion', 'extend'].includes(e.k) ? e.tid : undefined;
+    const tid =
+      e.k === 'trade' || (e.k === 'waive' && e.to != null)
+        ? e.to
+        : ['sign', 'draft', 'waive', 'expansion', 'extend'].includes(e.k)
+          ? e.tid
+          : undefined;
     if (tid != null && T[tid] && (!best || e.season >= best.season))
       best = { tid, season: e.season, drafted: e.k === 'draft' && !(p.stats || []).some((r: any) => r.tid === tid) };
   }

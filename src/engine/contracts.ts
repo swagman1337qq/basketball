@@ -2,6 +2,7 @@
 // how AI teams sign, and waiving (dead money, the stretch provision, buyouts, claims).
 import type { Game } from './Game';
 import { addTx } from './txlog';
+import { worstFirst } from './standings';
 import { callUpNote } from './gleague';
 import {
   apronSalary,
@@ -343,22 +344,24 @@ export function waivePlayer(
   const amts = deadSchedule(g, s, p, mode === 'stretch', mode === 'buyout' ? giveBack : 0);
   box.rosters[tid] = (box.rosters[tid] || []).filter(x => x !== p.id);
   const cap = { ...(box.cap[tid] || {}) };
-  // Waiver claim: an AI team with room for the whole contract takes it over (no dead money).
-  const claimant =
-    allowClaim &&
-    s.teams
-      .filter(
-        t =>
-          t.tid !== tid &&
-          !g.isUser(s, t.tid) &&
-          (p.ctype !== 'twoWay' || twoWayIds(g, box.rosters[t.tid] || []).length < TWO_WAY_MAX) &&
-          stdIds(g, box.rosters[t.tid] || []).length < seasonMax(s) &&
-          capRoom(g, { ...s, rosters: box.rosters }, t.tid) >= p.amt &&
-          p.ovr >= 48 &&
-          mode !== 'buyout',
-      )
-      .sort(() => Math.random() - 0.5)[0];
-  if (claimant && Math.random() < 0.5 && p.ctype !== 'tenDay') {
+  // Waiver claim: an AI team with room for the whole contract takes it over (no dead money), the worst record first.
+  const worst = worstFirst(g, s),
+    claimant =
+      allowClaim &&
+      s.teams
+        .filter(
+          t =>
+            t.tid !== tid &&
+            !g.isUser(s, t.tid) &&
+            (p.ctype !== 'twoWay' || twoWayIds(g, box.rosters[t.tid] || []).length < TWO_WAY_MAX) &&
+            stdIds(g, box.rosters[t.tid] || []).length < seasonMax(s) &&
+            capRoom(g, { ...s, rosters: box.rosters }, t.tid) >= p.amt &&
+            p.ovr >= 48 &&
+            mode !== 'buyout',
+        )
+        .sort((a, b) => worst(a.tid, b.tid))[0],
+    claimed = !!claimant && Math.random() < 0.5 && p.ctype !== 'tenDay';
+  if (claimed) {
     box.rosters[claimant.tid] = [...box.rosters[claimant.tid], p.id];
     p.yrsWith = 0;
     lines.push(claimant.region + ' ' + claimant.name + ' claimed ' + p.name + ' off waivers from ' + T.abbr + ' (contract and all).');
@@ -398,7 +401,7 @@ export function waivePlayer(
     );
   }
   box.cap[tid] = cap;
-  addTx(g, s, p, { k: 'waive', tid, text: lines[0] });
+  addTx(g, s, p, { k: 'waive', tid, ...(claimed ? { to: claimant.tid } : {}), text: lines[0] });
   return lines;
 }
 

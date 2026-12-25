@@ -378,10 +378,10 @@ export function LeagueEditorScreen({ vm }: { vm: VM }) {
             <span style={{ fontSize: '12.5px' }}>
               {t.owner} ({ownerTag(t)}): edit below
             </span>
-            <span style={muted}>GM & head coach</span>
+            <span style={muted}>{gm.isUser(s, tid) ? 'GM & head coach' : 'General manager'}</span>
             <input
               className="input"
-              value={t.gm}
+              value={gm.isUser(s, tid) ? s.gm?.name || 'You' : t.gm}
               disabled={gm.isUser(s, tid)}
               title={gm.isUser(s, tid) ? 'You run this team' : ''}
               onChange={e => setT({ gm: e.target.value })}

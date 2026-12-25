@@ -14,6 +14,7 @@ import {
   counterOffer,
   givenName,
   isFamilyFirst,
+  repWord,
 } from '../../engine/gmCareer';
 import { ownerLine, ownerTag } from '../../engine/realStaff';
 import { Headshot } from '../modals/GMSetupModal';
@@ -212,7 +213,7 @@ export function CareerScreen({ vm }: { vm: VM }) {
         );
       })()}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gap: '24px', marginBottom: '26px' }}>
-        <Stat label="Reputation" value={rep} sub={rep >= 70 ? 'In demand' : rep >= 50 ? 'Respected' : rep >= 35 ? 'Unproven' : 'Damaged'} />
+        <Stat label="Reputation" value={rep} sub={repWord(s)} />
         <Stat label="Career record" value={w + '–' + l} sub={(c.seasons || []).length + ' seasons'} />
         <Stat label="Titles" value={titles} sub={(c.coy || 0) + '× Coach of the Year'} />
         <Stat

@@ -1,0 +1,282 @@
+{
+  "date": "2026-12-25",
+  "change": "Who commits a foul (sim.ts foulWeight): position, age and Endurance, as measured on 403 NBA players; Defensive IQ and chasing blocks no longer count.",
+  "method": "Each ready-made NBA card's foul habit fitted to the player's real fouls per 36 minutes under the new formula: 1,040 games in 12 generated leagues each, authored style, at his real minutes. Only the habit changed, and only where it moved by 4 points or more. Draft-night cards that aim at a college season keep theirs.",
+  "cards": [
+    {
+      "preset": 1,
+      "label": "Dalton Knecht – Rookie year (2024–25)",
+      "before": 25,
+      "after": 39,
+      "foulsPer36": {
+        "real": 2.24,
+        "newFormulaBeforeRefit": 1.48,
+        "newFormulaAfterRefit": 2.21
+      }
+    },
+    {
+      "preset": 2,
+      "label": "Ben Simmons – Rookie year (2017–18)",
+      "before": 59,
+      "after": 50,
+      "foulsPer36": {
+        "real": 2.78,
+        "newFormulaBeforeRefit": 3.65,
+        "newFormulaAfterRefit": 2.82
+      }
+    },
+    {
+      "preset": 4,
+      "label": "Chris Paul – Rookie year (2005–06)",
+      "before": 67,
+      "after": 60,
+      "foulsPer36": {
+        "real": 2.79,
+        "newFormulaBeforeRefit": 3.42,
+        "newFormulaAfterRefit": 2.8
+      }
+    },
+    {
+      "preset": 6,
+      "label": "Kawhi Leonard – Rookie year (2011–12)",
+      "before": 53.86319844223326,
+      "after": 37,
+      "foulsPer36": {
+        "real": 2.06,
+        "newFormulaBeforeRefit": 3.29,
+        "newFormulaAfterRefit": 2.03
+      }
+    },
+    {
+      "preset": 7,
+      "label": "Dwight Howard – Rookie year (2004–05)",
+      "before": 29,
+      "after": 40,
+      "foulsPer36": {
+        "real": 3.12,
+        "newFormulaBeforeRefit": 2.26,
+        "newFormulaAfterRefit": 3.1
+      }
+    },
+    {
+      "preset": 9,
+      "label": "Yi Jianlian – Rookie year (2007–08)",
+      "before": 19,
+      "after": 48,
+      "foulsPer36": {
+        "real": 3.34,
+        "newFormulaBeforeRefit": 1.48,
+        "newFormulaAfterRefit": 3.38
+      }
+    },
+    {
+      "preset": 10,
+      "label": "Andrei Kirilenko – Rookie year (2001–02)",
+      "before": 74,
+      "after": 52,
+      "foulsPer36": {
+        "real": 2.61,
+        "newFormulaBeforeRefit": 4.89,
+        "newFormulaAfterRefit": 2.61
+      }
+    },
+    {
+      "preset": 11,
+      "label": "Jeremy Lin – Rookie year (2010–11)",
+      "before": 67,
+      "after": 71,
+      "foulsPer36": {
+        "real": 3.93,
+        "newFormulaBeforeRefit": 3.45,
+        "newFormulaAfterRefit": 3.87
+      }
+    },
+    {
+      "preset": 12,
+      "label": "Toney Douglas – Rookie year (2009–10)",
+      "before": 80,
+      "after": 74,
+      "foulsPer36": {
+        "real": 3.84,
+        "newFormulaBeforeRefit": 4.52,
+        "newFormulaAfterRefit": 3.81
+      }
+    },
+    {
+      "preset": 13,
+      "label": "Jan Veselý – Rookie year (2011–12)",
+      "before": 62.95,
+      "after": 73,
+      "foulsPer36": {
+        "real": 5.21,
+        "newFormulaBeforeRefit": 3.87,
+        "newFormulaAfterRefit": 5.16
+      }
+    },
+    {
+      "preset": 15,
+      "label": "Bronny James – Rookie year (2024–25)",
+      "before": 49,
+      "after": 44,
+      "foulsPer36": {
+        "real": 2.59,
+        "newFormulaBeforeRefit": 2.97,
+        "newFormulaAfterRefit": 2.57
+      }
+    },
+    {
+      "preset": 16,
+      "label": "Jarrett Culver – Rookie year (2019–20)",
+      "before": 63.18,
+      "after": 55,
+      "foulsPer36": {
+        "real": 2.99,
+        "newFormulaBeforeRefit": 3.79,
+        "newFormulaAfterRefit": 3
+      }
+    },
+    {
+      "preset": 17,
+      "label": "Jarred Vanderbilt – 2022–23",
+      "before": 46,
+      "after": 54,
+      "foulsPer36": {
+        "real": 3.64,
+        "newFormulaBeforeRefit": 2.88,
+        "newFormulaAfterRefit": 3.62
+      }
+    },
+    {
+      "preset": 18,
+      "label": "Maxi Kleber – Prime (2019–20)",
+      "before": 60.93,
+      "after": 56,
+      "foulsPer36": {
+        "real": 3.36,
+        "newFormulaBeforeRefit": 3.85,
+        "newFormulaAfterRefit": 3.34
+      }
+    },
+    {
+      "preset": 20,
+      "label": "Joel Embiid – Rookie year (2016–17)",
+      "before": 67.94,
+      "after": 63,
+      "foulsPer36": {
+        "real": 5.12,
+        "newFormulaBeforeRefit": 5.88,
+        "newFormulaAfterRefit": 5.1
+      }
+    },
+    {
+      "preset": 24,
+      "label": "Blake Griffin – Rookie year (2010–11)",
+      "before": 41,
+      "after": 47,
+      "foulsPer36": {
+        "real": 2.91,
+        "newFormulaBeforeRefit": 2.44,
+        "newFormulaAfterRefit": 2.9
+      }
+    },
+    {
+      "preset": 26,
+      "label": "Robert Sacre – Prime (2013–14)",
+      "before": 50,
+      "after": 62,
+      "foulsPer36": {
+        "real": 4.42,
+        "newFormulaBeforeRefit": 3.1,
+        "newFormulaAfterRefit": 4.36
+      }
+    },
+    {
+      "preset": 29,
+      "label": "Jalen Green – Rookie year (2021–22)",
+      "before": 20,
+      "after": 26,
+      "foulsPer36": {
+        "real": 1.73,
+        "newFormulaBeforeRefit": 1.48,
+        "newFormulaAfterRefit": 1.76
+      }
+    },
+    {
+      "preset": 30,
+      "label": "Emmanuel Mudiay – 2021–22",
+      "before": 37,
+      "after": 48,
+      "foulsPer36": {
+        "real": 2.57,
+        "newFormulaBeforeRefit": 1.9,
+        "newFormulaAfterRefit": 2.6
+      }
+    },
+    {
+      "preset": 31,
+      "label": "KJ Simpson – Draft night (2024, Colorado)",
+      "before": 32,
+      "after": 38,
+      "foulsPer36": {
+        "real": 2.39,
+        "newFormulaBeforeRefit": 2.04,
+        "newFormulaAfterRefit": 2.42
+      }
+    },
+    {
+      "preset": 33,
+      "label": "Michael Kidd-Gilchrist – Rookie (2012–13 Charlotte Bobcats)",
+      "before": 58,
+      "after": 54,
+      "foulsPer36": {
+        "real": 2.92,
+        "newFormulaBeforeRefit": 3.3,
+        "newFormulaAfterRefit": 2.94
+      }
+    },
+    {
+      "preset": 34,
+      "label": "Kawhi Leonard – Prime (2016–17)",
+      "before": 58,
+      "after": 31,
+      "foulsPer36": {
+        "real": 1.72,
+        "newFormulaBeforeRefit": 3.68,
+        "newFormulaAfterRefit": 1.7
+      }
+    },
+    {
+      "preset": null,
+      "label": "Charles Barkley – MVP (1992-93 Phoenix Suns)",
+      "before": 34,
+      "after": 49,
+      "foulsPer36": {
+        "real": 2.47,
+        "newFormulaBeforeRefit": 1.63,
+        "newFormulaAfterRefit": 2.5
+      }
+    },
+    {
+      "preset": null,
+      "label": "Charles Barkley – Rookie (1984-85 Philadelphia 76ers)",
+      "before": 46,
+      "after": 67,
+      "foulsPer36": {
+        "real": 4.62,
+        "newFormulaBeforeRefit": 2.51,
+        "newFormulaAfterRefit": 4.57
+      }
+    },
+    {
+      "preset": null,
+      "label": "Charles Barkley – Statistical peak (1989-90 Philadelphia 76ers)",
+      "before": 60,
+      "after": 65,
+      "foulsPer36": {
+        "real": 2.92,
+        "newFormulaBeforeRefit": 2.54,
+        "newFormulaAfterRefit": 2.93
+      }
+    }
+  ]
+}

@@ -257,8 +257,11 @@ export const ownerSays = (t: any): { who: string; role: string } =>
   realOwner(t) ? { who: 'The owner’s office', role: club(t) } : { who: t?.owner || '', role: 'Owner, ' + (t?.abbr || '') };
 // "The Milwaukee front office", in a sentence.
 export const gmTalks = (t: any): string => (realGm(t) ? 'The ' + t.region + ' front office' : t.gm + ', ' + t.abbr + ' GM');
-export const gmSays = (t: any): { who: string; role: string } =>
-  realGm(t) ? { who: 'The front office', role: club(t) } : { who: t?.gm || '', role: 'GM & head coach, ' + (t?.abbr || '') };
+export const gmSays = (t: any, yours = false): { who: string; role: string } =>
+  yours || realGm(t) ? { who: 'The front office', role: club(t) } : { who: t?.gm || '', role: 'GM, ' + (t?.abbr || '') };
+// Who runs a team, in a sentence: you, if it's yours (s.gm), or the front office while it has no GM.
+export const gmName = (s: any, t: any): string =>
+  !s.spectator && s.managed?.includes(t.tid) ? s.gm?.name || 'our GM' : t.gm === GM_OPEN.name ? 'the front office' : t.gm;
 // An office speaks as "we".
 const WE: [RegExp, string][] = [
   [/\bI’m\b/g, 'We’re'],

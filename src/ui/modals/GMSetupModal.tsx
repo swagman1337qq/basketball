@@ -19,6 +19,7 @@ import {
   gmAge,
   gmFaceInput,
   resumeOf,
+  resumeYears,
   startingContract,
   type GMProfile,
 } from '../../engine/gmCareer';
@@ -101,6 +102,7 @@ export function GMSetupModal({ vm }: { vm: VM }) {
   const [p, setP] = useState<GMProfile>(() => fresh('US'));
   const [err, setErr] = useState('');
   const R = resumeOf(p),
+    yrs = resumeYears(p),
     k = startingContract(gm, s, s.me, p),
     G = GENEROSITY[team.arch];
   const set = (x: Partial<GMProfile>) => setP(o => ({ ...o, ...x }));
@@ -114,6 +116,13 @@ export function GMSetupModal({ vm }: { vm: VM }) {
   };
   const lab = { fontSize: '12px', fontWeight: 600, marginBottom: 3, display: 'block' } as const;
   const seg = (_on: boolean) => ({ fontSize: '12.5px', padding: '4px 12px' });
+  // How long you did it (gmCareer.ts resumeYears): a usual career until you change it; the first mail says it.
+  const years = (label: string, v: number, max: number, onValue: (v: number) => void) => (
+    <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: '12px' }}>
+      <span style={muted}>{label}</span>
+      <NumInput value={v} min={1} max={max} onValue={onValue} width={56} />
+    </label>
+  );
   // Each name-order option spelled out with the name you entered: which part is the family name,
   // and what the owner will call you.
   const order = (ff: boolean) => {
@@ -300,18 +309,29 @@ export function GMSetupModal({ vm }: { vm: VM }) {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: '10px 16px' }}>
                 <div>
                   <span style={lab}>Front-office experience</span>
-                  <select className="input" value={R.fo} onChange={e => set({ fo: +e.target.value })} style={{ width: '100%' }}>
+                  <select
+                    className="input"
+                    value={R.fo}
+                    onChange={e => set({ fo: +e.target.value, foY: undefined })}
+                    style={{ width: '100%' }}
+                  >
                     {FRONT_OFFICE.map(x => (
                       <option key={x.k} value={x.k}>
                         {x.label} (+{x.rep})
                       </option>
                     ))}
                   </select>
-                  <div style={{ ...muted, fontSize: '12px', marginTop: 3 }}>{FRONT_OFFICE[R.fo].desc}</div>
+                  <div style={{ ...muted, fontSize: '12px', margin: '3px 0 5px' }}>{FRONT_OFFICE[R.fo].desc}</div>
+                  {R.fo > 0 && years('Years in front offices', yrs.fo, 60, v => set({ foY: v }))}
                 </div>
                 <div>
                   <span style={lab}>Playing experience</span>
-                  <select className="input" value={R.play} onChange={e => set({ play: +e.target.value })} style={{ width: '100%' }}>
+                  <select
+                    className="input"
+                    value={R.play}
+                    onChange={e => set({ play: +e.target.value, playY: undefined })}
+                    style={{ width: '100%' }}
+                  >
                     {PLAYING.map(x => (
                       <option key={x.k} value={x.k}>
                         {x.label}
@@ -319,7 +339,8 @@ export function GMSetupModal({ vm }: { vm: VM }) {
                       </option>
                     ))}
                   </select>
-                  <div style={{ ...muted, fontSize: '12px', marginTop: 3 }}>{PLAYING[R.play].desc}</div>
+                  <div style={{ ...muted, fontSize: '12px', margin: '3px 0 5px' }}>{PLAYING[R.play].desc}</div>
+                  {R.play > 0 && years('Seasons as a player', yrs.play, 25, v => set({ playY: v }))}
                 </div>
               </div>
             </div>

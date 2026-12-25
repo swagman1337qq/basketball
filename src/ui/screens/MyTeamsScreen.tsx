@@ -2,6 +2,7 @@
 import { godBtn, godText } from '../kit';
 import type { VM } from '../vm';
 import { ownerTag } from '../../engine/realStaff';
+import { byRecord } from '../../engine/standings';
 import { teamSalary, rosterMax, rosterMin, stdIds } from '../../engine/cba';
 import { h4Style, Kicker, Link, muted } from '../kit';
 
@@ -23,7 +24,7 @@ export function MyTeamsScreen({ vm }: { vm: VM }) {
             ids = s.rosters[tid],
             pay = teamSalary(gm, s, tid),
             ceil = gm.teamCeiling(t);
-          const conf = T.filter(x => x.conf === t.conf).sort((a, b) => gm.pct(b) - gm.pct(a) || b.w - a.w),
+          const conf = T.filter(x => x.conf === t.conf).sort(byRecord(gm, s)),
             seed = conf.indexOf(t) + 1;
           const post = gm.nextPostGame(s, tid),
             g = post

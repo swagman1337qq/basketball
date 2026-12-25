@@ -47,8 +47,9 @@ How the game applies it:
   contract. After that it can't trade him, sign him or get him back. The three lost seasons are dead money on the Cap sheet
   (`mode: 'league'`: on the cap, but not paid, so not in Finances). Any other team can sign him in the summer of 2027.
 - **Horst** (`horst`): the Bucks fired him on December 22 and named nobody in his place; the front office decides together. In the game
-  "Front office committee" runs the team until the next opening night, when it hires a made-up GM (`frontOffice.ts` `newGms`). If you run
-  the Bucks, you already have his job, so nothing happens.
+  "Front office committee" runs the team until the next opening night, when it hires a made-up GM (`frontOffice.ts` `newGms`). Until then
+  the job is open, and you can apply from the mail (`gmMoves.ts`, 2026-12-25). If you run the Bucks, you already have it, so nothing
+  happens.
   [Yahoo Sports](https://sports.yahoo.com/nba/articles/milwaukee-bucks-not-name-interim-003627148.html)
 - God Mode skips the trade ban. Spectator Mode gets everything except the mail.
 - A league started before this update gets what's still ahead of it, plus what it has already passed in 2026-27, on its next

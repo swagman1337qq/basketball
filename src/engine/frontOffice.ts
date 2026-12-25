@@ -12,6 +12,8 @@ import type { Game } from './Game';
 import { fmtMoney } from './capModel';
 import { apronRules, capState, nums, rosterMin, seasonMax, stdIds, taxBill as cbaTax, teamSalary } from './cba';
 import { contractDecision, gmSalary } from './gmCareer';
+import { isOpen, letGo, openingMail, poachMail, takeOverMail, vacancyOf, withOpening, type Vacancy } from './gmMoves';
+import { addNotice } from './preFA';
 import { addTx, recordTrade } from './txlog';
 import { namePools, OWNER_ARCHETYPES, OWNER_SURNAMES } from '../data/world';
 import { bgByKey, kindOf, saleBg } from './owners';
@@ -313,8 +315,7 @@ export function ownerReview(g: Game, s: any, tid: number) {
   const ord = n => n + (['th', 'st', 'nd', 'rd'][((n % 100) - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
   const fin = financesOf(g, s, tid),
     payroll = fin.payroll;
-  const confT = T.filter(t => t.conf === me.conf).sort((a, b) => g.pct(b) - g.pct(a) || b.w - a.w),
-    seed = confT.indexOf(me) + 1;
+  const seed = g.seeds(s, me.conf).indexOf(tid) + 1;
   const usedPick = a => a.yr === g.Y && s.picks.some(x => x.orig === a.orig && (x.rd || 1) === a.rd && x.pid);
   // Firsts the league took away aren't your doing: they count as if you still had them.
   const far = Math.max(...s.assets.map(a => a.yr)),
@@ -536,7 +537,8 @@ export function seasonReview(g: Game) {
     s.managed.forEach(tid => {
       const rv = ownerReview(g, { ...s, ...top, clubs, cap }, tid),
         fin = finOf(tid),
-        reasons = s.ownerFiring === false || s.god || s.easy?.fire || s.graceY === Y ? [] : fireReasons(g, s, tid, rv, fin); // graceY: you took the team over from Spectator Mode this season
+        joined = s.graceY === Y && (s.graceTid ?? tid) === tid, // you took the team over during this season (spectator.ts, acceptJob)
+        reasons = s.ownerFiring === false || s.god || s.easy?.fire || joined ? [] : fireReasons(g, s, tid, rv, fin);
       career.seasons.push({ season: Y, tid, w: T[tid].w, l: T[tid].l, fin, sec: rv.sec, fired: reasons.length > 0 });
       if (reasons.length) {
         fired.push(tid);
@@ -644,7 +646,7 @@ export function seasonReview(g: Game) {
     // 3. Job market: AI owners fire their GMs; good reputations draw offers.
     const rep = reputation({ career });
     const aiT = T.filter(t => !g.isUser(s, t.tid));
-    const vac = aiT.filter(t => g.pct(t) < 0.36 && Math.random() < 0.4).map(t => t.tid);
+    const vac = aiT.filter(t => isOpen(t) || (g.pct(t) < 0.36 && Math.random() < 0.4)).map(t => t.tid); // a team without a GM keeps looking
     aiT
       .slice()
       .sort((a, b) => g.pct(a) - g.pct(b))
@@ -652,21 +654,24 @@ export function seasonReview(g: Game) {
       .forEach(t => {
         if (!vac.includes(t.tid)) vac.push(t.tid);
       });
-    const vacancies = vac.map(tid => ({
-      tid,
-      reason:
-        T[tid].gm === GM_OPEN.name
-          ? T[tid].owner + ' is looking for a new GM after a ' + T[tid].w + '–' + T[tid].l + ' season'
-          : T[tid].owner + ' fired GM ' + T[tid].gm + ' after a ' + T[tid].w + '–' + T[tid].l + ' season',
-    }));
+    const vacancies: Vacancy[] = vac.map(tid => {
+      const after = 'after a ' + T[tid].w + '–' + T[tid].l + ' season';
+      return vacancyOf(
+        T[tid],
+        T[tid].owner + (isOpen(T[tid]) ? ' is looking for a new GM ' : ' fired GM ' + T[tid].gm + ' ') + after,
+        after,
+      );
+    });
     vacancies.forEach(v => lgLog.unshift({ day: s.day, type: 'Career', teams: T[v.tid].abbr, text: v.reason }));
-    const offers: any[] = [],
+    // An offer you got during the season (realEvents.ts: Milwaukee) stands while the job is open.
+    const offers: any[] = (s.jobs?.season === Y ? s.jobs.offers : []).filter((o: any) => vac.includes(o.tid)),
       allFired0 = fired.length > 0 && fired.length >= s.managed.length;
     if (!s.spectator)
       vacancies
         .slice()
         .sort((a, b) => teamNeed(g, s, a.tid) - teamNeed(g, s, b.tid))
         .forEach(v => {
+          if (offers.some(o => o.tid === v.tid)) return;
           if (offers.length < 3 && (rep >= teamNeed(g, s, v.tid) - 5 || (allFired0 && offers.length < 2)))
             offers.push({
               id: 'o' + v.tid + Y,
@@ -678,7 +683,7 @@ export function seasonReview(g: Game) {
         });
     if (rep >= 65 && !s.spectator)
       aiT
-        .filter(t => g.pct(t) >= 0.55 && !vac.includes(t.tid) && t.gm !== GM_OPEN.name)
+        .filter(t => g.pct(t) >= 0.55 && !vac.includes(t.tid))
         .slice(0, 3)
         .forEach(t => {
           if (Math.random() < (rep - 55) / 100)
@@ -706,6 +711,10 @@ export function seasonReview(g: Game) {
         quote: ownerWords(T[o.tid], OQ[(i + o.tid) % OQ.length]),
       }),
     );
+    // Every GM who was let go, and every team that wants you, in the Mailbox (gmMoves.ts).
+    let notices = s.notices;
+    for (const v of vacancies) notices = addNotice({ ...s, notices }, openingMail(g, s, v));
+    for (const o of offers) if (o.from === 'poach') notices = addNotice({ ...s, notices }, poachMail(g, s, o.tid));
     // Fired from every club you run: you stay in charge until you accept a new job.
     const allFired = fired.length && fired.length >= s.managed.length;
     fired
@@ -727,6 +736,8 @@ export function seasonReview(g: Game) {
       gmOffer,
       gmAsk: null,
       jobs: { season: Y, vacancies, offers, applied: {} },
+      teams: T.map(t => (vac.includes(t.tid) ? letGo(t) : t)),
+      notices,
       firedFrom: fired,
       unemployed: !!allFired,
       phase: 'lottery',
@@ -910,7 +921,9 @@ export function teamSales(g: Game) {
       lgLog = s.lgLog.slice(),
       label = Y + '–' + String(Y + 1).slice(2);
     let clubs = { ...(s.clubs || {}) },
-      top: any = {};
+      top: any = {},
+      jobs = s.jobs,
+      notices = s.notices;
     teams.forEach((t: any, i: number) => {
       let p = rate * Math.max(0.3, 1 + 1.5 * (0.5 - g.pct(t)));
       if (t.ownerSince != null && t.ownerSince > Y - 4) p *= 0.2; // a new owner rarely flips the team right away
@@ -925,7 +938,7 @@ export function teamSales(g: Game) {
       const value = Math.round(teamValue(g, s, i) * (0.95 + Math.random() * 0.25)),
         price = Math.round((value * stake) / 100);
       const mine = g.isUser(s, i),
-        newGm = !mine && Math.random() < 0.5 ? pick(NP.us.f) + ' ' + pick(NP.us.l) : null;
+        fires = !mine && !isOpen(t) && Math.random() < 0.5; // the job is open until opening night, like any other (newGms)
       const sale = {
         season: Y + 1,
         from: t.owner,
@@ -936,10 +949,10 @@ export function teamSales(g: Game) {
         price,
         value,
         who,
-        gm: newGm ? { out: t.gm, in: newGm } : null,
+        gm: fires ? { out: t.gm } : null,
       };
       teams[i] = {
-        ...t,
+        ...(fires ? letGo(t) : t),
         ...NEW_OWNER,
         owner,
         arch,
@@ -947,7 +960,6 @@ export function teamSales(g: Game) {
         ownerSince: Y + 1,
         splash: { thru: Y + 1, amt: arch === 'Frugal Profit-Seeker' ? 6 : arch === 'Win-Now Spender' || arch === 'Hype Focus' ? 20 : 12 },
         sales: [...(t.sales || []), sale],
-        ...(newGm ? { gm: newGm } : {}),
       };
       const what =
         stake === 100 ? 'the ' + t.region + ' ' + t.name : 'a ' + stake + '% controlling stake in the ' + t.region + ' ' + t.name;
@@ -968,13 +980,12 @@ export function teamSales(g: Game) {
         arch +
         '.';
       lgLog.unshift({ day: s.day, type: 'Ownership', teams: t.abbr, text });
-      if (newGm)
-        lgLog.unshift({
-          day: s.day,
-          type: 'Ownership',
-          teams: t.abbr,
-          text: owner + (t.gm === GM_OPEN.name ? ' named ' + newGm + ' general manager' : ' replaced GM ' + t.gm + ' with ' + newGm),
-        });
+      if (fires) {
+        const v = vacancyOf(t, owner + ', the new owner, fired GM ' + t.gm, 'now that ' + owner + ' owns the team');
+        lgLog.unshift({ day: s.day, type: 'Ownership', teams: t.abbr, text: v.reason });
+        jobs = withOpening(g, jobs, v);
+        notices = addNotice({ ...s, notices }, openingMail(g, { ...s, teams }, v));
+      }
       news.unshift({
         day: s.day,
         season: Y,
@@ -984,10 +995,8 @@ export function teamSales(g: Game) {
         role: 'New owner, ' + t.abbr,
         quote: mine
           ? 'I’ve watched what this front office has built. They keep the job, and they’ll get a full season to show me where this is going. The expectations are mine now.'
-          : newGm
-            ? 'New ownership, new direction. We’re bringing in ' +
-              newGm +
-              ' to run basketball operations. This city is going to be proud of this team.'
+          : fires
+            ? 'New ownership, new direction. We’re looking for somebody new to run basketball operations. This city is going to be proud of this team.'
             : pick([
                 'This franchise has a proud history and a big future. We’re going to invest to win.',
                 'I didn’t buy this team to stand still. Expect us to be aggressive.',
@@ -1026,7 +1035,7 @@ export function teamSales(g: Game) {
         if (s.gmOffer?.tid === i && s.gmOffer.kind === 'early') top.gmOffer = null;
       }
     });
-    return { ...top, clubs, teams, news, lgLog, salesDone: Y };
+    return { ...top, clubs, teams, news, lgLog, jobs, notices, salesDone: Y };
   });
 }
 
@@ -1049,7 +1058,7 @@ function incentiveMet(x: any, p: any, t: any, tid: number, made: Set<number>, aw
 export function applyForJob(g: Game, tid: number) {
   g.setState(s => {
     const j = s.jobs;
-    if (!j || j.applied?.[tid]) return null;
+    if (!j || s.spectator || j.applied?.[tid]) return null;
     const rep = reputation(s),
       need = teamNeed(g, s, tid),
       chance = 1 / (1 + Math.exp(-(rep - need) / 8));
@@ -1089,28 +1098,41 @@ export function acceptJob(g: Game, offerId: string, optIdx: number, leave: boole
   if (!o) return;
   const opt = o.options[optIdx],
     old = s.me,
-    T = s.teams[o.tid];
+    T = s.teams[o.tid],
+    vacancy = s.jobs.vacancies.find((v: Vacancy) => v.tid === o.tid),
+    during = ['regular', 'playin', 'playoffs'].includes(s.phase), // a job that opened in the season (realEvents.ts)
+    from = during || s.phase === 'preseason' ? g.Y : g.Y + 1; // the first season he pays you for
   g.takeOver(o.tid, 'Hired as GM & head coach of');
-  g.setState(st => ({
-    jobs: { ...st.jobs, offers: st.jobs.offers.filter(x => x.id !== offerId) },
-    unemployed: false,
-    career: {
-      ...(st.career || {}),
-      contract: { tid: o.tid, years: opt.years, salary: opt.salary, from: g.Y + 1, thru: g.Y + opt.years, signed: g.Y },
-    },
-    gmOffer: null,
-    news: [
-      {
-        day: st.day,
-        season: g.Y,
-        kind: 'hired',
-        tid: o.tid,
-        ...ownerSays(T),
-        quote: 'We got our number one choice. ' + opt.years + ' years, and full control of basketball operations.',
+  g.setState(st => {
+    const next = {
+        ...st,
+        career: {
+          ...(st.career || {}),
+          contract: { tid: o.tid, years: opt.years, salary: opt.salary, from, thru: from + opt.years - 1, signed: g.Y },
+        },
       },
-      ...(st.news || []),
-    ],
-  }));
+      mv = takeOverMail(g, next, [o.tid], vacancy);
+    return {
+      jobs: { ...st.jobs, offers: st.jobs.offers.filter(x => x.id !== offerId) },
+      unemployed: false,
+      career: next.career,
+      gmOffer: null,
+      teams: mv.teams,
+      notices: addNotice(next, mv.notice),
+      ...(during ? { graceY: g.Y, graceTid: o.tid } : {}), // the owner doesn't judge you on a season you only joined
+      news: [
+        {
+          day: st.day,
+          season: g.Y,
+          kind: 'hired',
+          tid: o.tid,
+          ...ownerSays(T),
+          quote: 'We got our number one choice. ' + opt.years + ' years, and full control of basketball operations.',
+        },
+        ...(st.news || []),
+      ],
+    };
+  });
   const firedFrom = g.state.firedFrom || [];
   if (leave || g.state.unemployed) {
     [old, ...firedFrom].forEach(t => {

@@ -12,10 +12,18 @@ const realism = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_REALISM_
 const steals = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_STEALS_2026-11-30.json', import.meta.url), 'utf8'));
 const clone = (value: any) => structuredClone(value);
 const bronny = JSON.parse(fs.readFileSync(new URL('../docs/BRONNY_JAMES_CARD_2026-12-03.json', import.meta.url), 'utf8'));
-const shipped = (card: any, label: string) => {
+// 2026-12-25: who commits a foul goes by position, age and stamina (sim.ts foulWeight); the foul habit of 25 cards was refit so
+// they commit their real fouls again.
+const fouls = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_FOULS_2026-12-25.json', import.meta.url), 'utf8'));
+const reviewed = (card: any, label: string) => {
   if (label === bronny.label) return clone(bronny.finalCard);
   const refit = steals.cards.find((x: any) => x.label === label);
   return refit ? { ...clone(card), r: { ...card.r, stl: refit.after } } : card;
+};
+const shipped = (card: any, label: string) => {
+  const build = reviewed(card, label),
+    refit = fouls.cards.find((x: any) => x.label === label);
+  return refit ? { ...clone(build), ten: { ...build.ten, fouls: refit.after } } : build;
 };
 assert.equal(audit.cards.length, 37);
 assert.ok(PRESET_CARDS.length >= 34);

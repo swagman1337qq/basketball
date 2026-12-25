@@ -13,10 +13,22 @@ import { excludesTrade } from './tradeExclusions';
 // Rules follow HANDOFF.md and the Claude Design prototype; the UI reads a view
 // model built from this state (see ui/viewModel.ts).
 import { darkoUpdate, hollingerU, PER_TEAM_FIELDS } from './advanced';
-import { PRESET_CARDS, retuneCarriers, upgradePresetCard } from './playerCard';
+import { PRESET_CARDS, refitCarrierFouls, retuneCarriers, upgradePresetCard } from './playerCard';
 import { allStarDay, runAllStar } from './allStar';
 import { placeNamedOwners, stampOwnerBgs } from './owners';
-import { gmAfterYou, gmSays, gmTalks, gmWords, ownerSays, ownerTag, ownerWords, realOffices, realOwner, seatRealStaff } from './realStaff';
+import {
+  gmAfterYou,
+  gmName,
+  gmSays,
+  gmTalks,
+  gmWords,
+  ownerSays,
+  ownerTag,
+  ownerWords,
+  realOffices,
+  realOwner,
+  seatRealStaff,
+} from './realStaff';
 import { expansionNotice, openRealEvents, realEventsTick, realExpansion } from './realEvents';
 import { pickKey, poolOf, seatPools, shareText } from './pickPools';
 import { lostPick, pickList, protLabel, settlePickRules } from './pickRules';
@@ -147,6 +159,7 @@ import {
   fillRoster,
   openFreeAgency,
   seasonTick,
+  signDraftClass,
   signDraftee,
   tradeCap,
   trimRoster,
@@ -247,6 +260,7 @@ import { collegeHeadshot, officialHeadshot, realPortrait } from './PlainPortrait
 import { realTeamSpecs } from '../data/realTeams';
 import { mulberry32, nextRandom } from './rng';
 import { drawLottery, expectedByRank, expectedPick, firstRoundOrder, lotteryField, lotteryOdds } from './lottery';
+import { finalsHome, standings, worstFirst } from './standings';
 import { awardDefs, computeAwards, seriesMvp } from './awards';
 import { INJ_DTD, INJ_MAJOR, INJ_SHORT, INJ_WEEKS, rollInjury } from '../data/injuries';
 import { OLD_AWARD_FORMULAS, DEFAULT_AWARDS } from '../data/awardDefs';
@@ -480,7 +494,7 @@ export class Game {
     g.db.ratingCeilV = 1; // all 21 trainable ratings have fixed personal limits
     g.db.hgtV = 1; // and height ratings that follow listed height (ratings.ts blendHeight)
     g.db.finishV = 2;
-    g.db.cardV = 7; // and nobody yet carrying a ready-made card's earlier build (playerCard.ts retuneCarriers)
+    g.db.cardV = 8; // and nobody yet carrying a ready-made card's earlier build (playerCard.ts retuneCarriers)
     g.state = { ...g.state, assets: g.ensureAssets(g.state) }; // picks through the trading horizon (tradeLogic.ts)
     g.state.assets = seatPools(g, g.state);
     if (opts.hopeless) {
@@ -1171,6 +1185,10 @@ export class Game {
       g.db.cardV = 7;
     } // 5: historical styles and contact/rebounding habits; 6 (2026-11-09): four dunkers' Dunks ratings; 7 (2026-11-18):
     // Culver, Vanderbilt and Griffin (his draft night became his rookie year)
+    if (g.db.cardV < 8) {
+      refitCarrierFouls(g.db.P); // 8 (2026-12-25): foul habits, fitted to the new formula for who fouls
+      g.db.cardV = 8;
+    }
     if (!g.db.askV) {
       (g.state.fa || []).forEach((id: number) => {
         const p = g.db.P[id];
@@ -3073,6 +3091,7 @@ export class Game {
       const T = s.teams[tid];
       return {
         managed: [...s.managed, tid],
+        rosters: signDraftClass(this, s, tid),
         clubs: { ...(s.clubs || {}), [tid]: this.defaultClub(1, T) },
         lgLog: [{ day: s.day, type: 'Career', teams: T.abbr, text: why + ' the ' + T.region + ' ' + T.name }, ...s.lgLog],
       };
@@ -3930,6 +3949,38 @@ export class Game {
 
   // Build the balanced rounds first. Stagger each round across adjacent dates.
   buildSchedule(n, rnd: () => number = Math.random, calendar = false) {
+    // Turns games around until every team hosts as many as it plays away (41 and 41): from a team with a home game too many,
+    // along games each next team hosts, to one with a home game too few. (Until 2026-12-25 eight to ten teams had 40 or 42.)
+    const evenHome = (days: number[][][], home: number[], away: number[]) => {
+      for (let from = home.findIndex((h, t) => h > away[t]); from >= 0; from = home.findIndex((h, t) => h > away[t])) {
+        const by = new Map<number, number[]>([[from, []]]), // team → the game that leads to it
+          line = [from];
+        let to = -1;
+        for (const t of line) {
+          if (home[t] < away[t]) {
+            to = t;
+            break;
+          }
+          for (const day of days)
+            for (const game of day)
+              if (game[0] === t && !by.has(game[1])) {
+                by.set(game[1], game);
+                line.push(game[1]);
+              }
+        }
+        if (to < 0) return;
+        home[from]--;
+        away[from]++;
+        home[to]++;
+        away[to]--;
+        for (let t = to; t !== from;) {
+          const game = by.get(t)!,
+            host = game[0];
+          game.reverse();
+          t = host;
+        }
+      }
+    };
     const shuffle = a => {
       for (let i = a.length - 1; i > 0; i--) {
         const j = Math.floor(rnd() * (i + 1));
@@ -3967,6 +4018,7 @@ export class Game {
         );
       }
     }
+    evenHome(days, home, away);
     if (!calendar) return days;
     const dates: number[][][] = Array.from({ length: this.ruleCalendarDay(81) + 1 }, () => []);
     days.forEach((pairs, round) => {
@@ -4051,11 +4103,9 @@ export class Game {
       down = conf[i + 1] != null ? s.teams[conf[i + 1]] : null;
     return (!up || t.w + left(t) < up.w) && (!down || down.w + left(down) < t.w);
   }
-  seeds(s, conf) {
-    return s.teams
-      .filter(t => t.conf === conf)
-      .sort((a, b) => this.pct(b) - this.pct(a) || b.w - a.w)
-      .map(t => t.tid);
+  // A conference, best first (standings.ts: the NBA's tiebreakers).
+  seeds(s, conf): number[] {
+    return (standings(this, s).conf[conf] || []).slice();
   }
   // ── Postseason ──────────────────────────────────────────────────────────────────
   // Play-in per conference: A = 7 v 8 (winner is the 7 seed), B = 9 v 10, C = loser A v
@@ -4348,7 +4398,7 @@ export class Game {
         if (r.length === 2) {
           let e = W(r[0]),
             w = W(r[1]);
-          if (this.pct(s.teams[w.t]) > this.pct(s.teams[e.t])) [e, w] = [w, e];
+          if (finalsHome(this, s, e.t, w.t) === w.t) [e, w] = [w, e];
           nr = [{ a: e.t, sa: e.sd, b: w.t, sb: w.sd, wa: 0, wb: 0, conf: 'Finals', g: [] }];
         } else
           ['East', 'West'].forEach(c => {
@@ -4503,7 +4553,7 @@ export class Game {
             ...ownerSays(T[po.champ]),
             quote: ownerWords(
               T[po.champ],
-              'This city deserved this. I promised a champion and ' + T[po.champ].gm + ' and this group delivered one.',
+              'This city deserved this. I promised a champion and ' + gmName(s, T[po.champ]) + ' and this group delivered one.',
             ),
           },
           ...(s.news || []),
@@ -4655,8 +4705,7 @@ export class Game {
       if (s.unemployed) return null;
       if (s.phase !== 'lottery') return null;
       // The 3-2-1 lottery (lottery.ts): all 16 lottery picks are drawn.
-      const lgLog0: any[] = [],
-        byW = (a, b) => this.pct(s.teams[a]) - this.pct(s.teams[b]);
+      const lgLog0: any[] = [];
       const f = lotteryField(this, s),
         drawn = drawLottery(f.teams),
         { order: r1 } = firstRoundOrder(this, s, drawn);
@@ -4678,7 +4727,7 @@ export class Game {
       // Teams above the 2nd apron in 3 of the last 5 seasons pick last in the first round (apron rules only).
       const demoted = rulesOf(s) === 'aprons' ? r1.filter(t => (s.cap?.[t]?.ap2Hist || []).slice(-5).filter(Boolean).length >= 3) : [];
       const first = [...r1.filter(t => !demoted.includes(t)), ...demoted],
-        second = s.teams.map(t => t.tid).sort((a, b) => byW(a, b) || a - b);
+        second = s.teams.map(t => t.tid).sort(worstFirst(this, s, 2));
       const picks = pickList(first, second);
       if (demoted.length)
         lgLog0.push(
@@ -5473,6 +5522,9 @@ export class Game {
         .sort((a, b) => +(P[b].raised !== 'US') - +(P[a].raised !== 'US') || P[b].ovr - P[a].ovr)
         .slice(0, 5);
       const left = undr.filter(id => !abroadNew.includes(id)).slice(0, 45);
+      // Their first summer as pros, as for everybody else (until 2026-12-25 they skipped it: a year younger than the
+      // drafted players of their class, and no better than on draft night).
+      [...left, ...abroadNew].forEach(id => grow(P[id]));
       left.forEach(id => {
         Object.assign(P[id], {
           undrafted: this.Y,
@@ -6237,8 +6289,12 @@ export class Game {
       const i = this.state.picks.filter(x => (x.rd || 1) === 1).findIndex(x => x.orig === orig);
       if (i >= 0) return i + 1;
     }
-    const srt = T.slice().sort((a, b) => this.pct(a) - this.pct(b));
-    return srt.findIndex(t => t.tid === orig) + 1;
+    const worst = worstFirst(this, { teams: T });
+    return (
+      T.map(t => t.tid)
+        .sort(worst)
+        .indexOf(orig) + 1
+    );
   }
   // This year's draft order, as the draft board shows it and trades value it: the real order
   // once it's set; before that a projection, the lottery teams by expected pick under the
@@ -6249,14 +6305,10 @@ export class Game {
     const hit = this.boardCache.get(s);
     if (hit) return hit;
     const T = s.teams,
-      pct = t => this.pct(t),
       gp = this.gamesPlayed(s);
     let out = s.picks;
     if (['regular', 'playin', 'playoffs', 'lottery'].includes(s.phase) && gp > 0)
-      out = pickList(
-        firstRoundOrder(this, s).order,
-        T.map(t => t.tid).sort((a, b) => pct(T[a]) - pct(T[b]) || a - b),
-      );
+      out = pickList(firstRoundOrder(this, s).order, T.map(t => t.tid).sort(worstFirst(this, s, 2)));
     else if (['preseason', 'regular'].includes(s.phase) && !gp) {
       const r1 = s.picks.filter(x => (x.rd || 1) === 1).map(x => x.orig),
         ex = expectedByRank(T.length),
@@ -7972,7 +8024,7 @@ export class Game {
       season: this.Y,
       kind: 'draft',
       tid,
-      ...gmSays(T),
+      ...gmSays(T, this.isUser(s, tid)),
       pids: [p.id],
       quote: [
         'We had ' + p.name + ' at the top of our board. That\u2019s a franchise kind of talent.',
@@ -7990,7 +8042,7 @@ export class Game {
       season: this.Y,
       kind: 'trade',
       tid,
-      ...(sp ? gmSays(T) : ownerSays(T)),
+      ...(sp ? gmSays(T, this.isUser(s, tid)) : ownerSays(T)),
       pids,
       quote: sp
         ? [
@@ -8001,7 +8053,7 @@ export class Game {
         : ownerWords(
             T,
             [
-              'I signed off on it. ' + T.gm + ' made a strong case.',
+              'I signed off on it. ' + gmName(s, T).replace(/^the /, 'The ') + ' made a strong case.',
               'Our fans deserve a winner. This is a step.',
               'I’ll judge it in April.',
             ][Math.floor(Math.random() * 3)],
@@ -8185,8 +8237,7 @@ export class Game {
   }
   askFor(p, s) {
     const me = s.teams[s.me],
-      conf = s.teams.filter(t => t.conf === me.conf).sort((a, b) => this.pct(b) - this.pct(a)),
-      top = conf.indexOf(me) < 6,
+      top = this.seeds(s, me.conf).indexOf(me.tid) < 6,
       m = p.pers.mot;
     let x = p.ask;
     if (m === 'Money') x *= p.age >= 30 ? 1.2 : 1.1;

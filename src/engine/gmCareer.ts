@@ -5,6 +5,8 @@
 // come from the owner when he's happy with you; ask when he isn't and he'll say no.
 import type { Game } from './Game';
 import { ownerReview, reputation } from './frontOffice';
+import { takeOverMail } from './gmMoves';
+import { addNotice } from './preFA';
 import { ownerSays, ownerWords, realOwner } from './realStaff';
 
 // Your résumé, in two parts: front-office experience and playing experience. Each adds to your
@@ -114,6 +116,23 @@ export function resumeOf(gm: Partial<GMProfile> | null | undefined) {
   const rep = gm?.fo == null ? old.rep : Math.min(90, F.rep + Pl.rep),
     years = gm?.fo == null ? old.years : Math.min(5, (F.years || 3) + (play >= 3 ? 1 : 0));
   return { fo, play, rep, years, label: F.label + (play ? ' · ' + Pl.label : '') };
+}
+// The years behind each part, before this league: yours (foY, playY: set in "Create your GM"), or a usual career by your age.
+const FO_YEARS = [0, 6, 11, 16, 20],
+  PLAY_YEARS = [0, 4, 8, 12, 16];
+export function resumeYears(gm: Partial<GMProfile> | null | undefined): { fo: number; play: number } {
+  const R = resumeOf(gm),
+    age = gmAge(gm),
+    play = R.play ? (gm?.playY ?? Math.max(1, Math.min(PLAY_YEARS[R.play], age - 19))) : 0,
+    fo = R.fo ? (gm?.foY ?? Math.max(1, Math.min(FO_YEARS[R.fo], age - 22 - (R.play > 1 ? Math.max(0, play - 3) : 0)))) : 0;
+  return { fo, play };
+}
+// Your reputation in a word. Nobody knows a newcomer yet; a low one is damage only when it was better before.
+export function repWord(s: any): string {
+  const rep = reputation(s),
+    c = s.career;
+  if (rep >= 35) return rep >= 70 ? 'In demand' : rep >= 50 ? 'Respected' : 'Unproven';
+  return !c?.seasons?.length ? 'Unknown' : rep < (c.repBase ?? 50) ? 'Damaged' : 'Unproven';
 }
 // Your age in season Y: you start at your chosen age and age a year a season, to 100 at most.
 export function gmAge(gm: Partial<GMProfile> | null | undefined, Y?: number) {
@@ -466,7 +485,8 @@ export function counterOffer(g: Game, years: number, salary: number) {
 
 // Finishing the "Create your GM" step at the start of a league.
 // fem: a woman (her face and name); age: your age when the league started (y0); fo/play: your résumé
-// (FRONT_OFFICE, PLAYING); bg: your headshot's backdrop (GM_BACKDROPS); exp: older saves' one experience level.
+// (FRONT_OFFICE, PLAYING), foY/playY: years in each (resumeYears); bg: your headshot's backdrop (GM_BACKDROPS);
+// exp: older saves' one experience level.
 export interface GMProfile {
   name: string;
   nat: string;
@@ -479,6 +499,8 @@ export interface GMProfile {
   y0?: number;
   fo?: number;
   play?: number;
+  foY?: number;
+  playY?: number;
   bg?: string;
   exp?: number;
 }
@@ -496,13 +518,18 @@ export function givenName(gm: Partial<GMProfile> | null | undefined) {
   if (!isFamilyFirst(gm) || parts.length === 1) return parts[0];
   return gm?.nat === 'VN' ? parts[parts.length - 1] : parts.slice(1).join(' ');
 }
+// The GM you replace is gone, and the Mailbox says so and who you are (gmMoves.ts).
 export function finishGMSetup(g: Game, gm: GMProfile) {
   g.setState(s => {
-    const me = { ...gm, y0: g.Y };
+    const me = { ...gm, y0: g.Y },
+      career = { ...(s.career || { seasons: [] }), repBase: resumeOf(me).rep, contract: startingContract(g, s, s.me, me) },
+      next = { ...s, gm: me, career },
+      mv = s.managed?.length ? takeOverMail(g, next, s.managed) : null;
     return {
       gm: me,
       gmSetup: false,
-      career: { ...(s.career || { seasons: [] }), repBase: resumeOf(me).rep, contract: startingContract(g, s, s.me, me) },
+      career,
+      ...(mv ? { teams: mv.teams, notices: addNotice(next, mv.notice), lgLog: [...mv.log, ...(s.lgLog || [])] } : {}),
     };
   });
 }

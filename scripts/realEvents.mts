@@ -7,7 +7,9 @@ import { Game } from '../src/engine/Game';
 import { acceptance } from '../src/engine/contracts';
 import { checkTrade, deadThis, describeContract, extWindow, signingMethods } from '../src/engine/cba';
 import { openFreeAgency } from '../src/engine/cbaFlow';
-import { financesOf, ownerReview } from '../src/engine/frontOffice';
+import { acceptJob, applyForJob, financesOf, ownerReview } from '../src/engine/frontOffice';
+import { finishGMSetup } from '../src/engine/gmCareer';
+import { jobState } from '../src/engine/gmMoves';
 import { forfeitNote, takenNote, takenYears } from '../src/engine/pickRules';
 import { expansionNotice, JOIN_SEASON, realExpansion } from '../src/engine/realEvents';
 import { loadRealRoster } from '../src/engine/realRoster';
@@ -104,6 +106,32 @@ const g0 = league(0);
   assert.equal(mails(g, 'fire GM Jon Horst').length, 1);
   assert.equal(g.state.teams[MIL].gm, 'Front office committee');
   assert(holding(g) === 1 && g.mailWaiting() >= 1, 'only the punishment holds the sim');
+  // His job is open at once: apply from the mail (gmMoves.ts), and a job you take during the season starts now.
+  {
+    const h = copy(g),
+      m = mails(h, 'fire GM Jon Horst')[0],
+      R = Math.random;
+    finishGMSetup(h, { name: 'Alex Tran', nat: 'VN', race: 'asian', seed: 1, age: 44, fo: 3, play: 0 });
+    assert.match(
+      h.state.mail[0].lines[0],
+      /^President of Monumental Basketball Michael Winger has mutually parted ways with the Washington \w+\. Alex Tran has taken over/,
+    );
+    assert.equal(jobState(h, h.state, m), 'open');
+    Math.random = () => 0;
+    applyForJob(h, MIL);
+    Math.random = R;
+    assert.equal(jobState(h, h.state, m), 'offer');
+    acceptJob(h, h.state.jobs.offers[0].id, 0, true);
+    const s = h.state;
+    assert.deepEqual([s.managed, s.me], [[MIL], MIL]);
+    assert.match(s.mail[0].lines[0], /^The Milwaukee \w+ let general manager Jon Horst go\. Alex Tran has taken over duties/);
+    assert.deepEqual([s.career.contract.tid, s.career.contract.from, s.career.contract.thru], [MIL, 2027, 2028]);
+    assert.deepEqual([s.graceY, s.graceTid], [2027, MIL], 'no firing after a season you only joined');
+    assert.equal(s.teams[0].gm, 'Front office committee', 'the team you left has no GM until the next opening night');
+    read(h);
+    await h.sim(1);
+    assert.ok(h.state.day > s.day, 'and the season goes on');
+  }
   await play(g, 103);
   assert.equal(mails(g, 'Seattle')[0].date, 'Feb 2, 2027');
   assert.equal(holding(g), 0);

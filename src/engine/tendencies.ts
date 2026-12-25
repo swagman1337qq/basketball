@@ -76,7 +76,7 @@ export const TEN_DESC: Record<TenKey, string> = {
   turnovers:
     'Risk on passes, catches and other touches, beyond his skills and offensive role. 50 is neutral; higher means more turnovers. It changes who gets the turnovers, not a fixed turnovers-per-game target.',
   fouls:
-    'How often he commits contact or reach-in fouls beyond his position and defensive skills. 50 is neutral; higher means more fouls. Not a defensive ability rating.',
+    'How often he commits contact or reach-in fouls, against others of his position, age and stamina. 50 is neutral; higher means more fouls. Not a defensive ability rating.',
   crash:
     'How often he pursues offensive rebounds instead of getting back. 50 is neutral; higher means a larger share of offensive boards. His rebounding skills and opportunities still matter.',
   dunk: 'Desired dunks as a percentage of his restricted-area attempts, separate from dunking ability. Zero means he does not choose dunks. Reach, lift, fatigue and the defense constrain which dunks are available; transition and putbacks can change the observed share.',

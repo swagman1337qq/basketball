@@ -947,6 +947,21 @@ export function signDraftee(
   return 'unsigned';
 }
 
+// Your draftees sign on draft night, an AI team's when free agency opens. A team can change hands in between (a new job, God
+// Mode, Spectator Mode), so what counts is whether he has signed, not who runs the team now. (Until 2026-12-25 the draftees of
+// a team you had left signed twice, and those of a team you had just taken over never did.)
+const hasSigned = (g: Game, p: any): boolean => p.signed?.phase === 'draft' && p.signed.season === g.Y + 1;
+// A team you take over between the draft and free agency: its draftees sign at once, like your own.
+export function signDraftClass(g: Game, s: any, tid: number): Record<number, number[]> {
+  const box = { rosters: { ...s.rosters }, fa: [] };
+  if (s.phase === 'draft')
+    s.picks.forEach((pk: any) => {
+      const p = pk.pid ? g.db.P[pk.pid] : null;
+      if (p && !p.boycott && !hasSigned(g, p) && g.owner2027(pk.orig, s.assets, pk.rd) === tid) signDraftee(g, s, box, tid, p, pk, true);
+    });
+  return box.rosters;
+}
+
 // ── Offseason: decisions that come due when free agency opens ───────────────────────
 export interface Decision {
   pid: number;
@@ -1031,10 +1046,11 @@ export function openFreeAgency(g: Game, s: any) {
   const lg = (tid: number, text: string, pids: number[] = []) =>
     lgLog.unshift({ day: s.day, type: 'Signing', teams: s.teams[tid].abbr, pids, text });
   // Draft picks by AI teams join (or boycott, or go unsigned).
+  const on = new Set((Object.values(box.rosters) as number[][]).flat());
   s.picks.forEach(pk => {
+    const p = pk.pid ? P[pk.pid] : null;
+    if (!p || hasSigned(g, p) || on.has(p.id)) return;
     const ow = g.owner2027(pk.orig, s.assets, pk.rd);
-    if (!pk.pid || g.isUser(s, ow)) return;
-    const p = P[pk.pid];
     if (p.boycott) {
       p.abroad = {
         club: p.from.team,
@@ -1050,7 +1066,7 @@ export function openFreeAgency(g: Game, s: any) {
       box.overseas.push(pk.pid);
       return;
     }
-    signDraftee(g, s, box, ow, p, pk, false);
+    signDraftee(g, s, box, ow, p, pk, g.isUser(s, ow));
   });
   Object.keys(box.rosters).forEach(k => {
     const t = +k,

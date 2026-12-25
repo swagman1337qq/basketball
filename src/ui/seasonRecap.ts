@@ -124,9 +124,13 @@ export function seasonRecap(g: Game, year: number) {
       .map(([conf, e]: any) => ({ conf, ...player(e.pid, false, e) })),
     bestRecords: conferences
       .map(conf => {
-        const best = Object.entries(teams)
-          .filter(([, t]: any) => t.conf === conf)
-          .sort(([, x]: any, [, y]: any) => y.w / (y.w + y.l || 1) - x.w / (x.w + x.l || 1) || y.w - x.w)[0];
+        const seeds: number[] = (year === g.Y && g.state.seeds?.[conf as string]) || [], // the top seed, when two had the same record
+          best = Object.entries(teams)
+            .filter(([, t]: any) => t.conf === conf)
+            .sort(
+              ([a, x]: any, [b, y]: any) =>
+                y.w / (y.w + y.l || 1) - x.w / (x.w + x.l || 1) || y.w - x.w || seeds.indexOf(+a) - seeds.indexOf(+b),
+            )[0];
         return best ? { conf, ...team(+best[0]), record: (best[1] as any).w + '–' + (best[1] as any).l } : null;
       })
       .filter(Boolean),

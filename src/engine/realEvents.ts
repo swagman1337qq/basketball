@@ -11,7 +11,8 @@ import { money } from './frontOffice';
 import { addNotice, type Notice } from './preFA';
 import { newPicks } from './realPicks';
 import { addTx } from './txlog';
-import { GM_OPEN, ownerFields, realGm, type RealOwner } from './realStaff';
+import { letGo, vacancyOf, withOpening } from './gmMoves';
+import { ownerFields, realGm, type RealOwner } from './realStaff';
 import { SEAT_TID } from '../data/realTeams';
 import { FRANCHISES, marketOf } from '../data/franchises';
 import { defaultTeamSpecs, teamStyle } from '../data/world';
@@ -21,6 +22,7 @@ interface Ctx {
   box: any; // rosters, cap and assets as the day leaves them
   lost: Record<number, number[]>; // s.lostFirsts to be
   lostBy: Record<string, number>; // and s.lostBy
+  jobs: any; // s.jobs to be: open GM jobs (gmMoves.ts)
   log: (tid: number | null, text: string, pids?: number[]) => void; // the league's transactions (null: the league itself)
 }
 interface RealEvent {
@@ -175,7 +177,8 @@ const EVENTS: RealEvent[] = [
         T = x.s.teams[t],
         nm = full(x.s, t);
       if (g.isUser(x.s, t) || realGm(T)?.name !== 'Jon Horst') return null;
-      Object.assign(T, { gm: GM_OPEN.name, gmR: { ...GM_OPEN } });
+      x.jobs = withOpening(g, x.jobs, vacancyOf(T, 'The ' + nm + ' fired GM Jon Horst'));
+      Object.assign(T, letGo(T));
       x.log(t, 'The ' + nm + ' fired general manager Jon Horst');
       return {
         tone: 'info',
@@ -185,6 +188,7 @@ const EVENTS: RealEvent[] = [
           'Nobody takes his place for now: the front office makes its decisions together.',
         ],
         league: true,
+        jobTid: t,
       };
     },
   },
@@ -330,6 +334,7 @@ function happen(g: Game, s: any, box: any, lgLog: any[], day: number, due: RealE
     box,
     lost: { ...(s.lostFirsts || {}) },
     lostBy: { ...(s.lostBy || {}) },
+    jobs: s.jobs,
     log: (tid, text, pids) =>
       lgLog.unshift({ day, type: 'Team', teams: tid == null ? 'League' : s.teams[tid].abbr, ...(pids?.length ? { pids } : {}), text }),
   };
@@ -337,7 +342,13 @@ function happen(g: Game, s: any, box: any, lgLog: any[], day: number, due: RealE
     const mail = e.city && s.teams.some((t: any) => t.region === e.city) ? null : e.run(g, x);
     if (mail) notices = addNotice({ ...s, notices }, mail);
   }
-  return { lostFirsts: x.lost, lostBy: x.lostBy, realDone: [...(s.realDone || []), ...due.map(e => e.id)], notices };
+  return {
+    lostFirsts: x.lost,
+    lostBy: x.lostBy,
+    ...(x.jobs !== s.jobs ? { jobs: x.jobs } : {}),
+    realDone: [...(s.realDone || []), ...due.map(e => e.id)],
+    notices,
+  };
 }
 // A new league with real players: what the league did over the summer, in the Mailbox on opening night.
 export function openRealEvents(g: Game) {

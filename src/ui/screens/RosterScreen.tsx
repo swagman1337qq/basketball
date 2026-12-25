@@ -20,6 +20,7 @@ import { fmtMoney } from '../../engine/capModel';
 import { applyAdvice, lineupAdvice, type Advice } from '../../engine/assistants';
 import { rampCap, rampLine } from '../../engine/injuryReturn';
 import { Game } from '../../engine/Game';
+import { byRecord } from '../../engine/standings';
 import { AUTO_MODES, autoLineup, slotName, type AutoMode } from '../../engine/autoLineup';
 import { AdviserName, alphaTeams, ExpYear, godBtn, Link, muted, NumInput, PN, Seg } from '../kit';
 import { MiniBadges } from '../BadgeChip';
@@ -228,7 +229,7 @@ export function RosterScreen({ vm }: { vm: VM }) {
   const hist = (s.history || []).find((h: any) => h.year === season)?.teams?.[tid];
   const postTeam = seasonStats.teams[tid];
   const rec = playoffs ? (postTeam?.w != null ? postTeam.w + '–' + postTeam.l : '—') : cur ? t.w + '–' + t.l : hist?.rec || '—';
-  const conf = T.filter(x => x.conf === t.conf).sort((a, b) => gm.pct(b) - gm.pct(a) || b.w - a.w),
+  const conf = T.filter(x => x.conf === t.conf).sort(byRecord(gm, s)),
     rank = conf.indexOf(t) + 1,
     lead = conf[0];
   const gb = cur && !playoffs && rank > 1 ? ((lead.w - t.w + t.l - lead.l) / 2).toFixed(1).replace('.0', '') + ' GB' : '';

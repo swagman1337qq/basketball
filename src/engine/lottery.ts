@@ -14,6 +14,7 @@
 // lostPick) has no balls and no place in the round, so everyone behind it moves up one.
 import type { Game } from './Game';
 import { lostPick } from './pickRules';
+import { worstFirst } from './standings';
 
 export type Tier = 'bottom' | 'out' | 'playin' | 'loser78';
 export const BALLS: Record<Tier, number> = { bottom: 2, out: 3, playin: 2, loser78: 1 };
@@ -40,9 +41,6 @@ export interface Field {
   teams: LotTeam[];
   projected: boolean;
 }
-
-const worstFirst = (g: Game, s: any) => (a: number, b: number) =>
-  g.pct(s.teams[a]) - g.pct(s.teams[b]) || s.teams[a].w - s.teams[b].w || a - b;
 
 // Which slot each team's own first-rounder landed in, by draft year.
 export function ownSlot(s: any, yr: number, tid: number): number | null {

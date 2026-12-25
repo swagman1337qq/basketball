@@ -63,7 +63,9 @@ The fifth type, the owner who meddles, is never used for a real person. God Mode
 - Coaches are hired and fired like everyone else's. A fired real coach goes to the market and can come back.
 - A general manager who is fired leaves his team, and the new one is made up. Milwaukee's front office runs the team together from December
   22, when it fired Jon Horst, until the next opening night (`docs/REAL_EVENTS.md`).
-- If you leave a team in your first season, its real general manager is back. Later the team has hired somebody else (`gmAfterYou`).
+- When you take over a team, its general manager is gone for good: the first mail says so (`gmMoves.ts`, 2026-12-25). If you leave, the
+  front office runs the team until the next opening night, when it hires a made-up one. In leagues started before that, a real general
+  manager is back if you leave in your first season (`gmAfterYou`).
 - Real owners sell their teams as often as made-up ones, and buyers are made up. Las Vegas and Seattle come with their real owners.
 
 ## Photos

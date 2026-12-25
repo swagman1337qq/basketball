@@ -163,7 +163,10 @@ website has its bias).
 4. **Numbers.** Shooting, passing, rebounding, steals, blocks and his share of the ball stepped toward his real rates in simulated
    seasons, with limits so the ratings still describe the player. Typical miss per 36 minutes in three seasons not used for that, 280
    rotation players, first ratings (2026-12-23) → now: points 2.5 → 1.7, rebounds 1.5 → .8, assists 1.2 → .8, steals .27 → .20,
-   blocks .40 → .35, true shooting 4.3 → 3.5 points; turnovers no better (.48 → .51).
+   blocks .40 → .35, true shooting 4.3 → 3.5 points; turnovers no better (.48 → .51). Since December 25 a player also fouls and loses
+   the ball at his own rate: `syncHabits` turns his last three seasons into the two habit scores of his playing style, beyond what his
+   position, age, ratings and share of the ball say. Next to his real rates in simulated seasons (correlation): fouls .15 → .88,
+   turnovers .61 → .85.
 5. **Ages.** Worked out from birth dates for opening night (567 of the first 585 have one); 49 were a year off.
 6. **The 39 added on December 24** got their ratings from how the other players' ratings go with their numbers: 472 players, their last
    seasons' box scores, shot zones, age, size and draft slot. Left out one by one, those 472 came out 3.1 overall points from their own

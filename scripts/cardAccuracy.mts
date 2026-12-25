@@ -19,6 +19,11 @@ record.revised = latest.revised;
 // The shipped build: the review's with its 2026-11-30 Steals refit (steal credit, sim.ts STEAL_CREDIT).
 const refit = steals.cards.find((x: any) => x.label === record.label);
 if (refit) record.revised = { ...record.revised, r: { ...record.revised.r, stl: refit.after } };
+// And its 2026-12-25 foul habit (who commits a foul, sim.ts foulWeight).
+const fouls = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_FOULS_2026-12-25.json', import.meta.url), 'utf8')).cards.find(
+  (x: any) => x.label === record.label,
+);
+if (fouls) record.revised = { ...record.revised, ten: { ...record.revised.ten, fouls: fouls.after } };
 if (index === 15)
   record.revised = JSON.parse(fs.readFileSync(new URL('../docs/BRONNY_JAMES_CARD_2026-12-03.json', import.meta.url), 'utf8')).finalCard;
 const options = record.revised.validation.options,

@@ -5,7 +5,10 @@
 // opening night, several seasons), and you can take over any team at any time.
 import type { Game } from './Game';
 import { DAY } from './cba';
+import { signDraftClass } from './cbaFlow';
 import { seasonReview } from './frontOffice';
+import { takeOverMail } from './gmMoves';
+import { addNotice } from './preFA';
 import { gmAfterYou } from './realStaff';
 
 const clubKeys = (g: Game): string[] => (g.constructor as any).CLUB_KEYS;
@@ -90,9 +93,13 @@ export function manageTeam(g: Game, tid: number) {
     const club = archive[tid] || g.defaultClub(1);
     delete archive[tid];
     const T = s.teams[tid],
-      others = s.teams.filter((t: any) => t.tid !== tid);
+      others = s.teams.filter((t: any) => t.tid !== tid),
+      next = { ...s, spectator: false, managed: [tid], me: tid, notices: [] },
+      mv = s.gm ? takeOverMail(g, next, [tid]) : null; // without a profile yet it comes when you've made one (finishGMSetup)
     return {
       ...club,
+      ...(mv ? { teams: mv.teams } : {}),
+      rosters: signDraftClass(g, s, tid),
       spectator: false,
       managed: [tid],
       me: tid,
@@ -106,8 +113,9 @@ export function manageTeam(g: Game, tid: number) {
       gmSetup: !s.gm,
       unemployed: false,
       gmOffer: null,
-      notices: [],
+      notices: mv ? addNotice(next, mv.notice) : [],
       graceY: g.Y,
+      graceTid: null,
       lgLog: [
         { day: s.day, type: 'Career', teams: T.abbr, text: (s.gm ? s.gm.name : 'A new GM') + ' took over the ' + T.region + ' ' + T.name },
         ...(s.lgLog || []),

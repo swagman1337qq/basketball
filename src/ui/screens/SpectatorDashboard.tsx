@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import type { VM } from '../vm';
 import { Kicker, Link, muted } from '../kit';
 import { leaderBoards } from '../../engine/leaders';
+import { byRecord } from '../../engine/standings';
 
 const card = { border: '1px solid var(--color-divider)', borderRadius: 'var(--radius-md)', padding: '12px 14px' } as const;
 const BOARDS = [
@@ -28,7 +29,7 @@ export function SpectatorDashboard({ vm }: { vm: VM }) {
     () => (y >= (gm.db.firstSeason || 2027) ? leaderBoards(gm, s, y, 'pg', BOARDS as any, 5) : {}),
     [y, s.day, s.phase],
   );
-  const byPct = (a: any, b: any) => gm.pct(b) - gm.pct(a) || b.w - a.w;
+  const byPct = byRecord(gm, s);
   const confs = ['East', 'West'].map(c => ({ c, rows: T.filter((t: any) => t.conf === c).sort(byPct) }));
   const injured = Object.keys(s.rosters)
     .flatMap(k => (s.rosters[k] || []).map((id: number) => ({ id, tid: +k })))

@@ -238,6 +238,9 @@ export const NIGHT = { touch: 0.07 };
 // with urgency, so margins drift back a little, as in real games: NBA margins vary about 12–13 points
 // around what the two teams' strength predicts (independent trips alone would give about 18).
 const LEAD_K = 0.0018;
+// The last five minutes (NBA play-by-play, 2023-25): a team ahead or within three takes 16.2 seconds a trip instead of 14.7,
+// and the one ahead scores less a trip than the one behind (1.19 points against 1.25), though it's usually the better team.
+const PROTECT = { time: 300, slow: 1.09, shot: 0.013 };
 export const BLOCK_ON_MISS: Record<Zone, number> = { rim: 0.36, mid: 0.053, c3: 0.008, atb: 0.008 };
 
 // ── The bell curve: rating → deviation from the baseline percentage ─────────────
@@ -345,16 +348,14 @@ export function turnoverWeight(p: { r: any; tend?: Tend; flashy?: boolean }, use
     (p.flashy ? 1.3 : 1)
   );
 }
-// Interior defenders contest more contact than perimeter players. Discipline still
-// matters, and gambling for blocks adds risk without making blocks equal defense.
-export function foulWeight(p: { r: any; grp?: string; tend?: Tend }): number {
-  return (
-    Math.max(1, 110 - p.r.diq) *
-    (p.grp === 'B' ? 1.6 : p.grp === 'G' ? 0.85 : 1) *
-    (1 + Math.max(0, (p.r.blk ?? p.r.diq) - p.r.diq) / 140) *
-    (p.tend?.foul ?? 1)
-  );
+// Who commits the foul. Fitted to 403 real players' seasons 2023–26 (2026-12-25): a big man fouls about a quarter more often
+// than a guard or wing, every year of age takes 2% off, every point of Endurance about 1% (tired men reach). Defensive IQ has
+// nothing to do with it: good defenders guard the best scorers and foul as often as bad ones (until then a poor defender
+// fouled twice as often as a good one, and Durant or Towns fouled out of every few games).
+export function foulWeight(p: { r: any; grp?: string; age?: number; tend?: Tend }): number {
+  return Math.exp(-0.022 * ((p.age ?? 27) - 27) - 0.0088 * ((p.r.endu ?? 50) - 50)) * (p.grp === 'B' ? FOUL_BIG : 1) * (p.tend?.foul ?? 1);
 }
+const FOUL_BIG = 1.25;
 export function foulDrawWeight(p: { r: any; tend?: Tend }, use: number): number {
   // Contact comes from strength, attacking and handling, not from making the
   // resulting shot. A raw, powerful finisher can draw fouls while missing layups.
@@ -365,7 +366,8 @@ export function foulDrawWeight(p: { r: any; tend?: Tend }, use: number): number 
 // contests, blocks, rebounds and steals; short arms hurt them.
 const ape = (r: any) => (r.ape ?? 4) - 4;
 // Defensive IQ is positioning: staying in front, rotating on time, helping and recovering, reading
-// the play. It drives team defense (how hard every shot is), fouls and defensive three seconds.
+// the play. It drives team defense (how hard every shot is) and defensive three seconds. It doesn't make him foul less: NBA
+// players who defend well foul as often as the others (foulWeight).
 // Blocks and Steals are separate skills: they decide who gets the blocks and steals. A defender whose
 // shot-blocking or steals run well ahead of his Defensive IQ gambles: he racks up the numbers but
 // leaves his spot, so the shots he doesn't get to are easier (the Hassan Whiteside effect).
@@ -845,7 +847,8 @@ export interface SideState {
   box: Record<number, BoxLine>;
   tiers: Record<string, [number, number]>;
   poss: number;
-  fouls: number;
+  fouls: number; // team fouls this period
+  late: number; // of them, in its last two minutes
   stO?: Stints;
   stD?: Stints;
 }
@@ -984,6 +987,48 @@ export const ffScore = (f: FourFactors) =>
 const FEEL_MID = 54,
   POISE_MID = 55;
 const TIRED0 = 0.13; // a typical player's tiredness on the floor: fatigue effects are measured from it, so league totals hold
+// The last 48 seconds of a close game, measured on every NBA game of 2023-24 and 2024-25 (2,466 games, 2026-12-25). What a
+// shot gains or loses against his normal chance, [twos, threes]: a heave with under a second, a hurried shot with two or
+// three, a tip-in then; a shot to win when tied; one or two behind; three behind (the defense takes away the three and gives
+// up the two); further behind, before and after the 24-second mark; and ahead, after running the shot clock down. `ft`: free
+// throws in the last 24 seconds of a close game.
+type Late = 'heave' | 'short' | 'tip' | 'tied' | 'down' | 'three' | 'chase' | 'early' | 'milk';
+export const LATE: Record<Late, [number, number]> & { ft: number } = {
+  heave: [-0.27, -0.25],
+  short: [-0.16, -0.17],
+  tip: [-0.08, -0.17],
+  tied: [-0.15, -0.13],
+  down: [-0.03, -0.15],
+  three: [0.13, -0.2],
+  chase: [0.07, -0.14],
+  early: [0.02, -0.12],
+  milk: [0.04, -0.05],
+  ft: -0.035,
+};
+// When a team behind still fouls on purpose (the same games): by the lead it faces, the seconds left at which it's an even call
+// and how quickly that changes. One to three behind it fouls to the end; six behind with ten seconds left half the time; eight
+// or more behind it usually lets the clock run out.
+const STILL_FOULS: [seconds: number, spread: number][] = [
+  [0, 1],
+  [1.7, 0.8],
+  [1.7, 0.8],
+  [1.8, 0.8],
+  [2.8, 1.1],
+  [5, 1.8],
+  [10, 5],
+  [18, 8],
+  [27, 9],
+  [30, 8],
+  [42, 8],
+  [50, 8],
+  [56, 8],
+];
+export function foulsOnPurpose(lead: number, t: number): number {
+  const [at, spread] = STILL_FOULS[lead],
+    p = 0.92 / (1 + Math.exp((at - t) / spread));
+  // With more than a shot clock left, a team one to three behind plays defense, unless hardly anything would be left after it.
+  return t <= 24 ? p : lead <= 3 ? cl((34 - t) / 12, 0, 0.6) : 0.75 * p;
+}
 const SUB_MARGIN = 285; // seconds ahead of his minutes target before a bench player comes in
 export const SUB = { fit: 25 }; // seconds he waits, or hurries, for each point the change costs or saves in men out of position (jobs.ts)
 
@@ -1212,6 +1257,7 @@ export class GameSim {
       tiers: {},
       poss: 0,
       fouls: 0,
+      late: 0,
     });
     this.home = side(home);
     this.away = side(away);
@@ -1280,12 +1326,28 @@ export class GameSim {
   usgPct(p: SimPlayer) {
     return (20 * (this.cache.get(p)?.use || 1)) / this.norms.usage;
   }
+  // A common foul by this team costs two free throws: from its 5th team foul of a quarter (the 4th in overtime), or its 2nd in
+  // the last two minutes of a period.
+  private bonus(S: SideState) {
+    return S.fouls > (this.q > 4 ? 3 : 4) || S.late > 1;
+  }
   private elapsed() {
     return this.q <= 4 ? (this.q - 1) * 720 + (720 - this.t) : 2880 + (this.q - 5) * 300 + (300 - this.t);
   }
   private avail(k: Side) {
     const ps = this.teams[k].players.filter(p => this[k].box[p.id].pf < 6);
     return ps.length >= 5 ? ps : this.teams[k].players.slice(0, 5);
+  }
+
+  // A man in foul trouble keeps his hands off: against their own rates, NBA players in 2023-25 fouled about 0.8 times as
+  // often one foul short of trouble and 0.55–0.6 times as often in it (with five fouls in the last six minutes 0.75 times;
+  // four don't matter then). A foul on purpose is somebody else's job.
+  private careful(pf: number, onPurpose: boolean): number {
+    if (onPurpose) return pf >= 5 ? 0.1 : pf === 4 ? 0.5 : 1;
+    const over = pf - Math.min(4, this.q);
+    if (over < 0) return 1;
+    if (this.q > 4 || (this.q === 4 && this.t < 360)) return over ? 0.7 : 1;
+    return over ? 0.55 : 0.8;
   }
 
   // Who is on the floor for the coming trip: minute targets, foul trouble, clutch and garbage time.
@@ -1331,7 +1393,10 @@ export class GameSim {
       return;
     }
     const el = this.elapsed();
-    const trouble = (p: SimPlayer) => this.q <= 4 && S.box[p.id].pf >= this.q + 2 && !(this.q === 4 && this.t < 360);
+    // Foul trouble: a coach sits a man with two fouls in the 1st quarter, three in the 2nd, four in the 3rd and five in the
+    // 4th until six minutes are left (what NBA coaches did in 2023-25 on most of those fouls; until 2026-12-25 one foul later,
+    // and never in the 4th).
+    const trouble = (p: SimPlayer) => this.q <= 4 && S.box[p.id].pf > this.q && !(this.q === 4 && this.t < 360);
     const deficit = (p: SimPlayer) =>
       (p.target * 60 * el) / 2880 - S.box[p.id].min * 60 - (trouble(p) ? 900 : 0) - Math.max(0, 66 - (this.en.get(p) ?? 100)) * 8; // a gassed player sits (2026-10-17: from 66, was 72 × 10 s: stars play star minutes)
     let on = this.on[k].filter(p => ps.includes(p));
@@ -1687,7 +1752,7 @@ export class GameSim {
     // Hack-a-Shaq: in the penalty, foul their worst free-throw shooter away from the ball (not in
     // the last two minutes of a quarter, when that earns a free throw and the ball).
     const hackT =
-      tD.foul === 'Hack-a-Shaq' && !putback && this[defK].fouls > 4 && this.t > 120
+      tD.foul === 'Hack-a-Shaq' && !putback && this.bonus(D) && this.t > 120
         ? onO.reduce((a: SimPlayer | null, p) => (this.ftPct(p) < 0.62 && (!a || this.ftPct(p) < this.ftPct(a)) ? p : a), null)
         : null;
     // Who coughs it up: whoever has the ball, so usage first. Creators handle it most and throw the
@@ -1703,10 +1768,25 @@ export class GameSim {
     const kind1 = kind0 === 'fga' && Math.random() < p3 ? 'd3' : kind0;
     // The end of a close game (the 4th or overtime): the score and the clock decide what each side does.
     const eg = this.endgame(O, D, onO, onD, offK, defK, putback);
-    const kind = eg.foul ? 'ifoul' : eg.last ? (eg.hold ? 'hold' : 'fga') : eg.hold && kind1 !== 'tov' ? 'hold' : kind1;
+    const kind = eg.foul
+      ? kind1 === 'tov' && Math.random() < 0.6 // the press gets the ball before it has to foul
+        ? 'tov'
+        : 'ifoul'
+      : eg.last
+        ? eg.hold
+          ? 'hold'
+          : 'fga'
+        : eg.hold && (kind1 !== 'tov' || Math.random() < 0.75) // a few seconds of dribbling: far fewer turnovers than a whole trip
+          ? 'hold'
+          : kind1;
 
     // Clock: a whistle, a quick putback, or a normal trip at the offense's pace.
-    const paceF = (fx ? fx.dt : 1) * Math.pow(this.teams[offK].tempo ?? 1, 0.7) * Math.pow(this.teams[defK].tempo ?? 1, 0.3);
+    const ahead = O.pts - D.pts,
+      paceF =
+        (fx ? fx.dt : 1) *
+        Math.pow(this.teams[offK].tempo ?? 1, 0.7) *
+        Math.pow(this.teams[defK].tempo ?? 1, 0.3) *
+        (this.q >= 4 && this.t <= PROTECT.time && ahead >= -3 && ahead <= 11 ? PROTECT.slow : 1);
     const t0 = this.t,
       dt = Math.min(
         this.t,
@@ -1759,20 +1839,21 @@ export class GameSim {
         D.box[y.id].onA += x;
       });
     };
-    const foul = (on?: SimPlayer) => {
+    const foul = (on?: SimPlayer, onPurpose = false) => {
       const mm = on ? manOf(on) : null,
-        f = wpick(onD, p => foulWeight(p) * (p === mm ? 3 : 1));
+        f = wpick(onD, p => foulWeight(p) * (p === mm ? 3 : 1) * this.careful(D.box[p.id].pf, onPurpose));
       D.box[f.id].pf++;
       D.fouls++;
+      if (this.t <= 120) D.late++;
       return f;
     }; // a shooting foul: most often his own man
 
     let keep = false;
     if (kind === 'ifoul' && eg.foul) {
       // A foul on purpose: the trailing team stops the clock, or the team up 3 fouls before a three can go up.
-      const f = foul(),
+      const f = foul(undefined, true),
         tg = eg.foul;
-      if (D.fouls > 4) keep = this.freeThrows(O, D, onO, onD, tg, 2, score, ev, f, eg.up3 ? 'up3' : 'int', cAdv);
+      if (this.bonus(D)) keep = this.freeThrows(O, D, onO, onD, tg, 2, score, ev, f, eg.up3 ? 'up3' : 'int', cAdv);
       else {
         ev(
           [f.id, tg.id],
@@ -1787,8 +1868,9 @@ export class GameSim {
       ev([h.id], () =>
         eg.last ? 'Time runs out' : this.t <= 0 ? h.name + ' dribbles out the clock' : 'No foul: ' + h.name + ' runs the clock',
       );
+      keep = this.t > 0; // still his team's ball (until 2026-12-25 the other team got it)
     } else if (kind === 'hack' && hackT) {
-      const f = foul();
+      const f = foul(undefined, true);
       keep = this.freeThrows(O, D, onO, onD, hackT, 2, score, ev, f, 'hack', cAdv);
     } else if (kind === 'd3') {
       const v = onD.filter(p => p.grp === 'B').reduce((a: SimPlayer | null, p) => (!a || p.r.diq < a.r.diq ? p : a), null) || onD[0];
@@ -1808,7 +1890,7 @@ export class GameSim {
     } else if (kind === 'nsf') {
       // Non-shooting foul: a side-out, or two free throws once the defense is in the bonus.
       const f = foul();
-      if (D.fouls > 4)
+      if (this.bonus(D))
         keep = this.freeThrows(
           O,
           D,
@@ -2009,8 +2091,8 @@ export class GameSim {
         zw.atb = 0;
       }
       const z = wpick(ZONES, k => zw[k]);
-      // A shot at the buzzer is rushed: a catch and heave with a second or less, a hurried one with two.
-      const rush = this.q >= 4 ? (eg.last ? 0.25 : putback ? 0 : t0 <= 1.2 ? 0.12 : t0 <= 2.5 ? 0.05 : 0) : 0;
+      const lateK: Late | null = t0 < 1 ? 'heave' : t0 <= 2.5 ? (putback ? 'tip' : 'short') : putback ? null : (eg.shot ?? null),
+        rush = lateK ? -LATE[lateK][z === 'rim' || z === 'mid' ? 0 : 1] : 0; // against the clock (LATE)
       const paint = z === 'mid' && Math.random() < (sh.tend?.pf ?? PAINT_SHARE),
         cs = C(sh).skill; // a mid-tier shot in the paint (non-RA) or from mid-range
       const close = z === 'rim' || paint;
@@ -2120,7 +2202,8 @@ export class GameSim {
             1e-6,
             onO.reduce((a, p) => a + C(p).use, 0),
           ),
-        leadD = -LEAD_K * cl(O.pts - D.pts, -30, 30);
+        leadD =
+          -LEAD_K * cl(O.pts - D.pts, -30, 30) - (this.q >= 4 && t0 <= PROTECT.time ? PROTECT.shot * Math.tanh((O.pts - D.pts) / 5) : 0);
       // At the rim, a guard or wing who can't shoot (his best of 3PT and mid-range under 55) finds the paint packed:
       // the defense sags off him (up to −6% at the worst); shooters around him open the lane a little (and vice versa).
       // The pass (2026-11-01): who would set this shot up is chosen before it goes up, and a better passer makes it a
@@ -2431,8 +2514,8 @@ export class GameSim {
         this.fastBreak = false;
         this.q++;
         this.t = this.q > 4 ? 300 : 720;
-        this.home.fouls = 0;
-        this.away.fouls = 0;
+        this.home.fouls = this.away.fouls = 0;
+        this.home.late = this.away.late = 0;
         this.rest(this.q === 3 ? 18 : 6); // halftime, or a quarter break (before overtime too)
       }
     }
@@ -2479,22 +2562,38 @@ export class GameSim {
   }
   // The last 48 seconds of the 4th or overtime in a game within 12. From the offense's side (lead = its
   // margin) it returns what the two teams do on this trip:
-  // - trailing on defense: foul on purpose to stop the clock, once the shot clock is off (24 seconds) in a
-  //   one-possession game, or with time to catch up in a two- or three-possession one; the ball goes to a sure
-  //   handler and good free throw shooter, so that's who gets fouled (foul);
-  // - leading on offense and not fouled: dribble out the clock with the shot clock off (hold), or work the
-  //   shot clock before that (dt);
+  // - trailing on defense: foul on purpose to stop the clock, as often as NBA teams do at that margin and time
+  //   (foulsOnPurpose: one to three behind to the very end, further back only while there is time to catch up); the ball
+  //   goes to a sure handler and good free throw shooter, so that's who gets fouled (foul);
+  // - leading on offense and not fouled: dribble out the clock with the shot clock off (hold; the defense gets another
+  //   chance to foul while it still wants to), or work the shot clock before that (dt);
   // - up 3 on defense with 7 seconds or less: sometimes foul before a three can go up (up3; better staffs
   //   more often), so the trailing team gets two free throws instead of a shot to tie;
-  // - tied or down 1–2: hold for the last shot and mostly attack for two (go2); down 3: a quick three
-  //   (need3); down more: hurry, mostly threes;
+  // - tied or down 1–2: hold for the last shot or go right away, down 1–2 a bit more for two (go2); down 3: a quick
+  //   shot, more and more a three as the clock runs down (need3); down more: hurry;
   // - after an offensive rebound with seconds left: a quick putback or kick-out.
+  // The defense knows all that too: a shot to tie or win is a hard one, a two when three aren't enough an easy one (shot, LATE).
   // Low-IQ teams and players botch some of it (brainfart): no foul, a quick shot when ahead, a two when down 3.
   private endgame(O: SideState, D: SideState, onO: SimPlayer[], onD: SimPlayer[], _offK: Side, defK: Side, putback: boolean) {
-    const out: { foul?: SimPlayer; up3?: boolean; dt?: number; need3?: boolean; go2?: boolean; hold?: boolean; last?: boolean } = {};
+    const out: {
+      foul?: SimPlayer;
+      up3?: boolean;
+      dt?: number;
+      need3?: boolean;
+      go2?: boolean;
+      hold?: boolean;
+      last?: boolean;
+      shot?: Late; // how the situation changes his shot (LATE)
+    } = {};
     const t = this.t,
       lead = O.pts - D.pts;
-    if (this.q < 4 || t > 48 || Math.abs(lead) > 12) return out;
+    if (this.q < 4 || t > 48) return out;
+    if (lead > 12 && t <= 24 && !putback) {
+      out.hold = true; // the game is decided: dribble it out
+      out.dt = t;
+      return out;
+    }
+    if (Math.abs(lead) > 12) return out;
     // Under a second: no time to run anything. Ahead, the clock runs out; behind or tied, a catch and heave.
     if (t < 1) {
       out.last = true;
@@ -2506,25 +2605,26 @@ export class GameSim {
     const diqD = avg(onD, p => p.r.diq),
       oiqO = avg(onO, p => p.r.oiq),
       coachD = this.teams[defK].coach ?? 0.65;
-    const target = () => wpick(onO, p => Math.max(10, p.r.drb + p.r.pss) * Math.exp((p.r.ft - 60) / 15));
+    const target = () => wpick(onO, p => Math.max(10, p.r.drb + p.r.pss) * Math.exp((p.r.ft - 60) / 30));
     if (lead > 0) {
       if (putback) return out;
-      const need = Math.ceil(lead / 3),
-        want = lead <= 3 ? t <= 24 : t <= 12 + lead * 5 && need <= t / 7 + 1;
-      if (want && Math.random() > this.brainfart(diqD)) {
+      if (Math.random() < foulsOnPurpose(lead, t) * (1 - this.brainfart(diqD))) {
         out.foul = target();
         out.dt = 0.8 + Math.random() * 2.2;
         return out;
       }
-      // (Not fouled: the defense lost track. With more than six seconds left it gets another chance to foul.)
+      // Not fouled: one to four behind, with more than six seconds left the defense gets another chance to.
       if (t <= 24) {
         if (Math.random() > this.brainfart(oiqO)) {
           out.hold = true;
-          out.dt = t <= 6 ? t : 2 + Math.random() * 4;
+          out.dt = lead <= 4 && t > 6 ? 2 + Math.random() * 4 : t; // the clock runs out
         }
         return out;
       }
-      if (Math.random() > this.brainfart(oiqO)) out.dt = 14 + Math.random() * 9;
+      if (Math.random() > this.brainfart(oiqO)) {
+        out.dt = 14 + Math.random() * 9;
+        out.shot = 'milk';
+      }
       return out;
     }
     if (lead === -3 && !putback && t <= 7 && Math.random() < 0.15 + 0.35 * coachD) {
@@ -2534,6 +2634,8 @@ export class GameSim {
       return out;
     }
     const d = -lead;
+    if (d > 3) out.shot = t > 24 ? 'early' : 'chase';
+    else if (t <= 24) out.shot = d === 0 ? 'tied' : d < 3 ? 'down' : 'three';
     if (putback) {
       out.dt = Math.min(t, 0.6 + Math.random() * 1.6);
       out.need3 = d === 3 && t <= 10 && Math.random() < 0.7;
@@ -2541,15 +2643,18 @@ export class GameSim {
     }
     if (d <= 2) {
       if (t <= 24) {
-        out.dt = Math.max(1, t - (0.8 + Math.random() * 3.5));
-        out.go2 = d > 0 && Math.random() < 0.75;
+        // Hold for the last shot (in the air and on the glass it takes its time too, so about a quarter end at the buzzer), or
+        // go right away: half the time a team behind does, to have time left for another chance.
+        out.dt =
+          t > 9 && Math.random() < (d ? 0.5 : 0.25) ? 3.5 + Math.random() * 6 : Math.min(t, Math.max(1, t - (Math.random() * 4.3 - 1.1)));
+        out.go2 = d > 0 && t > 2.5 && Math.random() < 0.3;
       }
     } else if (d === 3) {
       if (t <= 24) out.dt = Math.min(t, 1.5 + Math.random() * 7);
-      out.need3 = t <= 14 || Math.random() < 0.6;
+      out.need3 = Math.random() < (t <= 3 ? 1 : t <= 8 ? 0.8 : t <= 14 ? 0.55 : 0.3);
     } else {
       out.dt = Math.min(t, 1.5 + Math.random() * 5);
-      out.need3 = d <= 9 && Math.random() < (t <= 20 ? 0.75 : 0.5);
+      out.need3 = d <= 9 && Math.random() < (t <= 20 ? 0.42 : 0.15);
     }
     return out;
   }
@@ -2572,7 +2677,8 @@ export class GameSim {
       this.ftPct(sh) -
         (sh.adj ? 0.02 : 0) -
         0.03 * (this.tired(sh) - TIRED0) +
-        (this.q >= 4 && this.t < 300 ? 0.0006 * ((sh.poise ?? POISE_MID) - POISE_MID) : 0),
+        (this.q >= 4 && this.t < 300 ? 0.0006 * ((sh.poise ?? POISE_MID) - POISE_MID) : 0) +
+        (this.q >= 4 && this.t <= 24 && Math.abs(O.pts - D.pts) <= 10 ? LATE.ft : 0),
       0.3,
       sh.r.ft >= FT_PERFECT ? 0.99 : 0.95,
     );

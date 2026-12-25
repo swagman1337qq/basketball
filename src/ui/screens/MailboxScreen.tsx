@@ -2,7 +2,8 @@
 // are simmed at once. Every pop-up (s.mail, archived by Game.setState): trade offers (with whether each
 // is still on the table), signings, offer outcomes, options and the rest; your owner's year-end letters;
 // offer sheets on your restricted free agents (match or decline right here); every move made by players
-// on your shortlists; players asking for a trade (shop him from here); and this season's and last season's retirements (the notable ones one by one).
+// on your shortlists; players asking for a trade (shop him from here); GM moves (gmMoves.ts: you take a team over; another team
+// lets its GM go, and you apply from here); and this season's and last season's retirements (the notable ones one by one).
 // Any player's name in a message is a link to his profile (kit.ts linkNames).
 import { useEffect, useState, type ReactNode } from 'react';
 import type { VM } from '../vm';
@@ -10,10 +11,11 @@ import { Link, linkNames, muted } from '../kit';
 import { answerAgentCall, answerOfferSheet, callFits } from '../../engine/cbaFlow';
 import { fmtMoney } from '../../engine/capModel';
 import { DAY } from '../../engine/cba';
-import { resolveInbox } from '../../engine/frontOffice';
+import { applyForJob, reputation, resolveInbox } from '../../engine/frontOffice';
+import { jobState, type JobState } from '../../engine/gmMoves';
 import { mailTeamLinks } from '../mailTeamLinks';
 
-type Kind = 'agent' | 'request' | 'trade' | 'owner' | 'league' | 'sheet' | 'shortlist' | 'retire' | 'update';
+type Kind = 'agent' | 'request' | 'trade' | 'owner' | 'job' | 'league' | 'sheet' | 'shortlist' | 'retire' | 'update';
 interface Item {
   key: string;
   kind: Kind;
@@ -32,6 +34,7 @@ const KINDS: [Kind | 'all', string][] = [
   ['request', 'Trade requests'],
   ['trade', 'Trade offers'],
   ['owner', 'Owner'],
+  ['job', 'GM moves'],
   ['league', 'League office'],
   ['sheet', 'Offer sheets'],
   ['shortlist', 'Shortlist moves'],
@@ -43,6 +46,7 @@ const TAG: Record<Kind, string> = {
   request: 'Trade request',
   trade: 'Trade offer',
   owner: 'Owner',
+  job: 'GM move',
   league: 'League office',
   sheet: 'Offer sheet',
   shortlist: 'Shortlist',
@@ -73,6 +77,28 @@ export const textOfItem = (
   [TAG[x.kind], x.date, plain(x.title), ...x.lines.map(plain), x.status?.[0] || '', ...(x.pids || []).map(id => P[id]?.name || '')].join(
     ' \n ',
   );
+// A mail about a GM's job: where it stands (gmMoves.ts jobState), what you can do, and the answer if you applied.
+const JOB: Record<JobState, { status: [string, string]; line: string }> = {
+  open: { status: ['Job open', 'var(--accent-ink)'], line: 'You can apply until opening night.' },
+  offer: {
+    status: ['They want you', 'var(--gm-good)'],
+    line: 'Their offer is on your Career page until opening night: pick the years and the pay there.',
+  },
+  declined: { status: ['Turned you down', 'var(--gm-bad)'], line: 'You applied, and they decided to go in another direction.' },
+  yours: { status: ['Your team', 'var(--gm-good)'], line: 'You run this team now.' },
+  closed: { status: ['Closed', 'var(--color-neutral-600)'], line: 'The job isn’t open anymore.' },
+};
+// "Experience: General manager, 16 years in front offices", the label (one or two words) in bold.
+const labeled = (l: string): ReactNode => {
+  const [, k, v] = /^([A-Z][a-z]+(?: [a-z]+)?): (.+)$/.exec(l) || [];
+  return k ? (
+    <>
+      <b>{k}:</b> {v}
+    </>
+  ) : (
+    l
+  );
+};
 const when = (d: string, season: number) => {
   const t = Date.parse(d);
   return isFinite(t) ? t : Date.parse('Jul 1, ' + season);
@@ -249,14 +275,38 @@ export function MailboxScreen({ vm }: { vm: VM }) {
       });
       continue;
     }
+    if (m.jobTid != null) {
+      const at = jobState(gm, s, m);
+      items.push({
+        key: 'm' + m.id,
+        kind: 'job',
+        ms: when(m.date, m.season),
+        date: m.date,
+        title: m.title,
+        lines: [
+          ...(m.lines || []).map(labeled),
+          JOB[at].line + (at === 'open' ? ' Your reputation is ' + reputation(s) + ' out of 100.' : ''),
+        ],
+        pids: m.pids,
+        isNew: (m.seq || 0) > readTo,
+        status: JOB[at].status,
+        actions:
+          at === 'open'
+            ? [{ label: 'Apply for the job', primary: true, go: () => applyForJob(gm, m.jobTid) }]
+            : at === 'offer'
+              ? [{ label: 'See their offer', primary: true, go: () => gm.setState({ screen: 'career' }) }]
+              : [],
+      });
+      continue;
+    }
     const live = m.offerId ? vm.inOffersV.has(m.offerId) : false;
     items.push({
       key: 'm' + m.id,
-      kind: m.offerId ? 'trade' : m.league ? 'league' : 'update',
+      kind: m.offerId ? 'trade' : m.league ? 'league' : m.move ? 'job' : 'update',
       ms: when(m.date, m.season),
       date: m.date,
       title: m.title,
-      lines: m.lines || [],
+      lines: m.move ? (m.lines || []).map(labeled) : m.lines || [],
       pids: m.pids,
       isNew: (m.seq || 0) > readTo,
       ...(m.offerId
@@ -582,9 +632,9 @@ export function MailboxScreen({ vm }: { vm: VM }) {
                       boxSizing: 'border-box',
                       width: '100%',
                       cursor: 'pointer',
-                      display: 'grid',
-                      gridTemplateColumns: '8px 64px 92px minmax(0,1fr) auto',
-                      gap: 8,
+                      display: 'flex',
+                      flexWrap: 'wrap', // on a phone the title gets its own line
+                      gap: '2px 8px',
                       alignItems: 'center',
                       padding: '6px 10px',
                       fontSize: '13px',
@@ -597,13 +647,23 @@ export function MailboxScreen({ vm }: { vm: VM }) {
                       boxShadow: on ? 'inset 3px 0 0 var(--color-accent)' : undefined,
                     }}
                   >
-                    <span style={{ width: 7, height: 7, borderRadius: 99, background: x.isNew ? 'var(--color-accent)' : 'transparent' }} />
-                    <span style={{ ...muted, fontSize: '12px', whiteSpace: 'nowrap', overflow: 'hidden' }} title={x.date}>
-                      {shortDate(x.date)}
-                    </span>
-                    <span style={{ ...muted, fontSize: '11.5px', whiteSpace: 'nowrap' }}>{TAG[x.kind]}</span>
                     <span
                       style={{
+                        flex: '0 0 7px',
+                        height: 7,
+                        marginRight: 1,
+                        borderRadius: 99,
+                        background: x.isNew ? 'var(--color-accent)' : 'transparent',
+                      }}
+                    />
+                    <span style={{ ...muted, flex: '0 0 64px', fontSize: '12px', whiteSpace: 'nowrap', overflow: 'hidden' }} title={x.date}>
+                      {shortDate(x.date)}
+                    </span>
+                    <span style={{ ...muted, flex: '0 0 92px', fontSize: '11.5px', whiteSpace: 'nowrap' }}>{TAG[x.kind]}</span>
+                    <span
+                      style={{
+                        flex: '1 1 150px',
+                        minWidth: 0,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
                         textOverflow: 'ellipsis',
@@ -612,9 +672,11 @@ export function MailboxScreen({ vm }: { vm: VM }) {
                     >
                       {lk(x.title)}
                     </span>
-                    <span style={{ fontSize: '11.5px', fontWeight: 600, color: x.status?.[1], whiteSpace: 'nowrap' }}>
-                      {x.status?.[0] || ''}
-                    </span>
+                    {x.status && (
+                      <span style={{ marginLeft: 'auto', fontSize: '11.5px', fontWeight: 600, color: x.status[1], whiteSpace: 'nowrap' }}>
+                        {x.status[0]}
+                      </span>
+                    )}
                   </div>
                 );
               })}
