@@ -377,7 +377,7 @@ assert.equal(over, 0, 'nobody is let go for room');
   for (const p of opening) {
     const [name, days] = F.openingInjuries![p.name];
     const tid = league.tidOf(league.state.rosters, p.id);
-    assert(p.rl && tid >= 0 && p.inj.games >= 1 && p.inj.name === name);
+    assert(p.rl && tid >= 0 && p.inj.name === name); // out two days can mean no game missed: some teams start later
     assert.equal(p.inj.until, league.calNow() + days);
     assert.equal(p.inj.games, league.injGamesOnCalendar(league.state, tid, p.inj.until));
     assert.equal(p.injHist.length, 1);
@@ -386,8 +386,8 @@ assert.equal(over, 0, 'nobody is let go for room');
   }
   for (const team of league.state.teams) {
     assert(
-      league.simTeam(league.state, team.tid).players.every(player => !league.db.P[player.id].inj),
-      team.abbr + ' opener',
+      league.simTeam(league.state, team.tid).players.every(player => !league.db.P[player.id].inj?.games),
+      team.abbr + ' opener', // (one who is back before his team's first game is in its lineup for it)
     );
   }
   const reload = Game.load(JSON.parse(JSON.stringify(league.toSave())));
@@ -396,6 +396,20 @@ assert.equal(over, 0, 'nobody is let go for room');
   const simmons = injured(reload).find(p => p.name === 'Ben Simmons');
   reload.healCal({ ...reload.state, day: 2 });
   assert(!carter.inj && carter.injHist[0].back != null && simmons.inj, 'short and long absences heal independently');
+  // On every team's first night the ones still out sit, and only they.
+  const first = Game.load(JSON.parse(JSON.stringify(league.toSave())));
+  for (let day = 0; day < 8; day++) {
+    first.setState({ day });
+    first.healCal(first.state);
+    for (const tid of first.db.days[day].flat()) {
+      const out = first.state.rosters[tid].filter((id: number) => first.db.P[id].inj),
+        plays = new Set(first.simTeam(first.state, tid).players.map(p => p.id));
+      assert(
+        out.every((id: number) => first.db.P[id].inj.games >= 1 && !plays.has(id)),
+        first.state.teams[tid].abbr + ' day ' + day,
+      );
+    }
+  }
   const healthy = Game.create(11, [0], { real: { ...F, openingInjuries: undefined } });
   assert.equal(injured(healthy).length, 0);
   assert(!healthy.state.noInj && !Object.values(healthy.db.P).some((p: any) => p.preInj || p.injHist?.length));
@@ -443,6 +457,7 @@ assert.equal(over, 0, 'nobody is let go for room');
   assert(portrait(luka).includes('1629029.png'));
 }
 assert(league.state.season === 2027 && league.state.phase === 'regular' && league.state.day === 0, 'opening night');
+assert.equal(league.state.teams[league.db.days[0][0][0]].region, 'New York', 'the 2026 champion hosts on opening night');
 assert(
   league.state.teams.every((t: any) => t.w === 0 && t.l === 0),
   'everyone starts 0–0',

@@ -72,6 +72,32 @@ try {
     }
   }
   assert(overtime > 0, 'Include overtime in the recorded-game sample');
+  // One score for every overtime (until 2026-12-25 the live scoreboard added them all up in one "OT"): the last seconds of a
+  // tied game, then the last seconds of each overtime, until one needs three.
+  let most = 0;
+  for (let k = 0; k < 3000 && most < 3; k++) {
+    Math.random = mulberry32(9000 + k);
+    const sim: any = new GameSim(structuredClone(teams[0]), structuredClone(teams[1]), { norms: g.db.norms }),
+      marks: number[][] = [[0, 0]];
+    sim.q = 4;
+    sim.t = 30;
+    while (!sim.done) {
+      const q = sim.q;
+      sim.step();
+      if (sim.q === q && !sim.done) continue;
+      marks.push([sim.home.pts, sim.away.pts]);
+      sim.t = Math.min(sim.t, 30);
+    }
+    const r = sim.result();
+    most = Math.max(most, r.ot);
+    for (const [i, side] of (['home', 'away'] as const).entries()) {
+      const want = marks.slice(1).map((m, j) => m[i] - marks[j][i]),
+        got = r[side].qs.slice(3);
+      while (got.length < want.length) got.push(0); // (no points in his last period)
+      assert.deepEqual(got, want, 'every overtime has its own score');
+    }
+  }
+  assert(most >= 3, 'a game with three overtimes in the sample');
   console.log(
     'PASS: ' +
       seeds.length +

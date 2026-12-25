@@ -7,6 +7,7 @@ import { useState } from 'react';
 import type { VM } from '../vm';
 import { GOD_PINK, muted } from '../kit';
 import { ForceWin } from '../ForceWin';
+import { dayOff } from '../../engine/schedule';
 
 export function DailyScheduleScreen({ vm }: { vm: VM }) {
   const { gm, s, T, logo, openTeam, isMine } = vm.ctx;
@@ -142,6 +143,13 @@ export function DailyScheduleScreen({ vm }: { vm: VM }) {
           </tr>
         </thead>
         <tbody>
+          {!games.length && !tbd.length && (
+            <tr>
+              <td style={{ ...td, ...muted, fontStyle: 'italic' }} colSpan={pd ? 7 : 6}>
+                No games today{!pd && dayOff(gm.Y, d) ? ': ' + dayOff(gm.Y, d) : ''}
+              </td>
+            </tr>
+          )}
           {games.map(([h, a]) => {
             const r = resOf(h, a),
               hw = r ? r.hp > r.ap : null,

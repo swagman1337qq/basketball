@@ -65,6 +65,7 @@ export interface RealRoster {
   staff?: RealStaff; // coaches, general managers and owners (realStaff.ts)
   prospects?: RealProspect[]; // the 2027 draft class (realDraft.ts)
   label: string;
+  champ?: string; // the code of the team that won the last title: it hosts on opening night (schedule.ts)
   players: RealPlayer[];
   caps?: RealCaps[];
   openingInjuries?: Record<string, [condition: string, daysRemaining: number]>;

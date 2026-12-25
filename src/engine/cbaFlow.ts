@@ -1137,6 +1137,7 @@ export function openFreeAgency(g: Game, s: any) {
       const exp0 = p.exp;
       p.prevAmt = p.amt;
       p.birdTid = banned ? null : t;
+      p.prior = { tid: t, season: Y }; // whom he played for, even if the team gives up its rights (contracts.ts applySigning)
       p.ask = p.ask0 = askOf(g, p);
       p.exp = Y + prefYears(p);
       delete p.optDeclined;
@@ -1487,6 +1488,25 @@ export function acceptQualifyingOffers(g: Game, s: any, box: Box, lgLog: any[], 
   });
 }
 
+// The free agent it would be: the best one left, never a player it let go itself this season (2026-12-25: a team cut a man to
+// open a spot and gave him $22.6M the same day).
+export function floorPick(g: Game, fa: number[], tid: number): number | undefined {
+  const P = g.db.P;
+  return fa
+    .filter(x => {
+      const p = P[x];
+      return (
+        p &&
+        !p.retired &&
+        !p.rfa &&
+        !p.abroad &&
+        p.ovr >= 45 &&
+        !barredFrom(p, tid) &&
+        !(p.tx || []).some((e: any) => e.k === 'waive' && e.tid === tid && e.season === g.Y)
+      );
+    })
+    .sort((x, y) => P[y].ovr - P[x].ovr)[0];
+}
 // Opening night: an AI team still under the salary floor with an open roster spot signs the best free agent
 // left (45+) to a one-year deal over his market value, up to the gap and contracts.ts floorOverpay1 (twice his ask, $12M over at most),
 // instead of paying the shortfall at season's end. Returns whether it signed someone.
@@ -1495,12 +1515,7 @@ export function floorSigning(g: Game, s: any, box: Box, tid: number, lgLog: any[
     N = nums(g),
     gap = N.FLOOR - teamSalary(g, s, tid);
   if (gap < 1 || stdIds(g, box.rosters[tid]).length >= seasonMax(s)) return false;
-  const id = box.fa
-    .filter(x => {
-      const p = P[x];
-      return p && !p.retired && !p.rfa && !p.abroad && p.ovr >= 45 && !barredFrom(p, tid);
-    })
-    .sort((x, y) => P[y].ovr - P[x].ovr)[0];
+  const id = floorPick(g, box.fa, tid);
   if (id == null) return false;
   const p = P[id],
     ask = Math.max(N.min(yosForContract(g, p)), p.ask || askOf(g, p)),

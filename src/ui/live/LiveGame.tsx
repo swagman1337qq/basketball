@@ -129,7 +129,7 @@ export class LiveGame extends Component<LiveGameProps, { running: boolean; speed
     const pad = (a: number[]) => {
       const x: (number | string)[] = a.slice();
       while (x.length < nq) x.push('');
-      return x.map((v, i) => (i < Math.min(s.q, 5) || s.done ? v : ''));
+      return x.map((v, i) => (i < s.q || s.done ? v : ''));
     };
     const userSide = this.props.userSide;
     const win = s.home.pts > s.away.pts ? 'home' : 'away';
@@ -145,8 +145,8 @@ export class LiveGame extends Component<LiveGameProps, { running: boolean; speed
     return {
       home: team('home', H),
       away: team('away', A),
-      qLabels: Array.from({ length: nq }, (_, i) => (i < 4 ? String(i + 1) : 'OT')),
-      clock: s.done ? 'Final' + (s.q > 4 ? ' / OT' : '') : qName(s.q) + ' · ' + fmtClock(s.t),
+      qLabels: Array.from({ length: nq }, (_, i) => (i < 4 ? String(i + 1) : 'OT' + (nq > 5 ? i - 3 : ''))),
+      clock: s.done ? 'Final' + (s.q > 4 ? ' / ' + (s.q > 5 ? s.q - 4 : '') + 'OT' : '') : qName(s.q) + ' · ' + fmtClock(s.t),
       sides: [side('away', A), side('home', H)],
       pbp: s.pbp.slice(0, 220).map(e => ({
         ...e,

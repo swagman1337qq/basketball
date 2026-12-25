@@ -102,7 +102,11 @@ export function applySigning(
     minS = N.min(yos);
   const cap = { ...(box.cap[tid] || {}) },
     exc = { ...(cap.exc || freshExceptions(g)), used: [...((cap.exc || {}).used || [])] };
-  const prevTid = p.birdTid;
+  // The team he played for until his contract ran out (p.prior; its Bird rights in older saves, or after a season without a
+  // team). If he signs with it again, his years there go on, whatever the contract.
+  const from = p.prior && Y1 <= p.prior.season + 1 ? p.prior.tid : p.birdTid,
+    stays = from === tid;
+  delete p.prior;
   // Easy contracts: a re-signing (or any deal) is a plain contract: same salary every year, no bonuses or clauses.
   if (easyK(g) && !['twoWay', 'ex10', 'tenDay', 'hardship', 'rookie', 'god'].includes(t.method))
     t = { ...t, method: t.method === 'min' ? 'min' : 'std', raise: 0, inc: [], kicker: 0, ntc: false, years: Math.min(5, t.years) };
@@ -145,8 +149,8 @@ export function applySigning(
     maxAtSigning: p.ctype === 'max',
     source: t.method,
   };
-  if (t.method !== 'bird' && !(easyK(g) && prevTid === tid)) {
-    if (prevTid != null && prevTid !== tid) p.leftAsFA = true;
+  if (t.method !== 'bird' && !stays) {
+    if (from != null) p.leftAsFA = true;
     p.yrsWith = 0;
   }
   p.birdTid = null;
@@ -178,7 +182,7 @@ export function applySigning(
   const T = s.teams[tid],
     cu = callUpNote(g, s, p, tid);
   const txt = T.region + ' ' + T.name + ' signed ' + p.name + ' · ' + describe(g, t, p) + cu;
-  addTx(g, s, p, { k: 'sign', tid, text: (prevTid === tid ? 'Re-signed' : 'Signed') + ' · ' + describe(g, t, p) + cu });
+  addTx(g, s, p, { k: 'sign', tid, text: (stays ? 'Re-signed' : 'Signed') + ' · ' + describe(g, t, p) + cu });
   return txt;
 }
 function describe(g: Game, t: Terms, p: any) {

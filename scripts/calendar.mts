@@ -2,43 +2,22 @@ import assert from 'node:assert/strict';
 import { DAY } from '../src/engine/cba';
 import { Game } from '../src/engine/Game';
 import { mulberry32 } from '../src/engine/rng';
+import { LAST_DAY, rounds } from '../src/engine/schedule';
 import { newLeague } from './lib/headless.mts';
 
+// How the game uses the season's dates; the schedule itself: scripts/schedule.mts.
 const game = newLeague(919);
-for (const clubs of [30, 32]) {
-  const schedule = game.buildSchedule(clubs, mulberry32(991), true);
-  const dates = Array.from({ length: clubs }, () => [] as number[]);
-  let unequalRest = false;
-  schedule.forEach((matches, day) => {
-    const played = new Set<number>();
-    for (const [home, away] of matches) {
-      assert.notEqual(home, away);
-      assert.ok(!played.has(home) && !played.has(away));
-      played.add(home);
-      played.add(away);
-      if (dates[home].at(-1) !== dates[away].at(-1)) unequalRest = true;
-      dates[home].push(day);
-      dates[away].push(day);
-    }
-  });
-  assert.ok(unequalRest);
-  for (const teamDates of dates) {
-    assert.equal(teamDates.length, 82);
-    const gaps = teamDates.slice(1).map((date, i) => date - teamDates[i]);
-    assert.ok(gaps.includes(1) && gaps.some(gap => gap > 2));
-    assert.ok(!gaps.some((gap, i) => gap === 1 && gaps[i + 1] === 1));
-  }
-}
+assert.equal(game.ruleSlot(81), LAST_DAY, 'the 82nd round is the last day');
 for (const round of Object.values(DAY)) {
   assert.equal(game.dateOf(game.ruleSlot(round)).getTime(), new Date(game.Y - 1, 9, 21 + Math.round(round * 2.14)).getTime());
 }
 const loaded = Game.load(structuredClone(game.toSave()));
-assert.equal(loaded.db.calendarV, 1);
+assert.equal(loaded.db.calendarV, 2);
 assert.deepEqual(loaded.db.days, game.db.days);
 
 const legacy = newLeague(919);
 delete legacy.db.calendarV;
-legacy.db.days = legacy.buildSchedule(30, mulberry32(991));
+legacy.db.days = rounds(30, mulberry32(991));
 const legacyLoad = Game.load(structuredClone(legacy.toSave()));
 assert.equal(legacyLoad.db.days.length, 82);
 assert.equal(legacyLoad.fmtS(DAY.TRADE_DEADLINE), game.fmtS(game.ruleSlot(DAY.TRADE_DEADLINE)));
@@ -77,5 +56,5 @@ assert.ok(recoverySlot > day);
 game.healCal({ ...game.state, day: recoverySlot });
 assert.equal(player.inj, undefined, 'injury clears on the return date');
 console.log(
-  'Calendar passed: 30/32 teams, 82 games each, back-to-backs, unequal rest, no three straight days, preserved deadline dates, legacy/current saves and off-day recovery.',
+  'Calendar passed: deadline dates, legacy and current saves, days off for an injured player, and tired starters on back-to-backs.',
 );

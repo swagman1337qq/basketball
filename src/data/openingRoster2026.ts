@@ -84,6 +84,7 @@ const openingInjuries: NonNullable<RealRoster['openingInjuries']> = {
 
 export default {
   ...(roster as unknown as RealRoster),
+  champ: 'NYK', // beat San Antonio 4–1 in the 2026 Finals
   openingInjuries,
   staff: staff as unknown as RealStaff,
   prospects: draft.players as unknown as RealProspect[],

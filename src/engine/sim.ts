@@ -1029,6 +1029,7 @@ export function foulsOnPurpose(lead: number, t: number): number {
   // With more than a shot clock left, a team one to three behind plays defense, unless hardly anything would be left after it.
   return t <= 24 ? p : lead <= 3 ? cl((34 - t) / 12, 0, 0.6) : 0.75 * p;
 }
+const SHOT_CLOCK = 24; // no trip takes longer (until 2026-12-25 a slow team's could: about one every two games, up to 29 seconds)
 const SUB_MARGIN = 285; // seconds ahead of his minutes target before a bench player comes in
 export const SUB = { fit: 25 }; // seconds he waits, or hurries, for each point the change costs or saves in men out of position (jobs.ts)
 
@@ -1540,6 +1541,7 @@ export class GameSim {
     this.tacCache[k] = { key, t: out };
     return out;
   }
+  private gaveFoul: Side | null = null; // the team that has just fouled on purpose without a trip to the line (endgame)
   private tacCache: Partial<Record<Side, { key: number; t: Tactics }>> = {};
   notes: Record<Side, string[]> = { home: [], away: [] };
 
@@ -1800,13 +1802,13 @@ export class GameSim {
                 ? 3 + Math.random() * 6
                 : fb
                   ? 3 + Math.random() * 5
-                  : (7 + Math.random() * 12.6) * paceF * RATE.dt * (n.paceM ?? 1),
+                  : Math.min(SHOT_CLOCK, (7 + Math.random() * 12.6) * paceF * RATE.dt * (n.paceM ?? 1)),
       );
     onO.forEach(p => (O.box[p.id].min += dt / 60));
     onD.forEach(p => (D.box[p.id].min += dt / 60));
     this.drain(dt);
     this.t -= dt;
-    const qi = Math.min(this.q, 5) - 1;
+    const qi = this.q - 1; // the four quarters, then one for each overtime
     const addQ = (S: SideState, x: number) => {
       while (S.qs.length <= qi) S.qs.push(0);
       S.qs[qi] += x;
@@ -1861,6 +1863,7 @@ export class GameSim {
           () => 'A foul to give: side out',
         );
         keep = true;
+        if (!eg.up3) this.gaveFoul = defK;
       }
     } else if (kind === 'hold') {
       // Ahead with the shot clock off: dribble out the clock.
@@ -2586,7 +2589,9 @@ export class GameSim {
       shot?: Late; // how the situation changes his shot (LATE)
     } = {};
     const t = this.t,
-      lead = O.pts - D.pts;
+      lead = O.pts - D.pts,
+      again = this.gaveFoul === defK;
+    this.gaveFoul = null;
     if (this.q < 4 || t > 48) return out;
     if (lead > 12 && t <= 24 && !putback) {
       out.hold = true; // the game is decided: dribble it out
@@ -2608,7 +2613,8 @@ export class GameSim {
     const target = () => wpick(onO, p => Math.max(10, p.r.drb + p.r.pss) * Math.exp((p.r.ft - 60) / 30));
     if (lead > 0) {
       if (putback) return out;
-      if (Math.random() < foulsOnPurpose(lead, t) * (1 - this.brainfart(diqD))) {
+      // Whoever has just stopped the clock with a foul to give does it again (it let the clock run out one time in ten).
+      if (Math.random() < (again ? 0.97 : foulsOnPurpose(lead, t)) * (1 - this.brainfart(diqD))) {
         out.foul = target();
         out.dt = 0.8 + Math.random() * 2.2;
         return out;

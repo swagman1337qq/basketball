@@ -1,9 +1,10 @@
-// All-Star Weekend, mid-February. Each conference sends 12: five starters (two guards, three
+// All-Star Weekend, the third Sunday of February. Each conference sends 12: five starters (two guards, three
 // frontcourt players), like the fan vote, where fame and market count as well as numbers, and
 // seven reserves chosen by production and winning (two guards, three frontcourt, two wild cards),
 // like the coaches' picks. Then East vs. West, the NBA's All-Star format from 2024 on, with an MVP.
 import type { Game } from './Game';
 import { ownerSays } from './realStaff';
+import { allStarSunday } from './schedule';
 
 export interface AllStarTeam {
   starters: number[];
@@ -15,10 +16,10 @@ export interface AllStarSeason {
   game?: { East: number; West: number; winner: 'East' | 'West'; mvp: number; mvpLine: string; mvpTid: number };
 }
 
-// The game day of the break: the first day on or after February 15.
+// The day of the game: the break's Sunday (schedule.ts); in a season without dates the first round on or after it.
 export function allStarDay(g: Game) {
   let d = 0;
-  const t = new Date(g.Y, 1, 15).getTime();
+  const t = new Date(g.Y - 1, 9, 21 + allStarSunday(g.Y)).getTime();
   while (d < g.db.days.length && g.dateOf(d).getTime() < t) d++;
   return d;
 }

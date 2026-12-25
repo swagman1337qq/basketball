@@ -155,6 +155,7 @@ import {
   aiFreeAgencyDay,
   lastCall,
   clubLogs,
+  floorPick,
   floorSigning,
   fillRoster,
   openFreeAgency,
@@ -257,9 +258,10 @@ import { hopelessPicks, hopelessReport, hopelessTid, makeHopeless } from './star
 import { applyOpeningInjuries, realCaps, realContracts, retieTwoWays, seatReal, type Club, type RealRoster } from './realRoster';
 import { seatProspects } from './realDraft';
 import { collegeHeadshot, officialHeadshot, realPortrait } from './PlainPortrait';
-import { realTeamSpecs } from '../data/realTeams';
+import { SEAT_TID, realTeamSpecs } from '../data/realTeams';
 import { mulberry32, nextRandom } from './rng';
 import { drawLottery, expectedByRank, expectedPick, firstRoundOrder, lotteryField, lotteryOdds } from './lottery';
+import { rounds, seasonSchedule } from './schedule';
 import { finalsHome, standings, worstFirst } from './standings';
 import { awardDefs, computeAwards, seriesMvp } from './awards';
 import { INJ_DTD, INJ_MAJOR, INJ_SHORT, INJ_WEEKS, rollInjury } from '../data/injuries';
@@ -458,6 +460,10 @@ export class Game {
   ) {
     const g = new Game();
     g.makeDB(seed, opts.teams, opts.real);
+    // The schedule has its own luck, so a change to it leaves the rest of a seeded league alone; the start screen's team
+    // cards (preview) do without one. calendarV 2: built like the NBA's (schedule.ts); 1: 82 rounds spread over its dates.
+    g.db.days = seasonSchedule(g.db.teams, g.db.firstSeason ?? 2027, mulberry32(seed ^ 82), SEAT_TID[opts.real?.champ ?? '']);
+    g.db.calendarV = 2;
     if (opts.worst) g.swapToWorst(Array.isArray(tids) ? tids : [tids]);
     else if (opts.hopeless) makeHopeless(g, Array.isArray(tids) ? tids : [tids]); // startRoster.ts
     if (opts.real) retieTwoWays(g);
@@ -725,6 +731,11 @@ export class Game {
     if (g.state.gm && g.state.gm.y0 == null) g.state.gm = { ...g.state.gm, y0: g.Y - ((g.state.career?.seasons || []).length || 0) }; // older saves: your age counts from your first season (gmCareer.gmAge)
     g.mailNotices(); // pop-ups from older saves go to the Mailbox
     if ((g.db.v || 1) < 2) g.migrateV1();
+    // 2026-12-25: a season that hasn't begun gets a schedule like the NBA's (schedule.ts); one that has keeps its own.
+    if (g.db.calendarV === 1 && /^(preseason|regular)$/.test(g.state.phase) && !g.state.day && !g.gamesPlayed(g.state)) {
+      g.db.days = seasonSchedule(g.state.teams, g.Y, mulberry32(g.Y), g.lastChamp(g.state, g.Y));
+      g.db.calendarV = 2;
+    }
     if (g.state.capRules == null) g.state.capRules = 'aprons'; // 2026-12-05: leagues made before the classic cap keep their aprons
     // 2026-12-05: Summer League keeps no stats: drop the lines profiles kept (p.sl, up to three summers) and close an
     // old-format summer (no schedule).
@@ -1656,7 +1667,7 @@ export class Game {
     d.firstSeason = 2027;
     d.lgRate = {};
     d.midStart = true;
-    d.days = this.buildSchedule(s.teams.length);
+    d.days = rounds(s.teams.length, Math.random);
     delete d.sched;
     const style = t => {
       if (!t.colors) Object.assign(t, teamStyle(t.abbr));
@@ -1726,12 +1737,14 @@ export class Game {
     if (patch && this.navigationGuard && !this.navigationGuard(patch)) return;
     if (patch) {
       const prevNotices = this.state.notices,
-        prevPhase = this.state.phase;
+        prevPhase = this.state.phase,
+        hadPreFA = !!this.state.preFA;
       this.state = { ...this.state, ...patch };
       // A new phase moves the calendar on (the lottery, the draft, free agency, camp, opening night): anyone
       // whose recovery is over by then is healthy, and the rest's games left follow the days (healCal).
-      if (patch.phase && patch.phase !== prevPhase && this.db?.P && this.state.rosters && !['playin', 'playoffs'].includes(patch.phase)) {
-        if (patch.phase !== 'regular')
+      const moved = (patch.phase && patch.phase !== prevPhase) || (patch.preFA && !hadPreFA); // Pre-Free Agency is June 28, the draft June 25
+      if (moved && this.db?.P && this.state.rosters && !['playin', 'playoffs'].includes(this.state.phase)) {
+        if (this.state.phase !== 'regular')
           Object.values(this.state.rosters).forEach((ids: any) => ids.forEach((id: number) => delete this.db.P[id]?.ramp)); // the summer finishes every comeback
         const rosters = { ...this.state.rosters };
         if (this.healCal(this.state, rosters).length) {
@@ -2349,8 +2362,6 @@ export class Game {
       a.owner = 1 + Math.floor(rnd() * (teams.length - 1)); // any other club (29 in the default league: unchanged)
     }
     if (!real) assets.find(a => a.yr === 2028 && a.rd === 2 && a.orig === 1).owner = 0;
-    db.calendarV = 1;
-    const days = this.buildSchedule(teams.length, rnd, true);
     const results: any[] = [];
     const BUD = {
       Coaching: [5, 40, 18, 0.5],
@@ -2364,7 +2375,7 @@ export class Game {
       lg[k] = [];
       for (let i = 0; i < 29; i++) lg[k].push(+cl(df * (0.55 + rnd() * 0.9), mn, mx).toFixed(1));
     });
-    Object.assign(db, { os, teams, rosters, fa, cls, rank, order, assets, days, results, lg, BUD, sf });
+    Object.assign(db, { os, teams, rosters, fa, cls, rank, order, assets, days: [], results, lg, BUD, sf });
     this.initContracts(rosters, rnd);
     return db;
   }
@@ -3138,6 +3149,11 @@ export class Game {
   }
   gamesPlayed(s) {
     return Math.max(0, ...s.teams.map(t => t.w + t.l));
+  }
+  // The champion of the season before Y: it hosts on opening night (schedule.ts). None before a league's second season.
+  lastChamp(s, Y: number): number | undefined {
+    const last = s.history?.[0];
+    return last?.year === Y - 1 ? last.champ : undefined;
   }
 
   // A team as the engine sees it: healthy (or playing-through) players in rotation order,
@@ -3947,94 +3963,7 @@ export class Game {
     });
   }
 
-  // Build the balanced rounds first. Stagger each round across adjacent dates.
-  buildSchedule(n, rnd: () => number = Math.random, calendar = false) {
-    // Turns games around until every team hosts as many as it plays away (41 and 41): from a team with a home game too many,
-    // along games each next team hosts, to one with a home game too few. (Until 2026-12-25 eight to ten teams had 40 or 42.)
-    const evenHome = (days: number[][][], home: number[], away: number[]) => {
-      for (let from = home.findIndex((h, t) => h > away[t]); from >= 0; from = home.findIndex((h, t) => h > away[t])) {
-        const by = new Map<number, number[]>([[from, []]]), // team → the game that leads to it
-          line = [from];
-        let to = -1;
-        for (const t of line) {
-          if (home[t] < away[t]) {
-            to = t;
-            break;
-          }
-          for (const day of days)
-            for (const game of day)
-              if (game[0] === t && !by.has(game[1])) {
-                by.set(game[1], game);
-                line.push(game[1]);
-              }
-        }
-        if (to < 0) return;
-        home[from]--;
-        away[from]++;
-        home[to]++;
-        away[to]--;
-        for (let t = to; t !== from;) {
-          const game = by.get(t)!,
-            host = game[0];
-          game.reverse();
-          t = host;
-        }
-      }
-    };
-    const shuffle = a => {
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(rnd() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    };
-    const ids = shuffle(Array.from({ length: n }, (_, i) => i)),
-      rounds: any[] = [];
-    for (let r = 0; r < n - 1; r++) {
-      const pairs: any[] = [];
-      for (let i = 0; i < n / 2; i++) {
-        const a = ids[i],
-          b = ids[n - 1 - i];
-        pairs.push((r + i) % 2 ? [a, b] : [b, a]);
-      }
-      rounds.push(pairs);
-      ids.splice(1, 0, ids.pop());
-    }
-    // Home court goes to whichever side has hosted less so far, so everyone ends near 41/41.
-    const days: any[] = [],
-      home = new Array(n).fill(0),
-      away = new Array(n).fill(0);
-    while (days.length < 82) {
-      for (const i of shuffle(rounds.map((_, k) => k))) {
-        if (days.length >= 82) break;
-        days.push(
-          rounds[i].map(([x, y]) => {
-            const xHome = home[x] - away[x] < home[y] - away[y] || (home[x] - away[x] === home[y] - away[y] && rnd() < 0.5);
-            const [h, a] = xHome ? [x, y] : [y, x];
-            home[h]++;
-            away[a]++;
-            return [h, a];
-          }),
-        );
-      }
-    }
-    evenHome(days, home, away);
-    if (!calendar) return days;
-    const dates: number[][][] = Array.from({ length: this.ruleCalendarDay(81) + 1 }, () => []);
-    days.forEach((pairs, round) => {
-      const date = this.ruleCalendarDay(round);
-      pairs.forEach((pair, i) => {
-        // Keep the final round together so awards and the play-in open after every club finishes.
-        const late =
-          round > 0 &&
-          round < 81 &&
-          ((Math.imul(pair[0] + 1, 2654435761) ^ Math.imul(round + 1, 1597334677) ^ Math.imul(i + 3, 2246822519)) >>> 0) % 101 < 50;
-        dates[date + Number(late)].push(pair);
-      });
-    });
-    return dates;
-  }
-
+  // League rules count in rounds of the season, 82 of them over the calendar (cba.ts DAY).
   private ruleCalendarDay(round: number) {
     return Math.round(round * 2.14);
   }
@@ -4082,8 +4011,9 @@ export class Game {
   static REST_GAMES = 10;
   static REST_P = 0.4;
   // Load management (2026-11-08): the base chance an AI star sits the second night of a back-to-back, and the minutes a
-  // comfortable contender (comfyContender) takes off each of its top three a night.
-  static MGR_B2B = 0.2;
+  // comfortable contender (comfyContender) takes off each of its top three a night. (2026-12-25: 0.2 → 0.25. The schedule
+  // built like the NBA's has 14 or 15 back-to-backs a team, not 17 or 18, and stars played a game more.)
+  static MGR_B2B = 0.25;
   static MGR_MIN = 2.5;
   // Winning 60% of its games after 15 or more: in the playoff picture with room to spare.
   comfyContender(s, tid) {
@@ -5857,8 +5787,8 @@ export class Game {
           teams[k].str = o.reduce((a, b) => a + b, 0) / o.length - 4.3;
         }
       });
-      d.calendarV = 1;
-      d.days = this.buildSchedule(teams.length, Math.random, true);
+      d.calendarV = 2;
+      d.days = seasonSchedule(teams, Y, Math.random, this.lastChamp(s, Y));
       const order = teams
         .slice()
         .sort((a, b) => a.str - b.str)
@@ -6100,15 +6030,17 @@ export class Game {
             lgLog.unshift(this.execTrade(st, bxa, x, s.day));
             continue;
           }
-          // No trade: waive his least valuable player on a cheap expiring deal (the money still counts) to open a spot.
+          // No trade: waive its least valuable player on a cheap expiring deal (the money still counts) to open a spot, if a
+          // better free agent is there for it.
           const P0 = this.db.P,
+            want = floorPick(this, box.fa, t.tid),
             cut = box.rosters[t.tid]
               .filter(id => {
                 const q = P0[id];
                 return q.ctype !== 'twoWay' && !q.rookieScale && q.amt <= nums(this).min(10) * 1.5 && q.exp <= this.Y;
               })
               .sort((a, b) => this.pVal(P0[a], 'middle', t.tid) - this.pVal(P0[b], 'middle', t.tid))[0];
-          if (cut == null || stdIds(this, box.rosters[t.tid]).length < seasonMax(s)) break;
+          if (cut == null || want == null || P0[want].ovr <= P0[cut].ovr || stdIds(this, box.rosters[t.tid]).length < seasonMax(s)) break;
           waivePlayer(this, st, box, t.tid, P0[cut], 'waive').forEach(text =>
             lgLog.unshift({ day: s.day, type: 'Release', teams: t.abbr, pids: [cut], text }),
           );

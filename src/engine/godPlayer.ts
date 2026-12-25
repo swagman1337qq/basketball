@@ -143,6 +143,7 @@ const HISTORY = [
   'rookie',
   'rookieScale',
   'birdTid',
+  'prior',
   'rfa',
   'twoWay',
   'tenDay',

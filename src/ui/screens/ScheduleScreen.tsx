@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import type { VM } from '../vm';
 import { muted, Seg } from '../kit';
 import { ForceWin } from '../ForceWin';
+import { dayOff, seasonDay } from '../../engine/schedule';
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -91,7 +92,8 @@ export function ScheduleScreen({ vm }: { vm: VM }) {
     const x = byDate.get(dn),
       isNext = !!x && x.d === today && !x.r && (s.phase === 'regular' || inPost),
       r = x?.r,
-      ob = openBox(r);
+      ob = openBox(r),
+      off = x || !(gm.db.calendarV > 1) ? '' : dayOff(gm.Y, seasonDay(gm.Y, m, dn)); // nobody plays: a holiday, the All-Star break
     return (
       <div
         key={dn}
@@ -126,6 +128,7 @@ export function ScheduleScreen({ vm }: { vm: VM }) {
             </b>
           ) : null}
         </div>
+        {off && <span style={{ ...muted, fontSize: '11px' }}>{off}</span>}
         {x && (
           <>
             <button

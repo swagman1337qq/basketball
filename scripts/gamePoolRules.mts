@@ -108,7 +108,7 @@ const fresh = () => {
   } else assert.fail('no day in progress to test');
   console.log('queued change saw day', seen);
 }
-// 120 days in the background, through the trade deadline and All-Star Weekend: the same league as on the page. The two
+// 126 days in the background, through the trade deadline and the All-Star break: the same league as on the page. The two
 // leagues are played a day at a time side by side, each with its own random numbers (run one after the other in one
 // process, a cache shared by both could tell them apart: coach.ts BASE_CACHE did until 2026-11-26).
 {
@@ -118,7 +118,7 @@ const fresh = () => {
     ra = mulberry32(17),
     rb = mulberry32(17);
   const norm = (g: any) => JSON.stringify(g.toSave(), (k, v) => (k === 'id' && typeof v === 'string' && /^n\d+-\d+$/.test(v) ? 'n' : v)); // mail ids carry the clock
-  for (let d = 0; d < 120; d++) {
+  for (let d = 0; d < 126; d++) {
     setGamePool(null);
     Math.random = ra;
     await a.sim(1);
@@ -127,7 +127,7 @@ const fresh = () => {
     await b.sim(1);
   }
   assert.ok(b.state.allStars?.[b.Y], 'All-Star Weekend held');
-  assert.ok(norm(a) === norm(b), 'the same league as on the page after 120 days');
+  assert.ok(norm(a) === norm(b), 'the same league as on the page after 126 days');
   const T = b.state.teams;
   assert.equal(
     T.reduce((t: number, x: any) => t + x.w, 0),
@@ -137,7 +137,7 @@ const fresh = () => {
     b.state.games.length,
     b.db.days.slice(0, b.state.day).reduce((t: number, x: any[]) => t + x.length, 0),
   );
-  console.log('120 days: identical league,', b.state.games.length, 'games');
+  console.log('126 days: identical league,', b.state.games.length, 'games');
 }
 setGamePool(undefined);
 console.log('ok gamePoolRules');

@@ -1,5 +1,5 @@
-// Who ranks ahead at the same record (engine/standings.ts), and three things found with it (2026-12-25): every team hosts 41
-// games, a player claimed off waivers starts counting his years there, and undrafted players get their first summer.
+// Who ranks ahead at the same record (engine/standings.ts), and two things found with it (2026-12-25): a player claimed off
+// waivers starts counting his years there, and undrafted players get their first summer.
 // Run: npx tsx scripts/standings.mts
 import assert from 'node:assert/strict';
 import { Game } from '../src/engine/Game';
@@ -7,6 +7,7 @@ import { byRecord, finalsHome, lot, standings, worstFirst } from '../src/engine/
 import { waivePlayer } from '../src/engine/contracts';
 import { addTx, howAcquired, yearsWithTeam } from '../src/engine/txlog';
 import { mulberry32 } from '../src/engine/rng';
+import { rounds } from '../src/engine/schedule';
 
 Math.random = mulberry32(5150);
 const g: any = Game.create(5150, [0]),
@@ -126,7 +127,7 @@ let low = 0,
   ties = 0;
 for (let season = 0; season < 40; season++) {
   const rnd = mulberry32(900 + season),
-    days = g.buildSchedule(30, rnd, true) as number[][][],
+    days = rounds(30, rnd),
     games = days.flatMap((day, i) =>
       day.map(([h, r]) => ({ day: i, h, a: r, hp: 100 + (rnd() < 0.5 + (r - h) / 200 ? 6 : -6) + Math.floor(rnd() * 5), ap: 100 })),
     ),
@@ -156,27 +157,6 @@ assert.ok(ties > 250 && low / ties > 0.4 && low / ties < 0.6, `the lower number 
 
 // Before the first game the list is as it always was.
 assert.deepEqual(standings(g, { teams: clubs, games: [] }).conf.East, clubs.filter(t => t.conf === 'East').map(t => t.tid)); // prettier-ignore
-
-// ── 41 home games each, 30 teams or 32, with real dates or without ──
-for (const [n, calendar] of [
-  [30, true],
-  [30, false],
-  [32, true],
-] as const)
-  // prettier-ignore
-  for (let i = 0; i < 12; i++) {
-    const home = new Array(n).fill(0),
-      away = new Array(n).fill(0);
-    (g.buildSchedule(n, mulberry32(70 + i), calendar) as number[][][]).forEach(day => {
-      const busy = day.flat();
-      assert.equal(new Set(busy).size, busy.length, 'one game a day each');
-      day.forEach(([h, r]) => {
-        home[h]++;
-        away[r]++;
-      });
-    });
-    assert.ok(home.every(k => k === 41) && away.every(k => k === 41), n + ' teams: ' + home);
-  }
 
 // ── A waiver claim: a new team, so his years there start over ──
 {
