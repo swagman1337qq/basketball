@@ -18,7 +18,9 @@ import { allStarDay, runAllStar } from './allStar';
 import { placeNamedOwners, stampOwnerBgs } from './owners';
 import { gmAfterYou, gmSays, gmTalks, gmWords, ownerSays, ownerTag, ownerWords, realOffices, realOwner, seatRealStaff } from './realStaff';
 import { expansionNotice, openRealEvents, realEventsTick, realExpansion } from './realEvents';
-import { lostPick, pickList, protFactor, protLabel, settlePickRules } from './pickRules';
+import { pickKey, poolOf, seatPools, shareText } from './pickPools';
+import { lostPick, pickList, protLabel, settlePickRules } from './pickRules';
+import { newPicks, realPools } from './realPicks';
 import { LOUD_COLORS, LOUD_V2, LOUD_V4, LOUD_V6, LOUD_V7, PALETTE_V } from '../data/palette';
 import { realign } from '../data/geo';
 import { CLASSIC_COLORS } from '../data/franchises';
@@ -207,7 +209,7 @@ import {
   offerToUser,
   pickHorizon,
   pickWorth,
-  slotDist,
+  pickSlots,
   swapWorth,
   teamGain,
 } from './tradeLogic';
@@ -264,7 +266,7 @@ import {
 } from './frontOffice';
 import { adjustGames, confidenceTick, leagueStr, scoutTick } from './overseas';
 import { lockerRoom, mentorTick } from './lockerRoom';
-import { addTx, dateOf as txDate, recordTrade } from './txlog';
+import { addTx, dateOf as txDate, pickUsed, recordTrade } from './txlog';
 import { aiStarRequests, losingYears, requestFactors, tradeRequestTick } from './tradeRequests';
 import { BASE, blankLine, GameSim, zoneSkill, type FourFactors, type GameResult, type ShotEvent, type SimTeam } from './sim';
 import { agingEdge } from './agingOutlook';
@@ -320,6 +322,8 @@ const BIAS = {
 };
 const DIAS = ['BR', 'NG', 'SN', 'CM', 'CD', 'DO', 'GR', 'IT', 'PH', 'ML', 'JP', 'HR', 'RS', 'BS'];
 
+// What decides where a pick would land today (seatPools).
+const SEAT_KEYS = new Set(['teams', 'phase', 'picks', 'playin', 'seeds', 'season', 'assets', 'pools', 'simming']);
 // Browsing does not change league data. It is saved with the next real change or explicit flush.
 const NAVIGATION_KEYS = new Set([
   'screen',
@@ -476,6 +480,7 @@ export class Game {
     g.db.finishV = 2;
     g.db.cardV = 7; // and nobody yet carrying a ready-made card's earlier build (playerCard.ts retuneCarriers)
     g.state = { ...g.state, assets: g.ensureAssets(g.state) }; // picks through the trading horizon (tradeLogic.ts)
+    g.state.assets = seatPools(g, g.state);
     if (opts.hopeless) {
       const T = Array.isArray(tids) ? tids : [tids];
       hopelessPicks(g, g.state, T);
@@ -1743,6 +1748,10 @@ export class Game {
           }
         this._rosterRef = patch.rosters;
       }
+      // A share of several teams' picks is always the pick it would be if the season ended today (pickPools.ts); during a
+      // long sim, only at its end.
+      if (this.state.pools?.length && !this.state.simming && Object.keys(patch).some(k => SEAT_KEYS.has(k)))
+        this.state.assets = seatPools(this, this.state);
       this.version++;
       if (!Object.keys(patch).every(k => NAVIGATION_KEYS.has(k) || (['extYears', 'extAmt', 'extMsg'].includes(k) && patch[k] == null)))
         this.saveVersion++;
@@ -2313,10 +2322,8 @@ export class Game {
       .slice()
       .sort((a, b) => a.w - b.w || b.l - a.l)
       .map(t => t.tid);
-    const assets: any[] = [];
-    [2027, 2028, 2029].forEach(yr =>
-      [1, 2].forEach(rd => teams.forEach(t => assets.push({ id: yr + '-' + rd + '-' + t.tid, yr, rd, orig: t.tid, owner: t.tid }))),
-    );
+    // Everybody's own picks; with real players, whoever really has them (realPicks.ts).
+    const assets: any[] = [2027, 2028, 2029].flatMap(yr => newPicks(null, !!real, yr, teams)).sort((a, b) => a.yr - b.yr || a.rd - b.rd);
     for (let k = 0; k < 10 && !real; k++) {
       const a = pick(assets.filter(x => x.owner === x.orig && x.orig !== 0));
       a.owner = 1 + Math.floor(rnd() * (teams.length - 1)); // any other club (29 in the default league: unchanged)
@@ -2845,6 +2852,7 @@ export class Game {
       tkTheirs: [],
       tMsg: null,
       assets: d.assets.map(a => ({ ...a })),
+      ...(d.real ? { realPicks: 1, pools: realPools() } : {}),
       picks: pickList(d.order, d.order),
       pi: 0,
       dClass: 2027,
@@ -4681,6 +4689,7 @@ export class Game {
         );
       const pr = settlePickRules(this, s, picks);
       lgLog0.push(...pr.log); // pick protections and swaps
+      if (Object.keys(pr.as).length) this.db.pickAs = { ...(this.db.pickAs || {}), ...pr.as }; // the real pick each share of a pool became (txlog.ts)
       const jump = lotto.filter(x => x.n < x.exp - 0.5),
         lotHist = { ...(s.lotHist || {}), [this.Y]: Object.fromEntries(first.map((t, i) => [t, i + 1])) };
       return {
@@ -4691,6 +4700,7 @@ export class Game {
         lotHist,
         assets: pr.assets,
         swaps: pr.swaps,
+        ...(s.pools ? { pools: pr.pools } : {}),
         lotReveal: 0,
         dClass: this.Y,
         lgLog: [
@@ -5514,15 +5524,7 @@ export class Game {
       d.cls[Y + 2].sort((a, b) => draftValue(P[b], P[b].pot) - draftValue(P[a], P[a].pot)).forEach((id, i) => (d.rank[id] = i + 1));
       // Picks two years out, unless the trading horizon already made them (it usually has: adding them
       // again duplicated every one of them).
-      {
-        const have = new Set(assets.map(a => a.id));
-        teams.forEach(t =>
-          [1, 2].forEach(rd => {
-            const id = Y + 2 + '-' + rd + '-' + t.tid;
-            if (!have.has(id) && !(rd === 1 && lostPick(s, Y + 2, t.tid))) assets.push({ id, yr: Y + 2, rd, orig: t.tid, owner: t.tid });
-          }),
-        );
-      }
+      assets.push(...newPicks(s, !!s.realPicks, Y + 2, teams, new Set(assets.map(pickKey))));
       // Expansion: any even number of new franchises (chosen from the franchise database or
       // designed in Settings) join now; the league can expand again later.
       let expanded = s.expanded,
@@ -6264,7 +6266,7 @@ export class Game {
       if (x && this.gamesPlayed(this.state) > 0) return x.n;
     }
     void T;
-    return slotDist(this, this.state, k.orig, k.yr).reduce((a, [sl, w]) => a + sl * w, 0);
+    return pickSlots(this, this.state, k).reduce((a, [sl, w]) => a + sl * w, 0);
   }
   // Team tid's read of a player's potential (potential.ts): its own staff's for its own players, its
   // scouts' (the league's read plus their miss; the budget buys accuracy) for everyone else. God Mode:
@@ -7153,18 +7155,12 @@ export class Game {
     return { tkMine: left(s.tkMine), tkTheirs: left(s.tkTheirs) };
   }
   // Every team's picks exist through the trading horizon (God Mode setting; default four drafts ahead), except firsts the
-  // league took away (pickRules.ts lostPick).
+  // league took away (pickRules.ts lostPick). In a league with the real traded picks, a new draft's belong to whoever has them.
   ensureAssets(s = this.state) {
     const H = pickHorizon(s),
-      have = new Set((s.assets || []).map(a => a.id)),
+      have = new Set<string>((s.assets || []).map(pickKey)),
       add: any[] = [];
-    for (let yr = this.Y + 1; yr <= this.Y + H; yr++)
-      s.teams.forEach(t =>
-        [1, 2].forEach(rd => {
-          const id = yr + '-' + rd + '-' + t.tid;
-          if (!have.has(id) && !(rd === 1 && lostPick(s, yr, t.tid))) add.push({ id, yr, rd, orig: t.tid, owner: t.tid });
-        }),
-      );
+    for (let yr = this.Y + 1; yr <= this.Y + H; yr++) add.push(...newPicks(s, !!s.realPicks, yr, s.teams, have));
     return add.length ? [...(s.assets || []), ...add] : s.assets;
   }
   aiMove(box, day, s) {
@@ -8325,12 +8321,14 @@ export class Game {
       const p = this.db.P[r.pid];
       return 'Draft rights: ' + p.name + ' (#' + r.n + ', ' + p.pos + ')';
     }
+    const pool = poolOf(this.state, k); // a share of several teams' picks: "2027 1st (better of BKN and HOU)"
     return (
       k.yr +
       ' ' +
       (k.rd === 1 ? '1st' : '2nd') +
-      (k.orig === k.owner ? '' : ' (via ' + T[k.orig].abbr + ')') +
-      (k.prot ? ' · ' + protLabel(k.prot) : '')
+      (pool ? ' (' + shareText(pool, k.at, t => T[t].abbr) + ')' : k.orig === k.owner ? '' : ' (via ' + T[k.orig].abbr + ')') +
+      (k.prot ? ' · ' + protLabel(k.prot) : '') +
+      (k.over != null && k.overTo !== k.owner ? ' · ' + T[k.overTo].abbr + ' gets it after No. ' + k.over : '')
     );
   }
   // force (God Mode only): the other team accepts and the league office approves no matter what.
@@ -8392,12 +8390,17 @@ export class Game {
             '\u201d',
         };
       // Picks change hands (with any protection you attached); swap rights are recorded.
-      const withProt = a => {
+      // by: who keeps it inside the protection, when it isn't the pick of the team trading it.
+      const withProt = (a, by) => {
         const pr = (s.tProt || {})[a.id];
-        return pr && !a.prot && a.rd === 1 ? { ...a, prot: pr, rolls: 0 } : a;
+        return pr && !a.prot && a.rd === 1 ? { ...a, prot: pr, rolls: 0, ...(by !== a.orig || a.pool ? { by } : {}) } : a;
       };
       const assets = s.assets.map(a =>
-        s.tkMine.includes(a.id) ? withProt({ ...a, owner: s.tTid }) : s.tkTheirs.includes(a.id) ? withProt({ ...a, owner: s.me }) : a,
+        s.tkMine.includes(a.id)
+          ? withProt({ ...a, owner: s.tTid }, s.me)
+          : s.tkTheirs.includes(a.id)
+            ? withProt({ ...a, owner: s.me }, s.tTid)
+            : a,
       );
       const swaps = [
         ...(s.swaps || []),
@@ -8430,7 +8433,7 @@ export class Game {
           .reverse()
           .find((e: any) => e.k === 'draft');
         if (dt) dt.tid = s.tTid;
-        const pu = (this.db as any).pickUsed?.[kid];
+        const pu = pickUsed(this, kid);
         if (pu) pu.tid = s.tTid;
       });
       const cap = { ...(s.cap || {}) },

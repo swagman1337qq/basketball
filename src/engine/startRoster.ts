@@ -13,6 +13,7 @@
 import type { Game } from './Game';
 import { teamRating } from './ratings';
 import { nums } from './cba';
+import { sharesOf, tied } from './pickPools';
 
 const tp = (p: any) => p.tpot ?? p.pot;
 // How stuck a roster is: weak top eight, old, paid far over its worth for years, no young upside.
@@ -180,9 +181,11 @@ export function hopelessPicks(g: Game, s: any, tids: number[]) {
     }
   };
   tids.forEach(mine => {
-    give(s.assets.find((a: any) => a.orig === mine && a.owner === mine && a.rd === 1 && a.yr === Y));
-    give(s.assets.find((a: any) => a.orig === mine && a.owner === mine && a.rd === 1 && a.yr === Y + 2));
-    give(s.assets.find((a: any) => a.orig === mine && a.owner === mine && a.rd === 2 && a.yr === Y + 1));
+    const own = (rd: number, yr: number) =>
+      s.assets.find((a: any) => a.orig === mine && a.owner === mine && a.rd === rd && a.yr === yr && !tied(s, a));
+    give(own(1, Y));
+    give(own(1, Y + 2));
+    give(own(2, Y + 1));
   });
 }
 
@@ -203,7 +206,9 @@ export function hopelessReport(g: Game, s: any, tid: number): string[] {
   const bad = ps.filter((p: any) => p.badDeal || (p.amt > g.fair(p.ovr) * 1.6 && p.exp > g.Y)).sort((a: any, b: any) => b.amt - a.amt);
   const owed = (s.assets || [])
     .filter((a: any) => a.orig === tid && a.owner !== tid && a.rd === 1)
-    .map((a: any) => a.yr + ' first (to ' + T[a.owner].abbr + ')');
+    .map((a: any) => ({ yr: a.yr, to: a.pool ? sharesOf(s, a.yr, 1, tid).map((x: any) => x.owner) : [a.owner] }))
+    .filter((x: any) => !x.to.includes(tid)) // a swap he has a share of isn't a pick he owes
+    .map((x: any) => x.yr + ' first (to ' + [...new Set<number>(x.to)].map(t => T[t].abbr).join(' or ') + ')');
   const kid = ps.filter((p: any) => p.age <= 24).sort((a: any, b: any) => tp(b) - tp(a))[0];
   const rank = 1 + T.filter((t: any) => teamRating(P, s.rosters[t.tid]) < teamRating(P, ids)).length;
   return [

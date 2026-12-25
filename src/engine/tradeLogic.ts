@@ -18,6 +18,7 @@ import type { Game } from './Game';
 import { playerTradeStatus } from './tradeStatus';
 import { checkTrade, nums, seasonMax, teamSalary } from './cba';
 import { expectedByRank } from './lottery';
+import { poolOf, poolTeams, resolvePool, tied, type PickPool } from './pickPools';
 import { protFactor } from './pickRules';
 import { decisionOverall, teamRating } from './ratings';
 import { agingPath } from './agingOutlook';
@@ -113,11 +114,46 @@ export function slotDist(g: Game, s: any, orig: number, yr: number): [number, nu
   const e = expectedSlots(g, s, Math.max(0, n))[orig] ?? (T + 1) / 2;
   return Z.map(([z, w]) => [cl(Math.round(e + z * sd), 1, T), w] as [number, number]);
 }
+// The same for a share of a pool of picks ("the better of Houston and Brooklyn", pickPools.ts): what comes out over a fixed
+// spread of outcomes for the teams in it. A share that would go to somebody else counts as a pick after the round's last.
+const OUTCOMES = 40,
+  SPREAD = [0.9116, 0.831, 0.7575, 0.6906, 0.6295, 0.5739, 0.5231], // steps that cover seven teams evenly (R-sequence)
+  zOf = (u: number) => (Math.pow(u, 0.135) - Math.pow(1 - u, 0.135)) / 0.1975; // a normal's quantile
+const SHARES = new WeakMap<object, Map<string, [number, number][][]>>();
+function shareDist(g: Game, s: any, p: PickPool): [number, number][][] {
+  let m = SHARES.get(s);
+  if (!m) SHARES.set(s, (m = new Map()));
+  const hit = m.get(p.id);
+  if (hit) return hit;
+  const n = Math.max(0, p.yr - g.Y),
+    T = s.teams.length,
+    e = expectedSlots(g, s, n),
+    sd = slotSd(g, s, n),
+    teams = poolTeams(p),
+    out = teams.map(() => new Map<number, number>());
+  for (let i = 1; i <= OUTCOMES; i++) {
+    const slot = new Map<number, number>();
+    teams.forEach((t, j) => slot.set(t, cl(e[t] + sd * zOf((0.5 + i * SPREAD[j % SPREAD.length]) % 1), 1, T) + j / 1e4));
+    const { seat, fired } = resolvePool(p, t => slot.get(t)!);
+    seat.forEach((t, at) => {
+      const x = fired.some(h => h.at === at && h.to != null) ? T + 1 : Math.round(slot.get(t)!);
+      out[at]?.set(x, (out[at].get(x) || 0) + 1 / OUTCOMES);
+    });
+  }
+  const res = out.map(x => [...x]);
+  m.set(p.id, res);
+  return res;
+}
+// Where a first could land: its team's, or a share of a pool.
+export function pickSlots(g: Game, s: any, k: any): [number, number][] {
+  const p = poolOf(s, k);
+  return p ? shareDist(g, s, p)[k.at] : slotDist(g, s, k.orig, k.yr);
+}
 // A pick's worth: expected over its slot distribution (protections included), discounted for years.
 export function pickWorth(g: Game, s: any, k: any) {
   if (k.rd !== 1) return 2.5;
   const n = k.yr - g.Y,
-    d = slotDist(g, s, k.orig, k.yr);
+    d = pickSlots(g, s, k);
   return (
     d.reduce((a, [slot, w]) => a + w * slotValue(slot) * protFactor(slot, k.prot), 0) *
     (n <= 0 ? 1 : n === 1 ? 0.92 : n === 2 ? 0.86 : 0.82)
@@ -209,7 +245,7 @@ const usedPick = (g: Game, s: any, a: any) =>
   a.yr === g.Y && (s.picks || []).some((x: any) => x.orig === a.orig && (x.rd || 1) === a.rd && x.pid) && !g.draftRights(a, s);
 export const tradablePicks = (g: Game, s: any, tid: number) =>
   (s.assets || []).filter(
-    (a: any) => a.owner === tid && a.yr >= g.Y && a.yr <= g.Y + pickHorizon(s) && !usedPick(g, s, a) && !g.draftRights(a, s),
+    (a: any) => a.owner === tid && a.yr >= g.Y && a.yr <= g.Y + pickHorizon(s) && !usedPick(g, s, a) && !g.draftRights(a, s) && !tied(s, a),
   );
 // Net gain for team tid: what it gets minus what it gives (its read of potential, its timeline, its
 // cap situation, its needs), less a small margin. ≥ 0 means it would say yes.

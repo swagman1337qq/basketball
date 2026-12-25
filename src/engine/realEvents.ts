@@ -1,13 +1,15 @@
 // What the league really did around the 2026-27 season, in leagues with real players (2026-12-24): the punishments of the
 // Clippers and the Bucks, and the two expansion teams, on their real dates (sources: docs/REAL_EVENTS.md). `openRealEvents`
 // applies what came before opening night when the league is made; `realEventsTick` looks once per simulated day for the rest.
-// s.realDone: the events that have happened. s.lostFirsts: { team: [years] }, first-round picks taken away for good
-// (pickRules.ts lostPick). p.barred: { tid, ruled }, a player his team may not trade, nor sign again once the league has ruled
-// (cba.ts barredFrom). cap[tid].fines: league fines (frontOffice.ts financesOf).
+// s.realDone: the events that have happened. s.lostFirsts: { team: [years] }, first-round picks taken away for good, by the
+// team whose pick it was (pickRules.ts lostPick); s.lostBy: { 'year-team': who had it }, when that's another team.
+// p.barred: { tid, ruled }, a player his team may not trade, nor sign again once the league has ruled (cba.ts barredFrom).
+// cap[tid].fines: league fines (frontOffice.ts financesOf).
 // A league from before this update gets what's still ahead of it, and what it has already passed this season.
 import type { Game } from './Game';
 import { money } from './frontOffice';
 import { addNotice, type Notice } from './preFA';
+import { newPicks } from './realPicks';
 import { addTx } from './txlog';
 import { GM_OPEN, ownerFields, realGm, type RealOwner } from './realStaff';
 import { SEAT_TID } from '../data/realTeams';
@@ -18,6 +20,7 @@ interface Ctx {
   s: any; // the state, read only (`teams` are the day's own copies)
   box: any; // rosters, cap and assets as the day leaves them
   lost: Record<number, number[]>; // s.lostFirsts to be
+  lostBy: Record<string, number>; // and s.lostBy
   log: (tid: number | null, text: string, pids?: number[]) => void; // the league's transactions (null: the league itself)
 }
 interface RealEvent {
@@ -31,17 +34,27 @@ export const JOIN_SEASON = 2030; // 2029-30: the new teams' first season
 const full = (s: any, tid: number) => s.teams[tid].region + ' ' + s.teams[tid].name,
   list = (a: (string | number)[]) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
 
-// Take away `n` first-round picks of a team, from draft `from` on. One it has traded already stays with its new owner, and the
-// team gives up its next one instead.
-function forfeit(x: Ctx, tid: number, from: number, n: number): number[] {
-  const yrs: number[] = [];
+// Take away `n` first-round picks of a team, one a draft from `from` on: its own, or when that one is traded away or shared
+// with other teams, one it had traded for (as the league took Indiana's 2029 first from the Clippers). With neither, the
+// team gives up a later one instead: a pick it has sold stays with its new owner.
+function forfeit(x: Ctx, tid: number, from: number, n: number): { yrs: number[]; note: string } {
+  const yrs: number[] = [],
+    theirs: string[] = [];
   for (let yr = from; yrs.length < n && yr < from + 20; yr++) {
-    const a = x.box.assets.find((k: any) => k.yr === yr && k.rd === 1 && k.orig === tid);
-    if (!a || a.owner === tid) yrs.push(yr);
+    const have = x.box.assets.filter((k: any) => k.yr === yr && k.rd === 1),
+      firsts = have.length ? have : newPicks(x.s, !!x.s.realPicks, yr, x.s.teams).filter(k => k.rd === 1), // a draft that hasn't joined the league yet
+      mine = firsts.filter((k: any) => k.owner === tid && !k.pool),
+      a = mine.find((k: any) => k.orig === tid) || mine.find((k: any) => k.prot == null);
+    if (!a) continue;
+    yrs.push(yr);
+    x.lost[a.orig] = [...(x.lost[a.orig] || []), yr];
+    if (a.orig !== tid) {
+      x.lostBy[yr + '-' + a.orig] = tid;
+      theirs.push('The ' + yr + ' one was ' + x.s.teams[a.orig].region + '’s.');
+    }
+    x.box.assets = x.box.assets.filter((k: any) => k.id !== a.id);
   }
-  x.lost[tid] = [...(x.lost[tid] || []), ...yrs];
-  x.box.assets = x.box.assets.filter((k: any) => !(k.rd === 1 && k.orig === tid && yrs.includes(k.yr)));
-  return yrs;
+  return { yrs, note: theirs.length ? ' ' + theirs.join(' ') : '' };
 }
 function fine(g: Game, x: Ctx, tid: number, amt: number) {
   const c = x.box.cap[tid] || {};
@@ -63,7 +76,7 @@ const EVENTS: RealEvent[] = [
       const t = SEAT_TID.LAC,
         me = g.isUser(x.s, t),
         nm = full(x.s, t),
-        yrs = forfeit(x, t, 2029, 5);
+        { yrs, note } = forfeit(x, t, 2029, 5);
       fine(g, x, t, 30);
       x.log(
         t,
@@ -76,7 +89,7 @@ const EVENTS: RealEvent[] = [
           'On September 2 the NBA ruled that the ' +
             nm +
             ' broke the salary cap rules: they helped Kawhi Leonard get paid by companies the team did business with. He has since left.',
-          (me ? 'You lose' : 'They lose') + ' five first-round picks (' + list(yrs) + ') and pay a $30M fine.',
+          (me ? 'You lose' : 'They lose') + ' five first-round picks (' + list(yrs) + ') and pay a $30M fine.' + note,
           'Owner Steve Ballmer is suspended for a year, business president Gillian Zucker for a year, and basketball president Lawrence Frank for six months. The league will watch the team’s books for five years.',
           ...(me
             ? ['This happened before you were the GM. Your job is safe, and the owner won’t hold the picks or the fine against you.']
@@ -95,7 +108,7 @@ const EVENTS: RealEvent[] = [
         me = g.isUser(x.s, t),
         nm = full(x.s, t),
         p = trent(g),
-        yrs = forfeit(x, t, 2031, 2),
+        { yrs, note } = forfeit(x, t, 2031, 2),
         his: string[] = [];
       fine(g, x, t, 15);
       if (p?.barred?.tid === t) {
@@ -141,7 +154,7 @@ const EVENTS: RealEvent[] = [
           'The NBA ruled that the ' +
             nm +
             ' broke the salary cap rules. In 2025 Gary Trent Jr. signed for less than he was worth, and the team promised him a bigger contract a year later. He got it in July: four years, $64M.',
-          (me ? 'You lose your' : 'They lose their') + ' first-round picks in ' + list(yrs) + ' and pay a $15M fine.',
+          (me ? 'You lose your' : 'They lose their') + ' first-round picks in ' + list(yrs) + ' and pay a $15M fine.' + note,
           ...his,
           'Jon Horst, the GM who made that deal, is suspended through August 31, 2027.' +
             (me ? ' You weren’t here then: your job is safe, and the owner won’t hold the picks or the fine against you.' : ''),
@@ -316,6 +329,7 @@ function happen(g: Game, s: any, box: any, lgLog: any[], day: number, due: RealE
     s,
     box,
     lost: { ...(s.lostFirsts || {}) },
+    lostBy: { ...(s.lostBy || {}) },
     log: (tid, text, pids) =>
       lgLog.unshift({ day, type: 'Team', teams: tid == null ? 'League' : s.teams[tid].abbr, ...(pids?.length ? { pids } : {}), text }),
   };
@@ -323,7 +337,7 @@ function happen(g: Game, s: any, box: any, lgLog: any[], day: number, due: RealE
     const mail = e.city && s.teams.some((t: any) => t.region === e.city) ? null : e.run(g, x);
     if (mail) notices = addNotice({ ...s, notices }, mail);
   }
-  return { lostFirsts: x.lost, realDone: [...(s.realDone || []), ...due.map(e => e.id)], notices };
+  return { lostFirsts: x.lost, lostBy: x.lostBy, realDone: [...(s.realDone || []), ...due.map(e => e.id)], notices };
 }
 // A new league with real players: what the league did over the summer, in the Mailbox on opening night.
 export function openRealEvents(g: Game) {

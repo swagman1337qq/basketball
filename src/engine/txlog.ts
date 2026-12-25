@@ -73,9 +73,16 @@ export function recordPick(g: Game, s: any, p: any, pk: { n: number; rd?: number
   addTx(g, s, p, { k: 'draft', tid, n: pk.n, rd, orig });
 }
 export const tradesOf = (g: Game): Trade[] => (g.db as any).trades || [];
-export const pickUsed = (g: Game, assetId: string) => ((g.db as any).pickUsed || {})[assetId] || null;
-// Every trade a pick changed hands in.
-export const pickTrades = (g: Game, assetId: string) => tradesOf(g).filter(t => t.aK.includes(assetId) || t.bK.includes(assetId));
+// A pick's key: 'year-round-original team'. That's its id, except for a share of several teams' picks (pickPools.ts), which
+// has the key of the pick it became on lottery night (db.pickAs).
+export const pickIs = (g: Game, id: string): string => (g.db as any).pickAs?.[id] || id;
+export const pickUsed = (g: Game, id: string) => ((g.db as any).pickUsed || {})[pickIs(g, id)] || null;
+const has = (g: Game, ids: string[], id: string) => ids.some(x => pickIs(g, x) === pickIs(g, id));
+// Every trade a pick changed hands in, and who sent it to whom.
+export const pickTrades = (g: Game, id: string): (Trade & { by: number; got: number })[] =>
+  tradesOf(g)
+    .filter(t => has(g, t.aK, id) || has(g, t.bK, id))
+    .map(t => (has(g, t.aK, id) ? { ...t, by: t.a, got: t.b } : { ...t, by: t.b, got: t.a }));
 
 // A short note on how a player came to this team, for roster rows: "#2 pick in 2027",
 // "Signed as a free agent in 2027", "Traded from NSH in 2028". A later extension or

@@ -1,3 +1,4 @@
+import { tied, tiedNote } from './pickPools';
 import { canOfferSwap } from './pickRules';
 // The collective bargaining agreement: salary cap, tax and aprons, every contract type
 // and signing mechanism, extensions, trades, waivers and the calendar that governs them.
@@ -1113,6 +1114,7 @@ export function checkTrade(g: Game, s: any, a: number, b: number, fromA: number[
       } else {
         const p = s.assets.find(p => p.id === id);
         if (!p || p.owner !== tid) errs.push('You cannot trade a pick you do not own.');
+        if (p && tied(s, p)) errs.push(tiedNote(s, p));
         if (p?.rd === 1 && (s.swaps || []).some(w => w.yr === p.yr && [w.from, w.to].includes(p.orig)))
           errs.push('This first is committed to an existing swap.');
       }

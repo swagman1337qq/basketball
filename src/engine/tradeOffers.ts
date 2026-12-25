@@ -5,6 +5,7 @@ import type { Game } from './Game';
 import { checkTrade } from './cba';
 import { mulberry32 } from './rng';
 import { pickHorizon } from './tradeLogic';
+import { tied } from './pickPools';
 import { excludesTrade, pickExcluded, playerExcluded } from './tradeExclusions';
 
 export interface Offer {
@@ -20,7 +21,7 @@ export interface Offer {
 const usedPick = (g: Game, s: any, a: any) =>
   a.yr === g.Y && s.picks.some((x: any) => x.orig === a.orig && (x.rd || 1) === a.rd && x.pid) && !g.draftRights(a, s);
 const assetsOf = (g: Game, s: any, tid: number) =>
-  s.assets.filter((a: any) => a.owner === tid && a.yr <= g.Y + pickHorizon(s) && !usedPick(g, s, a));
+  s.assets.filter((a: any) => a.owner === tid && a.yr <= g.Y + pickHorizon(s) && !usedPick(g, s, a) && !tied(s, a));
 
 // Every single, pair and trio from a roster, each alone or with a pick or two (plus picks alone).
 function combosOf(R: number[], picks: string[], seed: number) {

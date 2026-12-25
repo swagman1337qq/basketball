@@ -20,6 +20,12 @@ from all league and team activities; business president Gillian Zucker for a yea
 for six months without pay; five years of compliance checks. Leonard, now in Toronto, pays $700,000 (not in the game).
 [NBA release](https://www.nba.com/news/nba-investigation-findings-la-clippers)
 
+The 2029 pick is Indiana's: the Clippers had traded for it, and their own is in a swap with Philadelphia, which gets the better of the
+two. So Indiana has no pick in that first round, and the Clippers still have the worse of their own and Philadelphia's. Mail, the draft
+pages and Indiana's and the Clippers' lists of picks say so. (Leagues started before December 25, 2026 don't have the real traded picks:
+there the Clippers lose their own.)
+[CBS Sports](https://cbssports.com/nba/news/whats-next-kawhi-leonard-clippers-five-lingering-questions)
+
 ## The Bucks (Milwaukee Brewmasters)
 
 The NBA's decision: in June 2025 the team and Gary Trent Jr. agreed on a cheap 2025-26 contract in exchange for a bigger one later,
@@ -32,8 +38,9 @@ not in the game.) [NBA release](https://www.nba.com/news/nba-announces-penalties
 How the game applies it:
 
 - **Picks** that are gone are never created (`s.lostFirsts`, `pickRules.ts` `lostPick`): not in trades, no balls in the lottery, and the
-  first round is one pick shorter that year. A pick the team had already sold stays with its new owner, and the team gives up its next
-  one instead (only possible in a league started before December 24, 2026).
+  first round is one pick shorter that year. If the team's own first is traded away or shared with other teams (`docs/REAL_PICKS.md`), it
+  gives up one it had traded for (`s.lostBy`), as the Clippers do in 2029. If it has neither, it gives up its next one instead: a pick it
+  had already sold stays with its new owner.
 - **The fine** is in the books of 2026-27 (Finances: League fine). The owner judges you without it, and counts the lost firsts as if you
   still had them: it was the last GM's doing. That goes for his demands, his year-end letter and what gets you fired.
 - **Trent** (`p.barred`): from opening night until December 19 the team can't trade or extend him, because the league is looking into his

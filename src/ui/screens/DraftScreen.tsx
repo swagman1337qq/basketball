@@ -7,6 +7,7 @@ import { anRev, deptView, hasDept } from '../../engine/analytics';
 import { TraitFilter, byTrait } from '../TraitFilter';
 import { muted, Seg, usePaged } from '../kit';
 import { MockDrafts } from './MockDrafts';
+import { MyPicks } from './MyPicks';
 import { useScoutSelect } from '../ScoutSelect';
 import { useSearchFilter } from '../SearchFilter';
 import { LoadDraftClass } from '../LoadDraftClass';
@@ -30,6 +31,8 @@ type DraftPreferences = {
   selected?: number | null;
 };
 const DRAFT_PREFERENCES = new WeakMap<object, Map<number, DraftPreferences>>();
+// Your picks (every draft at once) stays open until you choose a draft.
+const PICKS_OPEN = new WeakSet<object>();
 
 export function DraftScreen({ vm }: { vm: VM }) {
   return <DraftBoard key={vm.ctx.s.dClass} vm={vm} />;
@@ -42,6 +45,12 @@ function DraftBoard({ vm }: { vm: VM }) {
   if (!classes) DRAFT_PREFERENCES.set(gm.db, (classes = new Map()));
   let remembered = classes.get(cls);
   if (!remembered) classes.set(cls, (remembered = { view: 'board', mode: '', page: 0, sort: null }));
+  const [picksOpen, setPicksOpen] = useState(PICKS_OPEN.has(gm.db)),
+    showPicks = (on: boolean) => {
+      if (on) PICKS_OPEN.add(gm.db);
+      else PICKS_OPEN.delete(gm.db);
+      setPicksOpen(on);
+    };
   const [confirmAutoDraft, setConfirmAutoDraft] = useState(false);
   const autoDraftDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -206,26 +215,43 @@ function DraftBoard({ vm }: { vm: VM }) {
         {(vm.dClasses || []).map((sg: any, i: number) => (
           <button
             key={i}
-            onClick={sg.onClick}
+            onClick={() => {
+              showPicks(false);
+              sg.onClick();
+            }}
             style={{
               all: 'unset',
               cursor: 'pointer',
               padding: '6px 14px',
               fontSize: '13px',
               whiteSpace: 'nowrap',
-              color: sg.color,
-              boxShadow: sg.ring,
+              color: picksOpen ? undefined : sg.color,
+              boxShadow: picksOpen ? undefined : sg.ring,
             }}
           >
             {sg.label}
           </button>
         ))}
       </div>
+      {!s.spectator && !s.unemployed && (
+        <button
+          type="button"
+          className={picksOpen ? 'btn btn-primary' : 'btn btn-secondary'}
+          aria-pressed={picksOpen}
+          onClick={() => showPicks(!picksOpen)}
+        >
+          Your picks
+        </button>
+      )}
       {(vm.pastDrafts || []).length > 0 && (
         <select
           className="input"
-          value={vm.dr.past ? vm.ctx.s.dClass : ''}
-          onChange={e => e.target.value && vm.ctx.gm.setState({ dClass: +e.target.value, adv: {} })}
+          value={vm.dr.past && !picksOpen ? vm.ctx.s.dClass : ''}
+          onChange={e => {
+            if (!e.target.value) return;
+            showPicks(false);
+            vm.ctx.gm.setState({ dClass: +e.target.value, adv: {} });
+          }}
           style={{ width: 'auto', fontSize: '13px', minHeight: 32 }}
           title="Every draft held in this league: who went where, and how they turned out"
         >
@@ -237,7 +263,9 @@ function DraftBoard({ vm }: { vm: VM }) {
           ))}
         </select>
       )}
-      <div style={{ flex: '1', color: vm.ctx.s.god ? GOD_PINK : 'var(--color-neutral-700)', fontSize: '12px' }}>{vm.dr.classNote}</div>
+      <div style={{ flex: '1', color: vm.ctx.s.god ? GOD_PINK : 'var(--color-neutral-700)', fontSize: '12px' }}>
+        {picksOpen ? '' : vm.dr.classNote}
+      </div>
       {vm.ctx.s.god && (
         <LoadDraftClass
           gm={vm.ctx.gm}
@@ -251,6 +279,13 @@ function DraftBoard({ vm }: { vm: VM }) {
       )}
     </div>
   );
+  if (picksOpen && !s.spectator && !s.unemployed)
+    return (
+      <section className="draft-board">
+        {head}
+        <MyPicks vm={vm} />
+      </section>
+    );
   if (vm.dr.past)
     return (
       <section className="draft-board">

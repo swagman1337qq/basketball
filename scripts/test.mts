@@ -88,6 +88,7 @@ const SCRIPTS = [
   'historicalClass',
   'realRoster',
   'realEvents',
+  'realPicks',
   'realStaff',
   'realDraft',
   'shotSense',

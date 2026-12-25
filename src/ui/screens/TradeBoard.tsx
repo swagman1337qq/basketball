@@ -267,9 +267,9 @@ function PickTable({ rows, vm, text, incoming = false }: { rows: any[]; vm: VM; 
             type="checkbox"
             aria-label={'Select ' + k.label}
             checked={!!k.mark}
-            disabled={k.excluded}
+            disabled={k.excluded || k.locked}
             onClick={e => e.stopPropagation()}
-            onChange={k.toggle}
+            onChange={k.toggle || (() => {})}
           />
           <input
             type="checkbox"
@@ -281,6 +281,12 @@ function PickTable({ rows, vm, text, incoming = false }: { rows: any[]; vm: VM; 
           <div className="trade-board-pick-text">
             <span style={{ fontStyle: k.swap ? 'italic' : undefined }}>{text(k.label)}</span>
             <span className="trade-board-sub">{text(k.proj)}</span>
+            {k.note && (
+              <span className="trade-board-sub">
+                {text(k.note)}
+                {k.locked && ' It can’t be traded until that’s settled.'}
+              </span>
+            )}
           </div>
           {k.prot && !incoming && (
             <select

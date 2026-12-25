@@ -8,7 +8,7 @@ import { acceptance } from '../src/engine/contracts';
 import { checkTrade, deadThis, describeContract, extWindow, signingMethods } from '../src/engine/cba';
 import { openFreeAgency } from '../src/engine/cbaFlow';
 import { financesOf, ownerReview } from '../src/engine/frontOffice';
-import { forfeitNote, takenNote } from '../src/engine/pickRules';
+import { forfeitNote, takenNote, takenYears } from '../src/engine/pickRules';
 import { expansionNotice, JOIN_SEASON, realExpansion } from '../src/engine/realEvents';
 import { loadRealRoster } from '../src/engine/realRoster';
 import { realOwner } from '../src/engine/realStaff';
@@ -17,6 +17,7 @@ import { mulberry32 } from '../src/engine/rng';
 
 const real = await loadRealRoster(),
   LAC = SEAT_TID.LAC,
+  IND = SEAT_TID.IND,
   MIL = SEAT_TID.MIL,
   EASY = { lineup: true, tactics: true, cap: true, fa: true, draft: true, fire: true, scouting: true, injuries: true };
 const league = (tid: number, extra: any = {}): any => {
@@ -31,7 +32,19 @@ const mails = (g: any, words: string) => (g.state.mail || []).filter((m: any) =>
 // League news you haven't read that holds the sim (a trade offer or an agent's call can be waiting too).
 const holding = (g: any) =>
   g.state.mail.filter((m: any) => m.league && (m.seq || 0) > (g.state.mailRead || 0) && g.mailNeedsAnswer(g.state, m)).length;
+// The drafts for which a team's own first exists, whoever has it (real leagues: many are traded, realPicks.ts).
 const firsts = (g: any, tid: number): number[] => g.state.assets.filter((a: any) => a.rd === 1 && a.orig === tid).map((a: any) => a.yr);
+// The same league as it was before the real traded picks: every team with its own, up to 2031.
+const ownPicks = (g: any, tids: number[] = g.state.teams.map((t: any) => t.tid)) =>
+  [2027, 2028, 2029, 2030, 2031].flatMap(yr =>
+    [1, 2].flatMap(rd => tids.map(tid => ({ id: yr + '-' + rd + '-' + tid, yr, rd, orig: tid, owner: tid }))),
+  );
+const withoutRealPicks = (g: any): any => {
+  delete g.state.realPicks;
+  delete g.state.pools;
+  g.setState({ assets: ownPicks(g) });
+  return g;
+};
 const trentOf = (g: any): any => Object.values(g.db.P).find((p: any) => p.rl && p.name === 'Gary Trent Jr.');
 // Skip to a day and simulate it (the games in between aren't played).
 const play = async (g: any, day: number) => {
@@ -46,13 +59,21 @@ const g0 = league(0);
   const s = g0.state,
     m = mails(g0, 'punished the Inglewood Kings')[0];
   assert.ok(m && m.stop && m.league && m.tone === 'info', 'the Clippers’ punishment is in the Mailbox');
-  assert.match(m.lines.join(' '), /They lose five first-round picks \(2029, 2030, 2031, 2032 and 2033\) and pay a \$30M fine/);
+  assert.match(
+    m.lines.join(' '),
+    /They lose five first-round picks \(2029, 2030, 2031, 2032 and 2033\) and pay a \$30M fine\. The 2029 one was Indiana’s\./,
+  );
   assert.doesNotMatch(m.lines.join(' '), /job/, 'the line about your job is only for their GM');
   assert.equal(g0.mailWaiting(), 1);
   await g0.sim(1);
   assert.equal(g0.state.day, s.day, 'it holds the sim until you read it');
   assert.equal(g0.mailWaiting({ ...g0.state, mailStop: 'none' }), 0, 'unless Settings says nothing stops the sim');
-  assert.deepEqual(firsts(g0, LAC), [2027, 2028], 'their firsts from 2029 on are gone');
+  // Their own 2029 first is in a swap with Philadelphia: the league took Indiana's, which they had traded for.
+  assert.deepEqual(firsts(g0, LAC), [2027, 2028, 2029], 'their own firsts from 2030 on are gone');
+  assert.deepEqual(firsts(g0, IND), [2027, 2028, 2030, 2031]);
+  assert.deepEqual(takenYears(s, LAC), [2029, 2030, 2031, 2032, 2033]);
+  assert.deepEqual(takenYears(s, IND), [], 'Indiana wasn’t punished');
+  assert.match(forfeitNote(s, 2029), /^No Indiana pick in the 2029 first round: the league took it away from the Inglewood Kings/);
   // The picks never come back as the years go by.
   const later = copy(g0);
   later.setState({ season: 2032 });
@@ -61,7 +82,7 @@ const g0 = league(0);
       ...new Set(
         later
           .ensureAssets()
-          .filter((a: any) => a.rd === 1 && a.orig === LAC && a.yr > 2028)
+          .filter((a: any) => a.rd === 1 && a.orig === LAC && a.yr > 2029)
           .map((a: any) => a.yr),
       ),
     ],
@@ -164,7 +185,7 @@ const g0 = league(0);
   assert.deepEqual(
     [firsts(w, LAC), firsts(w, MIL)],
     [
-      [2027, 2028],
+      [2027, 2028, 2029],
       [2027, 2028, 2029, 2030],
     ],
   );
@@ -173,24 +194,20 @@ const g0 = league(0);
 
 // ── A save from before this update, already in January, with Trent traded and an ING pick sold ──
 {
-  const g = copy(g0),
+  const g = withoutRealPicks(copy(g0)),
     p = trentOf(g),
     sold = { id: '2030-1-' + LAC, yr: 2030, rd: 1, orig: LAC, owner: 3 };
   delete p.barred;
   const st = g.state;
   delete st.realDone;
   delete st.lostFirsts;
+  delete st.lostBy;
   g.setState({
     mail: [],
     mailSeq: 0,
     mailRead: 0,
     cap: { ...st.cap, [LAC]: { ...st.cap[LAC], fines: undefined } },
-    assets: [
-      ...st.assets,
-      { ...sold, id: '2029-1-' + LAC, yr: 2029, owner: LAC },
-      sold,
-      { ...sold, id: '2031-1-' + LAC, yr: 2031, owner: LAC },
-    ],
+    assets: st.assets.map((a: any) => (a.id === sold.id ? sold : a)),
     rosters: { ...st.rosters, [MIL]: st.rosters[MIL].filter((id: number) => id !== p.id), 5: [...st.rosters[5], p.id] },
     tkTheirs: ['2029-1-' + LAC, '2027-1-' + LAC],
   });
@@ -204,7 +221,7 @@ const g0 = league(0);
 
 // ── A draft with two firsts missing ──
 {
-  const g = copy(g0),
+  const g = withoutRealPicks(copy(g0)),
     gone = [LAC, MIL];
   read(g);
   // A finished season: the Clippers last, the Bucks somewhere in the middle.
@@ -212,6 +229,7 @@ const g0 = league(0);
   g.setState((st: any) => ({
     day: 175,
     lostFirsts: Object.fromEntries(gone.map(t => [t, [2027]])),
+    lostBy: {},
     assets: st.assets.filter((a: any) => !(a.rd === 1 && a.yr === 2027 && gone.includes(a.orig))),
     teams: st.teams.map((t: any, i: number) => ({ ...t, w: wins(i), l: 82 - wins(i) })),
   }));

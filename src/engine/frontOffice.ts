@@ -5,6 +5,7 @@
 import { staffSeason } from './coachCareer';
 import { carousel } from './carousel';
 import { analyticsCost, anSeasonEnd } from './analytics';
+import { takenYears } from './pickRules';
 import { runCombine } from './workouts';
 import { hasStaff, notify, staffBudget, staffCost } from './staff';
 import type { Game } from './Game';
@@ -321,7 +322,7 @@ export function ownerReview(g: Game, s: any, tid: number) {
   const usedPick = a => a.yr === g.Y && s.picks.some(x => x.orig === a.orig && (x.rd || 1) === a.rd && x.pid);
   // Firsts the league took away aren't your doing: they count as if you still had them.
   const far = Math.max(...s.assets.map(a => a.yr)),
-    taken = (s.lostFirsts?.[tid] || []).filter((y: number) => y > g.Y && y <= far).length,
+    taken = takenYears(s, tid).filter(y => y > g.Y && y <= far).length,
     firsts = s.assets.filter(a => a.owner === tid && a.rd === 1 && !usedPick(a)).length + taken,
     profit = fin.net + fin.fines;
   const avgAge = ids.reduce((a, id) => a + P[id].age, 0) / Math.max(1, ids.length),

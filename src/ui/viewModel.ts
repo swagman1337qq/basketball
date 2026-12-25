@@ -1,3 +1,4 @@
+import { pickNotes, tied } from '../engine/pickPools';
 import { canOfferSwap, forfeitNote, inRound, takenNote, toggleTradePick } from '../engine/pickRules';
 import { tradePickLabel } from './tradePickLabel';
 import { simToDraftPick } from './draftDesk';
@@ -1246,8 +1247,10 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
           return q.age + ' · ' + est(q, 0) + '/' + est(q, 1);
         })()
       : projTxt(a),
+    note: pickNotes(s, a, s.me).join(' '), // what can still change about it (real trades: pickPools.ts)
+    locked: tied(s, a), // promised to somebody: can't be traded until that's settled
     ...box(s[key].includes(a.id)),
-    toggle: tog(key, a.id),
+    toggle: tied(s, a) ? undefined : tog(key, a.id),
   });
   // Used picks drop off, except on draft night: an AI team's pick that hasn't signed is his draft rights.
   const inH = a => a.yr <= gm.Y + pickHorizon(s); // the God Mode trading horizon (tradeLogic.ts)

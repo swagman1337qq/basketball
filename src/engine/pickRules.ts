@@ -8,22 +8,52 @@
 // A swap right (s.swaps: { yr, from, to }) lets team `to` trade its own first for team `from`'s
 // that year if `from`'s lands higher. Protections settle first, then swaps.
 //
+// Real trades (2026-12-25) say more: who a protected pick stays with when it isn't the team it came from (asset.by; in-game
+// trades set it too), what the other team gets instead (asset.alt), a pick that changes hands if it lands late (asset.over,
+// asset.overTo), and picks several teams share by where they land (s.pools). Those are in pickPools.ts; pools settle first.
+//
 // A first the league took away (s.lostFirsts, realEvents.ts) doesn't exist: it's never created, has no balls in the lottery,
-// and everyone behind it in the round moves up one, so a round can be shorter than the league.
+// and everyone behind it in the round moves up one, so a round can be shorter than the league. It's listed under the team
+// whose pick it was; s.lostBy ('yr-team' → team) says who had it, when that's somebody else.
 import type { Game } from './Game';
+import { calledIn, pickKey, settlePools, tied, type PickPool } from './pickPools';
 
 export const lostPick = (s: any, yr: number, tid: number): boolean => !!s?.lostFirsts?.[tid]?.includes(yr);
 // The teams with no first-round pick of their own in a draft, by league punishment, and a line saying so ('' for none).
 export const forfeited = (s: any, yr: number): number[] => s.teams.map((t: any) => t.tid).filter((t: number) => lostPick(s, yr, t));
 export const forfeitNote = (s: any, yr: number): string => {
-  const f = forfeited(s, yr).map(t => 'the ' + s.teams[t].region + ' ' + s.teams[t].name);
-  return f.length
-    ? 'No ' + yr + ' first-round pick for ' + f.join(' and ') + ': the league took ' + (f.length > 1 ? 'them' : 'it') + ' away.'
-    : '';
+  const all = forfeited(s, yr),
+    full = (t: number) => 'the ' + s.teams[t].region + ' ' + s.teams[t].name,
+    f = all.filter(t => s.lostBy?.[yr + '-' + t] == null).map(full);
+  return [
+    ...(f.length
+      ? ['No ' + yr + ' first-round pick for ' + f.join(' and ') + ': the league took ' + (f.length > 1 ? 'them' : 'it') + ' away.']
+      : []),
+    ...all
+      .filter(t => s.lostBy?.[yr + '-' + t] != null)
+      .map(
+        t =>
+          'No ' +
+          s.teams[t].region +
+          ' pick in the ' +
+          yr +
+          ' first round: the league took it away from ' +
+          full(s.lostBy[yr + '-' + t]) +
+          ', who had traded for it.',
+      ),
+  ].join(' ');
 };
+// The drafts in which the league has taken a first from this team, its own or one it had traded for.
+export const takenYears = (s: any, tid: number): number[] =>
+  [
+    ...(s.lostFirsts?.[tid] || []).filter((y: number) => s.lostBy?.[y + '-' + tid] == null),
+    ...Object.entries(s.lostBy || {})
+      .filter(([, who]) => who === tid)
+      .map(([k]) => +k.split('-')[0]),
+  ].sort((a, b) => a - b);
 // What the league has taken from one team, in the drafts still to come.
 export const takenNote = (s: any, yr: number, tid: number): string => {
-  const y = (s.lostFirsts?.[tid] || []).filter((x: number) => x >= yr);
+  const y = takenYears(s, tid).filter((x: number) => x >= yr);
   return y.length
     ? 'The league took away the ' +
         (y.length > 1 ? y.slice(0, -1).join(', ') + ' and ' + y.at(-1) : y[0]) +
@@ -65,69 +95,95 @@ export function settlePickRules(g: Game, s: any, picks: { n: number; rd: number;
   const Y = g.Y,
     T = s.teams,
     assets = s.assets.map((a: any) => ({ ...a })),
+    pools: PickPool[] = structuredClone(s.pools || []),
     log: any[] = [],
-    line = (abbr: string, text: string) => log.push({ day: s.day, type: 'Draft', teams: abbr, text });
+    line = (abbr: string, text: string) => log.push({ day: s.day, type: 'Draft', teams: abbr, text }),
+    num = new Map(picks.map(p => [p.rd + '-' + p.orig, p.n]));
+  // Shared picks: each share becomes a real pick. as: which one, by the share's id (txlog.ts).
+  settlePools(g, s, assets, pools, (rd, orig) => num.get(rd + '-' + orig) ?? Infinity, line);
+  const as: Record<string, string> = Object.fromEntries(
+    assets.filter((a: any) => a.yr === Y && a.id !== pickKey(a)).map((a: any) => [a.id, pickKey(a)]),
+  );
   const kept = new Set<number>(); // picks that stayed home under their protection: no swap can touch them
-  const first = (yr: number, orig: number) => assets.find((a: any) => a.yr === yr && a.rd === 1 && a.orig === orig);
-  picks
-    .filter(p => p.rd === 1)
-    .forEach(p => {
-      const a = first(Y, p.orig);
-      if (!a || !a.prot) return;
-      const prot = a.prot,
-        holder = a.owner;
-      delete a.prot;
-      if (holder === a.orig) return;
-      const who = T[a.orig].region + '’s',
-        to = T[holder].region;
-      if (p.n > prot) {
-        line(T[holder].abbr, who + ' first-round pick (' + protLabel(prot) + ') landed at No. ' + p.n + ' and conveys to ' + to);
-        return;
+  const first = (yr: number, orig: number) => assets.find((a: any) => a.yr === yr && a.rd === 1 && a.orig === orig && !a.pool);
+  picks.forEach(p => {
+    const a = assets.find((x: any) => x.yr === Y && x.rd === p.rd && x.orig === p.orig);
+    if (!a) return;
+    const rd = p.rd === 1 ? 'first' : 'second';
+    if (a.over != null) {
+      const { over, overTo } = a;
+      delete a.over;
+      delete a.overTo;
+      if (p.n <= over || a.owner === overTo) return;
+      line(T[overTo].abbr, T[a.orig].region + '’s ' + rd + '-round pick landed at No. ' + p.n + ' and goes to ' + T[overTo].region);
+      a.owner = overTo;
+      return;
+    }
+    if (!a.prot) return;
+    const prot = a.prot,
+      holder = a.owner,
+      home = a.by ?? a.orig, // the team that keeps it inside the protection
+      alt = a.alt,
+      rolls = (a.rolls || 0) + 1;
+    delete a.prot;
+    delete a.by;
+    delete a.alt;
+    if (holder === home) return;
+    const who = T[a.orig].region + '’s',
+      to = T[holder].region;
+    if (p.n > prot) {
+      line(T[holder].abbr, who + ' ' + rd + '-round pick (' + protLabel(prot) + ') landed at No. ' + p.n + ' and conveys to ' + to);
+      return;
+    }
+    a.owner = home; // protected: he keeps it
+    kept.add(a.orig);
+    const start = who + ' pick landed at No. ' + p.n + ', inside its ' + protLabel(prot) + ' range';
+    // A real trade says what comes instead.
+    if (alt) {
+      const got = calledIn(T, assets, pools, holder, alt);
+      line(
+        T[home].abbr,
+        start +
+          ': ' +
+          T[home].region +
+          ' keeps it' +
+          (got ? ' and ' + to + ' gets ' + got + ' instead.' : '; the obligation is extinguished.'),
+      );
+      return;
+    }
+    const nx = first(Y + 1, home);
+    if (nx && nx.owner === home && !nx.prot && !tied({ ...s, assets: assets.slice(), pools }, nx)) {
+      nx.owner = holder;
+      if (rolls <= MAX_ROLLS) {
+        nx.prot = prot;
+        nx.rolls = rolls;
       }
-      a.owner = a.orig;
-      kept.add(a.orig); // protected: he keeps it
-      const nx = first(Y + 1, a.orig),
-        rolls = (a.rolls || 0) + 1;
-      if (nx && nx.owner === a.orig && !nx.prot) {
-        nx.owner = holder;
-        if (rolls <= MAX_ROLLS) {
-          nx.prot = prot;
-          nx.rolls = rolls;
-        }
-        line(
-          T[a.orig].abbr,
-          who +
-            ' pick landed at No. ' +
-            p.n +
-            ', inside its ' +
-            protLabel(prot) +
-            ', so ' +
-            T[a.orig].region +
-            ' keeps it. ' +
-            to +
-            ' gets their ' +
-            (Y + 1) +
-            ' first instead' +
-            (rolls <= MAX_ROLLS ? ' (' + protLabel(prot) + ')' : ', unprotected') +
-            '.',
-        );
-      } else {
-        const sec = assets.find((x: any) => x.yr === Y + 1 && x.rd === 2 && x.orig === a.orig && x.owner === a.orig);
-        if (sec) sec.owner = holder;
-        line(
-          T[a.orig].abbr,
-          who +
-            ' pick landed at No. ' +
-            p.n +
-            ', inside its ' +
-            protLabel(prot) +
-            ': ' +
-            T[a.orig].region +
-            ' keeps it' +
-            (sec ? ' and ' + to + ' gets their ' + (Y + 1) + ' second-round pick instead.' : '; the obligation is extinguished.'),
-        );
-      }
-    });
+      line(
+        T[home].abbr,
+        start +
+          ', so ' +
+          T[home].region +
+          ' keeps it. ' +
+          to +
+          ' gets their ' +
+          (Y + 1) +
+          ' first instead' +
+          (rolls <= MAX_ROLLS ? ' (' + protLabel(prot) + ')' : ', unprotected') +
+          '.',
+      );
+    } else {
+      const sec = assets.find((x: any) => x.yr === Y + 1 && x.rd === 2 && x.orig === home && x.owner === home && !x.pool);
+      if (sec) sec.owner = holder;
+      line(
+        T[home].abbr,
+        start +
+          ': ' +
+          T[home].region +
+          ' keeps it' +
+          (sec ? ' and ' + to + ' gets their ' + (Y + 1) + ' second-round pick instead.' : '; the obligation is extinguished.'),
+      );
+    }
+  });
   const swaps: SwapRight[] = s.swaps || [];
   swaps
     .filter(w => w.yr === Y)
@@ -162,7 +218,7 @@ export function settlePickRules(g: Game, s: any, picks: { n: number; rd: number;
             ' wouldn’t help',
         );
     });
-  return { assets, swaps: swaps.filter(w => w.yr !== Y), log };
+  return { assets, swaps: swaps.filter(w => w.yr !== Y), pools: pools.filter(p => p.yr > Y), as, log };
 }
 
 // How much a protection takes off a pick's value to the team receiving it (the chance it lands
@@ -176,8 +232,9 @@ export function protFactor(slot: number, prot?: number) {
 // Only unencumbered, still-owned firsts can support this game's two-club swap.
 export function canOfferSwap(s: any, year: number, a: number, b: number) {
   return (
-    [a, b].every(t => s.assets.some(p => p.yr === year && p.rd === 1 && p.orig === t && p.owner === t && !p.prot)) &&
-    !(s.swaps || []).some(w => w.yr === year && [w.from, w.to].some(t => t === a || t === b))
+    [a, b].every(t =>
+      s.assets.some(p => p.yr === year && p.rd === 1 && p.orig === t && p.owner === t && !p.prot && !p.pool && !tied(s, p)),
+    ) && !(s.swaps || []).some(w => w.yr === year && [w.from, w.to].some(t => t === a || t === b))
   );
 }
 export function toggleTradePick(s: any, key: string, id: string) {

@@ -4,7 +4,8 @@
 import type { ReactNode } from 'react';
 import type { VM } from '../vm';
 import { Link, muted } from '../kit';
-import { pickTrades, pickUsed, tradesOf, type Trade, type Tx } from '../../engine/txlog';
+import { poolOf, shareText } from '../../engine/pickPools';
+import { pickIs, pickTrades, pickUsed, tradesOf, type Trade, type Tx } from '../../engine/txlog';
 
 export function TransactionsTab({ vm }: { vm: VM }) {
   const { gm, s, T, logo, open, openTeam } = vm.ctx,
@@ -45,22 +46,22 @@ export function TransactionsTab({ vm }: { vm: VM }) {
           <b style={{ fontWeight: 600 }}>{id.slice(5)} first-round swap rights</b>
         </span>
       );
-    const [yr, rd, orig] = id.split('-').map(Number),
-      used = pickUsed(gm, id);
+    const [yr, rd, orig] = pickIs(gm, id).split('-').map(Number),
+      used = pickUsed(gm, id),
+      a = s.assets.find((x: any) => x.id === id),
+      share = poolOf(s, a); // a share of several teams' picks, until the lottery
     const later = pickTrades(gm, id).filter(t => !after || t.id > after.id);
-    const lab = yr + ' ' + (rd === 1 ? '1st' : '2nd') + '-round pick (' + (T[orig]?.abbr || '?') + ')';
+    const whose = share ? shareText(share, a.at, t => T[t].abbr) : T[orig]?.abbr || '?';
+    const lab = yr + ' ' + (rd === 1 ? '1st' : '2nd') + '-round pick (' + whose + ')';
     return (
       <span>
         <b style={{ fontWeight: 600 }}>{lab}</b>
-        {later.map(t => {
-          const to = t.aK.includes(id) ? t.b : t.a;
-          return (
-            <span key={t.id} style={muted}>
-              {' '}
-              → traded to {T[to]?.abbr} ({t.date})
-            </span>
-          );
-        })}
+        {later.map(t => (
+          <span key={t.id} style={muted}>
+            {' '}
+            → traded to {T[t.got]?.abbr} ({t.date})
+          </span>
+        ))}
         {used ? (
           <>
             {' '}
@@ -115,7 +116,7 @@ export function TransactionsTab({ vm }: { vm: VM }) {
                 {via.map(t => (
                   <span key={t.id} style={muted}>
                     {' '}
-                    {T[t.aK.includes(id) ? t.a : t.b]?.abbr} → {T[t.aK.includes(id) ? t.b : t.a]?.abbr} ({t.date})
+                    {T[t.by]?.abbr} → {T[t.got]?.abbr} ({t.date})
                   </span>
                 ))}
               </>

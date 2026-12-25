@@ -3,7 +3,8 @@
 // results once it's drawn.
 import type { VM } from '../vm';
 import { h4Style, Link, muted, td, th } from '../kit';
-import { forfeitNote } from '../../engine/pickRules';
+import { pickNotes, poolOf, poolTeams, sharesOf, shareText } from '../../engine/pickPools';
+import { forfeitNote, protLabel } from '../../engine/pickRules';
 import { BALLS, FLOOR, TIER_LABEL, expectedPick, liveNo1, lotteryField, lotteryOdds, type LotTeam, type Tier } from '../../engine/lottery';
 
 const TIER_SHORT: Record<Tier, string> = { bottom: 'Bottom 3', out: 'Missed play-in', playin: 'Play-in 9/10', loser78: '7 v 8 loser' };
@@ -184,7 +185,7 @@ export function LotteryScreen({ vm }: { vm: VM }) {
           ],
           [
             'Protections and discipline',
-            'New trades can’t protect a pick top-12 to top-15, and the league can cut the odds, move the pick or fine a team caught tanking. (Picks in this league carry no protections.)',
+            'New trades can’t protect a pick top-12 to top-15, and the league can cut the odds, move the pick or fine a team caught tanking.',
           ],
         ].map(([h, b], i) => (
           <div
@@ -217,6 +218,39 @@ export function LotteryScreen({ vm }: { vm: VM }) {
     drawn = s.lotto && s.lotto.length && s.lotto[0].tier;
   const nameOf = (x: LotTeam) => (x.tid != null ? T[x.tid].region + ' ' + T[x.tid].name : 'Loser of ' + x.conf + ' 7 v 8');
   const owner = (t: number) => gm.owner2027(t, s.assets, 1);
+  // A pick that several teams share out by where it lands (pickPools.ts): who gets what.
+  const shares = (t: number) => sharesOf(s, gm.Y, 1, t),
+    shareOf = (a: any) => shareText(poolOf(s, a)!, a.at, t => T[t].abbr),
+    held = (t: number) => (shares(t).length ? shares(t).some(a => isMine(a.owner)) : isMine(owner(t)));
+  const pickNote = (t: number) => {
+    const sh = shares(t),
+      ow = owner(t);
+    if (!sh.length) {
+      const a = s.assets.find((x: any) => x.yr === gm.Y && x.rd === 1 && x.orig === t);
+      if (ow === t || !a) return null;
+      return { text: 'pick owned by ' + T[ow].abbr + (a.prot ? ', ' + protLabel(a.prot) : ''), title: pickNotes(s, a, s.me).join('\n') };
+    }
+    return {
+      text:
+        'swap with ' +
+        poolTeams(poolOf(s, sh[0])!)
+          .filter(x => x !== t)
+          .map(x => T[x].abbr)
+          .join(', '),
+      title: sh.map(a => T[a.owner].region + ' gets the ' + shareOf(a)).join('\n'),
+    };
+  };
+  // Your pick, or yours by a trade, or your own that somebody else has.
+  const myPick = (t: number) => {
+    const sh = shares(t).filter(a => isMine(a.owner)),
+      whose = isMine(t) ? 'Your own pick' : T[t].region + '’s pick';
+    if (sh.length) return whose + ': you get the ' + sh.map(shareOf).join(' and the ');
+    if (shares(t).length || !isMine(owner(t)))
+      return (
+        whose + ' goes to ' + [...new Set(shares(t).length ? shares(t).map(a => a.owner) : [owner(t)])].map(x => T[x].abbr).join(' or ')
+      );
+    return isMine(t) ? 'Your pick' : 'Your pick via ' + T[t].abbr;
+  };
   const teamCell = (x: LotTeam) => {
     if (x.tid == null)
       return (
@@ -231,14 +265,17 @@ export function LotteryScreen({ vm }: { vm: VM }) {
           ))}
         </span>
       );
-    const ow = owner(x.tid);
+    const note = pickNote(x.tid);
     return (
       <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center', whiteSpace: 'nowrap' }}>
         {logo(x.tid, 16)}
         <Link onClick={() => openTeam(x.tid!)}>{nameOf(x)}</Link>
-        {ow !== x.tid && (
-          <span style={{ fontSize: '11px', color: isMine(ow) ? 'var(--color-accent-700)' : 'var(--color-neutral-600)' }}>
-            pick owned by {T[ow].abbr}
+        {note && (
+          <span
+            title={note.title}
+            style={{ fontSize: '11px', color: held(x.tid) ? 'var(--color-accent-700)' : 'var(--color-neutral-600)' }}
+          >
+            {note.text}
           </span>
         )}
         {x.why.length > 0 && (
@@ -249,7 +286,7 @@ export function LotteryScreen({ vm }: { vm: VM }) {
       </span>
     );
   };
-  const mineRow = (x: LotTeam) => x.tid != null && (isMine(x.tid) || isMine(owner(x.tid)));
+  const mineRow = (x: LotTeam) => x.tid != null && (isMine(x.tid) || held(x.tid));
   const rows = f.teams.map((x, i) => {
     const o = odds[i],
       nz = o.map((p, k) => (p > 1e-9 ? k + 1 : 0)).filter(Boolean);
@@ -313,7 +350,7 @@ export function LotteryScreen({ vm }: { vm: VM }) {
             >
               {logo(r.x.tid!, 30)}
               <div>
-                <div style={{ fontSize: '11px', ...muted }}>{isMine(r.x.tid!) ? 'Your pick' : 'Your pick via ' + T[r.x.tid!].abbr}</div>
+                <div style={{ fontSize: '11px', ...muted }}>{myPick(r.x.tid!)}</div>
                 <div style={{ fontFamily: 'var(--font-heading)', fontSize: '20px' }}>
                   {pc(r.o[0]) || '0.0'}% for No. 1 · {(r.top4 * 100).toFixed(1)}% top 4
                 </div>

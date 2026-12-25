@@ -1,0 +1,93 @@
+/* Draft → Your picks: one card per draft; side by side on a wide screen, one below the other on a phone. */
+.my-picks {
+  container-type: inline-size;
+}
+.my-picks h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.my-picks-years {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  align-items: start;
+  margin-top: 14px;
+}
+.my-picks-years > section {
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-md);
+}
+.my-picks h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+.my-picks h4 {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--color-neutral-700);
+}
+.my-picks ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.my-picks li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+  padding: 9px 0;
+  border-top: 1px solid var(--color-divider);
+  font-size: 14px;
+}
+.my-picks li:first-child {
+  border-top: 0;
+}
+.my-picks-round {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  line-height: 1.25;
+}
+.my-picks-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.my-picks-text strong {
+  font-weight: 600;
+}
+.my-picks-sub {
+  display: block;
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--color-neutral-700);
+}
+/* Little room (a phone, with the menu open): the button goes below the text, which gets the whole width. */
+@container (max-width: 330px) {
+  .my-picks-years > section {
+    padding: 10px;
+  }
+  .my-picks li {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 6px;
+  }
+  .my-picks li .btn {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+@container (max-width: 200px) {
+  .my-picks-years > section {
+    padding: 8px 0;
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+  .my-picks li {
+    display: block;
+  }
+  .my-picks li .btn {
+    margin-top: 6px;
+    padding-inline: 10px;
+  }
+}

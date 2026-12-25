@@ -92,7 +92,8 @@ Loading a save never reapplies the list.
 `caps` has each team's cap sheet on opening night (`RealCaps`, `realCaps`): `hard` (hard-capped at `AP1` or `AP2`), `used` (cap room
 and exceptions spent this summer, in dollars), `baeLast` (the season it last used the bi-annual exception), `dead` (players waived:
 name, then what still counts each season from 2026–27) and `tpe` (trade exceptions: from whom, how much, when made). A one-year
-veteran minimum counts as the two-year one, as in the NBA. `picks` has the traded picks, which the game doesn't use yet.
+veteran minimum counts as the two-year one, as in the NBA. `picks` lists who owns which draft picks,
+in words; the game reads them from `src/data/realPicks.ts`, the same list as rules (`docs/REAL_PICKS.md`).
 
 ## Careers
 

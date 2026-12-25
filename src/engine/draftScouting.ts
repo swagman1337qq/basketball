@@ -1,7 +1,8 @@
 // Automatic draft research follows owned picks, while leaving room to know the
 // head of the class. Uses the draft board and existing pick projections only.
 import type { Game } from './Game';
-import { projStrength, slotDist } from './tradeLogic';
+import { poolOf, resolvePool } from './pickPools';
+import { pickSlots, projStrength } from './tradeLogic';
 
 export interface ScoutPick {
   year: number;
@@ -46,12 +47,14 @@ export function draftResearch(g: Game, s: any, tid: number): DraftResearch {
     if (current?.pid != null) continue;
     let slot: number;
     if (current) slot = current.n;
-    else if (rd === 1) slot = slotDist(g, s, a.orig, a.yr).reduce((sum, [v, w]) => sum + v * w, 0);
+    else if (rd === 1) slot = pickSlots(g, s, a).reduce((sum, [v, w]) => sum + v * w, 0);
     else {
       const yearsAhead = a.yr - g.Y;
       const strength = new Map<number, number>(s.teams.map((t: any) => [t.tid, projStrength(g, s, t.tid, yearsAhead)]));
       const teams = s.teams.slice().sort((a: any, b: any) => strength.get(a.tid)! - strength.get(b.tid)! || a.tid - b.tid);
-      slot = n + teams.findIndex((t: any) => t.tid === a.orig) + 1;
+      const at = (tid: number) => n + teams.findIndex((t: any) => t.tid === tid) + 1,
+        pool = poolOf(s, a);
+      slot = at(pool ? resolvePool(pool, at).seat[a.at] : a.orig);
     }
     if (slot > 0 && Number.isFinite(slot))
       picks.push({ year: a.yr, slot: Math.round(slot), round: rd, exact: a.yr === g.Y && !!current && exact });
