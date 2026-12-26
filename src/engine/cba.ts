@@ -371,7 +371,12 @@ export function setCap(s: any, tid: number, patch: any) {
   return { ...(s.cap || {}), [tid]: { ...((s.cap || {})[tid] || {}), ...patch } };
 }
 
-export function deadThis(g: Game, s: any, tid: number, season = g.Y) {
+// The season a team's payroll is for: once free agency opens, the next one (its contracts: Game.capHit).
+export const paySeason = (g: Game, s: any): number => (s?.phase === 'fa' ? g.Y + 1 : g.Y);
+// What the team still owes players it waived. (Until 2026-12-26 it stayed on the season just played all summer: waiving a
+// player in July freed his whole salary until opening night, and a hard-capped team whose dead money went up couldn't fill
+// its roster.)
+export function deadThis(g: Game, s: any, tid: number, season = paySeason(g, s)) {
   return capState(s, tid).dead.reduce((a, d) => a + (d.amts?.[season] || 0), 0);
 }
 

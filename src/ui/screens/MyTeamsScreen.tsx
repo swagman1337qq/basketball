@@ -14,7 +14,7 @@ export function MyTeamsScreen({ vm }: { vm: VM }) {
     <>
       <p style={{ ...muted, margin: '0 0 16px' }}>
         You run {s.managed.length} franchise{s.managed.length === 1 ? '' : 's'}. The one on screen is highlighted; switch to manage another.
-        Each club keeps its own tactics, budget, scouts, training and log.
+        Each club keeps its own way to play, budget, scouts, training and log.
         {s.managed.length > 1 ? ' Resigning from a club hands it to the AI, which runs it by its owner’s archetype.' : ''}
       </p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(340px,1fr))', gap: '18px', marginBottom: '28px' }}>

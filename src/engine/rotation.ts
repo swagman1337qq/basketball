@@ -127,3 +127,64 @@ export function rotationPlan(men: RotMan[], slots: number[]): RotPlan {
   order.forEach((m, i) => (minutes[m.id] = +mins[i].toFixed(1)));
   return { order: [...idx.slice(0, 5), ...bench].map(i => order[i].id), minutes };
 }
+
+// The same minutes under a lineup style (2026-12-26). Small ball wants one big man on the floor: each guard and wing in the
+// rotation plays up to `more` minutes longer, and the big men furthest down the bench make room, until they have 48 minutes
+// between them. Two big men want 96: each big man in the rotation plays up to `more` minutes longer, and the guards and wings
+// with the smallest roles make room. Once those minutes are used up the team plays on as it would without a style: nobody
+// plays far past his plan for it, and nobody comes off the end of the bench. Before, the styles only swapped men during the
+// game, whatever the plan said: small ball took as much from a star center as from the third big man (38 minutes → 23), with
+// two big men a 30-minute center played 43 and a backup 38, and the end of the bench made up the rest. Minutes you set by
+// hand stay as they are.
+export const LINEUP_MINUTES = {
+  more: 6, // the most a style adds to anybody's minutes
+  top: 40, // …and only up to here
+};
+export interface StyleMan {
+  target: number;
+  grp: string;
+  manual?: boolean; // minutes set by hand
+  limit?: number; // the most he can play tonight
+}
+export function lineupMinutes(men: StyleMan[], lineup?: string): number[] {
+  const t = men.map(m => m.target);
+  if (lineup !== 'Small ball' && lineup !== 'Two big men') return t;
+  const small = lineup === 'Small ball',
+    { more, top } = LINEUP_MINUTES,
+    room = (i: number) => Math.min(more, Math.max(0, Math.min(top, men[i].limit ?? top) - t[i])),
+    all = men.map((_, i) => i),
+    rot = all.filter(i => !men[i].manual && t[i] > 0),
+    bigs = rot.filter(i => men[i].grp === 'B'),
+    others = rot.filter(i => men[i].grp !== 'B'),
+    now = all.reduce((a, i) => a + (men[i].grp === 'B' ? t[i] : 0), 0), // the big men's minutes in the plan
+    [up, down] = small ? [others, bigs] : [bigs, others],
+    rooms = up.map(room),
+    most = rooms.reduce((a, r) => a + r, 0),
+    move = Math.min(
+      Math.max(0, small ? now - 48 : 96 - now),
+      most,
+      down.reduce((a, i) => a + t[i], 0),
+    );
+  if (!(move > 0)) return t;
+  up.forEach((i, j) => (t[i] += (move * rooms[j]) / most));
+  if (small) {
+    let due = move;
+    for (const i of down.sort((a, b) => t[a] - t[b])) {
+      const m = Math.min(t[i], due);
+      t[i] -= m;
+      due -= m;
+    }
+  } else
+    for (let k = 0, due = move; k < 4 && due > 0.01; k++) {
+      const w = (i: number) => (t[i] > 0 ? Math.max(2, top - t[i]) : 0),
+        sum = down.reduce((a, i) => a + w(i), 0),
+        ask = due;
+      if (!(sum > 0)) break;
+      for (const i of down) {
+        const m = Math.min(t[i], (ask * w(i)) / sum);
+        t[i] -= m;
+        due -= m;
+      }
+    }
+  return t;
+}

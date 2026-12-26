@@ -1,6 +1,6 @@
 # Basketball Manager
 
-A single-player basketball GM and head-coach sim that runs entirely in your browser. Run one club or any number of the 30 (15 per conference): set the rotation and tactics, trade, sign free agents, scout the world and draft, develop young players, and keep your owner happy, season after season, through a play-in, an East/West playoff bracket, awards, and a job market that can fire or hire you.
+A single-player basketball GM and head-coach sim that runs entirely in your browser. Run one club or any number of the 30 (15 per conference): set the rotation and how your team plays, trade, sign free agents, scout the world and draft, develop young players, and keep your owner happy, season after season, through a play-in, an East/West playoff bracket, awards, and a job market that can fire or hire you.
 
 `docs/FEATURE_MAP.md` is the one-page overview: how the pieces fit, the season loop, every feature area with its screens and code, and a checklist of known issues. `docs/SPEC_STATUS.md` walks through the full feature spec point by point and says where each piece lives.
 
@@ -70,7 +70,7 @@ src/
   db/saves.ts            IndexedDB save slots, export/import
   ui/viewModel.ts        turns game state into the values each screen renders
   ui/GMView.tsx          app chrome: the three shells (Almanac / Broadsheet / Desk), phase bar, modals
-  ui/screens/*.tsx       one file per screen (Dashboard, Roster, Tactics, Career, League editor, …)
+  ui/screens/*.tsx       one file per screen (Dashboard, Roster, Depth chart, Career, League editor, …)
   ui/modals/*.tsx        player profile (with Development/Comparison tabs and the God Mode editor),
                          team, list and confirm dialogs
   ui/live/               Live Game viewer: scoreboard, box score, play-by-play
@@ -82,4 +82,4 @@ src/
 
 Every game in the league, whether watched, quick-simmed, AI vs AI, play-in or playoffs, is simulated possession by possession; box scores are summed into per-season stat rows, and the averages shown everywhere are totals ÷ games played. Screens only render values from the view model (or read the engine directly in the hand-written screens) and call its handlers.
 
-`state.managed` lists the franchises you run and `state.me` is the one on screen; each club's tactics, budget, scouts, training and inbox live in `state.clubs` while it's off screen.
+`state.managed` lists the franchises you run and `state.me` is the one on screen; each club's style of play, budget, scouts, training and inbox live in `state.clubs` while it's off screen.

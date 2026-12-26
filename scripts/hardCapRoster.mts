@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { Game } from '../src/engine/Game';
 import { fillRoster, acceptQualifyingOffers } from '../src/engine/cbaFlow';
-import { nums, stdIds, teamSalary, checkTrade, tradeHit } from '../src/engine/cba';
+import { deadThis, nums, stdIds, teamSalary, checkTrade, tradeHit } from '../src/engine/cba';
+import { waivePlayer } from '../src/engine/contracts';
 import { mulberry32 } from '../src/engine/rng';
 
 function fixture(rule: 'classic' | 'aprons', hard: 'AP1' | 'AP2' | null, count: number) {
@@ -135,6 +136,26 @@ test('trade preserves pending qualifying offers as well as minimum spots', () =>
   const projected = g.capHit(p);
   assert.equal(projected, +(13.37 + 13.37 * 0.05).toFixed(2), 'projected at the cent');
   assert.equal(projected, g.salAt(p, g.Y + 1), 'equal to the salary the rollover stores');
+}
+// A summer's payroll counts what the team owes next season to players it waived (2026-12-26: it counted the season just
+// played, so waiving a player in July freed his whole salary until opening night, and a hard-capped team whose dead money
+// went up that fall opened the season with 11 to 13 players).
+{
+  Math.random = mulberry32(6);
+  const g: any = Game.create(6, [0], { spectate: true }),
+    s = g.state,
+    p = g.db.P[s.rosters[4].find((id: number) => g.db.P[id].amt > 8)];
+  Object.assign(p, { exp: g.Y + 2, raise: 0.05, raiseBase: p.amt, capOverride: undefined, inc: [], opt: undefined });
+  delete p.signed;
+  s.phase = 'fa';
+  s.cap[4] = { ...s.cap[4], dead: [{ pid: 1, name: 'Waived before', amts: { [g.Y]: 2, [g.Y + 1]: 3 }, mode: 'waive', season: g.Y }] };
+  const box: any = { rosters: { ...s.rosters }, fa: [...s.fa], cap: { ...s.cap }, overseas: [] },
+    pay = (phase: string) => teamSalary(g, { ...s, rosters: box.rosters, cap: box.cap, phase }, 4),
+    before = pay('fa');
+  waivePlayer(g, s, box, 4, p, 'waive', 0, false);
+  assert.equal(pay('fa'), before, 'waiving a player with next season guaranteed frees no room in the summer');
+  assert.equal(deadThis(g, s, 4), 3, 'free agency counts next season’s dead money');
+  assert.equal(deadThis(g, { ...s, phase: 'regular' }, 4), 2, 'the season counts its own');
 }
 assert.equal(failures.length, 0, failures.join('; '));
 console.log('hard-cap roster and qualifying-offer checks passed');

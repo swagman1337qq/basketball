@@ -7,8 +7,9 @@
 // never inflates league stats. These formulas are engine code, not save data: nothing in
 // God Mode can edit them.
 
-import { tacticEffects, type TacFx, type Tactics } from './tactics';
-import { gamePlan, liveTactics, type CoachPlan, type CoachWay, type LiveMemory, type TacKey } from './coach';
+import { tacticEffects, type LeanNorms, type TacFx, type Tactics } from './tactics';
+import { gamePlan, liveTactics, type CoachPlan, type CoachWay, type LiveMemory } from './coach';
+import { lineupMinutes } from './rotation';
 import { roleRamp } from '../data/world';
 import { dunkEff } from './ratings';
 import { assignJobs, jobCosts, leastLost, type JobGap } from './jobs';
@@ -571,6 +572,7 @@ export interface Norms {
   quick?: number; // the league's typical speed and quickness (each team's top eight), the zero point for team tempo
   rimFg?: number; // the league's typical Mid-range rating on shots at the rim (MID_THREAT)
   creL?: number; // the league's typical lineup creation (lineupCre over each team's rotation)
+  lean?: LeanNorms; // what each offense leans on: the typical team and the spread around it (tactics.ts leanNorms)
 }
 export const DEFAULT_NORMS: Norms = {
   season: 0,
@@ -725,6 +727,7 @@ export interface SimPlayer {
   jobs?: JobGap[]; // what he loses at each of the five jobs on the floor (jobs.ts); absent: nothing anywhere
   moved?: number; // moved by hand to a position that isn't his: that's the job he does, and this is what he costs with the ball there (ratings.ts asListed; what he can't guard is already in `r`)
   target: number; // minutes per 48 the coach wants him to play
+  limit?: number; // tonight's minutes limit on the way back from a long injury (injuryReturn.ts): no lineup style goes past it
   manual?: boolean; // you set his minutes by hand (Roster: Manual): a lineup style doesn't push him far past them
 }
 export interface FourFactors {
@@ -739,14 +742,13 @@ export interface SimTeam {
   abbr: string;
   rec: string;
   players: SimPlayer[];
-  tactics?: Tactics | null;
-  situ?: { lead?: Tactics | null; trail?: Tactics | null } | null;
+  tactics?: Tactics | null; // what its GM has set himself ({}: nothing); its coaching staff runs the rest (coach.ts). null: no tactics at all (tests, other leagues)
   ff?: FourFactors; // season Four Factors (regressed early on) for the clutch tiebreaker
   chem?: number; // locker room 0–100: a good room shoots a little better, a toxic one worse
   tempo?: number; // an extra pace multiplier on its trips' length (unused now that every team's staff sets the pace)
-  aiKeys?: TacKey[]; // the settings its coaching staff runs (coach.ts); the rest come from `tactics` as set
   coach?: number; // the staff's quality, 0.35–0.95 (coach.ts coachQuality): how often it makes its reads
   way?: CoachWay | null; // an AI head coach's own way (coach.ts withWay): his pace and focus
+  by?: number | null; // who makes the calls (a coach's id; coach.ts beliefs)
   stO?: number; // your assistant coaches' edge on offense: shot quality (staff.ts staffFx, a few tenths of a percent)
   stD?: number; // and on defense: the opponent's shot quality, down
 }
@@ -1031,6 +1033,7 @@ export function foulsOnPurpose(lead: number, t: number): number {
 const SHOT_CLOCK = 24; // no trip takes longer (until 2026-12-25 a slow team's could: about one every two games, up to 29 seconds)
 const SUB_MARGIN = 285; // seconds ahead of his minutes target before a bench player comes in
 export const SUB = { fit: 25 }; // seconds he waits, or hurries, for each point the change costs or saves in men out of position (jobs.ts)
+const STYLE_PAST = 60; // seconds past his minutes from which a lineup style doesn't bring a man in (shape)
 
 interface DefensiveExecution extends DefensiveWorkload {
   capacity: number;
@@ -1265,11 +1268,18 @@ export class GameSim {
     // Each coaching staff's plan for tonight's opponent (coach.ts).
     (['home', 'away'] as Side[]).forEach(k => {
       const T = this.teams[k];
-      if (T.aiKeys?.length)
-        this.plan[k] = gamePlan(T.players, this.teams[other(k)].players, T.coach ?? 0.65, Math.random, this.norms.quick, T.way);
+      if (T.tactics)
+        this.plan[k] = gamePlan(T.players, this.teams[other(k)].players, T.coach ?? 0.65, {
+          norms: this.norms,
+          way: T.way,
+          by: T.by,
+          own: T.tactics,
+        });
     });
     (['home', 'away'] as Side[]).forEach(k => {
+      const minutes = lineupMinutes(this.teams[k].players, this.plan[k]?.base.lineup);
       this.teams[k].players.forEach((p, i) => {
+        this.minutes.set(p, minutes[i]);
         const use = usageRaw(p),
           rel = use / this.norms.usage;
         const prof = shotProfile(p, this.norms),
@@ -1350,6 +1360,10 @@ export class GameSim {
     return over ? 0.55 : 0.8;
   }
 
+  // Tonight's minutes targets: the coach's plan, moved to fit the lineup style (rotation.ts lineupMinutes).
+  private minutes = new Map<SimPlayer, number>();
+  private target = (p: SimPlayer) => this.minutes.get(p) ?? p.target;
+
   // Who is on the floor for the coming trip: minute targets, foul trouble, clutch and garbage time.
   private rotate(k: Side) {
     const S = this[k],
@@ -1373,7 +1387,7 @@ export class GameSim {
         : (rem < 300 && -lead >= 26) || (rem < 180 && -lead >= 20) || (rem < 90 && -lead >= 15);
     if (garbage) {
       // garbage time
-      const deep = ps.slice(5).sort((a, b) => a.target - b.target);
+      const deep = ps.slice(5).sort((a, b) => this.target(a) - this.target(b));
       this.on[k] = (deep.length >= 5 ? deep : [...deep, ...ps.slice(0, 5)]).slice(0, 5);
       return;
     }
@@ -1382,7 +1396,7 @@ export class GameSim {
         k,
         ps
           .slice()
-          .sort((a, b) => b.target - a.target)
+          .sort((a, b) => this.target(b) - this.target(a))
           .slice(0, 5),
         ps,
       );
@@ -1398,7 +1412,7 @@ export class GameSim {
     // and never in the 4th).
     const trouble = (p: SimPlayer) => this.q <= 4 && S.box[p.id].pf > this.q && !(this.q === 4 && this.t < 360);
     const deficit = (p: SimPlayer) =>
-      (p.target * 60 * el) / 2880 - S.box[p.id].min * 60 - (trouble(p) ? 900 : 0) - Math.max(0, 66 - (this.en.get(p) ?? 100)) * 8; // a gassed player sits (2026-10-17: from 66, was 72 × 10 s: stars play star minutes)
+      (this.target(p) * 60 * el) / 2880 - S.box[p.id].min * 60 - (trouble(p) ? 900 : 0) - Math.max(0, 66 - (this.en.get(p) ?? 100)) * 8; // a gassed player sits (2026-10-17: from 66, was 72 × 10 s: stars play star minutes)
     let on = this.on[k].filter(p => ps.includes(p));
     for (const p of ps) if (on.length < 5 && !on.includes(p)) on.push(p);
     // The change most due, a little sooner when it leaves a better-fitting five on the floor and a little later when a
@@ -1453,64 +1467,49 @@ export class GameSim {
     return v;
   }
 
-  // Lineup style: small ball keeps at most one big on the floor, twin towers two when available.
-  // In the run of play the swaps follow the minutes (`need`: how far behind his minutes target each
-  // player is): the big most due for minutes comes in for the wing least due, so every big on the roster
-  // shares the time instead of the starter being sent straight back in (a 20-minute big played 46 a night
-  // under Twin towers while two healthy bigs sat). Without `need` (the second-half and closing lineups)
-  // they follow the targets.
+  // Lineup style: small ball keeps one big man on the floor, two big men keeps two there, as long as the men it needs have
+  // minutes left (tonight's plan gives them the minutes the style needs: rotation.ts lineupMinutes). In the run of play the
+  // swaps follow those minutes (`need`: how far behind them each player is): with two big men the one most due comes in for
+  // the guard or wing least due, with small ball it's the other way round, but nobody is brought in past his minutes for it,
+  // or from outside the rotation (2026-12-26: with two big men on the roster both played about 40). Without `need` (the
+  // second-half and closing lineups) they follow the targets.
   private shape(k: Side, on: SimPlayer[], ps: SimPlayer[], need?: (p: SimPlayer) => number) {
-    // The extra minutes a lineup style needs go to the players on automatic minutes first.
     const lu = this.teams[k].tactics ? this.tac(k).lineup : null;
-    if (lu !== 'Small ball' && lu !== 'Twin towers') return on;
-    const nb0 = on.filter(p => p.grp === 'B').length;
-    if ((lu === 'Small ball' && nb0 <= 1) || (lu === 'Twin towers' && nb0 >= 2)) return on; // already the right shape
+    if (lu !== 'Small ball' && lu !== 'Two big men') return on;
+    const big = (p: SimPlayer) => p.grp === 'B',
+      small = lu === 'Small ball',
+      wanted = small ? (p: SimPlayer) => !big(p) : big, // who comes in for the style
+      off = (five: SimPlayer[]) => (small ? five.filter(big).length - 1 : 2 - five.filter(big).length); // swaps still to make
+    if (off(on) <= 0) return on; // already the right shape
     // A player on minutes you set is first in line while he's short of them and last once he has them (2026-10-18:
     // a lineup style used to sit a manual 42-minute center at 28).
     const ow = new Map<SimPlayer, number>(
       ps.map(p => {
         const d = need ? need(p) : 0;
-        return [p, need ? d + (p.manual ? (d > 0 ? 1e5 : -1e5) : 0) : p.target];
+        return [p, need ? d + (p.manual ? (d > 0 ? 1e5 : -1e5) : 0) : this.target(p)];
       }),
     );
     const due = (a: SimPlayer, b: SimPlayer) => ow.get(b)! - ow.get(a)!; // most due first
-    const big = (p: SimPlayer) => p.grp === 'B';
-    for (let guard = 0; guard < 3; guard++) {
-      const nb = on.filter(big).length,
-        bench = ps.filter(p => !on.includes(p));
-      if (lu === 'Small ball' && nb > 1) {
-        const inP = bench.filter(p => !big(p)).sort(due)[0];
-        if (!inP) break;
-        const outP = on.filter(big).sort(due).pop();
-        on = on.map(p => (p === outP ? inP : p));
-      } else if (lu === 'Twin towers' && nb < 2) {
-        const inP = bench.filter(big).sort(due)[0];
-        if (!inP) break;
-        const outP = on
-          .filter(p => !big(p))
-          .sort(due)
-          .pop();
-        if (!outP) break;
-        on = on.map(p => (p === outP ? inP : p));
-      } else break;
+    for (let guard = 0; guard < 3 && off(on) > 0; guard++) {
+      const inP = ps.filter(p => !on.includes(p) && wanted(p) && (this.target(p) > 0 || !need)).sort(due)[0];
+      if (!inP || (need && ow.get(inP)! < -STYLE_PAST)) break;
+      const outP = on
+        .filter(p => !wanted(p))
+        .sort(due)
+        .pop();
+      if (!outP) break;
+      on = on.map(p => (p === outP ? inP : p));
     }
     return on;
   }
 
   plan: Partial<Record<Side, CoachPlan>> = {};
   mem: Record<Side, LiveMemory> = { home: { cp: -1, def: null }, away: { cp: -1, def: null } };
-  // Tactics in force for a side right now: the settings you set (and your situational presets, late in
-  // games), and for the rest the coaching staff's call for this trip (coach.ts liveTactics).
+  // Tactics in force for a side right now: tonight's plan (what the GM has set himself is in it) and the staff's call for
+  // this trip (coach.ts liveTactics).
   tac(k: Side): Tactics {
-    const T = this.teams[k],
-      lead = this[k].pts - this[other(k)].pts;
-    let t: Tactics = T.tactics || {};
-    if (T.situ && this.q >= 4 && this.t < 300) {
-      if (lead >= 6 && T.situ.lead) t = { ...t, ...T.situ.lead };
-      if (lead <= -6 && T.situ.trail) t = { ...t, ...T.situ.trail };
-    }
     const plan = this.plan[k];
-    if (!plan || !T.aiKeys?.length) return t;
+    if (!plan) return {};
     const key = (this.home.poss + this.away.poss) * 16 + this.q,
       c = this.tacCache[k]; // one call per side per trip
     if (c && c.key === key) return c.t;
@@ -1528,17 +1527,15 @@ export class GameSim {
       };
     const m = this.mem[k],
       before = m.note;
-    const live: any = liveTactics(
+    const t = liveTactics(
       plan,
-      { q: this.q, t: this.t, lead, oppOn: this.on[other(k)] || [], oppBox: ob, ftPct: p => this.ftPct(p) },
+      { q: this.q, t: this.t, lead: this[k].pts - O.pts, oppOn: this.on[other(k)] || [], oppBox: ob, ftPct: p => this.ftPct(p) },
       m,
-      T.coach ?? 0.65,
+      this.teams[k].coach ?? 0.65,
     );
     if (m.note && m.note !== before) this.notes[k].push(m.note + ' (' + (this.q <= 4 ? 'Q' + this.q : 'OT') + ')');
-    const out: any = { ...t };
-    for (const ak of T.aiKeys) out[ak] = live[ak];
-    this.tacCache[k] = { key, t: out };
-    return out;
+    this.tacCache[k] = { key, t };
+    return t;
   }
   private gaveFoul: Side | null = null; // the team that has just fouled on purpose without a trip to the line (endgame)
   private tacCache: Partial<Record<Side, { key: number; t: Tactics }>> = {};
@@ -1641,11 +1638,11 @@ export class GameSim {
     // Usage decides who ends the trip (the gatekeeper); ball-handling decides turnovers.
     // Selfish players take far more shots (big numbers), stop the ball for everyone else and
     // don't get back on defense: good stats, a worse team.
-    // Tactics (only teams you manage run any; AI teams play Balanced and skip this).
-    const fx: TacFx | null = this.teams[offK].tactics || this.teams[defK].tactics ? tacticEffects(tO, tD, onO, onD, p => C(p).use) : null;
+    // Tactics: every team's, from its GM and its coaching staff (null when neither team has any: tests, other leagues).
+    const fx: TacFx | null = this.plan[offK] || this.plan[defK] ? tacticEffects(tO, tD, onO, onD, p => C(p).use, n.lean) : null;
     const fb = this.fastBreak;
     this.fastBreak = false;
-    const cl2 = clutch ? this.clutchPick(onO, tO, offK) : null;
+    const cl2 = clutch ? this.clutchPick(onO, tO) : null;
     const useBase = (p: SimPlayer) =>
       (fx && fx.useExp !== 1 ? Math.pow(C(p).use, fx.useExp) : C(p).use) *
       (fx?.use.get(p) ?? 1) *
@@ -2023,11 +2020,10 @@ export class GameSim {
           : egZ === 'three'
             ? 'perimeter'
             : wpick<ShotAction>(['drive', 'cut', 'roll', 'post', 'perimeter'], play => {
-                if (play === 'drive')
-                  return rimShare * (sh.grp === 'B' ? 0.45 * bigDriveK(sh.r) : 1.2) * (tO.off === 'Dribble drive' ? 1.6 : 1);
-                if (play === 'cut') return rimShare * 0.45 * (tO.off === 'Motion' ? 1.5 : 1);
+                if (play === 'drive') return rimShare * (sh.grp === 'B' ? 0.45 * bigDriveK(sh.r) : 1.2);
+                if (play === 'cut') return rimShare * 0.45 * (tO.off === 'Ball movement' ? 1.5 : 1);
                 if (play === 'roll') return rimShare * (sh.grp === 'B' ? 0.95 : 0.2) * (tO.off === 'Pick and roll' ? 1.8 : 1);
-                if (play === 'post') return rimShare * (sh.grp === 'B' ? 0.85 * bigPostK(sh.r) : 0.15) * (tO.off === 'Post-up' ? 1.8 : 1);
+                if (play === 'post') return rimShare * (sh.grp === 'B' ? 0.85 * bigPostK(sh.r) : 0.15) * (tO.off === 'Inside' ? 1.8 : 1);
                 return 1 - rimShare;
               });
       const assistedAction = action === 'cut' || action === 'roll';
@@ -2541,16 +2537,12 @@ export class GameSim {
   private ftPct(p: SimPlayer) {
     return p.r.ft >= FT_PERFECT ? 0.98 : BASE.ft + CAL.ft + curve('ft', p.r.ft) + this.norms.ftOffset;
   }
-  // Clutch play options beyond isolating the star: the pick and roll pair, or tonight's hot hand.
-  private clutchPick(onO: SimPlayer[], t: Tactics, k: Side): SimPlayer[] | null {
+  // Crunch time beyond isolating the star: the pick and roll pair.
+  private clutchPick(onO: SimPlayer[], t: Tactics): SimPlayer[] | null {
     if (t.clutch === 'Pick and roll') {
       const h = onO.reduce((a, p) => (p.r.drb + p.r.pss > a.r.drb + a.r.pss ? p : a)),
         rest = onO.filter(p => p !== h);
       return [h, rest.reduce((a, p) => (p.r.dnk + p.r.hgt > a.r.dnk + a.r.hgt ? p : a))];
-    }
-    if (t.clutch === 'Hot hand') {
-      const B = this[k].box;
-      return [onO.reduce((a, p) => (B[p.id].pts - B[p.id].fga * 0.5 > B[a.id].pts - B[a.id].fga * 0.5 ? p : a))];
     }
     return null;
   }

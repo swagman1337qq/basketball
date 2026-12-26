@@ -24,12 +24,12 @@ assert.deepEqual(coachWay(all[0]), coachWay(all[0]), 'stable');
 
 // The tactics: one step of pace, within Slow–Fast; a balanced focus takes his.
 const base = (pace: string, focus = 'Balanced') => ({ pace, focus }) as any;
-assert.equal(withWay(base('Average'), { pace: 1, focus: null }).pace, 'Fast');
+assert.equal(withWay(base('Normal'), { pace: 1, focus: null }).pace, 'Fast');
 assert.equal(withWay(base('Fast'), { pace: 1, focus: null }).pace, 'Fast', 'never Very fast as an identity');
 assert.equal(withWay(base('Slow'), { pace: -1, focus: null }).pace, 'Slow');
-assert.equal(withWay(base('Average'), { pace: 0, focus: 'Defense first' }).focus, 'Defense first');
+assert.equal(withWay(base('Normal'), { pace: 0, focus: 'Defense first' }).focus, 'Defense first');
 assert.equal(
-  withWay(base('Average', 'Offense first'), { pace: 0, focus: 'Defense first' }).focus,
+  withWay(base('Normal', 'Offense first'), { pace: 0, focus: 'Defense first' }).focus,
   'Offense first',
   'the roster’s call stands',
 );
@@ -55,12 +55,12 @@ const [d5, d9, dAll] = starters(1),
 assert.ok(d5 < n5 && n5 < t5, 'starters play less under a deep-bench coach: ' + [d5, n5, t5]);
 assert.ok(d9 > n9 && n9 > t9, 'the bench plays more: ' + [d9, n9, t9]);
 assert.ok(Math.abs(dAll - 240) < 0.5 && Math.abs(tAll - 240) < 0.5, 'the same 240 minutes, shared differently: ' + [dAll, tAll]);
-// The Tactics screen shows the coach's pace for an AI team.
+// The staff's call for an AI team has his pace.
 g.coachWayFor = () => ({ pace: 1, depth: 0, focus: null });
 const fastT = g.coachTactics(s(), ai).pace;
 g.coachWayFor = () => ({ pace: -1, depth: 0, focus: null });
 const slowT = g.coachTactics(s(), ai).pace;
 g.coachWayFor = orig;
-const order = ['Very slow', 'Slow', 'Average', 'Fast', 'Very fast'];
+const order = ['Very slow', 'Slow', 'Normal', 'Fast', 'Very fast'];
 assert.ok(order.indexOf(fastT) > order.indexOf(slowT), 'pace follows the coach: ' + fastT + ' vs ' + slowT);
 console.log('coachWay: ok');

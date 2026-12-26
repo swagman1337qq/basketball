@@ -3,6 +3,7 @@
 // baselines stay the league mean even as ratings drift upward or downward over time.
 import { effTend } from './tendencies';
 import { computeFinishNorms } from './finishing';
+import { leanNorms } from './tactics';
 import {
   BASE,
   blockSkill,
@@ -106,6 +107,15 @@ export function computeNorms(entries: NormEntry[], season: number): Norms {
     if (rot.length >= 5) cre.push({ v: 0.65 * lineupCre(rot.slice(0, 5)) + 0.35 * lineupCre(rot.slice(3, 8)), w: 1 });
   });
   n.creL = wmean(cre) || undefined;
+  // What each offense leans on, on the same rotations.
+  n.lean = leanNorms(
+    [...byTeam.values()].map(list =>
+      list
+        .slice()
+        .sort((a, b) => b.min - a.min)
+        .map(e => e.p),
+    ),
+  );
   // On the floor as the engine plays it (about two thirds of a game with the five who play most, a third with the 4th–8th):
   // the typical setter (sim.ts, the pass before a shot: for each shooter, the other four weighted as the engine picks
   // who sets it up, the soft ceiling on one passer's share included) and the two best shot-blockers on the floor.

@@ -73,6 +73,7 @@ const SCRIPTS = [
   'rotationPlan',
   'positions',
   'pickAndRoll',
+  'howWePlay',
   'endgame',
   'playByPlay',
   'foulHabits',

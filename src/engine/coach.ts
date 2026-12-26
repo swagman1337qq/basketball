@@ -1,8 +1,10 @@
-// The coaching staff's tactics. Every setting a team doesn't set by hand is the staff's call, made the
-// way a real staff makes it, in three layers:
+// The coaching staff's tactics. Everything a team doesn't set by hand ("How we play" on the Roster page: pace, offense,
+// lineup and focus) is the staff's call, made the way a real staff makes it, in three layers:
 //  1. Identity: what the roster is built for (coachBase). Shooters spread the floor, a team of quick
 //     players runs, a big front line owns the glass, a team that can't guard on the perimeter packs
-//     the paint. It follows the roster as it changes.
+//     the paint. It follows the roster as it changes. The offense is the one he thinks is worth most
+//     with these players: what the games make of it (tactics.ts offenseWorth), and what he believes in
+//     (beliefs), so a GM who sees that another one suits them better can overrule him.
 //  2. A game plan for the opponent (gamePlan): slow the game down as the underdog and push it as the
 //     favorite, dare a team that can't shoot to shoot, take away the threes of one that can, go small
 //     against a slow front line, and set a junk defense on a lone star.
@@ -13,50 +15,45 @@
 //     the pace, the press and the glass.
 // The head coach's quality (the Coaching budget) decides how often the staff makes those reads: a great
 // staff makes nearly all of them, a poor one misses about half.
-import { TACTIC_GROUPS, tacticFitParts, type Tactics } from './tactics';
+import { mulberry32 } from './rng';
+import {
+  bigMinutes,
+  fitsOf,
+  LEANS,
+  offenseWorth,
+  TAC_DEFAULT,
+  type LeanNorms,
+  type LineupStyle,
+  type Offense,
+  type Tactics,
+} from './tactics';
 
-export type TacKey = keyof Tactics;
-export const TAC_KEYS: TacKey[] = ['pace', 'off', 'def', 'press', 'reb', 'lineup', 'focus', 'foul', 'clutch'];
-// Defenses a team can play as its everyday scheme; the junk defenses (box-and-one, triangle-and-two,
-// the wall) and the presses are situational, so the staff only reaches for them in a game plan or a read.
-const BASE_DEF = ['Man', 'Switch', 'Drop', 'Hedge', 'Ice', 'Pack line', 'Aggressive', 'Blitz', '2-3 zone', '3-2 zone', 'Matchup zone'];
-const PACES = ['Very slow', 'Slow', 'Average', 'Fast', 'Very fast'];
-// How well an option suits a typical roster (league means of tacticFitParts on generated teams): the
-// staff judges its own roster against them, so it picks what its players are relatively good at instead
-// of whatever suits every roster a little (post-ups and twin towers, otherwise).
-const TYPICAL: Record<string, number> = {
-  // (offense: nudged toward the spacing systems today's staffs favor and away from post-ups and long twos)
-  'off:Motion': 0.06,
-  'off:Pick and roll': 0.4,
-  'off:Isolation': 0.13,
-  'off:Post-up': 0.67,
-  'off:Triangle': -0.24,
-  'off:Princeton': -0.24,
-  'off:Flex': 0.01,
-  'off:Dribble drive': 0.27,
-  'off:Pace and space': -0.09,
-  'off:Moreyball': -0.37,
-  'lineup:Small ball': -0.5,
-  'lineup:Twin towers': 0.55,
-  'def:Man': 0,
-  'def:Switch': 0.14,
-  'def:Drop': 0.19,
-  'def:Hedge': -0.03,
-  'def:Ice': 0.01,
-  'def:Aggressive': -0.04,
-  'def:Pack line': 0.12,
-  'def:Blitz': 0,
-  'def:2-3 zone': -0.44,
-  'def:3-2 zone': -0.09,
-  'def:Matchup zone': -0.13,
-  'reb:Crash the glass': -0.04,
-  'reb:Get back': 0.04,
-  'focus:Offense first': -0.04,
-  'focus:Defense first': 0.04,
+const PACES = ['Very slow', 'Slow', 'Normal', 'Fast', 'Very fast'];
+// How well an option suits a typical roster (league means of fitsOf on generated teams): the staff judges its own roster
+// against them, so it picks what its players are relatively good at instead of whatever suits every roster a little. The junk
+// defenses (box-and-one, triangle-and-two, the wall) and the press are situational, so the staff only reaches for them in a
+// game plan or a read.
+const TYPICAL: Record<'def' | 'reb' | 'focus', Record<string, number>> = {
+  def: {
+    Man: 0,
+    Switch: 0.14,
+    Drop: 0.19,
+    Hedge: -0.03,
+    Ice: 0.01,
+    Aggressive: -0.04,
+    'Pack line': 0.12,
+    Blitz: 0,
+    '2-3 zone': -0.44,
+    '3-2 zone': -0.09,
+    'Matchup zone': -0.13,
+  },
+  reb: { 'Crash the glass': -0.04, 'Get back': 0.04 },
+  focus: { 'Offense first': -0.04, 'Defense first': 0.04 },
 };
-// A lineup style has to suit this roster clearly better than most (about one team in six plays small, one in six big).
-const LINEUP_MARGIN = 0.6;
-const lineupEdge = (top: any[], v: string) => (tacticFitParts(top, { lineup: v }).lineup ?? 0) - TYPICAL['lineup:' + v]; // against a typical roster
+// A lineup style has to be worth half a point per 100 possessions to him. Whatever he believes in, he sees it when a style
+// costs his better players their minutes: one really worth less than `seen` is out (2026-12-26: a coach who swore by small
+// ball left a 65-rated center at 23 minutes).
+const LINEUP_MARGIN = { worth: 0.5, seen: -0.3 };
 const avg = (ps: any[], f: (p: any) => number) => (ps.length ? ps.reduce((a, p) => a + f(p), 0) / ps.length : 50);
 const shooter = (p: any) => (p.r.tp ?? 0) >= 55;
 const offScore = (p: any) =>
@@ -76,37 +73,65 @@ const ratingsKey = (p: any) => {
   for (const k in p.r || {}) s += p.r[k] + '.';
   return s;
 };
-export function coachBase(top: any[], quick0 = 42): Required<Tactics> {
+// Who makes the calls: a head coach, or your Lead Assistant, and how good he is (0.35–0.95).
+export interface Caller {
+  id: number;
+  q: number;
+}
+// What a coach believes in: how much more or less than it's worth he thinks of each offense and lineup style, in points per
+// 100 possessions. It is his for good (seeded by coach), and a better coach reads his players better. Measured with `BELIEF`
+// 1.9 (2026-12-26, 9,124 games for each set-up in two real and two generated leagues, scripts/measureTactics.mts worth): the
+// offense and lineup worth most, picked by hand, bring .56 (±.13) points per 100 over the staff's own choices, about one and
+// a half wins a season; the ones worth least cost 2.2 (±.15), 6.2 (±.5) wins. Without beliefs the staff never misjudged a
+// roster, and picking for yourself could only cost.
+export const BELIEF = 1.9;
+export function beliefs({ id, q }: Caller): Record<string, number> {
+  const rnd = mulberry32((Math.imul(id + 11, 2654435761) ^ 0x57a1e) >>> 0),
+    sd = (BELIEF * (1 - q)) / 0.4,
+    normal = () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd());
+  return Object.fromEntries([...LEANS, 'Small ball', 'Two big men'].map(o => [o, sd * normal()]));
+}
+export function coachBase(top: any[], quick0 = 42, leans?: LeanNorms | null, by?: Caller | null, bigs48?: number): Required<Tactics> {
   const ck =
     top.map(p => p.id + ':' + p.ovr + ':' + (p.age ?? '') + ':' + (p.grp ?? '') + (p.pos ?? '') + ':' + ratingsKey(p)).join(',') +
     '|' +
-    Math.round(quick0 * 10);
+    Math.round(quick0 * 10) +
+    '|' +
+    (leans ? LEANS.map(o => leans[o]).join() : '') +
+    '|' +
+    (by ? by.id + ':' + by.q : '') +
+    '|' +
+    (bigs48 == null ? '' : bigs48.toFixed(1));
   const hit = BASE_CACHE.get(ck);
   if (hit) return { ...hit };
-  const res = coachBase0(top, quick0);
+  const res = coachBase0(top, quick0, leans, by && beliefs(by), bigs48);
   if (BASE_CACHE.size > 600) BASE_CACHE.clear();
   BASE_CACHE.set(ck, res);
   return { ...res };
 }
-function coachBase0(top: any[], quick0 = 42): Required<Tactics> {
-  const t: any = {
-    pace: 'Average',
-    off: 'Balanced',
-    def: 'Man',
-    press: 'Off',
-    reb: 'Balanced',
-    lineup: 'Standard',
-    focus: 'Balanced',
-    foul: 'Normal',
-    clutch: 'Motion',
-  };
+// The offense worth most to this rotation (most minutes first), as a coach with these beliefs sees it (none: as it is); a
+// balanced one when none is worth more.
+export function bestOffense(top: any[], leans?: LeanNorms | null, belief?: Record<string, number> | null): Offense {
+  const worth = (o: Offense) => offenseWorth(o, top, leans) + (belief?.[o] ?? 0);
+  return LEANS.reduce<Offense>((a, o) => (worth(o) > worth(a) ? o : a), 'Balanced');
+}
+function coachBase0(
+  top: any[],
+  quick0 = 42,
+  leans?: LeanNorms | null,
+  belief?: Record<string, number> | null,
+  bigs48?: number,
+): Required<Tactics> {
+  const t: any = { ...TAC_DEFAULT };
   if (!top.length) return t;
-  // An option replaces the plain one only when it suits this roster clearly better than it suits most.
-  const pick = (k: TacKey, opts: string[], margin = 0.2) => {
-    const rel = (v: string) => ((tacticFitParts(top, { ...t, [k]: v }) as any)[k] ?? 0) - (TYPICAL[k + ':' + v] ?? 0);
+  t.off = bestOffense(top, leans, belief);
+  // For the rest, an option replaces the plain one only when it suits this roster clearly better than it suits most.
+  const fits = fitsOf(top, bigs48);
+  const pick = (k: keyof typeof TYPICAL, margin = 0.2) => {
+    const rel = (v: string) => ((fits[k] as Record<string, number>)[v] ?? 0) - (TYPICAL[k][v] ?? 0);
     let best = t[k],
       hi = rel(t[k]);
-    for (const v of opts) {
+    for (const v in fits[k]) {
       const f = rel(v);
       if (f > hi + margin) {
         hi = f;
@@ -115,18 +140,19 @@ function coachBase0(top: any[], quick0 = 42): Required<Tactics> {
     }
     t[k] = best;
   };
-  const optsOf = (k: TacKey) => TACTIC_GROUPS.find(g => g.k === k)!.opts.map(o => o.v);
-  pick('off', optsOf('off'));
-  pick('def', BASE_DEF);
-  pick('reb', optsOf('reb'));
-  pick('lineup', optsOf('lineup'), LINEUP_MARGIN);
-  pick('focus', optsOf('focus'));
+  pick('def');
+  pick('reb');
+  pick('focus');
+  const sees = (l: LineupStyle) => (fits.lineup[l] < LINEUP_MARGIN.seen ? -Infinity : fits.lineup[l] + (belief?.[l] ?? 0)),
+    small = sees('Small ball'),
+    big = sees('Two big men');
+  if (Math.max(small, big) >= LINEUP_MARGIN.worth) t.lineup = small > big ? 'Small ball' : 'Two big men';
   // Pace: quick, young rosters run, big veteran ones grind (Very fast and Very slow are for game plans and
   // late-game situations; NBA teams' paces sit within about 5% of the average).
   const quick = avg(top, p => ((p.r.spd ?? 50) + (p.r.acc ?? p.r.spd ?? 50)) / 2 - (p.r.stre ?? 50) * 0.3),
     age = avg(top, p => p.age ?? 26);
   const tempo = 1 - (quick - quick0) * 0.0012 + (age - 27) * 0.004; // the length of its trips, about 0.97–1.03 (quick0: the league's typical quickness, Norms.quick)
-  t.pace = tempo < 0.985 ? 'Fast' : tempo > 1.012 ? 'Slow' : 'Average';
+  t.pace = tempo < 0.985 ? 'Fast' : tempo > 1.012 ? 'Slow' : 'Normal';
   // Crunch time: a real star gets the ball; a handler and a finishing big run the pick and roll.
   const by = top.slice().sort((a, b) => offScore(b) - offScore(a)),
     star = by[0],
@@ -166,15 +192,22 @@ export interface CoachPlan {
   notes: string[];
 }
 
-// 2. Tonight's plan against `them` (sim players with minutes targets). `q` is the coach's quality, `rnd` 0–1.
+// 2. Tonight's plan against `them` (sim players with minutes targets). `q` is the coach's quality, `rnd` 0–1; `norms` holds
+// what's typical in the league, `by` who makes the calls (his id: beliefs), `own` what the GM has set himself: the staff
+// leaves that alone.
 export function gamePlan(
   us: any[],
   them: any[],
   q: number,
-  rnd: () => number = Math.random,
-  quick0 = 42,
-  way?: CoachWay | null,
+  o: {
+    norms?: { quick?: number; lean?: LeanNorms };
+    way?: CoachWay | null;
+    by?: number | null;
+    own?: Tactics | null;
+    rnd?: () => number;
+  } = {},
 ): CoachPlan {
+  const { way, own, by, rnd = Math.random } = o;
   const top = (ps: any[]) =>
     ps
       .slice()
@@ -182,7 +215,10 @@ export function gamePlan(
       .slice(0, 8);
   const U = top(us),
     T = top(them),
-    base = withWay(coachBase(U, quick0), way), // the roster's identity, then the head coach's own way
+    // The roster's identity, then the head coach's own way, then what the GM has set.
+    bigs48 = bigMinutes(us),
+    lineups = fitsOf(U, bigs48).lineup,
+    base = { ...withWay(coachBase(U, o.norms?.quick, o.norms?.lean, by == null ? null : { id: by, q }, bigs48), way), ...own },
     notes: string[] = [];
   const plan: CoachPlan = { base, junk: null, junkOn: [], zoneOk: rnd() < q, notes };
   const sees = () => rnd() < q; // does the staff make this read?
@@ -193,7 +229,9 @@ export function gamePlan(
   // Pace: the underdog shortens the game, the favorite stretches it.
   const edge = wavg(U, p => p.ovr) - wavg(T, p => p.ovr),
     i = PACES.indexOf(base.pace);
-  if (edge <= -3 && i > 0 && sees()) {
+  if (own?.pace) {
+    // (his call)
+  } else if (edge <= -3 && i > 0 && sees()) {
     base.pace = PACES[i - 1] as any;
     notes.push('Slowed the game down as the underdog');
   } else if (edge >= 3 && i < 4 && sees()) {
@@ -231,11 +269,13 @@ export function gamePlan(
   // Size: go small against a slow front line, big against a small team, if the roster suits it at least as well as most.
   const bigsT = T.filter(p => p.grp === 'B'),
     wingsU = U.filter(p => p.grp === 'W');
-  if (bigsT.length && avg(bigsT, p => p.r.spd ?? 50) < 45 && wingsU.length >= 3 && lineupEdge(U, 'Small ball') >= 0 && sees()) {
+  if (own?.lineup) {
+    // (his call)
+  } else if (bigsT.length && avg(bigsT, p => p.r.spd ?? 50) < 45 && wingsU.length >= 3 && lineups['Small ball'] >= -0.5 && sees()) {
     base.lineup = 'Small ball';
     notes.push('Went small against their slow front line');
-  } else if (bigsT.length <= 1 && bigsU.length >= 3 && lineupEdge(U, 'Twin towers') >= 0 && sees()) {
-    base.lineup = 'Twin towers';
+  } else if (bigsT.length <= 1 && bigsU.length >= 3 && lineups['Two big men'] >= 0 && sees()) {
+    base.lineup = 'Two big men';
     notes.push('Played two bigs against their small lineup');
   }
   // The glass: crash it when the bigger team, get back against a running team.
@@ -265,7 +305,8 @@ export interface LiveMemory {
   note?: string;
 }
 
-// 3. The staff's tactics for this trip.
+// 3. The staff's tactics for this trip. The clock late in a game is the staff's even when the GM has set the pace: nobody
+// runs up ten with four minutes left, or walks the ball up down ten.
 export function liveTactics(plan: CoachPlan, st: LiveState, mem: LiveMemory, q: number, rnd: () => number = Math.random): Tactics {
   const t: any = { ...plan.base };
   // Every six minutes the staff reads the box score.

@@ -35,7 +35,7 @@ The 15 ratings are `hgt stre spd jmp endu ins dnk ft fg tp oiq diq drb pss reb`.
 
 **Nav groups:**
 - **League:** Dashboard, Standings, Schedule, Transactions, Playoffs, Settings.
-- **Team:** Roster, Depth chart, Development, Tactics, Finances.
+- **Team:** Roster, Depth chart, Development, Finances.
 - **Front office:** Trade, Free agency, Draft, Shortlist, Scouting, Owner.
 
 **Phase bar** (top of main, every screen):
@@ -82,7 +82,7 @@ The 15 ratings are `hgt stre spd jmp endu ins dnk ft fg tp oiq diq drb pss reb`.
     - **Assists:** 82% of made 3s, 55% at the rim, 45% from mid.
   - **Clutch** (Q4/OT, last 5:00, margin ≤6): a Four Factors advantage (shooting, ball security, offensive rebounding, FT rate) shifts make, turnover and rebound odds. The `Clutch` trait adds +.03.
   - **Away role players** (not in the lineup's top-2 usage): −2.5% make and more turnovers; −5% if `Crowd reliant`. Stars are unaffected.
-  - **Tactics:**
+  - **Tactics** (the prototype's; since 2026-12-26 the coaching staff runs all of these, see `docs/FEATURE_MAP.md`, How we play):
     - Aggressive D: +2% opponent turnovers, more fouls.
     - Switch: −1% opponent 3P, +1% opponent rim.
     - Drop: +2% opponent mid, −2% opponent rim.
@@ -133,7 +133,8 @@ The 15 ratings are `hgt stre spd jmp endu ins dnk ft fg tp oiq diq drb pss reb`.
 - **Monthly report rows:** ovr change to 2 decimals, the top 3 rating changes, and a note: unlocked role (threshold evolution), dev-league acceleration, "stalled without minutes", injury, age decline, or "focus paying off".
 - The preseason yearly growth is halved to compensate.
 
-### Tactics & rotation
+### How we play & rotation
+- **No Tactics page since 2026-12-26.** A box on the Roster page has Pace, Offense, Lineup and Focus, each the coaches' call until you pick an option; the coaches run the rest (`docs/FEATURE_MAP.md`). The next two lines describe the prototype.
 - **Identity presets:** Pace, Offense, Defense, Clutch play (effects listed under Live Game).
 - **Fit line:** `tacFit` from the top-8 averages (tp for Perimeter / Pace and space, ins+dnk for Inside, spd+endu for Fast, diq for Aggressive, spd for Switch, hgt for Drop), clamped ±1.5. It is added to the team's quick-sim strength.
 - **Rotation:** minutes slider per player (0–42) with the total vs 240. Minutes drive stats, development and happiness.

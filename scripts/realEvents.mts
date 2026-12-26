@@ -21,7 +21,7 @@ const real = await loadRealRoster(),
   LAC = SEAT_TID.LAC,
   IND = SEAT_TID.IND,
   MIL = SEAT_TID.MIL,
-  EASY = { lineup: true, tactics: true, cap: true, fa: true, draft: true, fire: true, scouting: true, injuries: true };
+  EASY = { lineup: true, cap: true, fa: true, draft: true, fire: true, scouting: true, injuries: true };
 const league = (tid: number, extra: any = {}): any => {
   Math.random = mulberry32(4);
   const g: any = Game.create(4, [tid], { real, ...extra });

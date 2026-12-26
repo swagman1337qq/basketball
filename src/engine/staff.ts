@@ -424,6 +424,7 @@ export interface StaffFx {
   stO: number; // shot-quality edge on offense (sim.ts)
   stD: number; // shot-quality edge on defense
   q: number; // in-game reads, 0.35–0.95 (sim.ts coach)
+  by: number | null; // whose calls they are (coach.ts beliefs)
   devQ: number; // development, −1 (poor) to 1 (the best)
   mot: number; // mood factor
   eye: number; // read on potential, 0 (poor) to 1
@@ -432,7 +433,7 @@ export interface StaffFx {
   growth: number; // growth speed, ±share
 }
 const FX_CACHE = new WeakMap<Game['db'], Map<string, StaffFx>>();
-const NEUTRAL: StaffFx = { stO: 0, stD: 0, q: 0.573, devQ: 0, mot: 0, eye: 0.5, ptsO: 0, ptsD: 0, growth: 0 };
+const NEUTRAL: StaffFx = { stO: 0, stD: 0, q: 0.573, by: null, devQ: 0, mot: 0, eye: 0.5, ptsO: 0, ptsD: 0, growth: 0 };
 // One percentage point of shot quality on every shot is about 1.5 points per 100 possessions at that end
 // (measured 2026-11-15: +0.6% → +0.9 on offense, +0.9 on defense, 2,500 games each).
 export const PTS_PER_PCT = 150;
@@ -488,6 +489,7 @@ export function fxOf(st: Coach[]): StaffFx {
     stO: +stO.toFixed(5),
     stD: +stD.toFixed(5),
     q: +q.toFixed(3),
+    by: (lead ?? st[0])?.id ?? 0,
     devQ: +devQ.toFixed(3),
     mot: Math.round(mot),
     eye: +eye.toFixed(3),

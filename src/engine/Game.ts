@@ -38,8 +38,8 @@ import { realign } from '../data/geo';
 import { CLASSIC_COLORS } from '../data/franchises';
 import { applyCoachPlans, coachFocus } from './coaches';
 import { createElement } from 'react';
-import { migrateTactics, TAC_DEFAULT, tacticFit, repAffinity, tacticReps, tacticUnlocks } from './tactics';
-import { coachBase, coachQuality, TAC_KEYS, withWay, type TacKey } from './coach';
+import { bigMinutes, leanNorms, ownStyle, repAffinity, tacticReps, type Tactics } from './tactics';
+import { coachBase, coachQuality, withWay } from './coach';
 import { coachPipeline, headCoachOf, syncHeadCoaches } from './coachCareer';
 import { midSeasonFirings } from './carousel';
 import { anContractsEnd, anDraftBoard, anExpiring, anMonth, anOpening, anYear, ensureAnalytics } from './analytics';
@@ -176,7 +176,7 @@ import { gLeagueTick, placeInGLeague } from './gleague';
 import { compactRatingHistory, dropOldSplits, removeUnplayed, repairGoneCoaches, shrinkGone, slimRetired, trimLeagueLog } from './prune';
 import { decodeDb, decodeState, encodeDb, encodeState } from './saveCodec';
 import { ccpNewSeason, ccpPlay, ccpPlaySteps, ccpRefreshClubs, ccpTopUp, dnOf } from './ccp';
-import { bestTactics, easyCuts, easyFreeAgency, easyLineups, easyMatch } from './easy';
+import { easyCuts, easyFreeAgency, easyLineups, easyMatch } from './easy';
 import { FRANCHISES, marketOf } from '../data/franchises';
 import { yearEndLetter } from './ownerLetter';
 import { answerOffer } from './gmCareer';
@@ -212,7 +212,7 @@ import { slAdvance, slEnd } from './summerLeague';
 import { rampCap, rampRisk, rampTick, startRamp } from './injuryReturn';
 import { envOf, envWhy, roleLead, ROLE_NOUN, roleReps, teamBudget } from './environment';
 import { devMinutes, draftValue, pickCut, roleTrust, rosterValue, rotationValue } from './rosterAI';
-import { rotationPlan, type RotMan } from './rotation';
+import { lineupMinutes, rotationPlan, type RotMan } from './rotation';
 import { scoringProfile } from './scoringProfile';
 import {
   aiTradeIdea,
@@ -1224,14 +1224,14 @@ export class Game {
         rollGem(p, seeded(p.id * 31 + 5), 0.05);
       }
     });
-    // Tactics renamed in 2026 (Inside → Post-up, Perimeter → Five-out).
-    [g.state, ...Object.values(g.state.clubs || {})].forEach((c: any) => {
-      migrateTactics(c?.tactics);
-      migrateTactics(c?.situ?.lead);
-      migrateTactics(c?.situ?.trail);
-    });
+    // 2026-12-26: "How we play" (four settings) instead of the Tactics page (nine): what you set yourself stays yours.
+    [g.state, ...Object.values(g.state.clubs || {})].forEach((c: any) => ownStyle(c, !!g.state.easy?.tactics));
+    if (g.state.easy) delete g.state.easy.tactics;
+    if (g.state.screen === 'tactics') g.state.screen = 'roster';
     if (!g.db.norms || g.db.norms.season !== g.state.season) g.refreshNorms(g.state);
     else if (g.db.norms.adjFrom == null) Object.assign(g.db.norms, g.leagueDrift(g.db.norms.season - 1, g.db.norms)); // 2026-10-15: older saves pick up the drift correction from last season now
+    // 2026-12-26: older saves learn what each offense leans on in their league; everything else keeps this season's norms.
+    if (g.db.norms && !g.db.norms.lean) g.db.norms.lean = leanNorms(g.rotationsByOvr(g.state));
     // 2026-10-17: older saves pick up the pace, free-throw and shot-mix corrections (from last season, as a first step)
     // and the league's quickness for team tempo now; the make-rate and turnover corrections they already have stay.
     if (g.db.norms && g.db.norms.paceM == null) {
@@ -1681,7 +1681,6 @@ export class Game {
     s.managed = [0];
     s.me = 0;
     s.clubs = {};
-    s.situ = s.situ || null;
     s.inbox = s.inbox || [];
     s.games = (s.results || []).map(r => ({
       day: r.day,
@@ -2803,16 +2802,6 @@ export class Game {
   regFactor(p, s) {
     return this.regFactorK(this.regionKey((p.from && p.from.country) || p.raised), s);
   }
-  tacFit(ids, t) {
-    const P = this.db.P;
-    return tacticFit(
-      ids
-        .slice(0, 8)
-        .map(id => P[id])
-        .filter(Boolean),
-      t,
-    );
-  }
   initState(tids: number[] = [0]) {
     const d = this.db,
       rosters0 = { ...d.rosters },
@@ -2921,7 +2910,7 @@ export class Game {
   }
 
   // Default minutes per 48 by rotation slot (sums to 240): the shape for a typical team; who gets what follows the gaps
-  // between the players (rotation.ts rotationPlan). The user can override per player on Tactics.
+  // between the players (rotation.ts rotationPlan). The user can override per player on the Roster page.
   static ROTATION = [34, 33, 32, 30, 28, 24, 20, 17, 14, 6, 2, 0, 0, 0, 0];
   // The playoffs: coaches shorten the bench to about eight and ride their starters (38–41 minutes,
   // as NBA stars do in the postseason); in an elimination game, seven (and a spot-up cameo).
@@ -2971,10 +2960,7 @@ export class Game {
   // `managed` are the franchises a human runs; `me` is the one on screen. Per-club settings
   // (CLUB_KEYS) live at the top level of state for `me` and in `clubs[tid]` for the others.
   static CLUB_KEYS = [
-    'tactics',
-    'tacMode',
-    'tacAI',
-    'situ',
+    'tactics', // "How we play": what you set yourself (tactics.ts STYLE); the coaching staff runs the rest
     'budget',
     'train',
     'scouts',
@@ -3029,8 +3015,7 @@ export class Game {
             return { name: pick(NP.us.f) + ' ' + pick(NP.us.l), spec: k2, skill: 2 + Math.floor(Math.random() * 3), assign: k2 };
           });
     return {
-      tactics: { ...TAC_DEFAULT },
-      situ: null,
+      tactics: {}, // the coaching staff decides until you set something
       budget: { Coaching: 18, Health: 10, Facilities: 14, Scouting: 4, Tickets: T ? ticketBaseOf(T) : 118 },
       train: {},
       scouts,
@@ -3223,12 +3208,10 @@ export class Game {
       rec: T.w + '–' + T.l,
       ff: this.teamFF(s, tid),
       chem: lockerRoom(this, s, tid).score,
-      // Tactics: yours where you set them, the coaching staff's everywhere else (coach.ts); AI teams' staffs run all of it.
-      tactics: club ? club.tactics : {},
-      situ: club ? club.situ || null : null,
-      aiKeys: this.aiTacKeys(club),
+      tactics: club?.tactics || {}, // how you want to play, where you've set it; the coaching staff decides the rest (coach.ts)
       coach: hasStaff(this, s, tid) ? staffFx(this, s, tid).q : coachQuality(teamBudget(this, s, tid).Coaching), // your Lead Assistant (staff.ts), else the owner's budget
       way: way ? { pace: way.pace, focus: way.focus } : null,
+      by: hasStaff(this, s, tid) ? staffFx(this, s, tid).by : null,
       stO: hasStaff(this, s, tid) ? staffFx(this, s, tid).stO : 0,
       stD: hasStaff(this, s, tid) ? staffFx(this, s, tid).stD : 0,
       players: ids.map((id, i) => {
@@ -3270,6 +3253,7 @@ export class Game {
           flag: this.flag(p.rep),
           target: target(id, i),
           manual: user && p.rot != null && !s.easy?.lineup,
+          limit: p.ramp && !p.ramp.lift ? rampCap(p) : undefined,
         };
       }),
     };
@@ -3316,8 +3300,19 @@ export class Game {
       return p.minMin ? Math.max(p.minMin, m) : m;
     });
   }
-  // The minutes targets shown on Roster for a team you run (healthy players; 0 for the rest).
+  // The minutes targets shown on Roster for a team you run (healthy players; 0 for the rest), as its lineup style shares them
+  // out before a game plan.
   minutesPlan(s, tid) {
+    const m = this.userMinutes(s, tid),
+      ids = (s.rosters[tid] || []).filter(id => id in m),
+      men = ids.map(id => {
+        const p = this.db.P[id];
+        return { target: m[id], grp: homeGrp(p), manual: p.rot != null && !s.easy?.lineup, limit: rampCap(p) };
+      });
+    lineupMinutes(men, this.effTactics(s, tid).lineup).forEach((t, i) => (m[ids[i]] = Math.round(t)));
+    return m;
+  }
+  private userMinutes(s, tid): Record<number, number> {
     const P = this.db.P,
       post = s.phase === 'playoffs' || s.phase === 'playin',
       thr = this.playThrough(s, tid, post), // (as simTeam: whoever plays through an injury is in the plan)
@@ -3328,7 +3323,7 @@ export class Game {
       ),
       t = this.userTargets(s, ids, ROT),
       m: Record<number, number> = {};
-    ids.forEach((id, i) => (m[id] = Math.round(t[i])));
+    ids.forEach((id, i) => (m[id] = t[i]));
     return m;
   }
   // Can he play tonight: healthy (or playing through it), not in the development league, a two-way player
@@ -3369,40 +3364,35 @@ export class Game {
     ];
   }
 
-  // An AI team's pace (a multiplier on the length of its trips): its coach's taste, new each season, plus
-  // its roster: quick, young teams run, veteran teams grind. About 95 to 104 possessions a game, as in the
-  // NBA (2025-26: Boston 94.8, Miami 103.4). Teams you run set theirs in Tactics.
-  // The settings a team's coaching staff controls: all of them for an AI team, or for yours if you let the AI
-  // control your tactics (the default); none if you control everything; the ticked ones if you pick and choose.
-  aiTacKeys(club: any): TacKey[] {
-    if (!club) return TAC_KEYS.slice();
-    const mode = club.tacMode || 'ai';
-    return mode === 'manual' ? [] : mode === 'mix' ? TAC_KEYS.filter(k => club.tacAI?.[k] !== false) : TAC_KEYS.slice();
+  // A team's tactics as they stand: what you set yourself, the coaching staff's call elsewhere (practice reps follow them).
+  effTactics(s, tid): Required<Tactics> {
+    return { ...this.coachTactics(s, tid), ...(this.clubOf(s, tid)?.tactics || {}) };
   }
-  // A team's tactics as they stand: yours where you set them, the staff's identity elsewhere (practice reps follow them).
-  effTactics(s, tid) {
-    const club = this.clubOf(s, tid),
-      ai = this.aiTacKeys(club),
-      st: any = ai.length ? this.coachTactics(s, tid) : {},
-      t: any = { ...TAC_DEFAULT, ...(club?.tactics || {}) };
-    ai.forEach(k => (t[k] = st[k]));
-    return t;
-  }
-  // The staff's current call for a team (its identity, before a game plan or in-game reads): shown on Tactics.
+  // The staff's current call for a team (its identity, before a game plan or in-game reads): shown in "How we play".
   coachTactics(s, tid) {
+    const w = this.isUser(s, tid) ? null : this.coachWayFor(s, tid),
+      { by, q } = staffFx(this, s, tid), // (no staff: nobody's beliefs)
+      { quick, lean } = this.db.norms || {};
+    const { top, bigs48 } = this.rotationNow(s, tid);
+    return withWay(coachBase(top, quick, lean, by == null ? null : { id: by, q }, bigs48), w && { pace: w.pace, focus: w.focus });
+  }
+  // The eight who play most right now, most minutes first: whom a team's staff builds its tactics on, as before a game; and the
+  // minutes its big men have between them, of 240.
+  rotationNow(s, tid): { top: any[]; bigs48: number } {
     const P = this.db.P,
-      ids = (s.rosters[tid] || []).filter(id => this.canPlay1(s, P[id]));
-    const w = this.isUser(s, tid) ? null : this.coachWayFor(s, tid);
-    return withWay(
-      coachBase(
-        ids
-          .slice(0, 8)
-          .map(id => P[id])
-          .filter(Boolean),
-        this.db.norms?.quick,
-      ),
-      w && { pace: w.pace, focus: w.focus },
-    );
+      ids = (s.rosters[tid] || []).filter(id => this.canPlay1(s, P[id])),
+      m = this.isUser(s, tid) ? this.userMinutes(s, tid) : rotationPlan(this.rotMen(s, tid, ids), Game.ROTATION).minutes;
+    return {
+      top: ids
+        .slice()
+        .sort((a, b) => (m[b] || 0) - (m[a] || 0))
+        .slice(0, 8)
+        .map(id => P[id]),
+      bigs48: bigMinutes(ids.map(id => ({ grp: homeGrp(P[id]), target: m[id] || 0 }))),
+    };
+  }
+  topEight(s, tid): any[] {
+    return this.rotationNow(s, tid).top;
   }
   // An AI team's head coach's way (staff.ts coachWay), cached until the staffs change (staffRev).
   private wayCache: { rev: number; m: Map<number, Way | null> } = { rev: -1, m: new Map() };
@@ -3476,6 +3466,16 @@ export class Game {
     return res;
   }
 
+  // Every team's rotation (its best ten) as the norms see it: most minutes first.
+  rotationsByOvr(s): any[][] {
+    return (Object.values(s.rosters) as number[][]).map(ids =>
+      ids
+        .map(id => this.db.P[id])
+        .filter(Boolean)
+        .sort((a, b) => b.ovr - a.ovr)
+        .slice(0, Game.ROTATION.filter(m => m > 0).length),
+    );
+  }
   // League normalization from the current rosters (expected minutes by rotation slot).
   refreshNorms(s) {
     const P = this.db.P,
@@ -6658,11 +6658,6 @@ export class Game {
     }); // height only changes in a rare growth spurt
     return { monthly, per: out };
   }
-  // Tactics a roster can run: some options need players with the right roles.
-  tacticUnlocks(ids) {
-    const R = ids.map(id => this.rolesOf(this.db.P[id]));
-    return tacticUnlocks(role => R.filter(r => r.includes(role)).length);
-  }
   // Development: how a player's overall moves is an accumulation of things, not just his age.
   //  - Potential: young players grow toward their ceiling, faster the further below it they are
   //    (on course to reach it around 27); one already at his ceiling barely moves.
@@ -7561,7 +7556,6 @@ export class Game {
       placeInGLeague(this, s, box.fa);
       ccpTopUp(this, s, box.fa);
       gLeagueTick(this, box.fa, this.gamesPlayed(s));
-      if (s.easy?.tactics) s.managed.forEach(t => addClub(t, c => ({ tactics: bestTactics(this, rosters[t], c.tactics) })));
       (s.overseas || []).forEach(id => this.devIdle(s, this.db.P[id])); // players overseas develop on their plan (devIdle)
     }
     yield;

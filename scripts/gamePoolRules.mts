@@ -17,7 +17,7 @@ const inline: GamePool = {
 };
 setGamePool(inline);
 const base = Game.create(93, [0]);
-base.setState({ gmSetup: false, easy: { lineup: true, tactics: true, cap: true, fa: true, draft: true, fire: true, scouting: true } });
+base.setState({ gmSetup: false, easy: { lineup: true, cap: true, fa: true, draft: true, fire: true, scouting: true } });
 const snap = JSON.stringify(base.toSave());
 const fresh = () => {
   const g: any = Game.load(JSON.parse(snap));

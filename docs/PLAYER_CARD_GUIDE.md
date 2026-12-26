@@ -777,7 +777,7 @@ L, rel(x) and shoot3 are defined in section K. "handle" = (drb + acc)/2, and "fi
 - **Defensive three seconds:** bigs with low Defensive IQ get called about 0.4 times a game. Each call is one technical free throw.
 - **Fouls:** credit weight = (110 − diq) × position (B 1.6, G .85, W 1) × (1 + max(0, blk − diq)/140) × exp((fouls − 50)/35).
 - **Garbage time:** up 20+ with 5:00 left (or 24+ with 8:00, 15+ with 3:00), the deep bench plays.
-- **Tactics:** your team's schemes (pace, defense, focus) shift shot mixes and make rates, and add practice reps that steer growth toward the system's skills (sections D and N).
+- **Tactics:** how your team plays (pace, offense, lineup, focus) and its coaches' defense shift shot mixes and make rates, and add practice reps that steer growth toward the skills it needs (sections D and N).
 - **Ratings shown in the game are rounded.** Hidden decimals (`rx`) keep counting, so a 74 can be 74.9.
 
 ## U. Minutes, roles off the court, hidden traits and advanced stats

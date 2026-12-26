@@ -414,12 +414,13 @@ function deepSteps(vm: VM): Step[] {
     },
     {
       section: 'Your team',
-      title: 'Tactics',
+      title: 'How we play',
       lines: [
-        'Pace, offense (inside, perimeter, pace-and-space…) and defense (drop, switch, aggressive).',
-        'The “roster fit” number says how well the settings suit your players.',
+        'At the top of your Roster: pace, offense, lineup and focus. Your coaches decide each one until you pick something.',
+        '“Good fit” marks what suits your players. The defense and the matchups are your coaches’ job.',
       ],
-      screen: 'tactics',
+      screen: 'roster',
+      target: 'howweplay',
     },
     {
       section: 'Your team',

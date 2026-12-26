@@ -123,7 +123,7 @@ the picture's fingerprint, so a replaced photo gets a new name and no browser sh
 
 ## Ratings: a forecast for 2026–27, with the season's first weeks
 
-Measured from what happened on the court (redone 2026-12-24): play-by-play, box scores, age, size, draft slot and injuries. **No
+Measured from what happened on the court (redone 2026-12-24, four corrections 2026-12-26): play-by-play, box scores, age, size, draft slot and injuries. **No
 rankings, other people's projections or impact numbers, award votes, betting lines or other games' ratings** (the user's rule: every
 website has its bias).
 
@@ -139,13 +139,25 @@ website has its bias).
    - **efficient veteran scorers** (five or more seasons, 9+ points and about 1.15+ points a shot per 36) the regression has below
      average did 2.0 (±.4) per 100 better than it said: up to 80% of the shortfall is taken away;
    - **shooters who don't pass** (non-bigs, 35%+ on 4+ threes, under about 4 assists per 36): their gaps, good or bad, were 20–30%
-     too big: 22% smaller.
+     too big: 22% smaller;
+   - **regulars it has below average** (30+ minutes a game, 2026-12-26) did 1.23 (±.23) per 100 better than it said: up to .9 is
+     added back, the more the lower it has them, and .15 for every regular. Players with 20–28 minutes whom it has above average did a
+     little worse: up to .4 off.
+   Coaches know things a box score doesn't, but votes add nothing: players voted All-NBA the season before did not do better than it
+   said (−.26 ±.24), so leaving award votes out costs them nothing.
+   A player back from a long injury gets a discount per possession. His minutes limit is temporary, so what he adds counts over 95% of
+   the minutes of his last healthy season (2026-12-26; before, the short minutes were held against him a second time).
    (Two more, for bigs who shoot threes and for rebounding backup bigs, were dropped later the same day: only 1–1.5 times their
    margin of error, and this season went against both.)
    **This season's games** (through December 23, about 30 a team, from Basketball Reference's team pages) then move his box-score
-   line: each stat by how many minutes or shots the forecast is worth for it (300 minutes or more for points, shots and assists,
-   about 1,300–2,000 for steals, blocks and offensive boards, 1,500 attempts for three-point %). What moved for the whole league is
-   taken out first. First-year players get a line of their own, blended with their draft slot's average.
+   line: each stat by how many minutes or shots the forecast is worth for it. Measured on 2026-12-26 on six seasons, the first 30
+   games against the rest (1,750 player seasons): 300 minutes for threes taken, 400 for shots and assists, 600 for free throws taken
+   and offensive boards, 800 for turnovers, defensive boards and blocks, 2,000 for steals; 600 tries for three-point %, 400 for
+   two-point %, 200 for free throws. **What moves least is how much he scores for the shots he takes:** the forecast is worth 800
+   minutes for a player with a short record and 2,000 for one with a long one, so a veteran's hot or cold month counts about a third.
+   (Before, it counted about two thirds: Joel Embiid's 21 cold games cost him two points.) What moved for the whole league is taken out
+   first. First-year players get a line of their own, blended with their draft slot's average, and theirs moves faster (1,100
+   minutes for scoring, 150 for shots, 60 for assists).
 2. **Skills.** Set by hand for the first 585 from how each one plays, then moved halfway toward what his numbers say (strength, dunk and
    box out less), a year older, with injuries, on the game's own scale for his position group. Offensive IQ, defensive IQ and feel
    lean toward what he adds on the floor.
@@ -155,15 +167,19 @@ website has its bias).
    above), so below 46 the gaps in it count half. **Bigs who rebound but don't shoot** are pulled down, up to 5 points: at the same
    rating coaches gave them 5.0 (±.9) fewer minutes than guards this season and part-time ones 6.8 (±1.2) fewer over the four before,
    and their box-score value came out lower (−1.2 ±.3), though the score with them on the floor did not (+.6 ±.4). Each goes half
-   the way to what his own minutes, on his own team, say. Bigs who shoot (−.1 ±.7 minutes) and wings showed no gap. Then every
+   the way to what his own minutes, on his own team, say, and nobody is pulled down whose minutes say he is better than that (2026-12-26:
+   Ivica Zubac plays like a 52 and was marked down with the group). Bigs who shoot (−.1 ±.7 minutes) and wings showed no gap. Then every
    skill shifts a little, within limits (body and athleticism at most 2 points; no skill more than 15 from the first ratings of
    December 24, less for players who have hardly played), until `ovrExact` gives that overall. 25 players at
    the end of the bench stay 1–5 points above theirs, because no IQ goes below what generated leagues have. Free agents are marked
    down up to 7 points: no team signed them.
 4. **Numbers.** Shooting, passing, rebounding, steals, blocks and his share of the ball stepped toward his real rates in simulated
-   seasons, with limits so the ratings still describe the player. Typical miss per 36 minutes in three seasons not used for that, 280
+   seasons, with limits so the ratings still describe the player. Since 2026-12-26 the teams keep their opening-night rosters in those
+   seasons: who shares the ball with whom decides how much a player shoots, and with trades Tyrese Maxey was tuned on teams without
+   LeBron James (with everyone there he took 79% of his real shots; now he scores 25.7 a game, 25.5 in real life). Typical miss per 36 minutes in three seasons not used for that, 280
    rotation players, first ratings (2026-12-23) → now: points 2.5 → 1.7, rebounds 1.5 → .8, assists 1.2 → .8, steals .27 → .20,
-   blocks .40 → .35, true shooting 4.3 → 3.5 points; turnovers no better (.48 → .51). Since December 25 a player also fouls and loses
+   blocks .40 → .35, true shooting 4.3 → 3.5 points; turnovers no better (.48 → .51). With the opening rosters kept together, the last step (December 26) took points from 2.0 to 1.8; true
+   shooting stayed at 3.4. Since December 25 a player also fouls and loses
    the ball at his own rate: `syncHabits` turns his last three seasons into the two habit scores of his playing style, beyond what his
    position, age, ratings and share of the ball say. Next to his real rates in simulated seasons (correlation): fouls .15 → .88,
    turnovers .61 → .85.

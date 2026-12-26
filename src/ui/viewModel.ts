@@ -103,7 +103,6 @@ import {
   getWatchedGame,
   startWatchedGame,
 } from './live/watchedGame';
-import { TACTIC_GROUPS } from '../engine/tactics';
 import { byRecord } from '../engine/standings';
 import type { VM } from './vm';
 
@@ -408,7 +407,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     ['hier', 'Hierarchy', 'Team'],
     ['staff', 'Staff', 'Team'],
     ['analytics', 'Analytics', 'Team'],
-    ['tactics', 'Tactics', 'Team'],
     ['fin', 'Finances', 'Team'],
     ['capsheet', 'Cap sheet', 'Team'],
     ['contracts', 'Contracts', 'Team'],
@@ -479,7 +477,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       'M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z',
       'M5 21h14',
     ],
-    tactics: ['M3 4h18v16H3z', 'M12 4v16', 'M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4'],
     scouting: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z', 'M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0'],
     owner: ['M2 20h20', 'M4 20V9l8-5 8 5v11', 'M9 20v-6h6v6'],
     playoffs: ['M6 9H4.5a2.5 2.5 0 0 1 0-5H6', 'M18 9h1.5a2.5 2.5 0 0 0 0-5H18', 'M4 22h16', 'M18 2H6v7a6 6 0 0 0 12 0V2Z'],
@@ -548,7 +545,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     'hier',
     'staff',
     'analytics',
-    'tactics',
     'fin',
     'capsheet',
     'contracts',
@@ -3539,41 +3535,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     label: s.agentRep >= 65 ? 'Trusted by agents' : s.agentRep >= 40 ? 'Neutral' : 'Agents are wary',
     w: s.agentRep + '%',
   };
-  const TAC: any[] = TACTIC_GROUPS.map(g => [g.k, g.label, g.opts.map(o => o.v), g.desc]);
-  // Target minutes per player: his own setting, else the default for his slot among healthy players.
-  const plan = visible('tactics') ? gm.minutesPlan(s, s.me) : {},
-    rotOf = id => Math.round(P[id].rot ?? plan[id] ?? 0);
-  const tacV = visible('tactics')
-    ? {
-        groups: TAC.map(([k, label, opts, desc]) => ({
-          label,
-          desc,
-          opts: opts.map(o => ({
-            label: o,
-            onClick: () => gm.setState(st => ({ tactics: { ...st.tactics, [k]: o } })),
-            color: s.tactics[k] === o ? 'var(--color-accent-700)' : 'var(--color-text)',
-            ring: s.tactics[k] === o ? 'inset 0 0 0 1px var(--color-accent)' : 'none',
-          })),
-        })),
-        fit: (() => {
-          const f = gm.tacFit(mine, s.tactics);
-          return (f >= 0 ? '+' : '−') + Math.abs(f).toFixed(1) + ' roster fit: how well these settings suit your players';
-        })(),
-        total: Math.round(mine.reduce((a, id) => a + (P[id].inj || P[id].dev ? 0 : rotOf(id)), 0)),
-        rot: mine.map((id, i) => ({
-          name: P[id].name,
-          pos: P[id].pos,
-          tag: P[id].inj ? 'Injured' : P[id].dev ? 'CCP' : i < 5 ? 'Starter' : '',
-          v: rotOf(id),
-          val: rotOf(id) + ' min' + (P[id].gp ? ' · plays ' + Math.round(P[id].min) : ''),
-          dis: !!(P[id].inj || P[id].dev),
-          set: e => {
-            P[id].rot = +e.target.value;
-            gm.setState(st => ({ gv: (st.gv || 0) + 1 }));
-          },
-        })),
-      }
-    : null;
   const natTot = (Object.values(s.natW) as any[]).reduce((a, x) => a + (+x || 0), 0);
   const natRows = (visible('settings') ? Object.keys(C) : [])
     .filter(c => s.natW[c] !== undefined)
@@ -4316,7 +4277,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     awards: 'Awards',
     seasonRecap: 'Season summary',
     teams: 'My teams',
-    tactics: 'Tactics & rotation',
     scouting: 'Global scouting',
     dev: 'Player development',
     hier: 'Team hierarchy',
@@ -4376,7 +4336,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     awards: 'Voted at the end of the regular season',
     seasonRecap: 'Champions, awards and All-League selections',
     teams: s.managed.length + ' franchise' + (s.managed.length === 1 ? '' : 's') + ' under your control',
-    tactics: 'You are GM and head coach',
     scouting: s.scouts.length + ' scouts · agent reputation ' + s.agentRep,
     dev: 'Growth is calculated monthly',
     hier: 'Who leads the room, and whom the young players follow',
@@ -4728,7 +4687,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     promisesV,
     noPromises: promisesV.length === 0,
     repV,
-    tacV,
     natRows,
     resetNat: () => gm.setState({ natW: natDefault() }),
     devRows,

@@ -4,7 +4,10 @@ The question: are tactics needed, how useful are the CCP and the overseas player
 overlapping ones, or too few? **Tested and planned only: nothing here has been changed in the game.**
 
 **Decided since (2026-12-26):** the CCP stays as it is, and the Overseas page is gone: players still leave and come back, but the
-game only says "Overseas". The rest of the plan is open.
+game only says "Overseas". The Tactics page is gone too. In its place a small box on the Roster page, **How we play**, has pace,
+offense, lineup and focus, each the coaches' call until you pick an option. The offenses were evened out, so the best one depends
+on the players. Picking the best offense and lineup for a roster now wins about 1.5 games a season more than the coaches do, and the
+worst ones 6.2 (±.5) fewer (9,124 games with each). Details in `docs/FEATURE_MAP.md`. The rest of the plan is open.
 
 ## The short answer
 

@@ -463,7 +463,7 @@ assert(
 );
 console.log(F.players.length + ' players, payrolls $' + Math.min(...pay).toFixed(0) + 'M–$' + Math.max(...pay).toFixed(0) + 'M');
 league.setState({
-  easy: { lineup: true, tactics: true, cap: true, fa: true, draft: true, fire: true, scouting: true, injuries: true },
+  easy: { lineup: true, cap: true, fa: true, draft: true, fire: true, scouting: true, injuries: true },
   ownerFiring: false,
   gmSetup: false,
 });

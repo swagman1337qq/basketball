@@ -1,7 +1,6 @@
 // Easy mode: the parts of the job you'd rather hand off. Every switch is off unless you turn
 // it on (Settings → Easy mode, or the tutorial's first step).
 //   lineup    starters and minutes follow the assistant coaches (re-checked every week)
-//   tactics   the staff picks the tactics that fit your roster best (every month)
 //   cap       contract chores: option and qualifying-offer decisions, answering offer sheets,
 //             cutting to 15 before opening night
 //   fa        in free agency, fill empty roster spots with the best player you can afford
@@ -9,17 +8,15 @@
 //   fire      the owner can't fire you
 //   scouting  scouting reports and draft boards are much more accurate
 //   injuries  injured players always sit (no playing through pain)
-import { bestTacticsFor } from './tactics';
 import { pickCut, rosterValue } from './rosterAI';
 import type { Game } from './Game';
 import { lineupAdvice } from './assistants';
 import { aiTerms, applySigning, waivePlayer } from './contracts';
 import { nums, rosterMin, seasonMax, stdIds, teamSalary, twoWayIds, TWO_WAY_MAX } from './cba';
 
-export type EasyKey = 'lineup' | 'tactics' | 'cap' | 'fa' | 'draft' | 'fire' | 'scouting' | 'injuries';
+export type EasyKey = 'lineup' | 'cap' | 'fa' | 'draft' | 'fire' | 'scouting' | 'injuries';
 export const EASY: [EasyKey, string, string][] = [
   ['lineup', 'Set my lineup and minutes', 'Your assistant coaches pick the starters and share out the minutes every week.'],
-  ['tactics', 'Choose my tactics', 'The staff picks the pace, offense and defense that suit your players.'],
   ['cap', 'Handle contract paperwork', 'Options, qualifying offers, offer sheets and roster cuts are decided for you, sensibly.'],
   [
     'fa',
@@ -43,17 +40,6 @@ export function easyLineups(g: Game, s: any, rosters: Record<number, number[]>, 
       rosters[t] = a.order.filter(id => rosters[t].includes(id)).concat(rosters[t].filter(id => !a.order.includes(id)));
     } else rosters[t] = g.autoSorted(rosters[t]);
   });
-}
-
-// The best-fitting tactics for a roster.
-export function bestTactics(g: Game, ids: number[], cur: any) {
-  return bestTacticsFor(
-    ids
-      .slice(0, 8)
-      .map(id => g.db.P[id])
-      .filter(Boolean),
-    cur,
-  );
 }
 
 // Free agency for a managed team on easy mode: fill to 14 with the best affordable players.

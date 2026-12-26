@@ -9,8 +9,7 @@ const g = newLeague(101),
   def = g.simTeam(g.state, 1);
 for (const team of [off, def]) {
   team.players = team.players.slice(0, 5);
-  team.tactics = {};
-  team.aiKeys = [];
+  team.tactics = null; // no tactics at all
   for (const p of team.players) {
     for (const key of Object.keys(p.r)) if (key !== 'ape') p.r[key] = 55;
     p.r.endu = 99;

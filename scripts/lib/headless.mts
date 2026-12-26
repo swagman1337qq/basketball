@@ -10,7 +10,7 @@ export function newLeague(seed: number, real?: RealRoster): any {
   Math.random = mulberry32(seed);
   const g: any = Game.create(seed, [0], real ? { real } : {});
   g.setState({
-    easy: { lineup: true, tactics: true, cap: true, fa: true, draft: true, fire: true, scouting: true, injuries: true },
+    easy: { lineup: true, cap: true, fa: true, draft: true, fire: true, scouting: true, injuries: true },
     ownerFiring: false,
     gmSetup: false,
   });

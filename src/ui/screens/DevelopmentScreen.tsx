@@ -1,6 +1,111 @@
+import { useState } from 'react';
 import type { VM } from '../vm';
+import { Game } from '../../engine/Game';
+import { overallAt } from '../../engine/ratings';
+import { muted } from '../kit';
 import { byLast, useSort } from '../sortable';
 import { MentoringSection } from '../LockerRoom';
+import './DevelopmentScreen.css';
+
+const SHORT: Record<string, string> = {
+  stre: 'Str',
+  spd: 'Spd',
+  acc: 'Acc',
+  jmp: 'Jmp',
+  endu: 'End',
+  ins: 'Ins',
+  dnk: 'Dnk',
+  lay: 'Lay',
+  ft: 'FT',
+  fg: 'Mid',
+  tp: '3PT',
+  oiq: 'OIQ',
+  diq: 'DIQ',
+  blk: 'Blk',
+  stl: 'Stl',
+  drb: 'Drb',
+  pss: 'Pss',
+  reb: 'Reb',
+  box: 'Box',
+};
+// What a month of training does for a player under any focus (until 2026-12-26 on the Tactics page). It only shows: the table
+// above it sets the focus.
+export function FocusPreview({ vm }: { vm: VM }) {
+  const { gm, s } = vm.ctx,
+    rows: any[] = vm.devRows || [],
+    [id, setId] = useState<number | null>(null),
+    [other, setOther] = useState<string | null>(null);
+  const row = rows.find(r => r.id === id) || rows.slice().sort((a, b) => a.age - b.age)[0];
+  if (!row) return null;
+  const p = gm.db.P[row.id],
+    focus: string = other ?? row.focus,
+    per: Record<string, number> = gm.growthPreview(s, s.me, p, focus).per,
+    overall = (months: number) =>
+      overallAt(p, Object.fromEntries(Object.entries(per).map(([k, v]) => [k, p.r[k] + (p.rx?.[k] || 0) + v * months]))),
+    skills = Object.entries(per).filter(([k]) => SHORT[k]),
+    most = Math.max(0.05, ...skills.map(([, v]) => Math.abs(v))),
+    sgn = (v: number) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+  return (
+    <details className="focus-preview" style={{ margin: '14px 0 0', maxWidth: '640px' }}>
+      <summary style={{ cursor: 'pointer', color: 'var(--color-accent-700)' }}>What would a focus do?</summary>
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '8px 0' }}>
+        <select
+          className="input"
+          aria-label="Player"
+          value={row.id}
+          onChange={e => {
+            setId(+e.target.value);
+            setOther(null);
+          }}
+          style={{ flex: '1 1 180px', minWidth: 0 }}
+        >
+          {rows.map(r => (
+            <option key={r.id} value={r.id}>
+              {r.name} · {r.age} · {r.ovr}
+            </option>
+          ))}
+        </select>
+        <select
+          className="input"
+          aria-label="Training focus"
+          value={focus}
+          onChange={e => setOther(e.target.value)}
+          style={{ flex: '1 1 140px', minWidth: 0 }}
+        >
+          {Object.keys(Game.FOCUS).map(f => (
+            <option key={f} value={f}>
+              {f + (f === row.focus ? ' (now)' : '')}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="focus-preview-bars">
+        {skills.map(([k, v]) => (
+          <div
+            key={k}
+            title={`${SHORT[k]} ${sgn(v)} per month`}
+            style={{
+              height: Math.max(2, (Math.abs(v) / most) * 86) + 'px',
+              background: v < 0 ? 'var(--gm-bad)' : Game.FOCUS[focus].includes(k) ? 'var(--gm-elite)' : 'var(--gm-good)',
+              opacity: 0.85,
+            }}
+          />
+        ))}
+      </div>
+      <div className="focus-preview-names" style={muted}>
+        {skills.map(([k]) => (
+          <span key={k}>{SHORT[k]}</span>
+        ))}
+      </div>
+      <p style={{ fontSize: '12px', ...muted, margin: '6px 0 0' }}>
+        Expected {sgn(overall(1) - overall(0))} overall per month before the random swing (±40%). A focus decides where the growth goes, not
+        how much: his focus skills take a bigger share and the rest stall. His body (speed, strength, stamina) follows its own schedule, so
+        Athleticism and Conditioning only help while he&rsquo;s still filling out. How much he grows depends on his work ethic, injuries and
+        surroundings, which are on his Development tab.
+      </p>
+    </details>
+  );
+}
 
 export function DevelopmentScreen({ vm }: { vm: VM }) {
   const srtD = useSort<any>(vm.devRows || [], {
@@ -131,6 +236,7 @@ export function DevelopmentScreen({ vm }: { vm: VM }) {
           ))}
         </tbody>
       </table>
+      <FocusPreview vm={vm} />
       <h4 style={{ margin: '24px 0 4px', fontSize: '19px' }}>Monthly reports</h4>
       {!!vm.noReports && (
         <>

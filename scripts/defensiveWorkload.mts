@@ -35,7 +35,6 @@ try {
     return {
       ...t,
       tactics: null,
-      aiKeys: [],
       way: null,
       players: t.players.slice(0, 10).map((p, i) => ({
         ...p,

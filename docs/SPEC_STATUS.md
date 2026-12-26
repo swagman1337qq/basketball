@@ -47,20 +47,20 @@ Legend: **Done** is implemented and playable. **Partial** notes what's simplifie
 
 | Point | Status | Where |
 |---|---|---|
-| Dual role: you are GM and head coach, no assistant staff | Done | Tactics, rotation, training and roster decisions are all yours |
+| Dual role: you are GM and head coach, no assistant staff | Done | Style of play, rotation, training and roster decisions are yours; since November there is a coaching staff (a Lead Assistant, assistants, a Head of Player Development), which runs what you leave to it (**Roster → How we play**) |
 | Transparent owner archetypes (Win-Now Spender, Frugal Profit-Seeker, Asset Hoarder, Hype Focus, Meddling Micromanager) | Done | `frontOffice.ts` `ownerReview()`; **Owner** screen lists every demand, limit and firing condition |
 | Firing conditions enforced | Done | `seasonReview()` at the end of each season; toggle in **Settings → Owner can fire you** |
 | Named (fictional) owners and GMs for every club | Done | Generated in `Game.makeDB()`; quoted in the **Press room**, trade talks and draft night |
-| AI coaches without tactical modifiers | Done | AI teams play default tactics; only human-run clubs have tactics/situational presets |
+| AI coaches without tactical modifiers | Changed | Every team's coaching staff sets its style, a plan for each opponent and its reads during a game (`coach.ts`) |
 
 ## 4. Player development and coaching
 
 | Point | Status | Where |
 |---|---|---|
 | Training focus per player with hidden decimal attributes | Done | **Development** screen; formula in `Game.devTick()`; decimals visible in profile **Development → Hidden decimals** |
-| Monthly growth formula | Done | age curve × Coaching budget × minutes (or dev league) × injury × work ethic × stunting × random 0.6–1.4, focus attributes ×2.2 and others ×0.45; previewed on **Tactics → Training focus preview** |
+| Monthly growth formula | Done | age curve × Coaching budget × minutes (or dev league) × injury × work ethic × stunting × random 0.6–1.4, focus attributes ×2.2 and others ×0.45; previewed on **Development** |
 | Minor/dev league reps | Done | Send down / recall on **Development**; young players without minutes stall |
-| Threshold-based evolution (roles unlock at attribute thresholds and unlock tactics) | Done | `roleDefs()`; profile shows the next thresholds; **Tactics** options unlock by roster roles |
+| Threshold-based evolution (roles unlock at attribute thresholds and unlock tactics) | Done | `roleDefs()`; profile shows the next thresholds. Unlocking tactics went with the Tactics page on 2026-12-26: which offense works depends on the players' ratings |
 
 ## 5. Global scouting and draft
 
@@ -100,7 +100,7 @@ Legend: **Done** is implemented and playable. **Partial** notes what's simplifie
 | Dual-script names (Romanized in box scores and play-by-play; native in parentheses on rosters; both in the profile header) | Done | `nativeMaps()`; roster, profile |
 | Profile tabs: Overview, Contract, Development, History, Comparison | Done | `ui/modals/PlayerModal.tsx`, `ProfileExtras.tsx` |
 | Monthly development feed | Done | **Development** screen reports and the per-player growth feed |
-| Tactics and rotation hub (drag-and-drop, situational presets, training visualization) | Done | **Tactics** |
+| Tactics and rotation hub (drag-and-drop, situational presets, training visualization) | Replaced 2026-12-26 | **Roster → How we play** (pace, offense, lineup, focus), **Depth chart** (rotation), **Development** (training); the coaches handle late leads |
 | Career and job market (vacancies, applications, offers, contract choice, switch teams) | Done | **Career** |
 
 ## 9. Settings, saves and multi-team control
@@ -163,7 +163,7 @@ Legend: **Done** is implemented and playable. **Partial** notes what's simplifie
 | Free-agent pool at NBA size: about 90 in season, 150–230 when free agency opens; draft classes of about 100 prospects, the best ~45 undrafted become free agents (tagged, some unsigned for years) | `Game.makeDB()`, `Game.startPreseason()`, `Game.startSeason()` |
 | G League: every club has an affiliate; unsigned players play there on standard G League contracts ($40,500 in 2025-26, scaling with the cap) and any NBA team can call them up; affiliate rights (up to 5 camp cuts) and returning rights; Exhibit 10 cuts join the affiliate; G League stat lines; young players develop there | `engine/gleague.ts`; Free agency filter, profile label |
 | Tutorial (only when you press it): a coach card that walks through basketball basics, ratings, lineups, the calendar, the cap, tax, aprons, Bird rights, free agency, trades, the draft and the owner, jumping to each screen and highlighting what it describes; skippable | `ui/Tour.tsx`; nav → **Tutorial** |
-| Easy mode (every switch off by default): lineup and minutes, tactics, contract paperwork, filling the roster in free agency, draft picks, never fired, easier scouting, resting injured players | `engine/easy.ts`; Settings → **Easy mode** and the tutorial's first step |
+| Easy mode (every switch off by default): lineup and minutes, contract paperwork, filling the roster in free agency, draft picks, never fired, easier scouting, resting injured players | `engine/easy.ts`; Settings → **Easy mode** and the tutorial's first step |
 
 ## NBA CBA (2023 agreement)
 

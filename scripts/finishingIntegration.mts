@@ -239,8 +239,8 @@ console.log('Team finishing aggregates reconcile with player counters.');
   const play = (overallDelta: number) => {
     const h = structuredClone(home),
       a = structuredClone(away);
-    h.aiKeys = [];
-    a.aiKeys = [];
+    h.tactics = null;
+    a.tactics = null;
     for (const p of h.players) p.ovr += overallDelta;
     Math.random = mulberry32(99111);
     return new GameSim(h, a, { norms: g.db.norms }).run();

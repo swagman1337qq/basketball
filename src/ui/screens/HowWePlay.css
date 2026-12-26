@@ -1,0 +1,47 @@
+.how-we-play {
+  margin-top: 8px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+.how-we-play-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 5px 14px;
+  margin: 5px 0;
+  max-width: 620px;
+}
+.how-we-play-rows label {
+  display: flex;
+  flex-wrap: wrap; /* the list goes under its label where there's no room beside it */
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+}
+.how-we-play-rows label > span {
+  flex: 0 0 46px;
+}
+.how-we-play-rows select.input {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 28px 3px 8px;
+  font-size: 12.5px;
+}
+@media (pointer: coarse) {
+  .how-we-play-rows select.input {
+    min-height: 36px;
+  }
+}
+.how-we-play summary {
+  cursor: pointer;
+  font-size: 12px;
+}
+.how-we-play details p {
+  margin: 4px 0;
+  max-width: 640px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.roster-injury-settings > .how-we-play {
+  margin: 0 0 6px;
+}

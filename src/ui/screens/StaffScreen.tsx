@@ -270,8 +270,9 @@ export function StaffScreen({ vm }: { vm: VM }) {
         Coaching staff
       </h4>
       <p style={{ margin: '0 0 10px', fontSize: '13px', ...muted }}>
-        You are the head coach of the {T.region} {T.name}. Your assistants: a Lead Assistant (your in-game reads), Assistant Coaches (each
-        helps the end of the floor their style points to) and a Head of Player Development. {STAFF_MIN} to {STAFF_MAX} coaches
+        You are the head coach of the {T.region} {T.name}. Your assistants: a Lead Assistant (your in-game reads, and how you play where you
+        leave it to the coaches), Assistant Coaches (each helps the end of the floor their style points to) and a Head of Player
+        Development. {STAFF_MIN} to {STAFF_MAX} coaches
         {god ? ' (God Mode: any number)' : ''}. Their effect is small next to the players&rsquo;: at most about 1.5 points per 100
         possessions in all.
       </p>
@@ -291,7 +292,7 @@ export function StaffScreen({ vm }: { vm: VM }) {
         {chip(
           'In-game reads',
           Math.round(fx.q * 100) + '%',
-          'How often your staff makes the right in-game adjustment (your Lead Assistant’s game management). A typical staff: 57%.',
+          'How often your staff makes the right in-game adjustment (your Lead Assistant’s game management). A typical staff: 57%. A better one also judges better how your team should play (How we play, on the Roster page).',
           Math.abs(fx.q - 0.573) < 0.02 ? 0 : Math.sign(fx.q - 0.573),
         )}
         {chip(

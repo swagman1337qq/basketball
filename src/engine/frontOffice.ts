@@ -10,7 +10,7 @@ import { runCombine } from './workouts';
 import { hasStaff, notify, staffBudget, staffCost } from './staff';
 import type { Game } from './Game';
 import { fmtMoney } from './capModel';
-import { apronRules, capState, nums, rosterMin, seasonMax, stdIds, taxBill as cbaTax, teamSalary } from './cba';
+import { apronRules, capState, nums, paySeason, rosterMin, seasonMax, stdIds, taxBill as cbaTax, teamSalary } from './cba';
 import { contractDecision, gmSalary } from './gmCareer';
 import { isOpen, letGo, openingMail, poachMail, takeOverMail, vacancyOf, withOpening, type Vacancy } from './gmMoves';
 import { addNotice } from './preFA';
@@ -232,7 +232,7 @@ export function financesOf(g: Game, s: any, tid: number) {
   const fines = finesOf(g, s, tid);
   // Money still owed to players it waived, less what only counts on the cap (a contract the league cut short: realEvents.ts).
   const deadBy = (paid: boolean) =>
-    (s.cap?.[tid]?.dead || []).reduce((a, d) => a + ((d.mode !== 'league') === paid ? d.amts?.[g.Y] || 0 : 0), 0);
+    (s.cap?.[tid]?.dead || []).reduce((a, d) => a + ((d.mode !== 'league') === paid ? d.amts?.[paySeason(g, s)] || 0 : 0), 0);
   const dead = deadBy(true),
     capOnly = deadBy(false);
   const exp: [string, number][] = [

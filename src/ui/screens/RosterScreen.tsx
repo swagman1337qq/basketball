@@ -26,6 +26,7 @@ import { AdviserName, alphaTeams, ExpYear, godBtn, Link, muted, NumInput, PN, Se
 import { MiniBadges } from '../BadgeChip';
 import { knownBadges } from '../../engine/scoutReport';
 import { useAlignedTables } from '../useAlignedTables';
+import { HowWePlay } from './HowWePlay';
 import { RosterTeamDetails, RosterReports } from './RosterTeamDetails';
 import './RosterScreen.css';
 import { seasonAdvanced } from '../../engine/advanced';
@@ -1332,6 +1333,7 @@ export function RosterScreen({ vm }: { vm: VM }) {
             </div>
             {mine && (
               <div className="roster-injury-settings" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <HowWePlay vm={vm} tid={tid} />
                 <div
                   style={{ fontWeight: 600 }}
                   title="How long an injury has to be before a player sits. Players who play through an injury perform worse."
@@ -1611,6 +1613,7 @@ export function RosterScreen({ vm }: { vm: VM }) {
                   )}
                 </div>
               )}
+              <HowWePlay vm={vm} tid={tid} />
             </div>
           )}
         </div>
