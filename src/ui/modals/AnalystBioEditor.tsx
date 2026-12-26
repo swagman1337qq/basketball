@@ -146,7 +146,7 @@ export function AnalystBioEditor({ gm, analyst, onSave }: { gm: Game; analyst: A
             setDraft(next);
           }}
         >
-          🎲 Randomize face
+          🎲 Shuffle face
         </button>
       </div>
       {faceDraft && (

@@ -21,6 +21,7 @@ export type EditableCoach = Coach & {
   bioMalePlay?: string;
   faceSeed?: number;
   faceX?: Record<string, any>;
+  faceImg?: string; // a picture you added (Add portrait on his profile)
 };
 export type CoachBioDraft = {
   name: string;
@@ -40,6 +41,16 @@ export type CoachBioDraft = {
   exp: number;
   next: Coach['next'] | null;
 };
+
+// A real coach (realStaff.ts), or a real player who became one: he keeps his photo or a picture you add, and has no drawn face to
+// edit. (One drawn before this rule keeps that face until you ask for the photo back.)
+export const isRealCoach = (g: Game, c: EditableCoach) => !!c.rl || (c.pid != null && !!g.db.P[c.pid]?.rl);
+export const hasDrawnFace = (c: EditableCoach) => !!c.bioFace || c.faceSeed != null || !!c.faceX;
+export function dropDrawnFace(c: EditableCoach) {
+  delete c.bioFace;
+  delete c.faceSeed;
+  delete c.faceX;
+}
 
 export const coachPlayRows = (g: Game, c: EditableCoach) => c.bioPlayRows ?? playRows(g, g.state, c);
 export function randomCoachName(country: string, fem: boolean, current = '', rnd: () => number = Math.random): string {
@@ -132,20 +143,18 @@ export function saveCoachBio(g: Game, id: number, draft: CoachBioDraft): string 
     const oldTeam = previousWhere || c.bioPlayRows[0]?.team;
     c.bioPlayRows = c.bioPlayRows.map(r => (where && (c.play.k === 'college' || r.team === oldTeam) ? { ...r, team: where } : r));
   }
-  if (
-    genderChanged ||
-    draft.race !== c.race ||
-    (!c.rl && Math.round(draft.age) !== g.Y - c.born) ||
-    draft.faceSeed !== c.faceSeed ||
-    JSON.stringify(draft.faceX) !== JSON.stringify(c.faceX)
-  )
-    c.bioFace = true;
+  const real = isRealCoach(g, c), // (his face isn't in the editor, whatever the draft still holds)
+    newFace = !real && (draft.faceSeed !== c.faceSeed || JSON.stringify(draft.faceX) !== JSON.stringify(c.faceX));
+  if (newFace) delete c.faceImg; // the face you made takes the place of a picture
+  if (newFace || (!real && (genderChanged || draft.race !== c.race || Math.round(draft.age) !== g.Y - c.born))) c.bioFace = true;
   c.fem = draft.fem;
   if (!draft.they || draft.fem) delete c.they;
-  if (draft.faceSeed == null) delete c.faceSeed;
-  else c.faceSeed = draft.faceSeed;
-  if (draft.faceX == null) delete c.faceX;
-  else c.faceX = structuredClone(draft.faceX);
+  if (newFace) {
+    if (draft.faceSeed == null) delete c.faceSeed;
+    else c.faceSeed = draft.faceSeed;
+    if (draft.faceX == null) delete c.faceX;
+    else c.faceX = structuredClone(draft.faceX);
+  }
   c.name = name;
   const parts = name.split(' ');
   c.first = parts.shift()!;

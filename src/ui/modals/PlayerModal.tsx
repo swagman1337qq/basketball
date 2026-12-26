@@ -256,12 +256,18 @@ export function PlayerModal({ vm }: { vm: VM }) {
                       />
                       <Dice title="A random native-script name (countries with their own script)" onClick={vm.pl.ed.randNative} />
                     </span>
-                    <span style={{ color: 'var(--color-neutral-700)' }}>Represents</span>
+                    <span
+                      style={{ color: 'var(--color-neutral-700)' }}
+                      title="The country he plays for. His name, look, hometown and college stay his."
+                    >
+                      Represents
+                    </span>
                     <span style={{ display: 'flex', gap: 6 }}>
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <CountryPicker
                           C={vm.ctx.gm.db.C}
                           value={vm.pl.ed.repV}
+                          exclude={vm.pl.ed.repSkip}
                           onPick={(c: string) => vm.pl.ed.setRep({ target: { value: c } })}
                           width="100%"
                         />

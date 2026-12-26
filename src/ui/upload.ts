@@ -1,6 +1,7 @@
 // Custom image uploads (God Mode): center-crop to the target aspect, resize, and
 // return a data URL small enough to live in the save file.
-export function processImage(file: File, w: number, h: number, type: 'image/png' | 'image/jpeg' = 'image/png'): Promise<string> {
+// `top`: how much of what a too tall picture loses is cut off above (0.5: the same above and below).
+export function processImage(file: File, w: number, h: number, type: 'image/png' | 'image/jpeg' = 'image/png', top = 0.5): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!/^image\/(png|jpe?g|webp|gif)$/.test(file.type)) return reject(new Error('Use a JPG or PNG image.'));
     const url = URL.createObjectURL(file),
@@ -16,7 +17,7 @@ export function processImage(file: File, w: number, h: number, type: 'image/png'
       const ctx = c.getContext('2d');
       if (!ctx) return reject(new Error('Canvas unavailable'));
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, w, h);
+      ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) * top, sw, sh, 0, 0, w, h);
       URL.revokeObjectURL(url);
       resolve(c.toDataURL(type, 0.86));
     };

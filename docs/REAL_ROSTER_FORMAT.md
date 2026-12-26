@@ -104,7 +104,7 @@ BKN, SEA → OKC).
 
 ## Photos
 
-In real-player leagues, **Add portrait** under the player's picture replaces the face editor for all players, including future draft classes. Each upload is cropped to 240 × 320 and saved with that player in the league. **Remove upload** restores the default.
+A real player has **Add portrait** under his picture and no face editor. Generated players, future draft classes among them, have both: **Shuffle face**, **Edit face** and **Add portrait**. Each upload is cropped to 240 × 320 and saved with that player in the league. **Remove upload** restores the default. Coaches have **Add portrait** at the top of their page.
 
 Real-player leagues use NBA.com headshots by default. The game requests the 260 × 190 PNG for the player's NBA ID as you browse. No official image files are bundled. Uploaded images take precedence. The local photo or grey figure stays visible while the NBA photo loads, if the request fails, or for three known placeholder IDs.
 

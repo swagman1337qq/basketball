@@ -11,8 +11,8 @@ import { ALL_STAR, allStarYears, LEVELS, levelAt, levelOf } from '../../engine/l
 import { BadgeChip } from '../BadgeChip';
 import { HoverCard } from '../HoverCard';
 import { CountryPicker, godBox, godText, Kicker, levelColor, Link, muted, ratingColor, ruleH4 } from '../kit';
-import { useRef, useState } from 'react';
-import { processImage } from '../upload';
+import { useState } from 'react';
+import { PortraitUpload } from '../PortraitUpload';
 import { OverviewExtras } from './ProfileExtras';
 import { FaceEditor } from './FaceEditor';
 import { rerollPersonFace } from '../../engine/illustratedPortraits';
@@ -139,63 +139,6 @@ const rtier = (v: number): [string, string] => {
   return [t[0], t[1]];
 };
 
-function PortraitUpload({ hasUpload, onChange }: { hasUpload: boolean; onChange: (url?: string) => void }) {
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const upload = async (input: HTMLInputElement) => {
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    setBusy(true);
-    setError('');
-    try {
-      const url = await processImage(file, 240, 320, 'image/jpeg');
-      if (input.isConnected) onChange(url);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not read that image.');
-    } finally {
-      setBusy(false);
-    }
-  };
-  const style = { fontSize: '11.5px', padding: '4px 5px' };
-  return (
-    <>
-      <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={e => upload(e.currentTarget)} />
-      <button
-        type="button"
-        className="btn btn-secondary"
-        style={style}
-        title="Choose a JPG, PNG or WebP. The photo is cropped to fit and saved in this league."
-        disabled={busy}
-        onClick={() => fileInput.current?.click()}
-      >
-        {busy ? 'Loading…' : hasUpload ? 'Replace portrait' : 'Add portrait'}
-      </button>
-      {hasUpload && (
-        <button
-          type="button"
-          className="btn btn-ghost"
-          style={style}
-          disabled={busy}
-          title="Restore the default portrait"
-          onClick={() => {
-            setError('');
-            onChange();
-          }}
-        >
-          Remove upload
-        </button>
-      )}
-      {error && (
-        <span role="alert" style={{ color: 'var(--gm-bad)', fontSize: '12px' }}>
-          {error}
-        </span>
-      )}
-    </>
-  );
-}
-
 export function ProfileHeader({ vm }: { vm: VM }) {
   const { gm, s, p, tid, openClass, draftLabel } = useProfile(vm),
     pl: any = vm.pl;
@@ -203,7 +146,6 @@ export function ProfileHeader({ vm }: { vm: VM }) {
   const [faceFor, setFaceFor] = useState<number | null>(null); // the player whose face editor is open
   const [newList, setNewList] = useState<string | null>(null); // the name being typed for a new shortlist (null: not adding one)
   if (!p.id) return null;
-  const usePhotos = !!gm.db.real || !!p.rl;
   const t = gm.seasonTotals(p, gm.Y),
     gp = t?.gp || 0,
     f1 = (v: number) => v.toFixed(1);
@@ -250,17 +192,8 @@ export function ProfileHeader({ vm }: { vm: VM }) {
           >
             {pl.face}
           </div>
-          {usePhotos ? (
-            <PortraitUpload
-              key={p.id}
-              hasUpload={!!p.faceImg}
-              onChange={url => {
-                if (url) p.faceImg = url;
-                else delete p.faceImg;
-                gm.setState(st => ({ gv: (st.gv || 0) + 1 }));
-              }}
-            />
-          ) : (
+          {/* A real player keeps his photo, or a picture you add. A generated face can be shuffled and edited too, in every league. */}
+          {!p.rl && (
             <>
               <button
                 className="btn btn-secondary"
@@ -272,7 +205,7 @@ export function ProfileHeader({ vm }: { vm: VM }) {
                   gm.setState(st => ({ gv: (st.gv || 0) + 1 }));
                 }}
               >
-                New Face
+                Shuffle face
               </button>
               <button
                 className="btn btn-ghost"
@@ -283,6 +216,17 @@ export function ProfileHeader({ vm }: { vm: VM }) {
               </button>
             </>
           )}
+          <PortraitUpload
+            key={p.id}
+            hasUpload={!!p.faceImg}
+            restores={p.rl ? undefined : 'Back to his drawn face'}
+            onChange={url => {
+              if (url) p.faceImg = url;
+              else delete p.faceImg;
+              setFaceFor(null); // an editor left open would put its face over the picture
+              gm.setState(st => ({ gv: (st.gv || 0) + 1 }));
+            }}
+          />
         </div>
         <div style={{ minWidth: 0 }}>
           <div
@@ -503,7 +447,7 @@ export function ProfileHeader({ vm }: { vm: VM }) {
           </div>
         </div>
       </div>
-      {!usePhotos && faceFor === p.id && <FaceEditor gm={gm} p={p} onClose={() => setFaceFor(null)} />}
+      {!p.rl && faceFor === p.id && <FaceEditor gm={gm} p={p} onClose={() => setFaceFor(null)} />}
       <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap', margin: '0 0 14px' }}>
         <span style={{ ...muted, fontSize: '10.5px', letterSpacing: '.1em', textTransform: 'uppercase', marginRight: '4px' }}>
           Shortlist
@@ -1016,7 +960,7 @@ function EligEditor({ vm, p }: { vm: VM; p: any }) {
     bump();
   };
   const setReason = (c: string, w: string) => {
-    p.elig = elig.map(e => (e.c === c ? { ...e, why: w, manual: true } : e));
+    p.elig = elig.map(e => (e.c === c ? { c, why: w, manual: true } : e));
     bump();
   };
   return (

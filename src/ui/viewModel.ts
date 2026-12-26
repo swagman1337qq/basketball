@@ -9,12 +9,12 @@ import { excludePicks, excludePlayers, pickExcluded, playerExcluded } from '../e
 // View model: turns the league state into the flat values the screens render.
 // Ported from the prototype's renderVals(); every handler calls back into Game.
 import { tradeAdvice } from '../engine/tradeAdvice';
-import { refreshElig } from '../engine/eligibility';
+import { represent } from '../engine/eligibility';
 import { PROT_OPTIONS } from '../engine/pickRules';
 import { createElement, type RefObject } from 'react';
 import { fmtMoney } from '../engine/capModel';
 import { glLabel } from '../engine/gleague';
-import { natDefault, regionOf, regions, roleDefs } from '../data/world';
+import { natDefault, regions, roleDefs } from '../data/world';
 import { hometownOf } from '../data/hometown';
 import { BALANCED } from '../engine/realRoster';
 import { gmLabel, ownerTag, ownerType, realOwner } from '../engine/realStaff';
@@ -71,10 +71,9 @@ import { applyNav, loadNav, moveNav, navCustom, resetNav, stepNav } from './navL
 import { applyAutoBudget, autoBudget, financesOf, ownerReview, reputation, seasonReview, aiTicketPrice } from '../engine/frontOffice';
 import { firstRoundOrder } from '../engine/lottery';
 import { heritageLabel, randomName } from '../data/heritage';
-import { randomTeamIn } from '../data/randomTeam';
 import { EVEN, TRAIT, TRAITS, traitRead } from '../engine/traits';
 import { TeamLogo } from './TeamLogo';
-import { hasAmateur, moveSchool, setGodPlayerAge } from '../engine/amateurStats';
+import { hasAmateur, setGodPlayerAge } from '../engine/amateurStats';
 import { draftClassRecords, draftYearOf } from '../engine/draftRecords';
 import { alphaTeams, GOD_PINK, linkNames } from './kit';
 import { groupFilter, groupTitle, searchAll } from './search';
@@ -2868,7 +2867,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
             ];
           }),
         randRep: () => {
-          const opts = Object.keys(C).filter(c => c !== pp.rep);
+          const opts = Object.keys(C).filter(c => c !== pp.rep && !C[c].repAs);
           pl.ed.setRep({ target: { value: opts[Math.floor(Math.random() * opts.length)] } });
         },
         // Position: '(Auto) GF' (his game's position, kept up by Game.autoPos) or one picked by hand (p.posLock, stays put),
@@ -2920,32 +2919,12 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
         motOpts: ['Winning', 'Money', 'Fame', 'Loyalty', 'Playing time', BALANCED].map(x => ({ v: x, label: x })),
         motV: pp.pers.mot,
         setMot: e => mut(p => (p.pers.mot = e.target.value)),
-        repOpts: Object.keys(C)
-          .filter(c => !C[c].repAs)
-          .sort((x, y) => C[x].n.localeCompare(C[y].n))
-          .map(c => ({ v: c, label: C[c].n })),
+        repSkip: Object.keys(C).filter(c => C[c].repAs), // no national team of its own (a tribal nation)
         repV: pp.rep,
         setRep: e => {
-          const code = e.target.value;
-          const prevHome = { born: pp.born, raised: pp.raised, city: pp.city, state: pp.state, from: pp.from, elig: pp.elig };
-          const undo: any = gm.renationalize(pp, code);
-          if (undo) Object.assign(undo, prevHome);
-          // Hometown and pre-NBA team follow the new country (adjust either by hand afterwards).
-          const cs = C[code]?.cities || [];
-          if (cs.length) pp.city = cs[Math.floor(Math.random() * cs.length)];
-          pp.born = code;
-          pp.raised = code;
-          if (code === 'US') pp.state = regionOf(pp.city) || undefined;
-          else delete pp.state;
-          if (pp.from) {
-            const from0 = { ...pp.from };
-            pp.from = randomTeamIn(C, code, !!(pp.cls && pp.cls > gm.Y));
-            moveSchool(pp, from0);
-          }
-          refreshElig(pp, C);
-          if (!pp.elig.some((x: any) => x.c === pp.rep)) pp.elig = [{ c: pp.rep, why: 'citizen by birth' }, ...pp.elig];
-          gm.setState(st => ({ gv: (st.gv || 0) + 1, nameUndo: undo }));
-        }, // eligibility follows the new country
+          represent(pp, e.target.value, C);
+          gm.setState(st => ({ gv: (st.gv || 0) + 1 }));
+        },
         teamOpts: [{ v: '-1', label: 'Free agent' }, ...alphaTeams(T).map(t => ({ v: String(t.tid), label: t.region + ' ' + t.name }))],
         teamV: String(ptid ?? -1),
         setTeam: e => {

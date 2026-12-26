@@ -186,7 +186,7 @@ export function GodPlayerEditor({ vm }: { vm: VM }) {
     curL = lgs.find(x => x.lg === p.from?.lg);
   const teamOpts = curL ? curL.teams.map(t => ({ v: t })) : lgs.flatMap(x => x.teams.map(t => ({ v: t, sub: x.lg })));
   const C = gm.db.C,
-    lf = p.familyFirst ?? !!allPools()[C[p.rep]?.pool]?.lf;
+    lf = p.familyFirst ?? !!allPools()[C[p.her || p.rep]?.pool]?.lf; // the order his name is written in follows his heritage
   const parts = String(p.name).split(' '),
     first = p.first ?? (lf ? parts.slice(1).join(' ') : parts[0]),
     last = p.last ?? (lf ? parts[0] : parts.slice(1).join(' '));
@@ -212,6 +212,7 @@ export function GodPlayerEditor({ vm }: { vm: VM }) {
       city: p.city,
       state: p.state,
       elig: p.elig,
+      rep: p.rep,
     };
     const { race, heritage, ...nm } = randomName(code, Math.random, bg || undefined);
     Object.assign(p, nm, { race, heritage, her: code });
@@ -858,7 +859,7 @@ export function GodPlayerEditor({ vm }: { vm: VM }) {
           nudge the related ratings. Wingspan is its own measurement: longer arms help contests, blocks, rebounds and steals. The team a
           prospect plays for decides which region’s scout covers him.
         </p>
-        {!gm.db.real && !p.rl && (
+        {!p.rl && (
           <>
             <h4 style={{ ...ruleH4, marginTop: '18px' }}>Headshot</h4>
             <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
@@ -879,7 +880,7 @@ export function GodPlayerEditor({ vm }: { vm: VM }) {
                   }
                   style={{ fontSize: '12px' }}
                 >
-                  🎲 New face
+                  🎲 Shuffle face
                 </button>
                 <label className="btn btn-secondary" style={{ fontSize: '12px', cursor: 'pointer' }}>
                   Upload JPG/PNG

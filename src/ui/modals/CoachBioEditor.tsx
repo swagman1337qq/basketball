@@ -3,7 +3,7 @@ import type { Game } from '../../engine/Game';
 import { ROLE_LABEL, ROLE_ORDER, type Coach, type CoachRole } from '../../engine/staff';
 import { firstSeason } from '../../engine/contracts';
 import { FACE_LOOKS, faceSvg } from '../../engine/faces';
-import { coachBioDraft, saveCoachBio, randomCoachName, randomCoachCountry, type EditableCoach } from '../coachEditing';
+import { coachBioDraft, isRealCoach, saveCoachBio, randomCoachName, randomCoachCountry, type EditableCoach } from '../coachEditing';
 import { CountryPicker, Dice, godBox, godBtn, godText, muted, NumInput } from '../kit';
 import { CoachFace, coachFaceData } from '../CoachFace';
 import { FaceEditor } from './FaceEditor';
@@ -16,7 +16,15 @@ export function CoachBioEditor({ gm, coach, onSave }: { gm: Game; coach: Coach; 
   const [faceDraft, setFaceDraft] = useState<EditableCoach | null>(null);
   const [, redrawFace] = useState(0);
   if (!gm.state.god) return null;
-  const preview: EditableCoach = { ...coach, ...draft, born: gm.Y - draft.age, bioFace: true, next: draft.next || undefined };
+  // The drawn face as it will be saved, not a picture you added on his profile: that one stays until you change the face here.
+  const preview: EditableCoach = {
+    ...coach,
+    ...draft,
+    born: gm.Y - draft.age,
+    bioFace: true,
+    faceImg: undefined,
+    next: draft.next || undefined,
+  };
   const changeAppearance = (patch: { fem?: boolean; they?: undefined; race?: string }) => {
     const current = readIllustration(draft.faceX?.illustration),
       next = { ...draft, ...patch };
@@ -186,23 +194,25 @@ export function CoachBioEditor({ gm, coach, onSave }: { gm: Game; coach: Coach; 
           />
         </label>
       </fieldset>
-      <div className="god-zone" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 14 }}>
-        <CoachFace gm={gm} c={preview} age={draft.age} size={72} />
-        <button className="btn btn-secondary" disabled={!!faceDraft} onClick={() => setFaceDraft(structuredClone(preview))}>
-          Edit face
-        </button>
-        <button
-          className="btn btn-secondary"
-          disabled={!!faceDraft}
-          onClick={() => {
-            const next = structuredClone(draft);
-            rerollPersonFace(next, Math.floor(Math.random() * 1e9), 'staff');
-            setDraft(next);
-          }}
-        >
-          🎲 Randomize face
-        </button>
-      </div>
+      {!isRealCoach(gm, coach) && (
+        <div className="god-zone" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 14 }}>
+          <CoachFace gm={gm} c={preview} age={draft.age} size={72} />
+          <button className="btn btn-secondary" disabled={!!faceDraft} onClick={() => setFaceDraft(structuredClone(preview))}>
+            Edit face
+          </button>
+          <button
+            className="btn btn-secondary"
+            disabled={!!faceDraft}
+            onClick={() => {
+              const next = structuredClone(draft);
+              rerollPersonFace(next, Math.floor(Math.random() * 1e9), 'staff');
+              setDraft(next);
+            }}
+          >
+            🎲 Shuffle face
+          </button>
+        </div>
+      )}
       {faceDraft && (
         <FaceEditor
           p={faceDraft}

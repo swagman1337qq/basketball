@@ -4,7 +4,7 @@ import { makeFace, faceSvg } from '../engine/faces';
 import { headshotById, realPortrait } from '../engine/PlainPortrait';
 import type { Coach } from '../engine/staff';
 import type { Game } from '../engine/Game';
-import type { EditableCoach } from './coachEditing';
+import { hasDrawnFace, type EditableCoach } from './coachEditing';
 
 const CACHE = new Map<string, any>();
 export function coachFaceData(gm: Game | undefined, c: EditableCoach, age: number) {
@@ -27,8 +27,16 @@ export function coachFaceData(gm: Game | undefined, c: EditableCoach, age: numbe
 export function CoachFace({ c, age, size = 40, gm }: { c: Coach; age: number; size?: number; gm?: Game }) {
   const editable = c as EditableCoach;
   const pl = c.pid != null && gm ? (gm.db.P as any)[c.pid] : null;
-  const edited = !!(c as EditableCoach).bioFace;
-  if (!edited && editable.faceSeed == null && !editable.faceX) {
+  const edited = !!editable.bioFace;
+  // A picture you added, or the one he had as a player unless he was given a face of his own since.
+  const img = editable.faceImg ?? (editable.faceSeed == null && !editable.faceX ? pl?.faceImg : undefined);
+  if (img)
+    return (
+      <Box size={size}>
+        <img src={img} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+      </Box>
+    );
+  if (!hasDrawnFace(editable)) {
     if (c.rl) return <Photo size={size} gm={gm} who={{ nba: c.nba, ph: c.photo }} />;
     if (pl?.rl) return <Box size={size}>{gm!.faceEl(c.pid, -1)}</Box>; // a real player who became a coach (realRoster.ts)
   }

@@ -27,7 +27,8 @@ import {
   wayLabel,
 } from '../../engine/staff';
 import { careerSummary, coachRows, WOMENS_LEAGUE } from '../../engine/coachCareer';
-import { coachPlayRows } from '../coachEditing';
+import { coachPlayRows, dropDrawnFace, hasDrawnFace, isRealCoach, type EditableCoach } from '../coachEditing';
+import { PortraitUpload } from '../PortraitUpload';
 import { CoachBioEditor } from './CoachBioEditor';
 import { th, td } from '../kit';
 import { isInterim } from '../../engine/carousel';
@@ -36,7 +37,8 @@ export function CoachProfile({ vm }: { vm: VM }) {
   const { gm, s } = vm.ctx,
     c = gm.db.coaches?.[s.coachPid];
   if (!c) return null;
-  const god = !!s.god,
+  const own = c as EditableCoach,
+    god = !!s.god,
     age = coachAge(gm, c),
     close = () => gm.setState({ coachPid: null }),
     refresh = () => gm.setState((st: any) => ({ gv: (st.gv || 0) + 1 }));
@@ -93,6 +95,33 @@ export function CoachProfile({ vm }: { vm: VM }) {
               {' · '}
               {styleOf(c, readRatings(c, god))}
               {c.role === 'hc' && !c.ret ? ' · ' + wayLabel(coachWay(c)) : ''}
+            </div>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginTop: 5 }}>
+              <PortraitUpload
+                key={c.id}
+                hasUpload={!!own.faceImg}
+                width={240}
+                height={240}
+                top={0.2}
+                onChange={url => {
+                  if (url) own.faceImg = url;
+                  else delete own.faceImg;
+                  refresh();
+                }}
+              />
+              {isRealCoach(gm, c) && hasDrawnFace(own) && !own.faceImg && (
+                <button
+                  className="btn btn-ghost"
+                  style={{ fontSize: '11.5px', padding: '4px 5px' }}
+                  title="The photo again, in place of the drawn face"
+                  onClick={() => {
+                    dropDrawnFace(own);
+                    refresh();
+                  }}
+                >
+                  Back to the photo
+                </button>
+              )}
             </div>
           </div>
         </div>

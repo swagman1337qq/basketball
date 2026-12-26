@@ -24,3 +24,13 @@ export function refreshElig(p: any, C: Record<string, any>) {
   p.elig = out;
   if (!out.some(e => e.c === p.rep)) p.rep = out.some(e => e.c === her) ? her : out[0].c;
 }
+
+// God Mode, Edit player → Represents: only the country he plays for changes. His name, look, heritage, hometown and college stay
+// his. A country he had no claim to joins the ones he's eligible for, and leaves them again when you pick another.
+export function represent(p: any, code: string, C: Record<string, any>) {
+  if (!C[code]) return;
+  if (!p.elig?.length) refreshElig(p, C); // (a list from before eligibility was kept)
+  p.rep = C[code].repAs || code; // a tribal nation has no team of its own
+  p.elig = p.elig.filter((e: any) => !e.viaRep || e.c === p.rep);
+  if (!p.elig.some((e: any) => e.c === p.rep)) p.elig = [{ c: p.rep, why: 'set in God Mode', manual: true, viaRep: 1 }, ...p.elig];
+}

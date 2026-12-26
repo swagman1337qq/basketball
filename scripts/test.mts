@@ -102,6 +102,7 @@ const SCRIPTS = [
   'realTrades',
   'realStaff',
   'playerLevels',
+  'playerEdits',
   'realDraft',
   'shotSense',
   'shotStyle',

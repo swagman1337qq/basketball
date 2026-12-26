@@ -66,7 +66,6 @@ import {
   NATIVE_MIX,
   nameFromGroup,
   pickGroup,
-  randomName,
   scriptOk,
   TRIBE_CITIES,
   TRIBE_TOWNS,
@@ -1992,43 +1991,6 @@ export class Game {
     });
     deriveDefense(p, () => Math.random() - 0.5);
     syncOvr(p);
-  }
-  // God Mode: a player now represents another country. Heritage, look and name follow it.
-  renationalize(p, code, withName = true) {
-    const C = this.db.C;
-    if (!C[code]) return null;
-    const undo = {
-      pid: p.id,
-      rep: p.rep,
-      her: p.her,
-      race: p.race,
-      heritage: p.heritage,
-      mix: p.mix,
-      tribe2: p.tribe2,
-      familyFirst: p.familyFirst,
-      name: p.name,
-      native: p.native,
-      first: p.first,
-      last: p.last,
-      nativeFirst: p.nativeFirst,
-      nativeLast: p.nativeLast,
-    };
-    // Eligibility isn't touched: you manage it yourself on the player's profile.
-    p.rep = C[code].repAs || code; // tribal nations: heritage and name change, he still represents the U.S.
-    p.her = code;
-    const nm = randomName(code);
-    p.race = nm.race;
-    p.heritage = nm.heritage;
-    delete p.mix;
-    delete p.tribe2;
-    this.resetFace(p.id);
-    if (withName) {
-      const { race, heritage, ...name } = nm;
-      void race;
-      void heritage;
-      Object.assign(p, name);
-    }
-    return undo;
   }
   // Jersey in the team's colors; free agents and prospects wear grey.
   // Faces are drawn once per look (face + team colors) and reused: drawing them is slow.
