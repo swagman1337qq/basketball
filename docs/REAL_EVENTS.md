@@ -81,9 +81,9 @@ How the game applies them:
   and trade exceptions follow. All four are legal under the game's own rules. A team left with more than 15 players waives the one it
   needs least, never one it just got.
 - **The mail** has every player with his contract, every pick by whose it is, both payrolls, and what the game leaves out.
-- **Picks.** One a team has given away since goes as its own of the same draft and round, or else its nearest of that round. So do all of
-  them in leagues without the real picks (started before December 25). A pick of a draft the league hasn't got to yet is in
-  `s.movedPicks` until that draft joins (`realPicks.ts` `newPicks`).
+- **Picks.** A team that has given one away since sends its own of the same draft and round instead, or else its nearest of that round,
+  and the mail says so. In leagues without the real picks (started before December 25) that goes for every pick that was somebody
+  else's. A pick of a draft the league hasn't got to yet is in `s.movedPicks` until that draft joins (`realPicks.ts` `newPicks`).
 - **After the trade deadline** (a league already that far) nothing happens. In Spectator Mode the trades happen without the mail.
 - **A new trade** is one more entry in `REAL_TRADES`; the test checks its names and teams.
 

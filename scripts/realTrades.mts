@@ -304,6 +304,7 @@ await play(g, DEC11);
     got.some((a: any) => a.rd === 1),
     'the Clippers still get a first',
   );
+  assert.ok(mails(g)[0].lines.includes('Here Denver doesn’t have Cleveland’s 2031 first-round pick, so it sends another one.'));
 }
 
 // ── A league without the real traded picks, one past the deadline, and one nobody plays in ──
@@ -328,6 +329,14 @@ await play(g, DEC11);
   );
   assert.deepEqual(d.aK, ['2031-1-' + t.DEN, '2032-2-' + t.DEN]);
   assert.equal(g.state.movedPicks['2032-2-' + t.DEN], t.LAC);
+  assert.ok(
+    mails(g, 'Trey Murphy III')[0].lines.includes(
+      'Here Brooklyn doesn’t have New York’s 2027 first-round pick, 2029 first-round pick (worst of Houston, Dallas and Phoenix) or Los Angeles’s 2027 second-round pick, so it sends others.',
+    ),
+  );
+  // The protected one rolls over like any debt when Brooklyn keeps it.
+  const first = g.state.assets.find((a: any) => a.id === '2027-1-' + t.BKN);
+  assert.deepEqual([first.owner, first.prot, first.by, first.alt], [t.NOP, 16, t.BKN, undefined]);
 
   assert.ok(heldForTrade(late, late.state).size > 0);
   for (const x of [{ phase: 'playoffs' }, { phase: 'draft' }, { day: 120 }])

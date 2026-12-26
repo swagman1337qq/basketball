@@ -10,7 +10,7 @@ import { waivePlayer } from './contracts';
 import { poolOf, poolWith, shareText } from './pickPools';
 import { protLabel } from './pickRules';
 import type { Notice } from './preFA';
-import { newPicks } from './realPicks';
+import { newPicks, realPools } from './realPicks';
 import { pickCut } from './rosterAI';
 import { tradesOf } from './txlog';
 import { REAL_TRADES, type RealTrade } from '../data/realTrades';
@@ -25,15 +25,16 @@ const idOf = (g: Game, name: string): number => {
   if (!m) NAMES.set(P, (m = new Map((Object.values(P) as any[]).filter(p => p.rl).map(p => [p.name, p.id]))));
   return m.get(name) ?? -1;
 };
-const list = (a: (string | number)[]) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+const list = (a: string[], and = ' and ') => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + and + a[a.length - 1]);
 // The players of a trade who aren't with the team that sends them (any more).
 const gone = (g: Game, rosters: any, t: RealTrade): string[] =>
   [t.aP, t.bP].flatMap((names, i) => names.filter(n => !rosters[SEAT_TID[i ? t.b : t.a]]?.includes(idOf(g, n))));
 
 // The asset team `from` sends for a pick on the list: that pick, or its share of the pool the pick went into. If it has given it
 // away, or the league has no real traded picks (started before December 25, 2026), its own pick of that draft and round, else
-// another one of that round, the nearest draft first. `later`: a draft the league hasn't got to yet (Game.ensureAssets).
-type Sent = { a: any; later: boolean };
+// another one of that round, the nearest draft first. `later`: a draft the league hasn't got to yet (Game.ensureAssets); `other`:
+// not the pick on the list.
+type Sent = { a: any; later: boolean; other: boolean };
 function pickFor(s: any, assets: any[], key: string, from: number, used: ReadonlySet<string>): Sent | null {
   const [y, rd, code] = key.split('-'),
     yr = +y,
@@ -42,17 +43,23 @@ function pickFor(s: any, assets: any[], key: string, from: number, used: Readonl
     later = !assets.some(a => a.yr === yr),
     mine = (xs: any[]) => xs.filter(a => a.owner === from && a.rd === +rd && !used.has(a.id)),
     his = mine(later ? newPicks(s, !!s.realPicks, yr, s.teams) : assets.filter(a => a.yr === yr)),
-    a = his.find(a => (pool ? a.pool === pool.id : a.orig === orig && !a.pool)) || his.find(a => a.orig === from && !a.pool) || his[0];
-  if (a) return { a, later };
-  const other = mine(assets.filter(a => a.yr > SEASON)).sort((p, q) => Math.abs(p.yr - yr) - Math.abs(q.yr - yr))[0];
-  return other ? { a: other, later: false } : null;
+    it = his.find(a => (pool ? a.pool === pool.id : a.orig === orig && !a.pool));
+  if (it) return { a: it, later, other: false };
+  const a = his.find(a => a.orig === from && !a.pool) || his[0];
+  if (a) return { a, later, other: true };
+  const near = mine(assets.filter(a => a.yr > SEASON)).sort((p, q) => Math.abs(p.yr - yr) - Math.abs(q.yr - yr))[0];
+  return near ? { a: near, later: false, other: true } : null;
 }
 
-const tooLate = (g: Game, day: number) => day >= g.ruleSlot(DAY.TRADE_DEADLINE);
+const tooLate = (g: Game, day: number) => day >= g.ruleSlot(DAY.TRADE_DEADLINE),
+  HELD = new WeakMap<object, { key: unknown[]; out: ReadonlySet<number | string> }>(); // the last answer, by s.rosters
 export function heldForTrade(g: Game, s: any): ReadonlySet<number | string> {
   if (!(g.db as any).real || g.Y !== SEASON || s.phase !== 'regular' || tooLate(g, s.day)) return NOTHING;
   const done: string[] = s.realDone || [],
-    out = new Set<number | string>();
+    key = [s.assets, s.realDone, s.managed, s.day],
+    last = HELD.get(s.rosters);
+  if (last?.key.every((x, i) => x === key[i])) return last.out;
+  const out = new Set<number | string>();
   for (const t of REAL_TRADES) {
     if (done.includes(t.id) || g.isUser(s, SEAT_TID[t.a]) || g.isUser(s, SEAT_TID[t.b]) || gone(g, s.rosters, t).length) continue;
     [...t.aP, ...t.bP].forEach(n => out.add(idOf(g, n)));
@@ -63,7 +70,8 @@ export function heldForTrade(g: Game, s: any): ReadonlySet<number | string> {
       }),
     );
   }
-  return out.size ? out : NOTHING;
+  HELD.set(s.rosters, { key, out });
+  return out;
 }
 
 // ── Words ──────────────────────────────────────────────────────────
@@ -88,9 +96,10 @@ function pickText(s: any, a: any): string {
 function realPick(s: any, key: string, from: number): string {
   const [y, rd, code] = key.split('-'),
     own = { yr: +y, rd: +rd, orig: SEAT_TID[code] },
-    pool = poolWith(s, own.yr, own.rd, own.orig),
-    share = pool && newPicks({ ...s, movedPicks: null }, true, own.yr, s.teams).find(a => a.pool === pool.id && a.owner === from);
-  return pickText(s, share || own);
+    all = { teams: s.teams, pools: realPools() }, // as on opening night, also in a league without the real picks
+    pool = poolWith(all, own.yr, own.rd, own.orig),
+    share = pool && newPicks(all, true, own.yr, s.teams).find(a => a.pool === pool.id && a.owner === from);
+  return pickText(all, share || own);
 }
 
 export interface TradeCtx {
@@ -148,7 +157,7 @@ export function runRealTrade(g: Game, t: RealTrade, x: TradeCtx): Omit<Notice, '
         const k = pickFor(st(), box.assets, key, from, used);
         if (!k) return [];
         used.add(k.a.id);
-        return [{ ...k, prot: k.a.prot ? undefined : t.prot?.[key] }];
+        return [{ ...k, key, prot: k.a.prot ? undefined : t.prot?.[key] }];
       }),
     aK = take(t.aK, A),
     bK = take(t.bK, B),
@@ -165,7 +174,11 @@ export function runRealTrade(g: Game, t: RealTrade, x: TradeCtx): Omit<Notice, '
       if (k.later) {
         x.moved[k.a.id] = to;
         sent.push(k.a.id);
-      } else if (k.prot) box.assets = box.assets.map((a: any) => (a.id === k.a.id ? { ...a, prot: k.prot, by: from, alt: [] } : a));
+      } else if (k.prot) {
+        // Nothing comes in its place when it stays; a debt that isn't the real one rolls over, as in any trade here (pickRules.ts).
+        const cond = { prot: k.prot, by: from, ...(k.other ? {} : { alt: [] }) };
+        box.assets = box.assets.map((a: any) => (a.id === k.a.id ? { ...a, ...cond } : a));
+      }
     }
   const [aW, bW] = gives.map(({ ks, from }) =>
       ks.map(({ a, prot }) => {
@@ -210,6 +223,19 @@ export function runRealTrade(g: Game, t: RealTrade, x: TradeCtx): Omit<Notice, '
       'Payroll now: ' +
         [A, B].map((tid, i) => T[tid].region + ' ' + money(after[i]) + ' (' + change(after[i] - before[i]) + ')').join(', ') +
         '.',
+      ...gives.flatMap(({ ks, from }) => {
+        const no = ks.filter(k => k.other).map(k => realPick(s, k.key, from));
+        return no.length
+          ? [
+              'Here ' +
+                T[from].region +
+                ' doesn’t have ' +
+                list(no, ' or ') +
+                ', so it sends ' +
+                (no.length > 1 ? 'others.' : 'another one.'),
+            ]
+          : [];
+      }),
       ...cut,
       ...(t.also ? ['In real life ' + t.also.replace('{a}', T[A].region).replace('{b}', T[B].region) + '. The game leaves that out.'] : []),
     ],
