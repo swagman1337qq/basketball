@@ -4,7 +4,7 @@
 import type { VM } from '../vm';
 import { preFAAcceptRecs, preFAChoose, preFARows, type PreRow } from '../../engine/preFA';
 import { fmtMoney } from '../../engine/capModel';
-import { Link, muted, ratingTier, ruleH4 } from '../kit';
+import { Link, muted, ratingColor, ruleH4 } from '../kit';
 
 const SECTIONS: [PreRow['kind'], string, string][] = [
   ['teamOpt', 'Team options', 'Your call: exercise to keep him next season at the option salary, or decline and he becomes a free agent.'],
@@ -99,7 +99,7 @@ export function PreFAScreen({ vm }: { vm: VM }) {
                     {p.name}
                   </Link>
                   <span style={{ ...muted, fontSize: '12px' }}>
-                    {p.pos} · {p.age} · <span style={{ color: ratingTier(p.ovr).color }}>{p.ovr}</span>
+                    {p.pos} · {p.age} · <span style={{ color: ratingColor(p.ovr) }}>{p.ovr}</span>
                   </span>
                   <span style={{ marginLeft: 'auto', color: o.stay ? 'var(--gm-good)' : 'var(--gm-bad)', fontWeight: 600 }}>
                     {o.stay ? 'Opted in · ' + fmtMoney(o.amt) + ' next season' : 'Opted out · free agent June 30'}
@@ -144,7 +144,7 @@ export function PreFAScreen({ vm }: { vm: VM }) {
                         {p.name}
                       </Link>
                       <span style={{ ...muted, fontSize: '12px' }}>
-                        {p.pos} · {p.age} yrs · <span style={{ color: ratingTier(p.ovr).color }}>{p.ovr}</span>/{p.pot}
+                        {p.pos} · {p.age} yrs · <span style={{ color: ratingColor(p.ovr) }}>{p.ovr}</span>/{p.pot}
                       </span>
                       <span style={{ fontSize: '12.5px' }}>{r.head}</span>
                     </div>

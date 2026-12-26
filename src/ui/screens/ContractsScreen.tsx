@@ -7,7 +7,7 @@ import type { VM } from '../vm';
 import { BIRD_LABEL, capHold, describeContract, extWindow, qoFor, yosOf } from '../../engine/cba';
 import { decisionsFor } from '../../engine/cbaFlow';
 import { fmtMoney } from '../../engine/capModel';
-import { ExpYear, Link, muted, ratingTier, ruleH4 } from '../kit';
+import { ExpYear, Link, muted, ratingColor, ruleH4 } from '../kit';
 
 const tdc: React.CSSProperties = { padding: '5px 8px', verticalAlign: 'top' },
   tdr: React.CSSProperties = { ...tdc, textAlign: 'right', whiteSpace: 'nowrap' };
@@ -38,7 +38,7 @@ const tag = (text: string, color: string, title?: string) => (
   </span>
 );
 const C_RFA = 'var(--rt-0)',
-  C_UFA = 'var(--rt-4)',
+  C_UFA = 'var(--rt-5)',
   C_OPT = 'var(--color-accent-700)';
 const NO_BIRD = ['tenDay', 'hardship', 'ex10'];
 
@@ -115,8 +115,8 @@ function ContractTimeline({ vm }: { vm: VM }) {
   );
   const rat = (p: any) => (
     <td style={tdr}>
-      <b style={{ color: ratingTier(p.ovr).color }}>{p.ovr}</b> <span style={muted}>/</span>{' '}
-      <span style={{ color: ratingTier(vm.ctx.potOf(p)).color }}>{vm.ctx.potOf(p)}</span>
+      <b style={{ color: ratingColor(p.ovr) }}>{p.ovr}</b> <span style={muted}>/</span>{' '}
+      <span style={{ color: ratingColor(vm.ctx.potOf(p)) }}>{vm.ctx.potOf(p)}</span>
     </td>
   );
 
@@ -194,8 +194,8 @@ function ContractTimeline({ vm }: { vm: VM }) {
           {gm.db.C[p.rep] && <img className="contracts-flag" src={gm.flag(p.rep)} alt={gm.db.C[p.rep].n} />}
         </div>
         <div className="contracts-muted">
-          {p.pos} · Age {p.age} · OVR <b style={{ color: ratingTier(p.ovr).color }}>{p.ovr}</b> / POT{' '}
-          <b style={{ color: ratingTier(vm.ctx.potOf(p)).color }}>{vm.ctx.potOf(p)}</b>
+          {p.pos} · Age {p.age} · OVR <b style={{ color: ratingColor(p.ovr) }}>{p.ovr}</b> / POT{' '}
+          <b style={{ color: ratingColor(vm.ctx.potOf(p)) }}>{vm.ctx.potOf(p)}</b>
         </div>
       </div>
     </div>

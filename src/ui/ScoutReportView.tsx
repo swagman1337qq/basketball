@@ -3,7 +3,7 @@
 // outlook, notes and the stat line.
 import type { VM } from './vm';
 import { scoutReport } from '../engine/scoutReport';
-import { Link, muted, ratingTier, ruleH4 } from './kit';
+import { Link, muted, ratingColor, ruleH4 } from './kit';
 
 const gradeColor = (v: number) =>
   v >= 8.5
@@ -80,7 +80,7 @@ export function ScoutReportView({ vm, pid, compact }: { vm: VM; pid: number; com
             ).map(([k, v]) => (
               <div key={k}>
                 <div style={{ ...muted, fontSize: '10.5px', letterSpacing: '.1em', textTransform: 'uppercase' }}>Scouted {k}</div>
-                <div style={{ fontFamily: 'var(--font-heading)', fontSize: '36px', lineHeight: 1, color: ratingTier(v).color }}>{v}</div>
+                <div style={{ fontFamily: 'var(--font-heading)', fontSize: '36px', lineHeight: 1, color: ratingColor(v) }}>{v}</div>
               </div>
             ))}
           </div>

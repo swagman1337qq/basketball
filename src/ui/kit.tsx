@@ -1,6 +1,7 @@
 // Small building blocks for hand-written screens, matching the Classical styling
 // used by the generated ones (inline styles, hairline rules, heading font).
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { levelAt } from '../engine/levels';
 
 export const kickerStyle: CSSProperties = {
   fontSize: '10.5px',
@@ -287,19 +288,9 @@ export function linkNames(
   );
 }
 
-// Where a rating sits in this league (same cut-offs as the scouting reports) and its colour.
-export const RATING_TIERS: [number, string][] = [
-  [68, 'Superstar'],
-  [64, 'All-Star'],
-  [56, 'Starter'],
-  [48, 'Rotation'],
-  [41, 'Bench'],
-  [0, 'Fringe'],
-];
-export const ratingTier = (v: number) => {
-  const i = RATING_TIERS.findIndex(([t]) => v >= t);
-  return { i, name: RATING_TIERS[i][1], color: 'var(--rt-' + i + ')' };
-};
+// A rating's colour: that of the level it stands for (engine/levels.ts; the colours are in theme.ts).
+export const levelColor = (level: number) => 'var(--rt-' + level + ')';
+export const ratingColor = (v: number) => levelColor(levelAt(v));
 
 // A length in feet and inches (two typed fields). Inches past 11 or below 0 carry into the feet.
 export function FtInInput({

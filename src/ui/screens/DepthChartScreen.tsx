@@ -1,6 +1,6 @@
 import type { VM } from '../vm';
 import { DEPTH_POSITIONS, naturalDepthPositions } from '../depthChart';
-import { Link, ratingTier } from '../kit';
+import { Link, ratingColor } from '../kit';
 import './DepthChartScreen.css';
 
 const rankLabel = (rank: number) => (rank === 0 ? 'Starter' : rank === 1 ? '2nd' : rank === 2 ? '3rd' : rank + 1 + 'th');
@@ -45,8 +45,7 @@ export function DepthChartScreen({ vm }: { vm: VM }) {
             {p.pos} · Age {p.age}
           </span>
           <span>
-            OVR <b style={{ color: ratingTier(p.ovr).color }}>{p.ovr}</b> · POT{' '}
-            <b style={{ color: ratingTier(potOf(p)).color }}>{potOf(p)}</b>
+            OVR <b style={{ color: ratingColor(p.ovr) }}>{p.ovr}</b> · POT <b style={{ color: ratingColor(potOf(p)) }}>{potOf(p)}</b>
           </span>
         </div>
         {note && <div className="depth-chart-note">{note}</div>}

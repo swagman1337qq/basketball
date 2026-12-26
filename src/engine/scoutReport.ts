@@ -11,6 +11,7 @@ import { intelF } from './scoutIntel';
 import { mulberry32 } from './rng';
 import { badgesOf, type Badge } from './ratings';
 import { yosOf } from './cba';
+import { ALL_STAR, BENCH, levelAt, levelOf, ROTATION, STARTER, TOP_STARTER } from './levels';
 
 export type ReportKind = 'prospect' | 'overseas' | 'mine' | 'league' | 'fa';
 export interface Report {
@@ -96,14 +97,6 @@ function observed(p: any, margin: number) {
         : cl(Math.round(p.pot + (p.nz?.[1] ?? r() * 2 - 1) * margin * 1.4), Math.min(p.ovr, p.tpot ?? 99), p.tpot ?? 99),
   }; // a scout's guess never sees past his true potential // God Mode (no margin): his true potential
 }
-
-// Where a rating sits in this league: 75+ is a superstar, 66+ an All-Star, 56+ a starter
-// (about the top five on an average team), 48+ a rotation player, 41+ end of the bench.
-const TIER = [68, 64, 56, 48, 41]; // superstar and All-Star on the squeezed top (potential.ts squeezeTop)
-const tierOf = (v: number) => {
-  const i = TIER.findIndex(t => v >= t);
-  return i < 0 ? 5 : i;
-};
 
 const pickOf = (seed: number) => {
   const r = mulberry32(seed);
@@ -318,8 +311,11 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
   // Projection.
   const board = g.db.rank?.[pid],
     yo = Math.max(0, (p.cls || g.Y) - g.Y);
-  const ceilOf = (v: number) =>
-      ['superstar', 'All-Star', 'quality starter', 'rotation player', 'end-of-bench / two-way player', 'G League player'][tierOf(v)],
+  // His level now and the one he can reach, never below where he is (engine/levels.ts), and what each is called.
+  const now = levelOf(s, p, o.ovr),
+    top = Math.min(now, levelAt(o.pot)),
+    word = (level: number) =>
+      ['superstar', 'All-Star', 'top starter', 'starter', 'rotation player', 'end-of-bench / two-way player', 'G League player'][level],
     an = (w: string) => (/^[AEIOU]/i.test(w) ? 'an ' : 'a ') + w;
   const projection =
     rd.kind === 'prospect'
@@ -335,15 +331,15 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
                   : 'Undrafted free agent'
           : 'Unranked') + (yo ? ' in ' + p.cls + ' (' + yo + ' year' + (yo > 1 ? 's' : '') + ' away)' : ' this June')
       : rd.kind === 'overseas'
-        ? o.ovr >= TIER[3]
+        ? now <= ROTATION
           ? 'Ready to contribute in the NBA now'
-          : o.pot >= TIER[2]
+          : top <= STARTER
             ? 'NBA prospect: one or two more seasons overseas'
             : 'Long shot for the NBA'
-        : 'Currently ' + an(ceilOf(o.ovr));
+        : 'Currently ' + an(word(now));
   const ceiling =
     'Ceiling: ' +
-    ceilOf(o.pot) +
+    word(top) +
     (o.pot - o.ovr >= 8 ? '; plenty of room to grow' : o.pot - o.ovr <= 1 && p.age >= 28 ? '; what you see is what you get' : '');
   // Strengths and weaknesses from the observed profile (relative to his position).
   const posAdj: Record<string, number> =
@@ -418,13 +414,15 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
         : o.pot - o.ovr >= 6
           ? 'Still developing, with a clear path to an NBA role.'
           : 'Fairly polished; less projection left in his game.'
-      : o.ovr >= TIER[1]
+      : now <= ALL_STAR
         ? 'One of the better players in the league at his position.'
-        : o.ovr >= TIER[2]
-          ? 'A starting-caliber player.'
-          : o.ovr >= TIER[3]
-            ? 'A reliable rotation piece.'
-            : 'Fighting for minutes at this level.');
+        : now <= TOP_STARTER
+          ? 'He would start for almost any team.'
+          : now <= STARTER
+            ? 'A starting-caliber player.'
+            : now <= ROTATION
+              ? 'A reliable rotation piece.'
+              : 'Fighting for minutes at this level.');
   // Outlook: where he fits and what it would take.
   // The take: what he does well, what he can become, what has to develop, and where he stands
   // (written like a draft analyst's paragraph).
@@ -478,27 +476,28 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
     topK.some(k => ['tp', 'fg', 'ins', 'dnk', 'lay', 'pss', 'drb'].includes(k));
   const posWord = p.pos === 'PG' ? 'point guard' : p.pos === 'C' ? 'center' : grp === 'G' ? 'guard' : grp === 'B' ? 'big' : 'wing';
   // Several ways to say each part, picked per player so reports don't all read alike.
-  const tk = pickOf(pid * 7919 + g.Y * 13 + 5),
-    tier = tierOf;
-  const lvl = (v: number) =>
+  const tk = pickOf(pid * 7919 + g.Y * 13 + 5);
+  const lvl = (level: number) =>
     tk(
       [
         ['a franchise-level', 'a cornerstone', 'a face-of-the-franchise'],
         ['a high-level', 'an All-Star-caliber', 'a top-tier'],
-        ['a quality starting', 'a legitimate starting', 'a starting-caliber'],
+        ['a top-end starting', 'a high-level starting', 'a quality starting'],
+        ['a legitimate starting', 'a starting-caliber', 'a solid starting'],
         ['a solid rotation', 'a dependable rotation', 'a useful rotation'],
         ['a backup', 'an end-of-bench', 'a reserve'],
         ['a fringe', 'a fringe roster', 'a roster-bubble'],
-      ][tier(v)],
+      ][level],
     );
   const upside = tk(
     [
       ['franchise-player upside', 'the ceiling of a franchise player', 'No. 1 option upside'],
       ['legitimate star upside', 'All-Star upside', 'star potential'],
+      ['top-starter upside', 'the upside of a high-level starter', 'the upside to start for a contender'],
       ['real starter upside', 'the upside of a long-time starter', 'starting-caliber upside'],
       ['rotation-player upside', 'the upside of a solid rotation piece', 'a path to real rotation minutes'],
       ['a shot at sticking in the league', 'an outside shot at an NBA roster spot', 'a chance to stick in the league'],
-    ][Math.min(4, tier(o.pot))],
+    ][Math.min(BENCH, top)],
   );
   const devG = new Set<string>(),
     devN = weakK
@@ -546,7 +545,7 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
   const poss = lastN + (/s$/i.test(lastN) ? '’' : '’s'),
     S = list(cats),
     D = list(devN),
-    role = lvl(o.pot) + ' ' + (twoWay && o.pot >= TIER[3] ? 'two-way ' : '') + 'NBA ' + posWord;
+    role = lvl(top) + ' ' + (twoWay && top <= ROTATION ? 'two-way ' : '') + 'NBA ' + posWord;
   const opener = cats.length
     ? tk([
         () => lastN + ' has ' + S + ' to become ' + role + '. ',
@@ -610,7 +609,7 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
       : rd.kind === 'overseas'
         ? opener +
           tk(
-            o.ovr >= TIER[3]
+            now <= ROTATION
               ? ['He could step into an NBA rotation today.', 'He is ready to help an NBA rotation now.']
               : [
                   'He would start on a two-way or at the end of a bench if he came over.',
@@ -621,11 +620,11 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
           (grows ? ' ' + devLine(false) : '')
         : (cats.length
             ? tk([
-                () => lastN + ' brings ' + S + ' as ' + an(ceilOf(o.ovr)) + '. ',
-                () => cap(an(ceilOf(o.ovr))) + ' right now, ' + lastN + ' leans on ' + S + '. ',
-                () => lastN + ' earns his minutes with ' + S + '; today he is ' + an(ceilOf(o.ovr)) + '. ',
+                () => lastN + ' brings ' + S + ' as ' + an(word(now)) + '. ',
+                () => cap(an(word(now))) + ' right now, ' + lastN + ' leans on ' + S + '. ',
+                () => lastN + ' earns his minutes with ' + S + '; today he is ' + an(word(now)) + '. ',
               ])()
-            : lastN + ' is ' + an(ceilOf(o.ovr)) + '. ') +
+            : lastN + ' is ' + an(word(now)) + '. ') +
           (grows
             ? devLine(false)
             : p.age >= 28

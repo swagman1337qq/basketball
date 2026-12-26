@@ -7,9 +7,10 @@ import { BADGE_FLAVOR, homePos, outOfPosition, overallsByJob, TIERS } from '../.
 import { JOBS, JOBS_OF } from '../../engine/jobs';
 import { isOverseas } from '../../engine/overseas';
 import { knownBadges } from '../../engine/scoutReport';
+import { allStarYears, LEVELS, levelAt, levelOf } from '../../engine/levels';
 import { BadgeChip } from '../BadgeChip';
 import { HoverCard } from '../HoverCard';
-import { CountryPicker, godBox, godText, Kicker, Link, muted, RATING_TIERS, ratingTier, ruleH4 } from '../kit';
+import { CountryPicker, godBox, godText, Kicker, levelColor, Link, muted, ratingColor, ruleH4 } from '../kit';
 import { useRef, useState } from 'react';
 import { processImage } from '../upload';
 import { OverviewExtras } from './ProfileExtras';
@@ -61,12 +62,14 @@ function useProfile(vm: VM) {
   return { gm, s, p, tid, draftYear, openClass, draftLabel };
 }
 
-function Ring({ v, label, ceiling }: { v: number; label: string; ceiling?: boolean }) {
+// A rating as a ring with the level it stands for under it (engine/levels.ts). `level`: his own, when it's more than the rating's.
+function Ring({ v, label, level, picked, ceiling }: { v: number; label: string; level: number; picked?: number[]; ceiling?: boolean }) {
   const r = 30,
     c = 2 * Math.PI * r,
     f = Math.max(0, Math.min(100, v)) / 100,
-    t = ratingTier(v),
-    tone = t.color;
+    tone = ratingColor(v),
+    steps = LEVELS.map(([from, name], i) => (i === LEVELS.length - 1 ? 'below ' + LEVELS[i - 1][0] : from + '+') + ' ' + name).join(' · '),
+    why = level < levelAt(v) && picked?.length ? 'Picked for the All-Star Game in ' + picked.join(', ') + '. By rating alone: ' : '';
   return (
     <div style={{ textAlign: 'center' }}>
       <svg width="76" height="76" viewBox="0 0 76 76" aria-label={label + ' ' + v}>
@@ -76,22 +79,19 @@ function Ring({ v, label, ceiling }: { v: number; label: string; ceiling?: boole
           cy="38"
           r={r}
           fill="none"
-          stroke={tone || 'var(--color-accent)'}
+          stroke={tone}
           strokeWidth="5"
           strokeDasharray={c * f + ' ' + c}
           strokeLinecap="round"
           transform="rotate(-90 38 38)"
         />
-        <text x="38" y="45" textAnchor="middle" fontFamily="var(--font-heading)" fontSize="24" fill={tone || 'var(--color-text)'}>
+        <text x="38" y="45" textAnchor="middle" fontFamily="var(--font-heading)" fontSize="24" fill={tone}>
           {v}
         </text>
       </svg>
       <div style={{ ...muted, fontSize: '10.5px', letterSpacing: '.1em', textTransform: 'uppercase' }}>{label}</div>
-      <div
-        style={{ fontSize: '11px', color: tone, marginTop: 1 }}
-        title={RATING_TIERS.map(([n, name], i) => (i === RATING_TIERS.length - 1 ? 'below 41' : n + '+') + ' ' + name).join(' · ')}
-      >
-        {t.name}
+      <div style={{ fontSize: '11px', color: levelColor(level), marginTop: 1 }} title={why + steps}>
+        {LEVELS[level][1]}
         {ceiling ? ' ceiling' : ''}
       </div>
     </div>
@@ -112,7 +112,7 @@ function ByPosition({ p }: { p: any }) {
         <span style={muted}>By position</span>
         {JOBS.map((pos, j) => (
           <span key={pos} style={{ fontWeight: here.includes(j) ? 700 : 400 }}>
-            {pos} <b style={{ color: ratingTier(at[j]).color }}>{at[j]}</b>
+            {pos} <b style={{ color: ratingColor(at[j]) }}>{at[j]}</b>
           </span>
         ))}
       </div>
@@ -210,6 +210,13 @@ export function ProfileHeader({ vm }: { vm: VM }) {
   const kb = knownBadges(gm, s, p),
     badges = kb.list,
     T = s.teams;
+  const level = levelOf(s, p),
+    pot = potView(p, {
+      god: !!s.god,
+      own: tid >= 0 && gm.isUser(s, tid),
+      tid: s.me,
+      sd: scoutSd(s.budget?.Scouting ?? 4, !!s.easy?.scouting),
+    });
   // His NBA season: years of service (including before this league began) plus this one once he has played.
   const yrs = yosOf(gm, p) + ((p.stats || []).some(r => !r.po && r.season === gm.Y) ? 1 : 0);
   const tc = tid >= 0 ? T[tid].colors?.[0] : undefined;
@@ -444,17 +451,8 @@ export function ProfileHeader({ vm }: { vm: VM }) {
               ))}
             </div>
           )}
-          <Ring v={p.ovr} label="Overall" />
-          <Ring
-            v={potView(p, {
-              god: !!s.god,
-              own: tid >= 0 && gm.isUser(s, tid),
-              tid: s.me,
-              sd: scoutSd(s.budget?.Scouting ?? 4, !!s.easy?.scouting),
-            })}
-            label={s.god ? 'True potential' : 'Potential'}
-            ceiling
-          />
+          <Ring v={p.ovr} label="Overall" level={level} picked={allStarYears(s, p)} />
+          <Ring v={pot} label={s.god ? 'True potential' : 'Potential'} level={Math.min(level, levelAt(pot))} ceiling />
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '130px' }}>
             {pl.isMine && pl.canExt && (
               <button

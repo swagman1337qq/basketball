@@ -100,6 +100,7 @@ const SCRIPTS = [
   'realEvents',
   'realPicks',
   'realStaff',
+  'playerLevels',
   'realDraft',
   'shotSense',
   'analyticsReports',
