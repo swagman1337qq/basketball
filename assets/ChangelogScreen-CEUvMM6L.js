@@ -1,11 +1,11 @@
-import{Ri as e}from"./coachCareer-CigvnydV.js";import{k as t,u as n}from"./kit-Ca65UPkc.js";var r=`# Changelog
+import{Ri as e}from"./coachCareer-CIlQGzlU.js";import{k as t,u as n}from"./kit-BcTBVjqA.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
 ## 2026-12-26
 
 ### Added
-- **Real trades happen.** In leagues with real players, the trades NBA teams made this season now happen on their real dates: Nique Clifford to Oklahoma City (November 8), Dejounte Murray for Jalen Green (December 3), Trey Murphy III for Michael Porter Jr. (December 11) and Aaron Gordon to Inglewood (December 16). The sim stops, and a mail has everything: each player with his contract, each draft pick with its protections, and what both teams pay now. **Your own team is never touched.** If it's one of the two teams, you get a note about the real trade and decide yourself. A trade is off when one of its players is somewhere else by then. In a league you already started, the trades it has passed happen on the next day you play, unless the trade deadline is over.
+- **Real trades happen.** In leagues with real players, the trades NBA teams made this season now happen on their real dates: Nique Clifford to Oklahoma City (November 8), Dejounte Murray for Jalen Green (December 3), Trey Murphy III for Michael Porter Jr. (December 11) and Aaron Gordon to Inglewood (December 16). The sim stops, and a mail has everything: each player with his contract, each draft pick with its protections, and what both teams pay now. **Your own team is never touched.** If it's one of the two teams, you get a note about the real trade and decide yourself. A trade is off when one of its players is somewhere else by then. In a league you already started, the trades it has passed happen on the next day you play, unless the trade deadline is over. If a team doesn't have one of the real picks there, it sends another one and the mail says so.
 - **Draft picks on the Roster page.** A new **Draft picks** tab next to **Playoffs** lists every pick you have: the draft, the round, whose pick it is and where it should land. Switch the team at the top to see anybody else's.
 
 ### Changed
