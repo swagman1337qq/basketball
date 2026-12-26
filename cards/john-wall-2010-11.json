@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "name": "John Wall",
   "first": "John",
   "last": "Wall",
@@ -80,7 +80,7 @@
     "fouls": 44.74,
     "crash": 34.215,
     "dom": 65.67,
-    "dunk": 19.1
+    "dunk": 6.9
   },
   "label": "John Wall – Rookie year (2010–11)",
   "ovr": 56,

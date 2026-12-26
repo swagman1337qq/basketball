@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "label": "Charles Barkley – Statistical peak (1989-90 Philadelphia 76ers)",
   "name": "Charles Barkley",
   "first": "Charles",
@@ -78,7 +78,7 @@
     "pullup": 23,
     "step": 1,
     "fade": 25,
-    "dunk": 31,
+    "dunk": 24.3,
     "turnovers": 77,
     "fouls": 65,
     "crash": 83

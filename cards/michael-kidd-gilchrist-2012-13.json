@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "label": "Michael Kidd-Gilchrist – Rookie (2012–13 Charlotte Bobcats)",
   "name": "Michael Kidd-Gilchrist",
   "first": "Michael",
@@ -78,7 +78,7 @@
     "pullup": 20,
     "step": 2,
     "fade": 4,
-    "dunk": 27,
+    "dunk": 18.9,
     "turnovers": 47,
     "fouls": 54,
     "crash": 60

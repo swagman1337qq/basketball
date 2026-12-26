@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "name": "Klay Thompson",
   "first": "Klay",
   "last": "Thompson",
@@ -79,7 +79,7 @@
     "turnovers": 42.35,
     "fouls": 61.045,
     "crash": 46.965,
-    "dunk": 22.55
+    "dunk": 10.5
   },
   "label": "Klay Thompson – Rookie year (2011–12)",
   "ovr": 55,

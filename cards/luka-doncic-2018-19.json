@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "name": "Luka Dončić",
   "first": "Luka",
   "last": "Dončić",
@@ -77,7 +77,7 @@
     "turnovers": 58,
     "fouls": 31,
     "crash": 39,
-    "dunk": 32
+    "dunk": 8.7
   },
   "label": "Luka Dončić – Rookie year (2018–19)",
   "ovr": 58,

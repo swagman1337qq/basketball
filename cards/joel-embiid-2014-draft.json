@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "name": "Joel Embiid",
   "first": "Joel",
   "last": "Embiid",
@@ -78,7 +78,7 @@
     "turnovers": 53,
     "fouls": 64,
     "crash": 48,
-    "dunk": 61.3
+    "dunk": 47.8
   },
   "label": "Joel Embiid – Draft night (2014, Kansas)",
   "ovr": 62,

@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "name": "Joel Embiid",
   "first": "Joel",
   "last": "Embiid",
@@ -78,7 +78,7 @@
     "turnovers": 65,
     "fouls": 54,
     "crash": 2,
-    "dunk": 40
+    "dunk": 20.6
   },
   "label": "Joel Embiid – MVP season (2022–23)",
   "ovr": 66,

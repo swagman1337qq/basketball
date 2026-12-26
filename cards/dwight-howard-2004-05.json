@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "name": "Dwight Howard",
   "first": "Dwight",
   "last": "Howard",
@@ -80,7 +80,7 @@
     "fouls": 40,
     "crash": 44,
     "dom": 53.27,
-    "dunk": 70
+    "dunk": 41.6
   },
   "label": "Dwight Howard – Rookie year (2004–05)",
   "ovr": 53,

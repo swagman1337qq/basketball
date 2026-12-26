@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "name": "Chris Paul",
   "first": "Chris",
   "last": "Paul",
@@ -79,7 +79,7 @@
     "turnovers": 65,
     "fouls": 60,
     "crash": 50,
-    "dunk": 6
+    "dunk": 3.5
   },
   "label": "Chris Paul – Rookie year (2005–06)",
   "ovr": 59,

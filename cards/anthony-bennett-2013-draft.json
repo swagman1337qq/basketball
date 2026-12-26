@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "name": "Anthony Bennett",
   "first": "Anthony",
   "last": "Bennett",
@@ -78,7 +78,7 @@
     "turnovers": 44,
     "fouls": 49,
     "crash": 53,
-    "dunk": 33.3
+    "dunk": 15.5
   },
   "label": "Anthony Bennett – Draft night (2013, UNLV)",
   "ovr": 46,
