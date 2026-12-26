@@ -36,6 +36,7 @@ as rules, checked twice against it, team by team and draft by draft. Changed or 
   can't trade that one until then, as in the NBA. The trade page says why.
 - **Lottery night** settles pools first, then late picks, then protections (with what comes instead), then swaps agreed in this league.
   Every result is a line in the league's log.
+- **Roster → Draft picks** (`src/ui/screens/TeamPicks.tsx`) lists the picks of any team, one line each.
 - **Draft → Your picks** (`src/ui/pickLedger.ts`, `src/ui/screens/MyPicks.tsx`) lists all of a team's picks, the terms in words, and what
   became of its own. It's there in every league.
 

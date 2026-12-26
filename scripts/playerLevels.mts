@@ -1,6 +1,7 @@
-// What a player's rating is called (engine/levels.ts): the steps match how many players the NBA has at each level, and anybody
-// picked for one of the last three All-Star Games is an All-Star while he plays at a starter's level, in real life before the
-// league began and in the league after that. The profile and the scouting report say the same.
+// What a player's rating is called (engine/levels.ts): the steps match how many players the NBA has at each level, and a
+// high-level starter picked for one of the last three All-Star Games is an All-Star, in real life before the league began and in
+// the league after that. Anybody else's label is his rating's, with the picks next to it. The profile and the scouting report
+// say the same.
 // Run: npx tsx scripts/playerLevels.mts
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -65,8 +66,11 @@ try {
       [2026, 28, 28],
     ],
   );
-  for (const n of new Set(picks.flatMap(x => x[1])))
-    if (who(n).ovr >= LEVELS[STARTER][0]) assert.ok(levelOf(g.state, who(n)) <= ALL_STAR, n + ' was picked: an All-Star');
+  for (const n of new Set(picks.flatMap(x => x[1]))) {
+    const p = who(n);
+    if (p.ovr >= LEVELS[HIGH_STARTER][0]) assert.ok(levelOf(g.state, p) <= ALL_STAR, n + ' was picked: an All-Star');
+    else is(n, levelAt(p.ovr), 'picked, but his label goes by his rating (' + p.ovr + ')');
+  }
   for (const n of ['Tyrese Maxey', 'Jaylen Brown', 'Joel Embiid', 'Tyrese Haliburton', 'Pascal Siakam'])
     is(n, ALL_STAR, 'picked since 2024');
   for (const n of ['Andrew Nembhard', 'Ivica Zubac']) is(n, STARTER, 'starts, never picked');
@@ -90,11 +94,11 @@ try {
     assert.ok(rotation >= 230 && rotation <= 350, label + ': about ten a team in the rotation, not ' + rotation);
   }
 
-  // A pick counts for a starter only, and not for somebody else with the name.
+  // A pick counts from a high-level starter up, and not for somebody else with the name.
   const brown = who('Jaylen Brown'),
     ovr = brown.ovr;
-  brown.ovr = LEVELS[STARTER][0] - 1;
-  is('Jaylen Brown', ROTATION, 'no All-Star anymore under a starter’s level');
+  brown.ovr = LEVELS[HIGH_STARTER][0] - 1;
+  is('Jaylen Brown', STARTER, 'no All-Star anymore under a high-level starter’s rating');
   brown.ovr = LEVELS[0][0];
   is('Jaylen Brown', 0, 'a superstar stays one');
   brown.ovr = ovr;
@@ -116,12 +120,22 @@ try {
   assert.ok(html.includes('Picked for the All-Star Game in 2024, 2025, 2026. By rating alone: '), 'and why');
   assert.equal(report.projection, 'Currently an All-Star');
   assert.ok(report.ceiling.startsWith('Ceiling: All-Star'), report.ceiling);
-  assert.ok(profile(who('Andrew Nembhard')).includes('>Starter<'), 'Nembhard’s: Starter');
+  assert.ok(html.includes('★ All-Star 2024, 2025, 2026<'), 'with the games he was picked for');
+  const nembhard = profile(who('Andrew Nembhard'));
+  assert.ok(nembhard.includes('>Starter<') && !nembhard.includes('★ All-Star'), 'Nembhard’s: Starter, never picked');
+  const ingram = profile(who('Brandon Ingram'));
+  assert.ok(
+    ingram.includes('>Starter<') && ingram.includes('★ All-Star 2026<') && !/>All-Star( ceiling)?</.test(ingram),
+    'Ingram’s: Starter, and the game he was picked for apart from it',
+  );
 
   // Once the league has played its own All-Star Game, that one counts and the oldest real one doesn't.
   const team = (ids: number[]) => ({ starters: ids, reserves: [] });
-  g.setState({ allStars: { [g.Y]: { East: team([who('Andrew Nembhard').id]), West: team([]) } } });
-  is('Andrew Nembhard', ALL_STAR, 'picked in the league');
+  is('OG Anunoby', HIGH_STARTER, 'never picked');
+  g.setState({ allStars: { [g.Y]: { East: team([who('Andrew Nembhard').id, who('OG Anunoby').id]), West: team([]) } } });
+  is('OG Anunoby', ALL_STAR, 'picked in the league');
+  is('Andrew Nembhard', STARTER, 'picked in the league, with a starter’s rating');
+  assert.ok(profile(who('Andrew Nembhard')).includes('★ All-Star ' + g.Y + '<'), 'and his profile says so');
   is('Joel Embiid', HIGH_STARTER, 'last picked four games ago');
   is('Jaylen Brown', ALL_STAR, 'picked in 2025 and 2026');
   const years = (season: number) => allStarYears({ ...g.state, season }, who('Andrew Nembhard'));

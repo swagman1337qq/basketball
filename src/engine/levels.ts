@@ -35,9 +35,10 @@ export function allStarYears(s: any, p: any): number[] {
   return [last - 2, last - 1, last].filter(y => allStarsOf(s, y).includes(p.id) || (!!p.rl && !!REAL_ALL_STARS[y]?.includes(p.name)));
 }
 
-// His level: what his rating says, and All-Star for anybody picked for one of the last three All-Star Games who still plays at
-// a starter's level. `v`: his rating as it's seen (a scout's guess).
+// His level: what his rating says, and All-Star for a high-level starter picked for one of the last three All-Star Games. Below
+// that a pick changes nothing: a 53 called "All-Star" (Ingram, until 2026-12-26) says two things at once, so the profile shows
+// the picks on their own. `v`: his rating as it's seen (a scout's guess).
 export function levelOf(s: any, p: any, v: number = p.ovr) {
   const i = levelAt(v);
-  return i > ALL_STAR && i <= STARTER && allStarYears(s, p).length ? ALL_STAR : i;
+  return i === HIGH_STARTER && allStarYears(s, p).length ? ALL_STAR : i;
 }

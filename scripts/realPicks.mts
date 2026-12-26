@@ -304,7 +304,7 @@ const once = (assets: any[], what: string) => {
   assert.deepEqual([back.state.pools, back.state.assets, back.state.realPicks], [s().pools, s().assets, 1]);
 }
 
-// ── Draft → Your picks: nothing missing, nothing twice ──
+// ── Draft → Your picks and Roster → Draft picks: nothing missing, nothing twice ──
 {
   const made = league(3, {});
   for (const [x, name] of [
@@ -339,6 +339,17 @@ const once = (assets: any[], what: string) => {
     first.notes.join(' '),
     /Oklahoma City gets it if your 2027 first lands in the top 5\. You can’t trade it until that’s settled\./,
   );
+  // Roster → Draft picks shows any team's: for one that isn't yours, the same picks without a "you".
+  for (const team of S.teams) {
+    const [mine, theirs] = [true, false].map(you => pickLedger(g, S, team.tid, you)),
+      text = theirs.flatMap(y => [...y.have, ...y.gone].flatMap(l => [l.what, ...l.notes]).concat(y.swaps));
+    assert.ok(!text.some(x => /\byou/i.test(x)), team.abbr + ': ' + text.find(x => /\byou/i.test(x)));
+    assert.deepEqual(
+      theirs.map(y => y.have.map(l => l.key)),
+      mine.map(y => y.have.map(l => l.key)),
+    );
+  }
+  assert.deepEqual(pickLedger(g, S, t.DEN, false)[1].have[0].notes.slice(-1), ['It can’t be traded until that’s settled.']);
   const lac = pickLedger(g, S, t.LAC)[2];
   assert.deepEqual(lac.gone.find(l => l.rd === 1)!.notes, ['It was Indiana’s pick, which you had traded for.']);
   // Notes read the same with and without "you".

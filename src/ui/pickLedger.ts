@@ -1,4 +1,5 @@
-// Draft → Your picks: every pick a team has, draft by draft, and what became of its own (2026-12-25).
+// Every pick a team has, draft by draft, and what became of its own (2026-12-25): Draft → Your picks (MyPicks.tsx) and
+// Roster → Draft picks (TeamPicks.tsx).
 import type { Game } from '../engine/Game';
 import { pickNotes, poolNotes, poolOf, sharesOf, shareText, tied } from '../engine/pickPools';
 import { protLabel, takenYears } from '../engine/pickRules';
@@ -30,8 +31,10 @@ function projOf(g: Game, s: any, a: any): string {
   return n <= 14 ? 'Projected lottery pick' : n <= 22 ? 'Projected mid first' : 'Projected late first';
 }
 
-export function pickLedger(g: Game, s: any, tid: number): PickYear[] {
+// `you`: the reader runs the team, so its picks are "your own".
+export function pickLedger(g: Game, s: any, tid: number, you = true): PickYear[] {
   const T = s.teams,
+    me = you ? tid : undefined,
     abbr = (t: number) => T[t].abbr,
     used = (a: any) => a.yr === g.Y && (s.picks || []).some((x: any) => x.orig === a.orig && (x.rd || 1) === a.rd && x.pid),
     taken = takenYears(s, tid),
@@ -43,7 +46,10 @@ export function pickLedger(g: Game, s: any, tid: number): PickYear[] {
     id: tied(s, a) ? null : a.id,
     what: what + (a.prot && (a.by ?? a.orig) !== a.owner ? ', ' + protLabel(a.prot) : ''),
     proj: away ? '' : projOf(g, s, a),
-    notes: [...pickNotes(s, a, tid), ...(!away && tied(s, a) ? ['You can’t trade it until that’s settled.'] : [])],
+    notes: [
+      ...pickNotes(s, a, me),
+      ...(!away && tied(s, a) ? [you ? 'You can’t trade it until that’s settled.' : 'It can’t be traded until that’s settled.'] : []),
+    ],
   });
   const byRound = (x: PickLine[]) => x.sort((a, b) => a.rd - b.rd);
   return years.map(yr => {
@@ -52,7 +58,10 @@ export function pickLedger(g: Game, s: any, tid: number): PickYear[] {
       .filter((a: any) => a.owner === tid)
       .map((a: any) => {
         const p = poolOf(s, a);
-        return line(a, p ? 'The ' + shareText(p, a.at, abbr) : a.orig === tid ? 'Your own' : 'From ' + T[a.orig].region);
+        return line(
+          a,
+          p ? 'The ' + shareText(p, a.at, abbr) : a.orig === tid ? (you ? 'Your own' : 'Its own') : 'From ' + T[a.orig].region,
+        );
       });
     const gone: PickLine[] = all
       .filter((a: any) => a.orig === tid && a.owner !== tid && !a.pool)
@@ -70,7 +79,7 @@ export function pickLedger(g: Game, s: any, tid: number): PickYear[] {
         proj: '',
         notes: [
           ...shares.map(a => T[a.owner].region + ' gets the ' + shareText(poolOf(s, a)!, a.at, abbr) + '.'),
-          ...poolNotes(s, poolOf(s, shares[0])!, tid),
+          ...poolNotes(s, poolOf(s, shares[0])!, me),
         ],
       });
     }
@@ -83,7 +92,7 @@ export function pickLedger(g: Game, s: any, tid: number): PickYear[] {
         proj: '',
         notes: Object.keys(s.lostBy || {})
           .filter(k => +k.split('-')[0] === yr && s.lostBy[k] === tid)
-          .map(k => 'It was ' + T[+k.split('-')[1]].region + '’s pick, which you had traded for.'),
+          .map(k => 'It was ' + T[+k.split('-')[1]].region + '’s pick, which ' + (you ? 'you' : T[tid].region) + ' had traded for.'),
       });
     // Traded, then taken by the league from the team that had it.
     const had = s.lostBy?.[yr + '-' + tid];
@@ -99,9 +108,11 @@ export function pickLedger(g: Game, s: any, tid: number): PickYear[] {
     const swaps = (s.swaps || [])
       .filter((w: any) => w.yr === yr && (w.to === tid || w.from === tid))
       .map((w: any) =>
-        w.to === tid
-          ? 'You can swap firsts with ' + T[w.from].region + ': you get theirs if it lands higher than yours.'
-          : T[w.to].region + ' can swap firsts with you: they get yours if it lands higher than theirs.',
+        !you
+          ? T[w.to].region + ' can swap firsts with ' + T[w.from].region + ', for the pick that lands higher.'
+          : w.to === tid
+            ? 'You can swap firsts with ' + T[w.from].region + ': you get theirs if it lands higher than yours.'
+            : T[w.to].region + ' can swap firsts with you: they get yours if it lands higher than theirs.',
       );
     return { yr, have: byRound(have), gone: byRound(gone), swaps };
   });

@@ -7,7 +7,7 @@ import { BADGE_FLAVOR, homePos, outOfPosition, overallsByJob, TIERS } from '../.
 import { JOBS, JOBS_OF } from '../../engine/jobs';
 import { isOverseas } from '../../engine/overseas';
 import { knownBadges } from '../../engine/scoutReport';
-import { allStarYears, LEVELS, levelAt, levelOf } from '../../engine/levels';
+import { ALL_STAR, allStarYears, LEVELS, levelAt, levelOf } from '../../engine/levels';
 import { BadgeChip } from '../BadgeChip';
 import { HoverCard } from '../HoverCard';
 import { CountryPicker, godBox, godText, Kicker, levelColor, Link, muted, ratingColor, ruleH4 } from '../kit';
@@ -211,6 +211,7 @@ export function ProfileHeader({ vm }: { vm: VM }) {
     badges = kb.list,
     T = s.teams;
   const level = levelOf(s, p),
+    picked = allStarYears(s, p),
     pot = potView(p, {
       god: !!s.god,
       own: tid >= 0 && gm.isUser(s, tid),
@@ -374,6 +375,18 @@ export function ProfileHeader({ vm }: { vm: VM }) {
                   {p.hgt} · {p.wt} lb{p.wing ? ' · ' + Math.floor(p.wing / 12) + '′' + (p.wing % 12) + '″ wingspan' : ''}
                 </span>
                 {yrs > 0 && <span style={chip}>{yrs === 1 ? 'Rookie season' : 'Season ' + yrs}</span>}
+                {picked.length > 0 && (
+                  <span
+                    style={{
+                      ...chip,
+                      color: levelColor(ALL_STAR),
+                      borderColor: 'color-mix(in srgb, ' + levelColor(ALL_STAR) + ' 45%, var(--color-divider))',
+                    }}
+                    title="Picked for the All-Star Game (the last three games)"
+                  >
+                    ★ All-Star {picked.join(', ')}
+                  </span>
+                )}
               </div>
             </div>
             {(p.family || []).slice(0, 3).map(x => {
@@ -451,7 +464,7 @@ export function ProfileHeader({ vm }: { vm: VM }) {
               ))}
             </div>
           )}
-          <Ring v={p.ovr} label="Overall" level={level} picked={allStarYears(s, p)} />
+          <Ring v={p.ovr} label="Overall" level={level} picked={picked} />
           <Ring v={pot} label={s.god ? 'True potential' : 'Potential'} level={Math.min(level, levelAt(pot))} ceiling />
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '130px' }}>
             {pl.isMine && pl.canExt && (

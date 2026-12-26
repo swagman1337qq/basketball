@@ -1,0 +1,68 @@
+/* Roster → Draft picks: one line per pick; with little room (a phone) the pick goes below its year and round. */
+.team-picks {
+  container-type: inline-size;
+  max-width: 860px;
+}
+.team-picks ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.team-picks li {
+  display: grid;
+  grid-template-columns: 56px 48px minmax(0, 1fr) 96px;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 8px 4px;
+  border-top: 1px solid var(--color-divider);
+  font-size: 13.5px;
+}
+.team-picks li.is-more {
+  border-top-color: color-mix(in srgb, var(--color-divider) 45%, transparent);
+}
+.team-picks li.is-more > b {
+  visibility: hidden; /* the year is on the line of its first pick */
+}
+.team-picks li.team-picks-head {
+  border-top: 0;
+  padding-bottom: 6px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-neutral-700);
+}
+.team-picks li.is-none {
+  color: var(--color-neutral-700);
+}
+.team-picks li.is-none > b {
+  color: var(--color-text);
+}
+.team-picks li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.team-picks-note {
+  display: block;
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--color-neutral-700);
+}
+@container (max-width: 460px) {
+  .team-picks li {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 2px 8px;
+  }
+  .team-picks li.team-picks-head {
+    display: none;
+  }
+  .team-picks li.is-more > b {
+    visibility: visible;
+  }
+  .team-picks li > div {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+  .team-picks-where {
+    color: var(--color-neutral-700);
+  }
+}

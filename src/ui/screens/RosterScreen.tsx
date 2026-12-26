@@ -1,4 +1,4 @@
-// Roster: any team, any season. The header has the team's record, conference rank, team
+// Roster: any team, any season, or its draft picks (TeamPicks.tsx). The header has the team's record, conference rank, team
 // rating, margin of victory, average age, roster spots, payroll, cap and profit, the cap
 // indicator, play-through-injury settings, sorting, a team note and your staff's
 // lineup advice. The table has jersey numbers, a starter/bench color block, a minutes
@@ -28,6 +28,7 @@ import { knownBadges } from '../../engine/scoutReport';
 import { useAlignedTables } from '../useAlignedTables';
 import { HowWePlay } from './HowWePlay';
 import { RosterTeamDetails, RosterReports } from './RosterTeamDetails';
+import { TeamPicks } from './TeamPicks';
 import './RosterScreen.css';
 import { seasonAdvanced } from '../../engine/advanced';
 import { rosterSeasonStats, rosterPlayoffAdvanced } from '../rosterSeasonStats';
@@ -138,8 +139,10 @@ export function RosterScreen({ vm }: { vm: VM }) {
     cycleSub = (d: number) => gm.setState({ rosterSub: SUBS[(subAt + d + SUBS.length) % SUBS.length][0] });
   // The team and season on show live in the game state (rosterView), so clicking a team anywhere opens
   // its roster here and Back from a player returns to the same team. The Roster tab starts on yours.
-  const view: { tid: number; season: number; po?: boolean } = s.rosterView || { tid: s.me, season: gm.Y },
-    setView = (v: { tid: number; season: number; po?: boolean }) => gm.setState({ rosterView: { ...view, ...v } });
+  // `picks`: the Draft picks tab, as they are today; another season goes back to the roster.
+  type View = { tid: number; season: number; po?: boolean; picks?: boolean };
+  const view: View = s.rosterView || { tid: s.me, season: gm.Y },
+    setView = (v: View) => gm.setState({ rosterView: { ...view, ...v } });
   const [advice, setAdvice] = useState<Advice | null>(null);
   const tid = T[view.tid] ? view.tid : s.me,
     season = view.season,
@@ -1028,88 +1031,101 @@ export function RosterScreen({ vm }: { vm: VM }) {
       )}
     </div>
   );
+  const controls = (
+    <div data-simulation-read-region style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '14px' }}>
+      {(s.pageStack || []).length > 0 && (
+        <button className="btn btn-ghost" onClick={vm.goBack} style={{ fontSize: '13px', marginRight: 6 }}>
+          ← Back
+        </button>
+      )}
+      <button className="btn btn-secondary" onClick={() => step(-1)} style={{ padding: '3px 9px' }} aria-label="Previous team">
+        ‹
+      </button>
+      <button className="btn btn-secondary" onClick={() => step(1)} style={{ padding: '3px 9px' }} aria-label="Next team">
+        ›
+      </button>
+      <select
+        className="input"
+        value={tid}
+        onChange={e => {
+          setView({ tid: +e.target.value, season });
+          setAdvice(null);
+        }}
+        style={{ width: 'auto', minWidth: 220 }}
+      >
+        {AT.map(x => (
+          <option key={x.tid} value={x.tid}>
+            {x.region} {x.name}
+            {isMine(x.tid) ? ' (yours)' : ''}
+          </option>
+        ))}
+      </select>
+      <button
+        className="btn btn-secondary"
+        onClick={() => setView({ tid, season: Math.max(first, season - 1), picks: false })}
+        style={{ padding: '3px 9px' }}
+        aria-label="Previous season"
+      >
+        ‹
+      </button>
+      <button
+        className="btn btn-secondary"
+        onClick={() => setView({ tid, season: Math.min(gm.Y, season + 1), picks: false })}
+        style={{ padding: '3px 9px' }}
+        aria-label="Next season"
+      >
+        ›
+      </button>
+      <select
+        className="input"
+        value={season}
+        onChange={e => setView({ tid, season: +e.target.value, picks: false })}
+        style={{ width: 'auto' }}
+      >
+        {seasons.map(y => (
+          <option key={y} value={y}>
+            {y - 1}–{String(y).slice(2)}
+          </option>
+        ))}
+      </select>
+      <Seg<'regular' | 'playoffs' | 'picks'>
+        value={view.picks ? 'picks' : playoffs ? 'playoffs' : 'regular'}
+        options={[
+          ['regular', 'Regular season'],
+          ['playoffs', 'Playoffs'],
+          ['picks', 'Draft picks'],
+        ]}
+        onChange={v => setView({ tid, season: v === 'picks' ? gm.Y : season, po: v === 'playoffs', picks: v === 'picks' })}
+      />
+      {tid !== s.me && (
+        <Link onClick={() => setView({ tid: s.me, season: gm.Y })} style={{ marginLeft: 6, fontSize: '12.5px' }}>
+          Back to my team
+        </Link>
+      )}
+      {!!s.god && (
+        <button
+          type="button"
+          className="btn btn-secondary"
+          style={godBtn}
+          data-roster-control={isMine(tid) ? 'relinquish' : 'take'}
+          disabled={gm.busy}
+          onClick={() => setRosterControl(gm, tid, !isMine(tid))}
+        >
+          {isMine(tid) ? 'Relinquish control' : 'Take Control'}
+        </button>
+      )}
+    </div>
+  );
+  if (view.picks)
+    return (
+      <div className="roster-page" ref={tablesRef}>
+        {controls}
+        <TeamPicks vm={vm} tid={tid} />
+      </div>
+    );
   return (
     <div className={'roster-page' + (dense ? ' roster-page--dense' : '')} ref={tablesRef}>
-      <div
-        data-simulation-read-region
-        style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginBottom: '14px' }}
-      >
-        {(s.pageStack || []).length > 0 && (
-          <button className="btn btn-ghost" onClick={vm.goBack} style={{ fontSize: '13px', marginRight: 6 }}>
-            ← Back
-          </button>
-        )}
-        <button className="btn btn-secondary" onClick={() => step(-1)} style={{ padding: '3px 9px' }} aria-label="Previous team">
-          ‹
-        </button>
-        <button className="btn btn-secondary" onClick={() => step(1)} style={{ padding: '3px 9px' }} aria-label="Next team">
-          ›
-        </button>
-        <select
-          className="input"
-          value={tid}
-          onChange={e => {
-            setView({ tid: +e.target.value, season });
-            setAdvice(null);
-          }}
-          style={{ width: 'auto', minWidth: 220 }}
-        >
-          {AT.map(x => (
-            <option key={x.tid} value={x.tid}>
-              {x.region} {x.name}
-              {isMine(x.tid) ? ' (yours)' : ''}
-            </option>
-          ))}
-        </select>
-        <button
-          className="btn btn-secondary"
-          onClick={() => setView({ tid, season: Math.max(first, season - 1) })}
-          style={{ padding: '3px 9px' }}
-          aria-label="Previous season"
-        >
-          ‹
-        </button>
-        <button
-          className="btn btn-secondary"
-          onClick={() => setView({ tid, season: Math.min(gm.Y, season + 1) })}
-          style={{ padding: '3px 9px' }}
-          aria-label="Next season"
-        >
-          ›
-        </button>
-        <select className="input" value={season} onChange={e => setView({ tid, season: +e.target.value })} style={{ width: 'auto' }}>
-          {seasons.map(y => (
-            <option key={y} value={y}>
-              {y - 1}–{String(y).slice(2)}
-            </option>
-          ))}
-        </select>
-        <Seg<'regular' | 'playoffs'>
-          value={playoffs ? 'playoffs' : 'regular'}
-          options={[
-            ['regular', 'Regular season'],
-            ['playoffs', 'Playoffs'],
-          ]}
-          onChange={v => setView({ tid, season, po: v === 'playoffs' })}
-        />
-        {tid !== s.me && (
-          <Link onClick={() => setView({ tid: s.me, season: gm.Y })} style={{ marginLeft: 6, fontSize: '12.5px' }}>
-            Back to my team
-          </Link>
-        )}
-        {!!s.god && (
-          <button
-            type="button"
-            className="btn btn-secondary"
-            style={godBtn}
-            data-roster-control={isMine(tid) ? 'relinquish' : 'take'}
-            disabled={gm.busy}
-            onClick={() => setRosterControl(gm, tid, !isMine(tid))}
-          >
-            {isMine(tid) ? 'Relinquish control' : 'Take Control'}
-          </button>
-        )}
-      </div>
+      {controls}
       {dense && (
         <div className="roster-header-region">
           <div
