@@ -836,6 +836,7 @@ export interface BoxLine {
   xF: number;
   xA: number;
   xP: number; // xP: expected points from his own shots and free throws
+  x3?: number; // threes he should have made: each attempt's chance (shotConfidence.ts); not kept in his stats
   rm: number;
   ra: number;
   mm: number;
@@ -2373,7 +2374,10 @@ export class GameSim {
       const countAttempt = (made: boolean) => {
         b.fga++;
         b[at]++;
-        if (three) b.tpa++;
+        if (three) {
+          b.tpa++;
+          b.x3 = (b.x3 || 0) + (shootingFoul ? 1 : cl(probability - hotD, 0, 1)); // (a fouled three only counts when it goes in; a cold stretch isn't a harder shot)
+        }
         if (paint) b.ka++;
         if (z === 'rim') b.finishRaA++;
         if (paint) b.finishPaintA++;

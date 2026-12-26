@@ -207,7 +207,7 @@ export function evaluateCard(card: any, options: Options = {}) {
           p.tenQ = Object.fromEntries(TEN_KEYS.map(k => [k, 0]));
           const optionRank = rank ?? optionRanks(g.db.P, { 0: s.rosters[0] }).get(pid) ?? 0;
           roles.push(optionRank);
-          if (mode === 'ai') autoTen(p, { rank: optionRank, mode: g.strategies(s.teams, s, true)[0], roles: g.rolesOf(p) });
+          if (mode === 'ai') autoTen(p, { rank: optionRank, mode: g.strategies(s.teams, s, true)[0] });
           ovr = p.ovr;
           potential = p.tpot ?? p.pot;
           const team = g.simTeam(s, 0),

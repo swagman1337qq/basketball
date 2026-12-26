@@ -104,6 +104,7 @@ const SCRIPTS = [
   'playerLevels',
   'realDraft',
   'shotSense',
+  'shotStyle',
   'analyticsReports',
   'analyticsProspects',
   'collegeEdit',
@@ -132,6 +133,7 @@ const SCRIPTS = [
 const SLOW = new Set([
   'foulHabits',
   'rimShooting',
+  'shotStyle',
   'gamePoolRules',
   'realDraft',
   'overseas',

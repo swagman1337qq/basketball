@@ -16,6 +16,7 @@ import {
   quirkOf,
   round100,
   tenTargets,
+  v3Targets,
   ZONE_TEN,
 } from './tendencies';
 import { withBody } from './finishing';
@@ -172,7 +173,7 @@ export function applyCard(p: any, card: any, C: Record<string, any>): string {
       if (keys.some(k => num(ct[k]))) Object.assign(p.ten, round100(g));
     }
   } else if (ct || card.tend) {
-    const tg = tenTargets(p, null),
+    const tg = v3Targets(p),
       v3 = ['usage', 'ra', 'paint', 'mid', 'c3', 'atb', 'cns', 'pullup', 'ftr'] as const;
     p.ten = Object.fromEntries(
       v3.map(k => [k, num(ct?.[k]) ? Math.max(2, Math.min(98, ct[k])) : Math.round(Math.max(2, Math.min(98, tg[k] + quirkOf(p, k))))]),

@@ -18,10 +18,11 @@
 //
 // Each has a target: what his current abilities, role, team situation and personality point to,
 // plus a personal quirk that never changes (two players with the same ratings don't play alike).
-// The AI sets every player's tendencies to his target (autoTen): when he's created, at the start of
-// every month in season, every summer after development, and right after a God Mode edit. Only hand-set
-// tendencies (p.tenLock: changed by hand in God Mode, or a player card's own playing style) are left
-// alone; the Auto button in Edit player hands them back to the AI.
+// The AI moves every player's tendencies to his target (autoTen): all the way when he's created, part of the
+// way at the start of every month in season and every summer after development (TEN_PACE), so a better shot turns into
+// more of those shots over a few months. Only hand-set tendencies (p.tenLock: changed by hand in God Mode) are left
+// alone; the Auto button in Edit player hands them back to the AI. A real player's style (or a card's) is his own: it
+// starts from the shots he really takes, and only what changes in his game since then moves it (p.tenBase).
 //
 // Shot volume (usage) is a behavior too, not his overall. It moves toward what his offensive game,
 // his role and his personality point to: a player who becomes a better scorer or a more complete
@@ -168,8 +169,7 @@ export const defAbility = (r: any) =>
 export interface TenCtx {
   rank?: number | null;
   mode?: 'rebuild' | 'middle' | 'contend';
-  roles?: string[];
-} // roles (Game.rolesOf) tilt where his shots come from
+}
 const ctxOf = (c?: number | null | TenCtx): TenCtx => (typeof c === 'number' ? { rank: c } : c || { rank: null });
 
 // Where his game points today. Each style is read against his own offensive level (what he does
@@ -185,9 +185,9 @@ const PF0 = -3,
 // a low IQ, negative for a high one) pulls him toward the hardest shots his game allows: long twos,
 // pull-ups, stepbacks and fadeaways over catch-and-shoot, settling over attacking the rim, and for a big
 // forced hooks and turnarounds. Gunners (alpha, heat checks, showmen, stat padders) make it worse, team
-// players soften it. Range stays a skill: the three-point ramp under 40 and a big's mid-range limit are
-// untouched, so a center who can't shoot still doesn't take threes. `b3`: a low-IQ gunner on the perimeter
-// with a shaky shot (three-point rating 35–50) believes in his three anyway (a Josh Smith).
+// players soften it. Range stays a skill: a three-point rating under 45 counts as it is, so a center who can't
+// shoot still doesn't take threes. `b3`: a low-IQ gunner on the perimeter
+// with a shaky shot (three-point rating 35–50, less and less up to 65) believes in his three anyway (a Josh Smith).
 export const OIQ_MID = 52, // the league's typical offensive IQ (sim.ts n.oiq)
   SHARP_K = 0.35;
 export function shotSense(p: any): { s: number; sharp: number; bad: number; b3: number } {
@@ -197,17 +197,45 @@ export function shotSense(p: any): { s: number; sharp: number; bad: number; b3: 
     gunner = !!(f.alpha || f.heat || f.flashy || f.padder);
   const bad = -s * (s < 0 ? (gunner ? 1.3 : 1) * (f.team ? 0.6 : 1) : 1),
     tp = r.tp ?? 50,
-    b3 = p.grp !== 'B' && gunner && s < 0 ? -s * 7 * cl((tp - 35) / 5, 0, 1) * cl((55 - tp) / 5, 0, 1) : 0;
+    b3 = p.grp !== 'B' && gunner && s < 0 ? -s * 7 * cl((tp - 35) / 5, 0, 1) * cl((65 - tp) / 15, 0, 1) : 0;
   return { s, sharp: 1 + SHARP_K * s, bad, b3 };
 }
-// How strongly the Mid-range rating pulls his shots there (`k`), and how much a big without a jumper (under 60) stays away
-// (`big`). 2026-12-24: .6 and .6 (were 1.2 and .9): ten points of Mid-range nearly doubled a player's mid-range share, about
-// twice what separates real players that far apart. MID_LEAN_V1: what cards and real players anchored before that compare with.
-export const MID_LEAN = { k: 0.6, big: 0.6 };
-const MID_LEAN_V1 = { k: 1.2, big: 0.9 };
-// `load` (2026-12-26, with LOAD_TILT below): guards and wings take more floaters and runners in the paint, as in the NBA
-// (off: what cards and real players anchored before that compare with).
-export function tenTargets(p: any, ctx?: number | null | TenCtx, sense = true, lean = MID_LEAN, load = true): Record<TenKey, number> {
+// Where he shoots from (2026-12-26). Each rating pulls his shots its own way, the same at every level and with no jumps:
+// ZONE_K is the pull per rating point in log odds, read off where the NBA's players shoot from (390 of them, their
+// ratings against their real shots by zone; the three a little stronger). Ten points more in Three-point are 6 to 11 more
+// threes of every 100 shots, in Mid-range about 5 more from there, in Inside, Layups and Dunks together about 7 more inside.
+// A player who gets better at everything takes more of every shot instead (usage). In three seasons of games: 7 more threes
+// of every 100 shots for ten points more, everything else equal (541 players seen two seasons in a row). Until then it was
+// 3 to 4, built around a cliff: a three-point rating going from 40 to 50 took a player from hardly any threes to a full
+// share of them, and ten points more after that were worth 1 or 2 shots.
+//   base   the level, set so that a generated league shoots from where it did before (rim 30%, paint 18, mid-range 11,
+//          threes 41) and its guards, wings and big men, stars and role players, shoot like the NBA's
+//   hgt    tall players play closer to the basket, whatever they can do from outside
+//   role   per ten points of usage tendency: the more of the offense a player carries, the more floaters, hooks and mid-range
+//          shots he takes. From the same NBA player from one season to the next (1,053 pairs, 2021–26), against his threes:
+//          rim ±0, paint +.10, mid-range +.12; a big man takes fewer at the rim (`bigRole`)
+//   star   the same for the part he's headed for: today's, plus HEADED points for each point of overall he still has to
+//          grow (by the scouts' view of his potential). Shot makers take harder shots from the start, so a prospect on his way
+//          to stardom doesn't lose his threes to his growing role. Without it generated stars, better shooters than the NBA's,
+//          got shots that were too easy (true shooting .606 for 20-point scorers; .591 in the NBA, .596 with it)
+export const HEADED = 1.2;
+export const ZONE_K = {
+  ra: { base: -0.103, fin: 0.03, ins: 0.012, role: 0, star: -0.04, bigRole: -0.09, bigStar: -0.16 },
+  paint: { base: 0.372, lay: 0.01, ins: 0.016, drb: 0.006, hgt: -0.018, role: 0.11, star: 0.17 },
+  mid: { base: -0.301, fg: 0.036, hgt: -0.037, role: 0.13, star: 0.21 },
+  three: { base: -0.28, tp: [0.12, 0.07, 0.045, 0.035], hgt: -0.024, role: 0, star: -0.06 },
+};
+// The pull of the three-point rating, per point under 35, from 35 to 45, from 45 to 60 and above: a non-shooter takes almost
+// none, someone growing into the shot gets there steadily, and a great shooter only takes somewhat more than a good one.
+export const threePull = (tp: number, [none, new_, good, great] = ZONE_K.three.tp) =>
+  none * Math.min(0, tp - 35) + new_ * cl(tp - 45, -10, 0) + good * cl(tp - 45, 0, 15) + great * Math.max(0, tp - 60);
+// Which part of his threes come from the corners (log odds): spot-up wings wait there, a better ball handler or shooter
+// takes his from above the break (the same 390 players: guards 23% of their threes, wings 33%, big men 29%).
+const cornerPart = (r: any, wing: boolean) => 1 / (1 + Math.exp(0.95 + 0.0244 * (r.drb - 50) + 0.0153 * (r.tp - 55) - (wing ? 0.33 : 0)));
+const CORNER0 = BASE.zone.c3.share / (BASE.zone.c3.share + BASE.zone.atb.share);
+const ZS = 28; // score points per step of e in a zone's weight: how personality, shot sense and quirks (±7) come in
+// Zones are scores too (50 = the league's typical share), without the 2–98 limits: ZS turns them into shares.
+export function tenTargets(p: any, ctx?: number | null | TenCtx): Record<TenKey, number> {
   const r = p.r || {},
     f = p.pers || {},
     g = p.grp,
@@ -222,19 +250,22 @@ export function tenTargets(p: any, ctx?: number | null | TenCtx, sense = true, l
     lay = r.lay ?? r.dnk;
   const L = (r.drb + r.pss + r.fg + r.tp + r.ins + finish + acc + r.oiq) / 8,
     lvl0 = 0.3 * (L - 52),
-    { sharp, bad, b3 } = sense ? shotSense(p) : { sharp: 1, bad: 0, b3: 0 },
+    { sharp, bad, b3 } = shotSense(p),
     relF = (x: number) => x - L + lvl0,
-    rel = (x: number) => (x - L) * sharp + lvl0; // shot choices: a smart player leans harder on what he does best (shotSense)
+    rel = (x: number) => (x - L) * sharp + lvl0, // shot choices: a smart player leans harder on what he does best (shotSense)
+    own = (x: number) => L + (x - L) * sharp - 50; // the same for the zones, in points over 50
   // Non-shooters stop taking threes; between 40 and 50 a player grows into the shot gradually (it used to jump
   // from almost none at 39 to a full share at 40). `ramp` blends a below-par score into his game-relative one.
   const ramp = (lo: (v: number) => number, hi: number) =>
     r.tp < 40 ? lo(r.tp) : r.tp < 50 ? lo(r.tp) + (Math.max(lo(r.tp), hi) - lo(r.tp)) * ((r.tp - 40) / 10) : hi;
-  const shoot3 = ramp(v => 50 + (v - 50) * 2.2, 50 + rel(r.tp) * 0.7);
   const handle = (r.drb + acc) / 2,
     postSk = r.ins * 0.5 + r.stre * 0.25 + r.hgt * 0.25,
-    offA = offAbility(r);
-  // At the rim: drives and cuts for a guard or wing; rolls, lobs, putbacks and deep post seals for a big.
-  const rimSk = big ? r.dnk * 0.3 + r.hgt * 0.25 + r.jmp * 0.2 + r.ins * 0.25 : finish * 0.4 + acc * 0.3 + r.drb * 0.15 + r.spd * 0.15;
+    offA = offAbility(r),
+    tall = r.hgt - 50,
+    Z = ZONE_K,
+    zone = (lw: number, extra: number) => 50 + ZS * lw + extra,
+    three = Z.three.base + threePull(r.tp > 45 ? Math.max(45, own(r.tp) + 50) : r.tp) + Z.three.hgt * tall,
+    corner = cornerPart(r, wing);
   // Drawing fouls: attacking off the dribble, or a big's strength and touch inside.
   const attack = big ? postSk * 0.45 + r.dnk * 0.3 + r.stre * 0.25 : acc * 0.3 + r.spd * 0.15 + r.drb * 0.25 + finish * 0.3;
   const out: Record<TenKey, number> = {
@@ -242,34 +273,19 @@ export function tenTargets(p: any, ctx?: number | null | TenCtx, sense = true, l
     fouls: 50,
     crash: 50,
     dunk: naturalDunkShare(withBody(p), g) * 100,
-    // A big who can't shoot lives at the rim (NBA: the 60%-shooting bigs take 70–85% of their shots there, 1–5% from 10 feet out).
-    ra: t(
-      41 +
-        rel(rimSk) * 1.1 +
-        (big ? 10 + Math.max(0, 55 - Math.max(r.fg, r.tp)) * 0.5 : guard ? -3 : 0) +
-        (r.tp < 40 ? (40 - r.tp) * 0.5 : 0) -
-        (age >= 31 ? (age - 30) * 1.5 : 0) -
-        bad * (big ? 3 : 4), // a poor decision-maker settles instead of attacking the rim
-    ),
-    paint: t(
-      42 +
-        rel(big ? postSk : lay * 0.5 + r.fg * 0.3 + r.drb * 0.2) * 1.0 +
-        (big ? 8 : (guard ? -2 : 0) + (load ? 9 : 0)) +
-        (age >= 30 && big ? 3 : 0) +
-        bad * (big ? 6 : 1),
+    // An older big man takes fewer of his shots at the rim every year (NBA: about 6% fewer a year past 30; guards and wings
+    // only as their finishing goes). A poor decision-maker settles instead of attacking it.
+    ra: zone(Z.ra.base + Z.ra.fin * own(finish) + Z.ra.ins * own(r.ins) - (big ? 0.064 * Math.max(0, age - 30) : 0), -bad * (big ? 3 : 4)),
+    paint: zone(
+      Z.paint.base + Z.paint.lay * own(lay) + Z.paint.ins * own(r.ins) + Z.paint.drb * own(r.drb) + Z.paint.hgt * tall,
+      bad * (big ? 6 : 1),
     ), // a big's hooks, a guard's floaters (a big's forced ones)
-    mid: t(
-      46 +
-        rel(r.fg) * lean.k +
-        (f.alpha ? 4 : 0) +
-        (f.touches ? 4 : 0) +
-        (f.volatile ? 3 : 0) +
-        (age >= 31 ? 4 : 0) -
-        (big ? Math.max(0, 60 - r.fg) * lean.big : 0) +
-        bad * 4 * (big ? cl((r.fg - 45) / 15, 0, 1) : 1), // long twos; a big without a jumper still doesn't take them
-    ), // 2026-10-18: was −6 under 50
-    c3: t(5 + shoot3 + (wing ? 6 : guard ? -3 : -6) - (handle - L) * 0.4 + (f.team ? 4 : 0)), // spot-up shooters wait in the corners
-    atb: t(5 + shoot3 + (guard ? 4 : big ? -8 : 0) + (handle - L) * 0.3 + (f.heat ? 4 : 0) + (f.alpha ? 2 : 0) + b3), // ball handlers pull up from the top
+    mid: zone(
+      Z.mid.base + Z.mid.fg * own(r.fg) + Z.mid.hgt * tall,
+      (f.alpha ? 4 : 0) + (f.touches ? 4 : 0) + (f.volatile ? 3 : 0) + bad * 4 * (big ? cl((r.fg - 45) / 15, 0, 1) : 1),
+    ), // long twos; a big without a jumper still doesn't take them
+    c3: zone(three + Math.log(corner / CORNER0), f.team ? 4 : 0),
+    atb: zone(three + Math.log((1 - corner) / (1 - CORNER0)), (f.heat ? 4 : 0) + (f.alpha ? 2 : 0) + b3),
     cns: t(ramp(v => 50 + (v - 50) * 1.8, 50 + rel(r.tp) * 0.85) - (handle - L) * 0.5 + (f.team ? 8 : 0) + (f.pro ? 3 : 0) - bad * 6),
     pullup: t(
       50 +
@@ -363,6 +379,15 @@ export function tenTargets(p: any, ctx?: number | null | TenCtx, sense = true, l
   // rookies on bad teams averaged 23–31 points; real rookies of the year score about 15–21).
   const rookie = (p.age ?? 30) <= 23 && new Set((p.stats || []).filter((x: any) => !x.po).map((x: any) => x.season)).size <= 1;
   out.usage = Math.min(80, out.usage - (rookie ? 4 : 0));
+  // Where he shoots from also follows his part in the offense: today's, and the one he's headed for (ZONE_K).
+  const now = (out.usage - 50) / 10,
+    star = Math.min(3, now + (HEADED * Math.max(0, (p.pot ?? 0) - (p.ovr ?? 99))) / 10),
+    part = (k: ZoneTen, today: number, headed: number) => (out[k] += ZS * (today * now + headed * star));
+  part('ra', big ? Z.ra.bigRole : Z.ra.role, big ? Z.ra.bigStar : Z.ra.star);
+  part('paint', Z.paint.role, Z.paint.star);
+  part('mid', Z.mid.role, Z.mid.star);
+  part('c3', Z.three.role, Z.three.star);
+  part('atb', Z.three.role, Z.three.star);
   // Ball dominance (2026-10-30): how much the offense runs through him, apart from how often he shoots. It comes
   // from his playmaking (passing, handle, reads), a guard's job, his place among his team's options and wanting the
   // ball (Wants touches: he wants it in his hands, not necessarily to shoot it). Usage stays his shot volume.
@@ -395,40 +420,15 @@ export function round100<T extends string>(o: Record<T, number>, keep?: T): Reco
   }
   return out;
 }
-// Calibration of the location targets: a league of target mixes lands on the NBA's shares (BASE).
-const TCAL: Record<ZoneTen, number> = { ra: 1.03, paint: 1.17, mid: 1.12, c3: 0.91, atb: 0.985 }; // threes a little up since a high-usage player's three-heavy mix bends back in the engine (sim.ts)
+// Calibration of the creation targets: a league of target mixes lands on the NBA's shares.
 const CCAL: Record<CreTen, number> = { cns: 1.083, pullup: 1.016, step: 0.73, fade: 0.86 };
-// How far a score moves a share off the league's: [above 50, below 50] (non-shooters fall off fast).
-const ZK: Record<ZoneTen, [number, number]> = { ra: [28, 22], paint: [28, 22], mid: [28, 22], c3: [34, 14], atb: [38, 14] };
-const CK: Record<CreTen, number> = { cns: 22, pullup: 20, step: 15, fade: 15 };
-const roleMult = (k: ZoneTen, roles: string[]) =>
-  (k === 'ra' && roles.includes('Slasher') ? 1.3 : 1) *
-  ((k === 'c3' || k === 'atb') && roles.includes('Floor spacer') ? 1.25 : 1) *
-  (k === 'c3' && roles.includes('3-and-D wing') ? 1.4 : 1) *
-  ((k === 'c3' || k === 'atb') && roles.includes('Stretch big') ? 1.5 : 1);
-// The more of the offense a player carries, the harder his shots (2026-12-26): per ten points of usage tendency over 50, this
-// much more (or less) of each zone, in log odds. NBA players who end 15–19% of their team's plays take 31% of their shots at
-// the rim, 24% from the paint and mid-range and 45% threes; at 27–31% it's 26, 38 and 36. Generated stars used to take the
-// same easy shots as role players, and that was most of why they shot too well.
-export const LOAD_TILT: Record<ZoneTen, number> = { ra: -0.13, paint: 0.33, mid: 0.33, c3: -0.12, atb: -0.12 };
-// Shares from scores (50 = league typical): a zone's weight is its league share scaled by his score,
-// tilted by his roles and his part in the offense (`load`), then the zones add up to 100; the same for the
-// four ways he creates jumpers.
-export function sharesFromScores(
-  sc: Partial<Record<TenKey, number>>,
-  roles: string[] = [],
-  load = false,
-): Record<ZoneTen | CreTen, number> {
+const CK: Record<CreTen, number> = { cns: 22, pullup: 20, step: 15, fade: 15 }; // how far a score moves a share off the league's
+// Shares from scores (50 = league typical): a zone's weight is its league share scaled by his score, then the zones add up to
+// 100; the same for the four ways he creates jumpers.
+export function sharesFromScores(sc: Partial<Record<TenKey, number>>): Record<ZoneTen | CreTen, number> {
   const z = {} as Record<ZoneTen, number>,
     c = {} as Record<CreTen, number>;
-  ZONE_TEN.forEach(k => {
-    const d = (sc[k] ?? 50) - 50;
-    z[k] =
-      ZB[k] *
-      TCAL[k] *
-      Math.exp(d / (d < 0 ? ZK[k][1] : ZK[k][0]) + (load ? (LOAD_TILT[k] * ((sc.usage ?? 50) - 50)) / 10 : 0)) *
-      roleMult(k, roles);
-  });
+  ZONE_TEN.forEach(k => (z[k] = ZB[k] * Math.exp(((sc[k] ?? 50) - 50) / ZS)));
   CRE_TEN.forEach(k => (c[k] = CRE_BASE[k] * CCAL[k] * Math.exp(((sc[k] ?? 50) - 50) / CK[k])));
   return { ...round100(z), ...round100(c) };
 }
@@ -440,27 +440,19 @@ export const automaticFoulAppetite = (v: number) => (v > 50 ? 50 + (v - 50) / 2 
 // shot he drew before, a big who lives on the perimeter about 0.9×, a guard who never gets there about 0.8×. Before this a
 // big's free throw rate didn't depend on where he shot (every big 0.23–0.37 FTA per FGA; NBA rim-runners up to 0.7).
 export const RIM_DRAW = { k: 0.22, mid: 32 };
-function naturalTen(
-  p: any,
-  ctx?: number | null | TenCtx,
-  sense = true,
-  softerDrawing = true,
-  rimDraw = true,
-  lean = MID_LEAN,
-  load = true,
-): Record<TenKey, number> {
-  const tg = tenTargets(p, ctx, sense, lean, load),
+function naturalTen(p: any, ctx?: number | null | TenCtx): Record<TenKey, number> {
+  const tg = tenTargets(p, ctx),
     q = quirks(p),
     sc = {} as Record<TenKey, number>;
   // A habit moves a score by up to about 7 either way, and a dunk share by up to about a third of itself.
-  TEN_KEYS.forEach(k => (sc[k] = k === 'dunk' ? cl(tg[k] * (1 + q[k] / 20), 0, 100) : cl(tg[k] + q[k], 2, 98)));
-  const shares = sharesFromScores(sc, ctxOf(ctx).roles || [], load),
-    ftr = softerDrawing ? automaticFoulAppetite(Math.round(sc.ftr * 10) / 10) : Math.round(sc.ftr * 10) / 10;
+  TEN_KEYS.forEach(k => (sc[k] = k === 'dunk' ? cl(tg[k] * (1 + q[k] / 20), 0, 100) : isZone(k) ? tg[k] + q[k] : cl(tg[k] + q[k], 2, 98)));
+  const shares = sharesFromScores(sc),
+    ftr = automaticFoulAppetite(Math.round(sc.ftr * 10) / 10);
   return {
     ...shares,
     usage: Math.round(sc.usage * 10) / 10,
     dom: Math.round(sc.dom * 10) / 10,
-    ftr: rimDraw ? Math.round(cl(ftr + RIM_DRAW.k * (shares.ra - RIM_DRAW.mid), 2, 98) * 10) / 10 : ftr,
+    ftr: Math.round(cl(ftr + RIM_DRAW.k * (shares.ra - RIM_DRAW.mid), 2, 98) * 10) / 10,
     dunk: Math.round(sc.dunk * 10) / 10,
     turnovers: 50,
     fouls: 50,
@@ -468,15 +460,36 @@ function naturalTen(
   };
 }
 
-// A supplied card's playing style is part of its build. Keep that preference as
-// skills and age evolve instead of replacing it with the generic archetype each
-// month. Changes are relative to its starting natural style; team role still
-// changes volume. Ordinary generated players have no anchor and use naturalTen.
+// A real player's playing style, or a supplied card's, is part of who he is. Keep that preference as skills and age
+// evolve instead of replacing it with the generic archetype each month: `ten` is that style and `natural` what the rules
+// above say about the game he had with it, so only what changes from there moves it. Team role still changes volume.
+// Ordinary generated players have no anchor and use naturalTen.
+const TEN_RULE = 2; // the rules `natural` was read with (2: ZONE_K, 2026-12-26)
+// An anchor read with older rules is read again once: where he shoots from, how he creates his jumpers and how he gets to
+// the line start over from the way he plays now. (A style frozen in God Mode keeps the anchor's own for when it's handed back.)
+function anchorNow(p: any) {
+  const a = p.tenBase;
+  if (!a?.ten || !a?.natural) return null;
+  if (a.rule === TEN_RULE) return a;
+  const today = naturalTen(p),
+    ten = { ...a.ten },
+    natural = { ...a.natural };
+  for (const k of [...ZONE_TEN, ...CRE_TEN, 'ftr'] as const) {
+    if (!p.tenLock && Number.isFinite(p.ten?.[k])) ten[k] = p.ten[k];
+    natural[k] = today[k];
+  }
+  const { sense: _s, softerDrawing: _d, rimDraw: _r, lean: _l, ...rest } = a;
+  return { ...rest, ten, natural, load: 1, rule: TEN_RULE };
+}
+export function readAnchor(p: any) {
+  const a = anchorNow(p);
+  if (a) p.tenBase = a;
+}
 export function targetTen(p: any, ctx?: number | null | TenCtx): Record<TenKey, number> {
   const out = naturalTen(p, ctx),
-    a = p.tenBase;
-  if (!a?.ten || !a?.natural) return out;
-  const now = naturalTen(p, undefined, !!a.sense, !!a.softerDrawing, !!a.rimDraw, a.lean ? MID_LEAN : MID_LEAN_V1, !!a.load); // compare each authored reference using its original model
+    a = anchorNow(p);
+  if (!a) return out;
+  const now = naturalTen(p);
   for (const keys of [ZONE_TEN, CRE_TEN]) {
     const weights = Object.fromEntries(keys.map(k => [k, (Math.max(0, a.ten[k] ?? 0) * (now[k] + 0.1)) / (a.natural[k] + 0.1)]));
     Object.assign(out, round100(weights));
@@ -506,7 +519,7 @@ export function anchorCardStyle(
     ten = { ...style };
   if (ten.dom == null) ten.dom = cardDom(natural.dom, ten.usage);
   ten.dunk = Number.isFinite(ten.dunk) ? cl(ten.dunk, 0, 100) : natural.dunk;
-  p.tenBase = { ten, natural, dunkAuthored, sense: 1, softerDrawing: 1, rimDraw: 1, lean: 1, load: 1 };
+  p.tenBase = { ten, natural, dunkAuthored, load: 1, rule: TEN_RULE }; // load: its dunk share is read as today's (dunkAsShare)
   if (p.ten && style === p.ten) {
     p.ten.dom = ten.dom;
     p.ten.dunk = ten.dunk;
@@ -589,7 +602,7 @@ export function fromLegacy(p: any, norms?: Norms | null, roles: string[] = []) {
     norms || DEFAULT_NORMS,
   );
   const zones = round100({ ra: prof.rim, paint: prof.mid * pf, mid: prof.mid * (1 - pf), c3: prof.c3, atb: prof.atb });
-  const tg = targetTen({ ...p, ten: undefined }, { roles }),
+  const tg = targetTen({ ...p, ten: undefined }),
     sf = Math.min(60, tg.step + tg.fade);
   const wc = (0.53 * tenUnit('cns', t.cns ?? 50)) / UNIT.cns.typ,
     wu = (0.47 * tenUnit('pullup', t.pullup ?? 50)) / UNIT.pullup.typ;
@@ -599,6 +612,12 @@ export function fromLegacy(p: any, norms?: Norms | null, roles: string[] = []) {
   p.tenQ = { ...quirks(p), ...(p.tenQ || {}) };
   delete p.tenPrev; // last summer's arrows were on the old scale
   return p.ten;
+}
+// His targets on version 3's scales, where each zone had a spread of its own (cards and saves from before 2026-10-08).
+export function v3Targets(p: any): Record<TenKey, number> {
+  const tg = tenTargets(p, null);
+  ZONE_TEN.forEach(k => (tg[k] = tenScore(k, UNIT[k].typ * Math.exp((tg[k] - 50) / ZS))));
+  return tg;
 }
 // Keys from before the NBA's shot categories, removed on load.
 const OLD_KEYS = ['drive', 'iso', 'pnr', 'roll', 'post', 'three', 'pass'];
@@ -621,7 +640,7 @@ export function ensureTen(p: any, norms?: Norms | null, roles?: string[]) {
   if (p.tenV !== 4) {
     if (p.tenV !== 3 || V3_KEYS.some(k => p.ten[k] == null)) {
       // from before the NBA's categories: keep usage, catch & shoot, pull-ups and mid-range
-      const tg = tenTargets(p, null),
+      const tg = v3Targets(p),
         keep = p.tenV === 3 ? V3_KEYS : ['usage', 'cns', 'pullup', 'mid'];
       V3_KEYS.forEach(k => {
         if (p.ten[k] == null || !keep.includes(k)) {
@@ -657,11 +676,23 @@ export function ensureTen(p: any, norms?: Norms | null, roles?: string[]) {
   return p.ten;
 }
 
-// The AI's call: his tendencies set to his targets as they stand (his ratings, personality, age, role and
-// team), unless they were set by hand (p.tenLock). Returns whether it set them.
-export function autoTen(p: any, ctx?: number | null | TenCtx): boolean {
+// How much of the way to his targets he goes at the start of a month in season, and over a summer (2026-12-26): a shot that
+// got better turns into more of those shots within a few months, a new shot isn't there overnight.
+export const TEN_PACE = { month: 1 / 3, summer: 2 / 3 };
+// The AI's call: his tendencies moved to his targets as they stand (his ratings, personality, age, role and team), unless
+// they were set by hand (p.tenLock). Where he shoots from, how he creates his jumpers and how often he gets to the line go
+// `pace` of the way; his part in the offense follows his team at once. Returns whether it set them.
+export function autoTen(p: any, ctx?: number | null | TenCtx, pace = 1): boolean {
   if (!ensureTen(p) || p.tenLock) return false;
-  p.ten = targetTen(p, ctx);
+  if (p.tenBase && p.tenBase.rule !== TEN_RULE) readAnchor(p);
+  const to = targetTen(p, ctx);
+  if (pace < 1) {
+    const from = p.ten,
+      part = (k: TenKey) => (Number.isFinite(from[k]) ? from[k] + (to[k] - from[k]) * pace : to[k]);
+    for (const keys of [ZONE_TEN, CRE_TEN]) Object.assign(to, round100(Object.fromEntries(keys.map(k => [k, part(k)]))));
+    to.ftr = +part('ftr').toFixed(1);
+  }
+  p.ten = to;
   return true;
 }
 

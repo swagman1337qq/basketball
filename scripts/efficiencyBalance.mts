@@ -27,11 +27,14 @@ for (const v of [51, 70, 98]) assert.equal(Math.exp((automaticFoulAppetite(v) - 
 const authored = structuredClone(p);
 anchorCardStyle(authored, { ...authored.ten, ftr: 78 });
 assert.equal(targetTen(authored).ftr, 78, 'new authored appetite retains its meaning');
+// An anchor from before 2026-12-26 is read again: frozen, his authored number stays; otherwise the one he plays with now.
 const legacy = structuredClone(authored);
-delete legacy.tenBase.softerDrawing;
-const prior = legacy.tenBase.natural.ftr;
-legacy.tenBase.natural.ftr = prior > 50 ? 50 + 2 * (prior - 50) : prior;
-assert.equal(targetTen(legacy).ftr, 78, 'older authored references compare against their original natural model');
+delete legacy.tenBase.rule;
+legacy.tenBase.natural.ftr = 90; // what an older model said about the same player
+assert.equal(targetTen(legacy).ftr, 78, 'a frozen style keeps its authored appetite');
+delete legacy.tenLock;
+legacy.ten.ftr = 66;
+assert.equal(targetTen(legacy).ftr, 66, 'an older anchor starts over from the appetite he plays with');
 assert.deepEqual(p, original, 'reading effective appetite never rewrites saved preferences or ratings');
 const rnd = mulberry32(281126),
   profiles = Array.from({ length: 10000 }, () => scoringProfile('B', rnd));

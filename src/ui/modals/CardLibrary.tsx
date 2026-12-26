@@ -736,7 +736,7 @@ function CardStyle({ gm, draft, set }: { gm: any; draft: any; set: (f: (d: any) 
             delete d.tend;
           })
         }
-        auto={() => targetTen({ ...q, tenBase: undefined }, { roles: gm.rolesOf(q) })}
+        auto={() => targetTen({ ...q, tenBase: undefined })}
       />
       <div style={{ ...muted, fontSize: '11.5px', marginTop: 4 }}>
         His card preferences stay with him as the AI adapts his style to changes in skills, age and role. Freeze tendencies on the player to

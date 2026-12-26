@@ -65,12 +65,12 @@ for (const key of ['id', 'name', 'first', 'last', 'age', 'dob', 'rep', 'born', '
 assert.equal(player.ovr, card.ovr, 'Published overall comes from the normal rating calculation');
 assert.ok(player.tpot >= player.ovr);
 assert.ok(player.tenBase && !player.tenLock, 'Authored style is anchored, not frozen');
-assert.equal(autoTen(player, { rank: 0, mode: 'contend', roles: game.rolesOf(player) }), true);
+assert.equal(autoTen(player, { rank: 0, mode: 'contend' }), true);
 for (const key of [...ZONE_TEN, ...CRE_TEN])
   assert.equal(player.ten[key], card.ten[key], 'AI refresh preserves authored shot preference ' + key);
 const primeStyle = clone(player.ten);
 player.age += 10;
-assert.equal(autoTen(player, { rank: 0, mode: 'contend', roles: game.rolesOf(player) }), true);
+assert.equal(autoTen(player, { rank: 0, mode: 'contend' }), true);
 assert.notDeepEqual(player.ten, primeStyle, 'Style still evolves with age');
 console.log(
   'Prime Kawhi passed: exact template, first-option validation, corrected history, protected custom edits, safe library upgrades, identity preservation and evolving AI style.',

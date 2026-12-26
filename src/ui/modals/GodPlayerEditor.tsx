@@ -149,13 +149,12 @@ export function GodPlayerEditor({ vm }: { vm: VM }) {
     if (p?.born === 'US' && !usCities) import('../../data/usCities').then(m => setUsCities(m.US_CITIES));
   }, [p?.born, usCities]);
   if (!p) return null;
-  // His team context for the AI's playing style (tendencies.ts): his place among its options, its direction, his roles.
+  // His team context for the AI's playing style (tendencies.ts): his place among its options, its direction.
   const aiCtx = (q: any) => {
     const tid = gm.tidOf(s.rosters, q.id);
     return {
       rank: optionRanks(gm.db.P, s.rosters).get(q.id) ?? null,
       mode: tid >= 0 ? gm.strategies(s.teams, s, true)[tid] : undefined,
-      roles: gm.rolesOf(q),
     };
   };
   // Changing where he was born or raised, or his heritage, redoes his national-team eligibility.

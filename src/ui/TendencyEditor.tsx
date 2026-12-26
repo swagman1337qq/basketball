@@ -90,7 +90,7 @@ export function TendencyEditor({
     <div>
       {onFreeze ? (
         // The player editor: two separate buttons. Auto sets them to the AI's numbers now (and unfreezes them);
-        // Freeze tendencies toggles the freeze that keeps the AI's monthly refresh off them.
+        // Freeze tendencies toggles the freeze that keeps the AI's monthly steps off them.
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '2px 0 4px' }}>
           <button
             className="btn btn-secondary"
@@ -109,14 +109,14 @@ export function TendencyEditor({
               ...(p.tenLock ? { background: GOD_PINK, color: '#fff' } : { color: GOD_PINK }),
             }}
             onClick={onFreeze}
-            title={p.tenLock ? 'Let the AI refresh them every month again' : 'Keep them exactly as they are: the AI stops refreshing them'}
+            title={p.tenLock ? 'Let the AI adjust them every month again' : 'Keep them exactly as they are: the AI stops adjusting them'}
           >
             {p.tenLock ? 'Unfreeze tendencies' : 'Freeze tendencies'}
           </button>
           <span style={{ ...muted, fontSize: '11.5px' }}>
             {p.tenLock
               ? 'Frozen: they stay as set until you unfreeze them or press Auto.'
-              : 'The AI refreshes them every month (your edits last until then). Freeze them to keep them.'}
+              : 'The AI moves them toward what fits him every month, so your edits fade. Freeze them to keep them.'}
           </span>
         </div>
       ) : (

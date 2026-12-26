@@ -4,6 +4,7 @@
 // the change since last summer and, where the box score keeps it, this season's actual number.
 // Behavior, not ability.
 import type { Game } from '../engine/Game';
+import { confidenceRead } from '../engine/shotConfidence';
 import {
   CRE_TEN,
   ensureTen,
@@ -34,7 +35,8 @@ export function PlayingStyle({ p, gm }: { p: any; gm: Game }) {
   if (!t) return null;
   const prev = p.tenPrev && p.tenPrev.step != null ? p.tenPrev : null,
     roles = gm.rolesOf(p),
-    norms = gm.db.norms;
+    norms = gm.db.norms,
+    conf = confidenceRead(gm, p);
   const tot = gm.seasonTotals(p, gm.Y),
     live = tot && tot.gp >= 5 && tot.fga >= 20,
     share = (x: number, of: number) => (of > 0 ? Math.round((100 * x) / of) + '%' : '—');
@@ -75,12 +77,13 @@ export function PlayingStyle({ p, gm }: { p: any; gm: Game }) {
     <div>
       <h4 style={{ ...ruleH4, marginTop: '14px' }}>Playing style</h4>
       <p style={{ ...muted, fontSize: '12px', margin: '0 0 6px' }}>
-        {styleLine(p)} His shooting preferences and other habits:{' '}
+        {styleLine(p)}{' '}
         {p.tenLock
-          ? 'frozen in God Mode, so the AI leaves them alone.'
-          : p.tenBase
-            ? 'his card preferences are kept while the AI adapts them to his skills, age and role.'
-            : 'the AI sets them from his skills, personality, role and team, and updates them every month and every summer.'}
+          ? 'Frozen in God Mode: the AI leaves it alone.'
+          : (p.tenBase
+              ? `This is ${p.rl ? 'how he really plays' : 'his card’s own style'}, and it moves with his skills, age and role.`
+              : 'It moves with his skills, personality, role and team, a step every month and every summer.') +
+            ' When a shot of his gets better, he takes more of them.'}
       </p>
       {ORDER.map(k => {
         const v = t[k] ?? 0,
@@ -170,6 +173,15 @@ export function PlayingStyle({ p, gm }: { p: any; gm: Game }) {
                 {prev && Math.abs(d) >= 1 ? (d > 0 ? '▲' : '▼') : ''}
               </span>
             </div>
+            {k === 'atb' && conf && (
+              <p style={{ fontSize: '12px', margin: '3px 0 2px' }}>
+                Three-point confidence:{' '}
+                <b style={{ color: conf.word === 'Low' ? 'var(--gm-bad)' : conf.word === 'High' ? 'var(--gm-good)' : undefined }}>
+                  {conf.word}
+                </b>
+                <span style={muted}>. {conf.text}</span>
+              </p>
+            )}
           </div>
         );
       })}

@@ -36,7 +36,7 @@ function trial(card: any, w: (typeof worlds)[number]) {
     if (error) throw new Error(error);
     p.tenQ = Object.fromEntries(TEN_KEYS.map(k => [k, 0]));
     const rank = optionRanks(g.db.P, { 0: ids }).get(pid) ?? 3;
-    autoTen(p, { rank, mode: g.strategies(s.teams, s, true)[0], roles: g.rolesOf(p) });
+    autoTen(p, { rank, mode: g.strategies(s.teams, s, true)[0] });
     const team = g.simTeam(s, 0),
       us = team.players.find(x => x.id === pid)!;
     us.target = 24;

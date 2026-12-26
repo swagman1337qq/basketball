@@ -592,24 +592,32 @@ P(offensive rebound) = cl(.26 + .0022 × (offense's avg glass skill − defense'
 
 ## K. How the AI sets tendencies (`tendencies.ts` tenTargets)
 
-Each month, unless you Freeze them, every player's tendencies are reset from his ratings, personality, age, role and team.
+Unless you Freeze them, every player's tendencies move toward what his ratings, personality, age, role and team point to: a third of the way each month in season, two thirds over the summer (2026-12-26). A card or a real player starts from his own style, and only what changes in his ratings, age and role from there moves it.
 
 **Relative skill:** rel(x) = x − L + .3·(L − 52), where L is the average of drb, pss, fg, tp, ins, finishing, acc and oiq. A skill counts against the rest of his own game.
 
-**Shot sense (Offensive IQ, `shotSense`, 2026-11-27):** s = (oiq − 52)/25, kept between −1 and 1. The skill part of rel is scaled by sharp = 1 + .35·s for every shot-choice score (not free throw rate): rel(x) = (x − L)·sharp + .3·(L − 52), so a smart player leans harder on his strengths and a poor decision-maker barely tells them apart. bad = −s (for a low IQ ×1.3 for a gunner: alpha, heat check, showman or stat padder; ×.6 for a team player) pulls him toward the hardest shots his game allows: restricted area −4·bad (big −3), paint +1·bad (big +6), mid-range +4·bad (a big only as far as his fg is over 45, fully from 60), catch & shoot −6·bad, pull-up +4·bad, stepback +5·bad (big +2), fadeaway +4·bad. A low-IQ gunner who isn't a big, with 3PT 35–55 (full at 40–50), adds b3 = 7·(−s) to above-the-break threes. Range is untouched: under 40 3PT the three-point ramp doesn't use rel at all, and a big's mid-range limit stays, so a center who can't shoot doesn't take threes however low his IQ. In games, a low-IQ shooter takes about 56% of his jumpers as pull-ups, stepbacks and fadeaways (55+ OIQ: about 38%).
+**Shot sense (Offensive IQ, `shotSense`, 2026-11-27):** s = (oiq − 52)/25, kept between −1 and 1. The skill part of rel is scaled by sharp = 1 + .35·s for every shot-choice score (not free throw rate): rel(x) = (x − L)·sharp + .3·(L − 52), so a smart player leans harder on his strengths and a poor decision-maker barely tells them apart. bad = −s (for a low IQ ×1.3 for a gunner: alpha, heat check, showman or stat padder; ×.6 for a team player) pulls him toward the hardest shots his game allows: restricted area −4·bad (big −3), paint +1·bad (big +6), mid-range +4·bad (a big only as far as his fg is over 45, fully from 60), catch & shoot −6·bad, pull-up +4·bad, stepback +5·bad (big +2), fadeaway +4·bad. A low-IQ gunner who isn't a big, with 3PT 35–65 (full at 40–50), adds b3 = 7·(−s) to above-the-break threes. Range is untouched: a 3PT under 45 counts as it is, so a center who can't shoot doesn't take threes however low his IQ. In games, a low-IQ shooter takes about 56% of his jumpers as pull-ups, stepbacks and fadeaways (55+ OIQ: about 38%).
 
-**Three-point desire:** shoot3 = 50 + .7·rel(tp). Under 50 3PT it ramps down toward 50 + 2.2·(tp − 50), and under 40 it's that value only.
+**Where he shoots from (`ZONE_K`, 2026-12-26):** each zone's weight is its league share × e^(the sum of its pulls), then the zones are scaled to add up to 100.
 
-| Tendency | Score |
+- own(x) = L + (x − L)·sharp − 50: a rating in points over 50, stretched by his shot sense.
+- play = (his usage score − 50)/10: his part in the offense today.
+- headed = play + .12 × (potential − overall), at most 3: the part he's headed for.
+
+| Zone | Pull |
 |---|---|
-| Restricted area | 41 + 1.1·rel(rim skill) + 10 big / −3 guard + .5 per 3PT point under 40 − 1.5 per year over 30 |
-| Paint | 42 + 1.0·rel(post or floater skill) + 8 big / −2 guard |
-| Mid-range | 46 + 1.2·rel(fg) + 4 alpha + 4 touches + 3 volatile + 4 if 31+ − 6 for a big under 50 fg |
-| Corner three | 5 + shoot3 + 6 wing / −3 guard / −6 big − .4 × (handle − L) + 4 team player |
-| Above-the-break three | 5 + shoot3 + 4 guard / −8 big + .3 × (handle − L) + 4 heat + 2 alpha |
-| Usage | 48 + level + weapon + scorer-vs-stopper + option rank (+6 first option … −6 seventh) + team situation + ego − pass-first + age effects |
+| Restricted area | −.103 + .03·own(finishing) + .012·own(ins) − .04·headed (a big instead: − .09·play − .16·headed, and − .064 per year over 30) |
+| Paint | .372 + .01·own(lay) + .016·own(ins) + .006·own(drb) − .018·(hgt − 50) + .11·play + .17·headed |
+| Mid-range | −.301 + .036·own(fg) − .037·(hgt − 50) + .13·play + .21·headed |
+| Threes | −.28 + three(tp) − .024·(hgt − 50) − .06·headed |
 
-Each score becomes a share: league share × e^((score − 50)/k), where k is about 28–38 above 50 and 14–22 below. The zones are then scaled to add up to 100.
+- three(tp) = 0 at 45. Below that .07 a point down to 35 and .12 a point under 35, above it .045 a point to 60 and .035 from there on.
+- The corners get 1/(1 + e^(.95 + .0244·(drb − 50) + .0153·(tp − 55) − .33 for a wing)) of his threes.
+- Personality adds points, 28 of them one step of e, like shot sense and his quirk: mid-range +4 alpha, +4 touches, +3 volatile; corner three +4 team player; above-the-break three +4 heat, +2 alpha.
+
+So ten points more in 3PT are 6 to 11 more threes of every 100 shots, whatever his level.
+
+**Usage score:** 48 + level + weapon + scorer-vs-stopper + option rank (+6 first option … −6 seventh) + team situation + ego − pass-first + age effects.
 
 ## L. Loading a card: exactly what happens (`playerCard.ts` applyCard)
 
@@ -743,7 +751,7 @@ One skill group is often better and another worse ("he can really shoot, but he'
 
 ## S. The remaining tendency formulas (`tenTargets`)
 
-L, rel(x) and shoot3 are defined in section K. "handle" = (drb + acc)/2, and "finishing" = max(dnk, lay).
+L and rel(x) are defined in section K. ramp(a → b) is a up to a 3PT of 40, b from 50 on. "handle" = (drb + acc)/2, and "finishing" = max(dnk, lay).
 
 | Tendency | Score (then a personal quirk is added, and the result is kept between 2 and 98) |
 |---|---|
@@ -766,12 +774,12 @@ L, rel(x) and shoot3 are defined in section K. "handle" = (drb + acc)/2, and "fi
   - pass-first = cl((pss − offensive ability) × .12, −3, 4);
   - age = −3 for a 20-year-old who isn't the first option, −3 at 33+.
 - **Personal quirks:** fixed per player, about ±7 on each score (±3.5 on usage).
-- **From scores to shares:** league share × calibration × e^((score − 50)/k), then each group is scaled to add up to 100. Calibration: ra 1.03, paint 1.17, mid 1.12, corner 0.91, above the break 0.985. For creation: cns 1.083, pullup 1.016, step 0.73, fade 0.86. k above 50 / below 50: ra, paint and mid 28/22; corner 34/14; above the break 38/14; creation 22, 20, 15 and 15 either way.
-- **Role multipliers:** Slasher rim ×1.3, Floor spacer threes ×1.25, 3-and-D wing corner ×1.4, Stretch big threes ×1.5.
+- **From scores to shares:** for creation, league share × calibration × e^((score − 50)/k), scaled to add up to 100. Calibration: cns 1.083, pullup 1.016, step 0.73, fade 0.86; k 22, 20, 15 and 15. For the zones see section K. (Until 2026-12-26 role labels multiplied the zones too, such as Floor spacer threes ×1.25.)
 
 ## T. Small things that still matter
 
 - **Hot and cold streaks** (`streaky`): each game day `hot` = .85 × yesterday's + a random amount, kept between −1 and 1. It moves every jump shot by up to ±9% (±2.5% at the rim).
+- **Confidence from three** (`shotConfidence.ts`, 2026-12-26): what he made lately (about his last 150 threes) against what he should have made with his rating and his looks. Far under it he takes up to 25% fewer threes, far over it up to 15% more. A proven shooter never cuts back: 500 career threes at 33% or better, or for a generated player from before the league began 6 years in the NBA and a 3PT of 55. Frozen tendencies stay as they are.
 - **Heat check:** after 2 straight makes, usage ×1.45, above-the-break threes ×2 and −2% per shot.
 - **Tilt** (`volatile`): after 3 straight misses (or any miss while down 18+), usage ×1.3 and −4% per shot.
 - **Playing hurt** (day-to-day): −3% per shot, usage ×0.9, starts with 5 less energy.

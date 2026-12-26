@@ -73,7 +73,18 @@ import {
   TWO_TRIBES_SHARE,
 } from '../data/heritage';
 import { voteHof } from './hof';
-import { autoTen, dunkAsShare, effTend, ensureTen, initTendencies, optionRanks, quirkOf, tenTargets } from './tendencies';
+import {
+  autoTen,
+  dunkAsShare,
+  effTend,
+  ensureTen,
+  initTendencies,
+  optionRanks,
+  quirkOf,
+  readAnchor,
+  TEN_PACE,
+  tenTargets,
+} from './tendencies';
 import {
   decisionOverall,
   blendHeight,
@@ -261,6 +272,7 @@ import { SEAT_TID, realTeamSpecs } from '../data/realTeams';
 import { mulberry32, nextRandom } from './rng';
 import { drawLottery, expectedByRank, expectedPick, firstRoundOrder, lotteryField, lotteryOdds } from './lottery';
 import { rounds, seasonSchedule } from './schedule';
+import { fadeThrees, noteThrees, threeFactor, withConfidence } from './shotConfidence';
 import { finalsHome, standings, worstFirst } from './standings';
 import { awardDefs, computeAwards, seriesMvp } from './awards';
 import { INJ_DTD, INJ_MAJOR, INJ_SHORT, INJ_WEEKS, rollInjury } from '../data/injuries';
@@ -519,7 +531,7 @@ export class Game {
         md = g.strategies(g.state.teams, g.state, true);
       Object.keys(g.state.rosters).forEach(k =>
         g.state.rosters[k].forEach((id: number) => {
-          if (rk.has(id)) initTendencies(g.db.P[id], { rank: rk.get(id), mode: md[k], roles: g.rolesOf(g.db.P[id]) });
+          if (rk.has(id)) initTendencies(g.db.P[id], { rank: rk.get(id), mode: md[k] });
         }),
       );
     } // playing styles that fit each player's role on his team (tendencies.ts)
@@ -1544,8 +1556,7 @@ export class Game {
         tOf = new Map<number, number>();
       Object.keys(R).forEach(k => R[k].forEach((id: number) => tOf.set(id, +k)));
       Object.values(g.db.P).forEach((p: any) => {
-        if (p.r && !p.retired && !p.gone)
-          autoTen(p, { rank: rk.get(p.id) ?? null, mode: md[tOf.get(p.id) as number], roles: g.rolesOf(p) });
+        if (p.r && !p.retired && !p.gone) autoTen(p, { rank: rk.get(p.id) ?? null, mode: md[tOf.get(p.id) as number] });
       });
       const old = g.db.norms;
       g.refreshNorms(st);
@@ -1603,6 +1614,9 @@ export class Game {
       }
       g.db.rimV = 3;
     }
+    // 2026-12-26: where a player shoots from follows his ratings steadily (tendencies.ts ZONE_K). A real player or a card's
+    // starts from the style he plays now; everybody else gets to his new targets over the next months.
+    (Object.values(g.db.P) as any[]).forEach(p => p?.r && p.tenBase && readAnchor(p));
     // 2026-10: free throws fall off faster below a 40 rating and the best shooters reach 90%+ (sim.ts curve): re-center the league's free throw norm once.
     if ((g.db.ftV || 0) < 4) {
       const old = g.db.norms;
@@ -2649,7 +2663,7 @@ export class Game {
     syncOvr(p, true);
     p.wOvr = 1; // the overall is his ratings (position-weighted, wingspan included); the ceiling moves with it
     this.autoPos(p, true); // listed where his game puts him, at the level he was made at
-    initTendencies(p, { roles: this.rolesOf(p) }); // his playing style: where his game points, plus his own quirks (tendencies.ts)
+    initTendencies(p); // his playing style: where his game points, plus his own quirks (tendencies.ts)
     if (!cls && age <= 23) {
       bodyAhead(p, squeezeTop(p.pot) - p.ovr);
       syncOvr(p);
@@ -3268,7 +3282,7 @@ export class Game {
           protect: !!p.protect,
           feel: p.intg?.feel ?? 50,
           poise: p.intg?.poise ?? 50,
-          tend: effTend(p),
+          tend: withConfidence(effTend(p), threeFactor(this, p)),
           flashy: !!p.pers.flashy,
           heat: !!p.pers.heat,
           volatile: !!p.pers.volatile,
@@ -3764,7 +3778,7 @@ export class Game {
         // Minutes at each position, by the position he was listed at that day: the season's Pos is where he played most.
         if (p.pos) (row.posMin = row.posMin || {})[p.pos] = Math.round(((row.posMin[p.pos] || 0) + b.min) * 10) / 10;
         Object.keys(b).forEach(f => {
-          if (typeof b[f] === 'number' && f !== 'gp' && f !== 'season' && f !== 'tid')
+          if (typeof b[f] === 'number' && f !== 'gp' && f !== 'season' && f !== 'tid' && f !== 'x3')
             row[f] = f === 'xF' || f === 'xA' || f === 'xP' ? +((row[f] || 0) + b[f]).toFixed(2) : (row[f] || 0) + b[f];
         });
         const sp = k === 'home' ? (row.h = row.h || {}) : (row.a = row.a || {});
@@ -3788,6 +3802,7 @@ export class Game {
           ].slice(0, 5);
         }
         if (!po) darkoUpdate(this, p, b, Y); // DARKO, game by game (advanced.ts)
+        noteThrees(p, b.tpa, b.tpm, b.x3); // his confidence from three (shotConfidence.ts)
         if (touched) touched.push(id);
         if (mins) mins[id] = b.min;
       });
@@ -5191,6 +5206,7 @@ export class Game {
           moveTruePot(p, -(1 + Math.floor(Math.random() * 3)));
         }
         p.minorCount = 0;
+        delete p.t3; // a new season: his threes start fresh (shotConfidence.ts)
         p.age++;
         if (p.frozen) return p.ovr;
         const a = p.age,
@@ -5393,7 +5409,7 @@ export class Game {
       (s.overseas || []).forEach(id => {
         if (P[id]?.r && !P[id].retired) grow(P[id]);
       }); // free agents and players overseas: their summer too
-      // His playing style catches up with his game: the AI sets it to what his new skills and role point to
+      // His playing style catches up with his game: most of the way to what his new skills and role point to
       // (tendencies.ts autoTen; hand-set tendencies stay). tenPrev keeps last season's for the arrows.
       {
         const rk = optionRanks(P, rosters),
@@ -5406,7 +5422,7 @@ export class Game {
           this.autoPos(p);
           ensureTen(p);
           p.tenPrev = { ...p.ten };
-          autoTen(p, { rank: rk.get(id) ?? null, mode: md[tOf.get(id) as number], roles: this.rolesOf(p) });
+          autoTen(p, { rank: rk.get(id) ?? null, mode: md[tOf.get(id) as number] }, TEN_PACE.summer);
         });
       }
       // Retired players keep getting older (2026-11-01): a year for everyone who retired before this summer (this
@@ -6830,7 +6846,7 @@ export class Game {
           club = this.clubOf(s, +k),
           mine = !!club;
         this.autoPos(p); // his position follows his game (not if set by hand)
-        autoTen(p, { rank: rk.get(id) ?? null, mode: md[k], roles: this.rolesOf(p) }); // the AI resets his playing style each month to what his game, role and team ask (not if set by hand)
+        autoTen(p, { rank: rk.get(id) ?? null, mode: md[k] }, TEN_PACE.month); // his playing style moves toward what his game, role and team ask (not if set by hand)
         if (p.frozen) return; // God Mode's Freeze attributes: no growth or decline (he still ages, gets hurt, heals and has moods)
         const annual0 = this.devRate(p),
           annual = annual0 > 0 ? annual0 * (p.dyS === this.Y ? (p.godPot != null ? Math.max(0, p.dy ?? 1) : (p.dy ?? 1)) : 1) : annual0,
@@ -7586,6 +7602,7 @@ export class Game {
       );
       Object.entries(mnt).forEach(([t, xs]) => xs.forEach(text => lgLog.unshift({ day, type: 'Team', teams: s.teams[+t].abbr, text })));
       confidenceTick(this.db.P, rosters, s.overseas);
+      Object.values(this.db.P).forEach(fadeThrees);
       {
         const mf = midSeasonFirings(this, { ...s, teams, rosters }, day); // include the games he coached today before handing over
         lgLog.unshift(...mf.log);

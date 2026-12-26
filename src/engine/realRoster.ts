@@ -351,7 +351,7 @@ export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<n
     refreshPot(p);
     delete p.ten;
     delete p.tenQ;
-    initTendencies(p, { roles: g.rolesOf(p) });
+    initTendencies(p);
     ensureTen(p);
     if (h.style) realStyle(p, h.style, g.rolesOf(p));
     const pick = h.draft?.pick;

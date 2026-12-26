@@ -60,7 +60,7 @@ export function seatProspects(g: Game, list: RealProspect[], ids: number[], rnd:
       }
       delete p.ten;
       delete p.tenQ;
-      initTendencies(p, { roles: g.rolesOf(p) });
+      initTendencies(p);
       ensureTen(p);
     });
 }
