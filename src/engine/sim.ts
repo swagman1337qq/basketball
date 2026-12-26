@@ -417,6 +417,14 @@ export const bigDriveK = (r: any) => bigWay(r.drb, RIM_RUN.drive0);
 export const stealSkill = (r: any) => (r.stl ?? r.diq) * 0.7 + (r.acc ?? r.spd) * 0.15 + r.spd * 0.15 + ape(r) * 1.0;
 // A passer's vision: Passing, sharpened a little by Feel and Offensive IQ (who sets up shots, and how good they are).
 export const passQ = (p: { r: any; feel?: number }) => p.r.pss * (1 + ((p.feel ?? 54) - 54) / 300 + (p.r.oiq - 50) / 400);
+// His pull on the passing: how often he, and not another teammate on the floor, sets up the shot. His vision and handle, the lead
+// creator's job, and how much the offense runs through him (tendencies.ts effTend, a real player's own share of it included).
+export const passPull = (p: { r: any; feel?: number; roles?: string[]; tend?: { pass?: number; own?: number } }) =>
+  Math.pow(Math.max(PASS_FLOOR, passQ(p)), 2.4) *
+  cl(0.45 + p.r.drb / 80, 0.75, 1.45) *
+  (p.roles?.includes('Primary creator') ? 1.2 : 1) *
+  (p.tend?.pass ?? 1) *
+  (p.tend?.own ?? 1);
 // Individual defense (2026-11-01): who guards whom. Before this every shot faced the five defenders' average.
 // MATCH_W of a jumper's perimeter defense is his own man's (the rest the lineup's help and rotations); at the rim a
 // big's own man counts MATCH_W of the interior defense, and a guard or wing driving gets MATCH_RIM per point his
@@ -620,6 +628,7 @@ export interface Tend {
   ast?: number;
   usg?: number;
   pass?: number;
+  own?: number; // a real player's own share of the passes (realRoster.ts syncPassing)
   sf?: number;
   inv?: number;
   zs?: Record<Zone, number>;
@@ -2035,7 +2044,7 @@ export class GameSim {
               });
       const assistedAction = action === 'cut' || action === 'roll';
       const creator = assistedAction
-        ? wpick(teammates, p => Math.pow(Math.max(PASS_FLOOR, passQ(p)), 2.4) * (p.tend?.pass ?? 1))
+        ? wpick(teammates, p => Math.pow(Math.max(PASS_FLOOR, passQ(p)), 2.4) * (p.tend?.pass ?? 1) * (p.tend?.own ?? 1))
         : teammates.reduce((best, player) => (passQ(player) > passQ(best) ? player : best));
       const vision = passQ(creator) - (n.passQ ?? 60);
       const creation = assistedAction
@@ -2244,16 +2253,7 @@ export class GameSim {
       // Vision (Feel) and decision-making (Offensive IQ) sharpen his passing a little; the best passer gets about 40% of
       // his team's assists while he's on the floor, like an NBA lead guard (Chris Paul's rookie AST% was 36.7).
       const cands = onO.filter(p => p.id !== sh.id),
-        ws = cands.map(
-          p =>
-            Math.pow(Math.max(PASS_FLOOR, passQ(p)), 2.4) *
-            cl(0.45 + p.r.drb / 80, 0.75, 1.45) *
-            (p.roles?.includes('Primary creator') ? 1.2 : 1) *
-            (p.tend?.pass ?? 1) *
-            (p === bp ? tkPass : 1) *
-            (p.selfish ? 0.85 : 1) *
-            (p.flashy ? 1.12 : 1),
-        ),
+        ws = cands.map(p => passPull(p) * (p === bp ? tkPass : 1) * (p.selfish ? 0.85 : 1) * (p.flashy ? 1.12 : 1)),
         wt = ws.reduce((x, y) => x + y, 0),
         wi = ws.indexOf(Math.max(...ws)),
         top = wt > 0 ? ws[wi] / wt : 0;

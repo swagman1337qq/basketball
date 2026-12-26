@@ -135,7 +135,7 @@ export function computeNorms(entries: NormEntry[], season: number): Norms {
       L.forEach(sh => {
         const c = L.filter(e => e !== sh),
           q = c.map(e => passQ({ r: e.p.r, feel: e.p.intg?.feel ?? 50 })),
-          t = c.map(e => (effTend(e.p) as any)?.pass ?? 1);
+          t = c.map(e => effTend(e.p)).map(x => (x?.pass ?? 1) * (x?.own ?? 1));
         const ws = c.map(
             (e, i) => Math.pow(Math.max(PASS_FLOOR, q[i]), 2.4) * Math.max(0.75, Math.min(1.45, 0.45 + e.p.r.drb / 80)) * t[i],
           ),

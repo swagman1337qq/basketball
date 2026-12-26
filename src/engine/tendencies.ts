@@ -693,6 +693,7 @@ export function effTend(p: any): Tend | undefined {
     // Ball dominance: his share of the passes into baskets and of the turnovers (with his turnover habit); when he's far
     // the best player on the floor and takes over, how much of it goes to his own shots (sf) and how big the takeover is (inv).
     pass: ex(t.dom ?? 50, DOM_PASS_K),
+    own: p.tenBase?.pass ?? 1, // what a real player's games say about his share of the passes beyond his ratings (realRoster.ts syncPassing)
     tov: ex(t.turnovers ?? 50, 35) * ex(t.dom ?? 50, DOM_TOV_K),
     foul: ex(t.fouls ?? 50, 35),
     orb: ex(t.crash ?? 50, 35),

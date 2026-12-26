@@ -10,7 +10,7 @@ import { apronSalary, capRules, freshExceptions, nums } from './cba';
 import { initCeil, keepRoom, refreshPot, setTruePot, unsqueezeTop } from './potential';
 import { addNotice } from './preFA';
 import { hgtFromInches, ovrExact, syncOvr, teamRating } from './ratings';
-import { foulWeight, turnoverWeight, usageRaw } from './sim';
+import { foulWeight, passPull, turnoverWeight, usageRaw } from './sim';
 import { anchorCardStyle, cardDom, effTend, ensureTen, initTendencies, round100, tenScore, usageScoreFor } from './tendencies';
 import { SEAT } from '../data/realTeams';
 import type { RealStaff } from './realStaff';
@@ -57,8 +57,9 @@ export interface RealPlayer {
   past?: (number | string)[][]; // his NBA seasons so far: one row per season and team, playoffs apart (PAST_FIELDS)
   wing: number; // wingspan in inches
   // His real playing style (last season's, older ones for few minutes; none: his skills decide): usage rate, his shots by zone
-  // (restricted area, paint, mid-range, corner and other threes, %), free throws per shot, dunks per rim shot, catch-and-shoot jumpers (%).
-  style?: [number, number, number, number, number, number, number, number, number];
+  // (restricted area, paint, mid-range, corner and other threes, %), free throws per shot, dunks per rim shot, catch-and-shoot jumpers (%),
+  // and his pull on the passing (1: as often as the average player on the floor he, and not a teammate, sets up a basket).
+  style?: [number, number, number, number, number, number, number, number, number, number?];
   photo?: string; // alternative photo's file name in public/faces (credits: data/photoCredits.json)
   r: number[]; // his ratings, in the order of REAL_RATINGS; the height rating follows from his height
 }
@@ -219,6 +220,77 @@ export function syncHabits(db: any, R: RealRoster): boolean {
   return changed;
 }
 
+// A new passing rating without a new overall: his other skills give or take a point here and there.
+const GIVE = ['oiq', 'lay', 'fg', 'diq', 'ins', 'tp', 'reb', 'stl', 'drb', 'ft', 'box', 'stre'];
+export function setPassing(p: any, to: number) {
+  const was = ovrExact(p),
+    moved: Record<string, number> = {};
+  p.r.pss = to;
+  for (let most = 1; most <= 3; most++)
+    for (;;) {
+      const off = was - ovrExact(p),
+        d = Math.sign(off),
+        near = GIVE.filter(k => Math.abs((moved[k] || 0) + d) <= most && p.r[k] + d >= 5 && p.r[k] + d <= 97)
+          .map(k => ({ k, off: Math.abs(was - ovrExact({ ...p, r: { ...p.r, [k]: p.r[k] + d } })) }))
+          .sort((a, b) => a.off - b.off)[0];
+      if (!near || near.off >= Math.abs(off) - 1e-9) break;
+      p.r[near.k] += d;
+      moved[near.k] = (moved[near.k] || 0) + d;
+    }
+}
+
+// How much of the passing a real player does (2026-12-26). His ratings say one thing about how many of his teammates' baskets
+// he sets up and his real games another (the tenth number of `style`: four seasons of play-by-play and this season's games,
+// who else was on the floor included). The difference stays with him (tenBase.pass, Tend.own in the games), so he gets
+// about his real assists on any team, more next to weak passers and fewer next to good ones, and it moves with his passing as
+// he develops. Before, his passing rating alone was fitted to his assists on his own team, and teammates pushed each other up:
+// Paolo Banchero's reached 70 and he averaged 8 assists on a team without Orlando's other passers.
+// A league under way gets this once (before syncHabits), with the new passing ratings, each on top of what has changed since its
+// opening night. One in its third season or later no longer knows those and stays as it was (db.passV -1). `opening`: a new
+// league, whose players have the file's ratings. Returns true if anything changed.
+export function syncPassing(g: Game, R: RealRoster, opening = false): boolean {
+  const db: any = g.db,
+    of = new Map((Object.values(db.P) as any[]).filter(p => p.rl && p.r).map(p => [p.name, p])),
+    first = db.firstSeason ?? 2027,
+    began = (p: any) => p.rh?.[first]?.o?.r?.pss as number | undefined,
+    MIN = PAST_FIELDS.indexOf('min') + 4,
+    men: { p: any; w: number; pull: number; says: number }[] = [];
+  if (!opening && db.passV) return false;
+  db.passV = opening || [...of.values()].some(p => began(p) != null) ? 1 : -1;
+  if (db.passV < 0) return false;
+  for (const h of R.players) {
+    const p = of.get(h.first + ' ' + h.last);
+    if (!p) continue;
+    const { r, feel } = realRatings(h),
+      then = began(p);
+    if (!opening && then != null && Math.round(then) !== r.pss) {
+      const was = { ...p.r };
+      setPassing(p, cl(p.r.pss + r.pss - Math.round(then), 5, 97));
+      syncOvr(p);
+      [p.ceil, ...Object.values(p.rh as Record<string, any>).flatMap(y => [y.o?.r, y.e?.r])].forEach(
+        x => x && Object.keys(was).forEach(k => p.r[k] !== was[k] && x[k] != null && (x[k] = +(x[k] + p.r[k] - was[k]).toFixed(2))),
+      ); // the same room to grow, and the same ▲▼
+      const base = p.tenBase?.ten;
+      if (base && !p.tenLock && p.ten?.turnovers === base.turnovers && p.ten.fouls === base.fouls)
+        [p.ten, base].forEach(t => Object.assign(t, { fouls: 50, turnovers: 50 })); // syncHabits works them out again: a passer turns it over more
+    }
+    if (!h.style?.[9] || !p.tenBase?.ten) continue;
+    men.push({
+      p,
+      w: 100 + (h.past || []).reduce((a, x) => a + (x[2] ? 0 : (HABIT_SEASONS[x[0] as number] || 0) * +(x[MIN] ?? 0)), 0),
+      pull: Math.log(h.style[9]),
+      says: Math.log(
+        passPull({ r, feel, roles: g.rolesOf({ ...p, r }), tend: effTend({ ...p, r, tenBase: undefined, ten: p.tenBase.ten }) }),
+      ),
+    });
+  }
+  const W = men.reduce((a, m) => a + m.w, 0),
+    mid = men.reduce((a, m) => a + m.w * (m.says - m.pull), 0) / (W || 1);
+  for (const m of men) m.p.tenBase.pass = +cl(Math.exp(m.pull - m.says + mid), 0.3, 3).toFixed(3);
+  if (!opening) g.refreshNorms(g.state); // the league's typical passer moved with them
+  return true;
+}
+
 // A made-up player becomes a real one: his name, size and number, and only what the file says about him. No hometown, college
 // or ethnic background is made up, and he has a neutral personality.
 export function takeIdentity(g: Game, p: any, h: Pick<RealPlayer, 'first' | 'last' | 'pos' | 'hgt' | 'wt' | 'num' | 'country' | 'wing'>) {
@@ -294,6 +366,7 @@ export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<n
     p.rc = tid != null ? h.contract : null; // read by realContracts, then dropped
     (tid != null ? rosters[tid] : h.abroad ? abroad : fa).push(p.id);
   });
+  syncPassing(g, R, true);
   syncHabits(db, R);
   teams.forEach(t => rosters[t.tid].sort((a, b) => db.P[b].ovr - db.P[a].ovr));
   const avg = teams.reduce((a, t) => a + teamRating(db.P, rosters[t.tid]), 0) / teams.length;

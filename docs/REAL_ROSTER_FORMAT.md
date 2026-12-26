@@ -86,7 +86,7 @@ Loading a save never reapplies the list.
 | `wing` | Wingspan in inches. |
 | `photo` | His photo's file name in `public/faces/` (240×320 WebP), without the ending; left out if there's none. |
 | `r` | Twenty ratings, 1–98, in the order of `REAL_RATINGS` (`realRoster.ts`): strength, speed, burst, leaping, stamina, inside, dunk, layup, free throw, mid-range, three, offensive IQ, defensive IQ, block, steal, dribble, pass, rebound, box out, feel. Height comes from `hgt`. |
-| `style` | His habits, left out if unknown: usage %, then the share of his shots from the restricted area, paint, mid-range, corner three and other threes (adding up to 100), free throws per shot, dunks as % of shots at the rim, % of jumpers that are catch-and-shoot. |
+| `style` | His habits, left out if unknown: usage %, then the share of his shots from the restricted area, paint, mid-range, corner three and other threes (adding up to 100), free throws per shot, dunks as % of shots at the rim, % of jumpers that are catch-and-shoot, and since 2026-12-26 his pull on the passing (1: he sets up a teammate's basket as often as the average player on the floor; Cade Cunningham 3.3, Paolo Banchero 1.9, Rudy Gobert .5; the top ones are before the game's soft ceiling on one passer's share; left out if his NBA minutes say too little). |
 | `past` | His NBA career before this league: one row per season and team, playoffs apart. Season (the year it ended), team code, playoffs 0/1, position, then the totals in `PAST_FIELDS`: games to points; for regular seasons also PER × minutes and, when known, makes and attempts by zone (mid-range includes the paint outside the restricted area, as in the game's own lines). Left out if he has never played. |
 
 `caps` has each team's cap sheet on opening night (`RealCaps`, `realCaps`): `hard` (hard-capped at `AP1` or `AP2`), `used` (cap room
@@ -183,6 +183,18 @@ website has its bias).
    the ball at his own rate: `syncHabits` turns his last three seasons into the two habit scores of his playing style, beyond what his
    position, age, ratings and share of the ball say. Next to his real rates in simulated seasons (correlation): fouls .15 → .88,
    turnovers .61 → .85.
+   **Passing** (2026-12-26) no longer steps toward his assists: on one team's roster the passers pushed each other up. Orlando's Wagner,
+   Suggs and Black took assists from Paolo Banchero until his passing stood at 70, and next to three shooters he averaged 8.0 (about
+   5 in real life); Shead got to 91, Nurkić to 88, while Dončić sat at 78 and Brunson at 62. In leagues of real players 11 to 15 players
+   a season had 8 assists or more (4 to 6 in the NBA). Now the two things are apart:
+   - *How well he passes* is the rating: half the first ratings (by hand, December 24, before any stepping; they explain 83% of the real
+     pulls below), half what his real pull and position say, at most 9 points from the first; the low end on the scale of generated players.
+     Every overall stayed the same (`setPassing`: other skills give or take 1 to 3 points). Banchero 66, Dončić 85, Jokić 97.
+   - *How much of the passing he does* is the tenth number of `style`: who set up each of 412,791 made baskets in four regular seasons
+     (2022–23 to 2025–26), given who else was on the floor, and this season's games (the four seasons count as 400 minutes next to
+     them). `syncPassing` turns it into his own share, `p.tenBase.pass`: what his real games say divided by what his ratings say.
+   In simulated seasons: typical miss from this season's real assists per 36 minutes .66 → .51 (186 regulars), players with 8 or more a
+   game 12 → 6, centers 2.5 → 3.1 per 36 (3.15 in the NBA). Banchero gets 4.6 a game in Orlando and 7.0 where nobody else passes.
 5. **Ages.** Worked out from birth dates for opening night (567 of the first 585 have one); 49 were a year off.
 6. **The 39 added on December 24** got their ratings from how the other players' ratings go with their numbers: 472 players, their last
    seasons' box scores, shot zones, age, size and draft slot. Left out one by one, those 472 came out 3.1 overall points from their own
