@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "name": "Jalen Green",
   "first": "Jalen",
   "last": "Green",
@@ -66,7 +66,7 @@
   },
   "ten": {
     "usage": 74,
-    "dunk": 35,
+    "dunk": 26.7,
     "ftr": 50,
     "ra": 33.6552,
     "paint": 8.8842,

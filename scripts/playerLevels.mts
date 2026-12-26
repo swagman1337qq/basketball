@@ -33,7 +33,7 @@ try {
   });
   (globalThis as any).localStorage = { getItem: () => null, setItem() {} };
   const m: any = await import(pathToFileURL(dir + '/bundle.mjs').href),
-    { LEVELS, levelAt, levelOf, allStarYears, ALL_STAR, TOP_STARTER, STARTER, ROTATION } = m.levels,
+    { LEVELS, levelAt, levelOf, allStarYears, ALL_STAR, HIGH_STARTER, STARTER, ROTATION } = m.levels,
     name = (level: number) => LEVELS[level][1];
   LEVELS.forEach(([from]: [number, string], i: number) => {
     assert.equal(levelAt(from), i, 'a step begins at its own number');
@@ -80,12 +80,12 @@ try {
   ] as [string, any][]) {
     const all = (Object.values(x.state.rosters).flat() as number[]).map(id => x.db.P[id]),
       n = (level: number) => all.filter(p => levelAt(p.ovr) <= level).length,
-      [stars, tops, starters, rotation] = [n(ALL_STAR), n(TOP_STARTER), n(STARTER), n(ROTATION)];
+      [stars, tops, starters, rotation] = [n(ALL_STAR), n(HIGH_STARTER), n(STARTER), n(ROTATION)];
     console.log(
-      label + ': All-Star ' + stars + ', Top starter ' + tops + ', Starter ' + starters + ', Rotation ' + rotation + ' (or better)',
+      label + ': All-Star ' + stars + ', High-level starter ' + tops + ', Starter ' + starters + ', Rotation ' + rotation + ' (or better)',
     );
     assert.ok(stars >= 18 && stars <= 36, label + ': about as many All-Stars as the NBA picks, not ' + stars);
-    assert.ok(tops >= 55 && tops <= 95, label + ': two or three top starters a team, not ' + tops);
+    assert.ok(tops >= 55 && tops <= 95, label + ': two or three high-level starters a team, not ' + tops);
     assert.ok(starters >= 130 && starters <= 195, label + ': about 150 starters, not ' + starters);
     assert.ok(rotation >= 230 && rotation <= 350, label + ': about ten a team in the rotation, not ' + rotation);
   }
@@ -122,7 +122,7 @@ try {
   const team = (ids: number[]) => ({ starters: ids, reserves: [] });
   g.setState({ allStars: { [g.Y]: { East: team([who('Andrew Nembhard').id]), West: team([]) } } });
   is('Andrew Nembhard', ALL_STAR, 'picked in the league');
-  is('Joel Embiid', TOP_STARTER, 'last picked four games ago');
+  is('Joel Embiid', HIGH_STARTER, 'last picked four games ago');
   is('Jaylen Brown', ALL_STAR, 'picked in 2025 and 2026');
   const years = (season: number) => allStarYears({ ...g.state, season }, who('Andrew Nembhard'));
   assert.deepEqual([years(g.Y + 3), years(g.Y + 4)], [[g.Y], []], 'a pick counts until three more games have been played');

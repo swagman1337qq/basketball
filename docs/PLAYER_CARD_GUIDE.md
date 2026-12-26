@@ -35,7 +35,7 @@ A card can still carry the real player's name and bio. The card library shows th
 
 ```json
 {
-  "card": 1,
+  "card": 2,
   "label": "My Player",
   "name": "My Player",
   "pos": "SF",
@@ -64,6 +64,8 @@ A card can still carry the real player's name and bio. The card library shows th
   }
 }
 ```
+
+`"card": 2` is the format since 2026-12-26: `ten.dunk` (and `am.habits.dunk`) is the share of his restricted-area shots he dunks, in %, and he plays it. In a card that says `"card": 1` it was how often he *wanted* to dunk on a clear look, and a fifth to all of it was lost to his body and the defense: the game reads such a card as the share it really played (`playerCard.ts` `modernCard`).
 
 | Field | Values | Notes |
 |---|---|---|
@@ -477,15 +479,15 @@ usage  = e^(0.019 × (offensive ability − 57)) × e^((ten.usage − 50) / 60)
 | Term | Value |
 |---|---|
 | Zone baseline | rim .670, mid tier .425, corner .388, above the break .353 |
-| Calibration | rim +.007, mid +.008, corner +.007, above the break +.005 |
+| Calibration | rim +.055, mid −.009, corner +.009, above the break +.013 (2026-12-26; what every league’s yearly correction used to add is in here now, so a new league starts at the NBA’s level) |
 | Skill curve | zone skill `s` against the curve's midpoint `m`: if `s ≥ m`, up × (s − m) / (1 + (s − m)/40); else down × (s − m). Rim: m = 60, up .0025, down .0032. Mid-range: m = 55, up .0022, down .0028. Threes: m = 65, up .0016, down .0029. |
 | League re-centering | − the league's average curve value (keeps the league on its baselines), + last season's drift correction |
 | Paint vs mid-range | paint +.02 (plus half his rim-vs-mid skill gap); mid-range −.02 × .52/.48 |
 | Creation type | catch-and-shoot +.022; pull-up −.015 + .0006·(drb − 55); stepback −.045 + .0012·((drb + acc)/2 − 55); fadeaway −.035 + .001·(.5·fg + .25·hgt + .25·stre − 52); minus the league's average creation |
 | Reading the shot (Offensive IQ) | +.00015 per point above the league's Offensive IQ, −.00025 per point below (halved 2026-11-27: which shots he takes is his shot sense, section K) |
 | Usage burden | if his share `s` of the lineup's shots > 24%: −(s − .24) × .18 × cl(1 − (oiq − n.oiq)/60, 0.4, 1.5) (×1.1 flat for alphas and heat checks) |
-| Help at the rim (2026-11-29) | rim shots only, if his scoring share `s` > 20%: −1.0 × (s − .20) × his rim share; and his chance of a clear gather (open look, dunk) falls by 20 × (s − .20) × rim share on the logit scale. Every rim shot gets +.025 back, so a low-usage finisher or a guard who drives now and then comes out ahead and a high-usage big who lives at the rim behind (`finishing.ts` `RIM_FOCUS`) |
-| Size at the rim | +.0015 × (hgt − league rim height) |
+| Help at the rim (2026-11-29; limited 2026-12-26) | rim shots only, if his scoring share `s` > 20%: −.03 × tanh(50 × (s − .20) × his rim share), so at most 3 points: about 2.5 for a guard at 27% who takes a third of his shots there, 3 for every star who lives at the rim; and his chance of a clear gather (open look, dunk) falls by 20 × the same number on the logit scale (`finishing.ts` `RIM_FOCUS`, `rimFocus`) |
+| Size at the rim | +.0005 × (hgt − league rim height) (2026-12-26; was .0015, on top of what height already does in his finishing ratings and his dunks) |
 | Sag off non-shooters (guards and wings at the rim) | −.15 × cl((55 − max(tp, fg))/100, 0, 0.4) |
 | Spacing at the rim | +.0006 × (teammates' average tp − 50) |
 | Lineup regression | −.35 × (lineup's usage-weighted shooting edge) + .005; hot lineups give part of their edge back (2026-11-29: was −.66, so a better shooter mostly made his teammates' shots worse) |
@@ -848,6 +850,6 @@ The current engine blends finishing skills, and its paint tier also uses rim/jum
 
 ## Finishing execution correction (2026-11-02)
 
-**Dunking (2026-11-29, `finishing.ts`).** Margin = standing reach (1.3 × listed height in inches + 0.5 × wingspan over height) + lift (14 + 0.26 × Jumping) − 128 inches. Can he dunk a clear gather: sig(margin / 3) × sig((Dunks′ − 52)/8), where Dunks′ is Dunks with diminishing returns past 69 (`dunkEff`). With a defender close he needs 6 more inches; through a contest 12 more, his own lift past 24 inches and the Dunks skill (at most 40% of contested looks). His natural wish to dunk (the AI's dunk tendency) = 0.9 × sig((margin − 3)/4) × sig((Dunks′ − 55)/8). Dunk accuracy uses 0.8 × Dunks′ (slope 0.0045 a point above 55, as layups); per Dunks′ point past 55 a dunk is 0.6% less likely to be blocked and a fouled dunk 0.6% more likely to go in. A 7'4" giant with a poor vertical dunks about 70% of his clear looks and half with a defender close, almost never through a contest; a 6'3" guard with elite hops dunks 85% of his clear looks; a 6'0" earthbound guard doesn't dunk.
+**Dunking (2026-12-26, `finishing.ts`).** Margin = standing reach (1.3 × listed height in inches + 0.5 × wingspan over height) + lift (14 + 0.26 × Jumping) − 128 inches. *How often he dunks* is one number, the share of his restricted-area shots: `ten.dunk` if the card has it, otherwise from his skill and his reach, fitted on 292 NBA players: .63 × sig((Dunks′ − 74)/24 + (reach − 104)/7.6) × sig((margin + 4)/2), where Dunks′ is Dunks with diminishing returns past 69 (`dunkEff`). For example 9% for a 6'3" guard with Dunks 45 and good hops, about 35% for an ordinary center, and no one much over 60%. *Which looks he dunks* depends on the defense: most on clear ones, fewer with a defender close (he needs 6 more inches), few through a contest (12 more, his own lift past 24 inches and the Dunks skill; at most 40% of them), and the shares are set so that an average game adds up to his number. *What he can't do he doesn't*, whatever the card says: at most sig((margin + 1)/1.5) × sig((Dunks′ − 35)/10) of his clear looks. A 6'0" earthbound guard never dunks. Dunk accuracy uses 0.8 × Dunks′ (slope 0.0045 a point above 55, as layups); per Dunks′ point past 55 a dunk is 0.6% less likely to be blocked and a fouled dunk 0.6% more likely to go in. So: give a card his real dunks ÷ restricted-area attempts, and use the Dunks rating for how well he finishes them.
 
-The current formulas supersede the earlier blended-rim descriptions above. Layups resolve non-dunk finishes; Inside resolves hooks/post touch; Dunks resolves actual dunks. Floaters use layup/jumper touch, while paint jumpers use FG. The optional ten.dunk is a 0–100 percentage preference among restricted-area attempts, not an ability score. Zero is valid and remains zero through card AI refreshes. Actual shot techniques and fouls now determine counters and descriptions. See [the implementation and validation report](FINISHING_UPDATE_2026-11-02.md). 2026-11-08: the curves are steeper (Layups, Inside and Dunks decide more, height and leaping less), dunks can miss (about 92% go in, not 98%), the Dunks rating limits how often a player can finish a gather with a dunk (`dunkAble`) and whether he dunks through a contest (`dunkOpening`), and post-ups end in hooks more often. Cards keep their ratings; their simulated rim and paint percentages move with the new curves (see FEATURE_MAP, Finishing ratings matter).
+The current formulas supersede the earlier blended-rim descriptions above. Layups resolve non-dunk finishes; Inside resolves hooks/post touch; Dunks resolves actual dunks. Floaters use layup/jumper touch, while paint jumpers use FG. The optional ten.dunk is the percentage of his restricted-area attempts he dunks, not an ability score. Zero is valid and remains zero through card AI refreshes. Actual shot techniques and fouls now determine counters and descriptions. See [the implementation and validation report](FINISHING_UPDATE_2026-11-02.md). 2026-11-08: the curves are steeper (Layups, Inside and Dunks decide more, height and leaping less), dunks can miss (about 92% go in, not 98%), the Dunks rating limits how often a player can finish a gather with a dunk (`dunkAble`) and whether he dunks through a contest (`dunkOpening`), and post-ups end in hooks more often. Cards keep their ratings; their simulated rim and paint percentages move with the new curves (see FEATURE_MAP, Finishing ratings matter).

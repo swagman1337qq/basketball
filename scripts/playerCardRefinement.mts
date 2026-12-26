@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { applyCard, cardUndoSnapshot, PRESET_CARDS, restoreCardUndo, upgradePresetCard } from '../src/engine/playerCard';
+import { applyCard, cardUndoSnapshot, modernCard, PRESET_CARDS, restoreCardUndo, upgradePresetCard } from '../src/engine/playerCard';
 import { Game } from '../src/engine/Game';
 import { mulberry32 } from '../src/engine/rng';
 import { seasonLine } from '../src/engine/amateurStats';
@@ -15,15 +15,22 @@ const bronny = JSON.parse(fs.readFileSync(new URL('../docs/BRONNY_JAMES_CARD_202
 // 2026-12-25: who commits a foul goes by position, age and stamina (sim.ts foulWeight); the foul habit of 25 cards was refit so
 // they commit their real fouls again.
 const fouls = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_FOULS_2026-12-25.json', import.meta.url), 'utf8'));
+// 2026-12-26: a card's dunk share is its player's real one (dunks per restricted-area shot), and the card says so (format 2).
+const dunks = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_DUNKS_2026-12-26.json', import.meta.url), 'utf8'));
 const reviewed = (card: any, label: string) => {
   if (label === bronny.label) return clone(bronny.finalCard);
   const refit = steals.cards.find((x: any) => x.label === label);
   return refit ? { ...clone(card), r: { ...card.r, stl: refit.after } } : card;
 };
 const shipped = (card: any, label: string) => {
-  const build = reviewed(card, label),
-    refit = fouls.cards.find((x: any) => x.label === label);
-  return refit ? { ...clone(build), ten: { ...build.ten, fouls: refit.after } } : build;
+  const build = clone(reviewed(card, label)),
+    refit = fouls.cards.find((x: any) => x.label === label),
+    dunk = dunks.cards.find((x: any) => x.label === label);
+  build.card = 2;
+  if (refit) build.ten.fouls = refit.after;
+  if (dunk) build.ten.dunk = dunk.after;
+  if (dunk?.college) build.am.habits.dunk = dunk.college.after;
+  return build;
 };
 assert.equal(audit.cards.length, 37);
 assert.ok(PRESET_CARDS.length >= 34);
@@ -108,9 +115,9 @@ for (const record of audit.cards) {
         expected: any = make();
       assert.equal(applyCard(actual, card, {}), '');
       assert.equal(applyCard(expected, source.card, {}), '');
-      // The installed build freezes the college dunk preference its tested build had (am.habits.dunk); a tested build without
-      // one recomputes it from today's dunk rules (2026-11-29: body and skill), so the comparison uses the frozen one.
-      if (card.am?.habits?.dunk != null && source.card.ten?.dunk == null) expected.ten.dunk = card.am.habits.dunk;
+      // The installed build says how often he dunks in college (am.habits.dunk); the tested build reads it from the dunk rules of
+      // its day, so the comparison uses the installed one.
+      if (card.am?.habits?.dunk != null) expected.ten.dunk = card.am.habits.dunk;
       assert.deepEqual(
         seasonLine(actual, source.entry.year, 0).disp,
         seasonLine(expected, source.entry.year, 0).disp,
@@ -160,11 +167,20 @@ for (const record of audit.cards) {
     },
   ];
   for (const edit of edits) {
+    // An edited copy keeps every edit. One from before 2026-12-26 is only read in today's format: the dunks it played.
     const custom = { id: 'preset' + record.index, card: clone(old) };
     edit(custom.card);
-    const expected = clone(custom.card);
-    assert.equal(upgradePresetCard(custom), false, record.label + ' explicit edits are protected');
-    assert.deepEqual(custom.card, expected);
+    const expected = modernCard(clone(custom.card));
+    assert.equal(expected.card, 2);
+    assert.deepEqual({ ...expected.ten, dunk: 0 }, { ...custom.card.ten, dunk: 0 });
+    assert.equal(upgradePresetCard(custom), true, record.label + ' older format is read once');
+    assert.deepEqual(custom.card, expected, record.label + ' explicit edits are protected');
+    assert.equal(upgradePresetCard(custom), false);
+    const today = { id: 'preset' + record.index, card: clone(card) };
+    edit(today.card);
+    const kept = clone(today.card);
+    assert.equal(upgradePresetCard(today), false, record.label + ' edits of the current card are protected');
+    assert.deepEqual(today.card, kept);
   }
   const notes = { id: 'preset' + record.index, card: { ...clone(old), notes: 'My custom scouting notes', sources: ['my-source'] } };
   upgradePresetCard(notes);

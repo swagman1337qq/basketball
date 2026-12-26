@@ -17,10 +17,10 @@ import {
   blankLine,
   BASE,
   BLOCK_ON_MISS,
-  CAL,
   CURVE_OF,
   DEFAULT_NORMS,
   PAINT_SHARE,
+  RIM_SIZE,
   TIER_KEY,
   ZONES,
   blockSkill,
@@ -274,6 +274,9 @@ export function simSide(g: Game, tid: number, name: string, abbr: string, ids: n
 // are no lineups, substitutions, fatigue, matchups, tactics or play-by-play, so it costs about a
 // tenth of the full engine while the box scores and season lines still look like basketball.
 // Settings can switch CCP games to the full engine.
+// The quick model's own small nudges (sim.ts CAL holds the full engine's, which also cover what it doesn't have: help at the
+// rim, fatigue, venues).
+const QUICK_CAL: Record<Zone | 'ft', number> = { rim: 0.007, mid: 0.008, c3: 0.007, atb: 0.005, ft: 0.019 };
 const Q_FOUL: Record<Zone, number> = { rim: 0.27, mid: 0.1, c3: 0.025, atb: 0.025 };
 // qs (Summer League's box scores, 2026-12-05): when given, the score at the end of each quarter and overtime is pushed
 // onto it. The game plays the same trips in the same order either way, so a CCP game (no qs) is unchanged. norms: the
@@ -302,15 +305,15 @@ export function ccpQuickGame(g: Game, hT: any, aT: any, qs?: number[][], norms?:
     const pct = ps.map((p: any, i: number) => {
       const sk = zoneSkill(p.r),
         paint = p.tend?.pf ?? PAINT_SHARE;
-      const jump = BASE.zone.mid.pct + CAL.mid + curve('jumper', sk.mid) + n.offset.mid - (0.01 * PAINT_SHARE) / (1 - PAINT_SHARE);
+      const jump = BASE.zone.mid.pct + QUICK_CAL.mid + curve('jumper', sk.mid) + n.offset.mid - (0.01 * PAINT_SHARE) / (1 - PAINT_SHARE);
       return Object.fromEntries(
         ZONES.map(z => [
           z,
           z === 'rim'
-            ? finishMean(p, 'rim', n.finish) + CAL.rim + 0.0009 * (p.r.hgt - (n.rimHgt ?? 55)) + form[i]
+            ? finishMean(p, 'rim', n.finish) + QUICK_CAL.rim + RIM_SIZE * (p.r.hgt - (n.rimHgt ?? 55)) + form[i]
             : z === 'mid'
-              ? paint * (finishMean(p, 'paint', n.finish) + CAL.mid) + (1 - paint) * jump + form[i]
-              : BASE.zone[z].pct + CAL[z] + curve(CURVE_OF[z], sk[z]) + n.offset[z] + form[i],
+              ? paint * (finishMean(p, 'paint', n.finish) + QUICK_CAL.mid) + (1 - paint) * jump + form[i]
+              : BASE.zone[z].pct + QUICK_CAL[z] + curve(CURVE_OF[z], sk[z]) + n.offset[z] + form[i],
         ]),
       ) as Record<Zone, number>;
     });
@@ -328,7 +331,7 @@ export function ccpQuickGame(g: Game, hT: any, aT: any, qs?: number[][], norms?:
       edge =
         ps.reduce(
           (a: number, _: any, i: number) =>
-            a + use[i] * ZONES.reduce((b, z) => b + prof[i][z] * (pct[i][z] - BASE.zone[z].pct - CAL[z]), 0),
+            a + use[i] * ZONES.reduce((b, z) => b + prof[i][z] * (pct[i][z] - BASE.zone[z].pct - QUICK_CAL[z]), 0),
           0,
         ) / uT;
     const sec = (r: any) => 0.5 * r.drb + 0.3 * r.pss + 0.2 * r.oiq;
@@ -347,7 +350,7 @@ export function ccpQuickGame(g: Game, hT: any, aT: any, qs?: number[][], norms?:
       uT,
       edge,
       box: ps.map((_: any, i: number) => ({ ...blankLine(), gs: i < 5 ? 1 : 0 })),
-      ft: ps.map((p: any) => (p.r.ft >= 98.5 ? 0.98 : BASE.ft + CAL.ft + curve('ft', p.r.ft) + n.ftOffset)),
+      ft: ps.map((p: any) => (p.r.ft >= 98.5 ? 0.98 : BASE.ft + QUICK_CAL.ft + curve('ft', p.r.ft) + n.ftOffset)),
       tov: ps.map((p: any) => 0.1 * Math.exp((n.handle - sec(p.r)) / 70) * (p.tend?.tov ?? 1)),
       draw: ps.map((p: any) => p.tend?.draw ?? 1),
       astW: w(p => Math.pow(Math.max(30, p.r.pss) - 18, 1.3) * (p.tend?.pass ?? 1) * (p.grp === 'G' ? 1.15 : 1)),
@@ -447,10 +450,10 @@ export function ccpQuickGame(g: Game, hT: any, aT: any, qs?: number[][], norms?:
       }
       const three = z === 'c3' || z === 'atb',
         rawPct = type
-          ? O.finish[i][type] + CAL[z] + (z === 'rim' ? 0.0009 * (O.ps[i].r.hgt - (n.rimHgt ?? 55)) : 0)
+          ? O.finish[i][type] + QUICK_CAL[z] + (z === 'rim' ? RIM_SIZE * (O.ps[i].r.hgt - (n.rimHgt ?? 55)) : 0)
           : z === 'mid'
             ? BASE.zone.mid.pct +
-              CAL.mid +
+              QUICK_CAL.mid +
               curve('jumper', zoneSkill(O.ps[i].r).mid) +
               n.offset.mid -
               (0.01 * PAINT_SHARE) / (1 - PAINT_SHARE) +

@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "name": "Andrei Kirilenko",
   "first": "Andrei",
   "last": "Kirilenko",
@@ -81,7 +81,7 @@
     "turnovers": 48,
     "fouls": 52,
     "crash": 78,
-    "dunk": 54.5
+    "dunk": 41
   },
   "label": "Andrei Kirilenko – Rookie year (2001–02)",
   "ovr": 58,

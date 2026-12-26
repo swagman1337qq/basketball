@@ -43,7 +43,7 @@ import {
   type Norms,
   type Tend,
 } from './sim';
-import { naturalDunkShare, withBody } from './finishing';
+import { clearDunks, clearWant, dunkOpenness, naturalDunkShare, withBody } from './finishing';
 export { offAbility };
 
 export const TEN_KEYS = ['usage', 'dom', 'ra', 'paint', 'mid', 'c3', 'atb', 'cns', 'pullup', 'step', 'fade', 'ftr', 'dunk'] as const;
@@ -79,7 +79,7 @@ export const TEN_DESC: Record<TenKey, string> = {
     'How often he commits contact or reach-in fouls, against others of his position, age and stamina. 50 is neutral; higher means more fouls. Not a defensive ability rating.',
   crash:
     'How often he pursues offensive rebounds instead of getting back. 50 is neutral; higher means a larger share of offensive boards. His rebounding skills and opportunities still matter.',
-  dunk: 'Desired dunks as a percentage of his restricted-area attempts, separate from dunking ability. Zero means he does not choose dunks. Reach, lift, fatigue and the defense constrain which dunks are available; transition and putbacks can change the observed share.',
+  dunk: 'Dunks as a percentage of his restricted-area shots, separate from how well he dunks. In an average game this is about the share he dunks: more on open looks and in transition, fewer through contact. Zero means he never dunks, and a player who can’t get up there dunks less than he wants to',
   usage: 'Usage rate (USG%): the share of his team’s plays he uses (shots, free-throw trips, turnovers) while he’s on the floor',
   dom: 'Ball dominance (0–100, 50 = typical): how much the offense runs through his hands. A ball-dominant player makes more of his team’s passes into baskets (assists) and more of its turnovers; whether he shoots or passes is his usage rate. Luka: high on both; Chris Paul: high dominance, moderate usage; Klay Thompson: low dominance, high usage',
   ra: 'Restricted Area (shooting by zone): shots inside the restricted-area arc, four feet from the basket, as a share of his shots',
@@ -205,7 +205,9 @@ export function shotSense(p: any): { s: number; sharp: number; bad: number; b3: 
 // twice what separates real players that far apart. MID_LEAN_V1: what cards and real players anchored before that compare with.
 export const MID_LEAN = { k: 0.6, big: 0.6 };
 const MID_LEAN_V1 = { k: 1.2, big: 0.9 };
-export function tenTargets(p: any, ctx?: number | null | TenCtx, sense = true, lean = MID_LEAN): Record<TenKey, number> {
+// `load` (2026-12-26, with LOAD_TILT below): guards and wings take more floaters and runners in the paint, as in the NBA
+// (off: what cards and real players anchored before that compare with).
+export function tenTargets(p: any, ctx?: number | null | TenCtx, sense = true, lean = MID_LEAN, load = true): Record<TenKey, number> {
   const r = p.r || {},
     f = p.pers || {},
     g = p.grp,
@@ -252,7 +254,7 @@ export function tenTargets(p: any, ctx?: number | null | TenCtx, sense = true, l
     paint: t(
       42 +
         rel(big ? postSk : lay * 0.5 + r.fg * 0.3 + r.drb * 0.2) * 1.0 +
-        (big ? 8 : guard ? -2 : 0) +
+        (big ? 8 : (guard ? -2 : 0) + (load ? 9 : 0)) +
         (age >= 30 && big ? 3 : 0) +
         bad * (big ? 6 : 1),
     ), // a big's hooks, a guard's floaters (a big's forced ones)
@@ -404,14 +406,28 @@ const roleMult = (k: ZoneTen, roles: string[]) =>
   ((k === 'c3' || k === 'atb') && roles.includes('Floor spacer') ? 1.25 : 1) *
   (k === 'c3' && roles.includes('3-and-D wing') ? 1.4 : 1) *
   ((k === 'c3' || k === 'atb') && roles.includes('Stretch big') ? 1.5 : 1);
+// The more of the offense a player carries, the harder his shots (2026-12-26): per ten points of usage tendency over 50, this
+// much more (or less) of each zone, in log odds. NBA players who end 15–19% of their team's plays take 31% of their shots at
+// the rim, 24% from the paint and mid-range and 45% threes; at 27–31% it's 26, 38 and 36. Generated stars used to take the
+// same easy shots as role players, and that was most of why they shot too well.
+export const LOAD_TILT: Record<ZoneTen, number> = { ra: -0.13, paint: 0.33, mid: 0.33, c3: -0.12, atb: -0.12 };
 // Shares from scores (50 = league typical): a zone's weight is its league share scaled by his score,
-// tilted by his roles, then the zones add up to 100; the same for the four ways he creates jumpers.
-export function sharesFromScores(sc: Partial<Record<TenKey, number>>, roles: string[] = []): Record<ZoneTen | CreTen, number> {
+// tilted by his roles and his part in the offense (`load`), then the zones add up to 100; the same for the
+// four ways he creates jumpers.
+export function sharesFromScores(
+  sc: Partial<Record<TenKey, number>>,
+  roles: string[] = [],
+  load = false,
+): Record<ZoneTen | CreTen, number> {
   const z = {} as Record<ZoneTen, number>,
     c = {} as Record<CreTen, number>;
   ZONE_TEN.forEach(k => {
     const d = (sc[k] ?? 50) - 50;
-    z[k] = ZB[k] * TCAL[k] * Math.exp(d / (d < 0 ? ZK[k][1] : ZK[k][0])) * roleMult(k, roles);
+    z[k] =
+      ZB[k] *
+      TCAL[k] *
+      Math.exp(d / (d < 0 ? ZK[k][1] : ZK[k][0]) + (load ? (LOAD_TILT[k] * ((sc.usage ?? 50) - 50)) / 10 : 0)) *
+      roleMult(k, roles);
   });
   CRE_TEN.forEach(k => (c[k] = CRE_BASE[k] * CCAL[k] * Math.exp(((sc[k] ?? 50) - 50) / CK[k])));
   return { ...round100(z), ...round100(c) };
@@ -431,12 +447,14 @@ function naturalTen(
   softerDrawing = true,
   rimDraw = true,
   lean = MID_LEAN,
+  load = true,
 ): Record<TenKey, number> {
-  const tg = tenTargets(p, ctx, sense, lean),
+  const tg = tenTargets(p, ctx, sense, lean, load),
     q = quirks(p),
     sc = {} as Record<TenKey, number>;
-  TEN_KEYS.forEach(k => (sc[k] = cl(tg[k] + q[k], k === 'dunk' ? 0 : 2, k === 'dunk' ? 100 : 98)));
-  const shares = sharesFromScores(sc, ctxOf(ctx).roles || []),
+  // A habit moves a score by up to about 7 either way, and a dunk share by up to about a third of itself.
+  TEN_KEYS.forEach(k => (sc[k] = k === 'dunk' ? cl(tg[k] * (1 + q[k] / 20), 0, 100) : cl(tg[k] + q[k], 2, 98)));
+  const shares = sharesFromScores(sc, ctxOf(ctx).roles || [], load),
     ftr = softerDrawing ? automaticFoulAppetite(Math.round(sc.ftr * 10) / 10) : Math.round(sc.ftr * 10) / 10;
   return {
     ...shares,
@@ -458,7 +476,7 @@ export function targetTen(p: any, ctx?: number | null | TenCtx): Record<TenKey, 
   const out = naturalTen(p, ctx),
     a = p.tenBase;
   if (!a?.ten || !a?.natural) return out;
-  const now = naturalTen(p, undefined, !!a.sense, !!a.softerDrawing, !!a.rimDraw, a.lean ? MID_LEAN : MID_LEAN_V1); // compare each authored reference using its original model
+  const now = naturalTen(p, undefined, !!a.sense, !!a.softerDrawing, !!a.rimDraw, a.lean ? MID_LEAN : MID_LEAN_V1, !!a.load); // compare each authored reference using its original model
   for (const keys of [ZONE_TEN, CRE_TEN]) {
     const weights = Object.fromEntries(keys.map(k => [k, (Math.max(0, a.ten[k] ?? 0) * (now[k] + 0.1)) / (a.natural[k] + 0.1)]));
     Object.assign(out, round100(weights));
@@ -488,11 +506,36 @@ export function anchorCardStyle(
     ten = { ...style };
   if (ten.dom == null) ten.dom = cardDom(natural.dom, ten.usage);
   ten.dunk = Number.isFinite(ten.dunk) ? cl(ten.dunk, 0, 100) : natural.dunk;
-  p.tenBase = { ten, natural, dunkAuthored, sense: 1, softerDrawing: 1, rimDraw: 1, lean: 1 };
+  p.tenBase = { ten, natural, dunkAuthored, sense: 1, softerDrawing: 1, rimDraw: 1, lean: 1, load: 1 };
   if (p.ten && style === p.ten) {
     p.ten.dom = ten.dom;
     p.ten.dunk = ten.dunk;
   }
+}
+// Older saves (2026-12-26): `ten.dunk` is the share of his restricted-area shots he dunks. Until then it was how often he
+// wanted to on a clear look, and his body and the defense took a fifth to all of it away. Read once (Game.ts rimV 3): a real
+// player's is his real share and now comes true, so does a ready-made card's (`card`, playerCard.ts cardDunkRefit), another
+// card's or an edited style keeps what it really played, and everyone else gets today's habit right away.
+export const dunkPlayed = (v: number, r: any) => +cl((v || 0) * clearDunks(r) * dunkOpenness(r), 0, 100).toFixed(1);
+export const collegeDunkPlayed = (v: number, r: any) => +cl((v || 0) * clearDunks(r) * 0.75, 0, 100).toFixed(1); // college games had no gathers
+export function dunkAsShare(p: any, card?: any) {
+  if (!p?.r || !p.ten) return;
+  const body = withBody(p),
+    a = p.tenBase,
+    played = (v: number) => dunkPlayed(v, body);
+  if (Number.isFinite(p.am?.habits?.dunk)) p.am.habits.dunk = collegeDunkPlayed(p.am.habits.dunk, { ...body, ...(p.am.r || {}) });
+  if (p.tenLock && !p.rl) p.ten.dunk = played(p.ten.dunk);
+  if (a?.load) return; // anchored today
+  if (card && a?.natural) {
+    a.ten.dunk = card.ten.dunk;
+    a.natural.dunk = naturalTen({ ...p, r: card.r, age: card.age }).dunk;
+    if (!p.tenLock) p.ten.dunk = +cl((a.ten.dunk * (naturalTen(p).dunk + 0.1)) / (a.natural.dunk + 0.1), 0, 100).toFixed(1);
+  } else if (a?.ten && a?.natural) {
+    const grown = (a.ten.dunk * (clearWant(body) * 100 + 0.1)) / ((a.natural.dunk ?? 0) + 0.1); // his share with today's ratings
+    a.ten.dunk = p.rl ? +cl(grown || 0, 0, 100).toFixed(1) : played(grown);
+    a.natural.dunk = naturalTen(p).dunk;
+    if (!p.tenLock) p.ten.dunk = a.ten.dunk;
+  } else if (!p.tenLock) p.ten.dunk = naturalTen(p).dunk;
 }
 // A card from before ball dominance (no dom of its own): his game's dominance, capped at usage + 20 so the faster
 // fall-off for pass-first players (usgMult) doesn't change the shot volume the card was tuned for (2026-11-01).

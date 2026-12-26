@@ -10,7 +10,7 @@ const recipient = () => ({
   ...structuredClone(source),
   id: 943,
   name: 'Recipient',
-  age: 25,
+  age: source.age, // the card's own: with the years his part in the offense changes, and his shot mix with it (LOAD_TILT)
   grp: 'G',
   tid: 0,
   stats: [],

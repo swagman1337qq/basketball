@@ -1,6 +1,6 @@
 // What a player's rating is called: on his profile, under Overall and Potential, and in the scouting reports. The steps follow
 // how many players the NBA has at each level. In real and generated leagues, from opening night to three seasons on, 21–31
-// players reach All-Star (24 are picked, plus injury replacements), 63–81 Top starter (the two or three best of a team), 145–184
+// players reach All-Star (24 are picked, plus injury replacements), 63–81 High-level starter (the two or three best of a team), 145–184
 // Starter (150 start) and about 300 Rotation (ten a team); Bench ends with the 15-man rosters. Until 2026-12-26 Starter began at
 // 56 (99 players, so a third of the real starters were "Rotation"), with no step between it and All-Star.
 import { REAL_ALL_STARS } from '../data/realAllStars';
@@ -9,7 +9,7 @@ import { allStarsOf } from './allStar';
 export const LEVELS: [number, string][] = [
   [68, 'Superstar'],
   [63, 'All-Star'],
-  [58, 'Top starter'],
+  [58, 'High-level starter'],
   [52, 'Starter'],
   [47, 'Rotation'],
   [41, 'Bench'],
@@ -17,7 +17,7 @@ export const LEVELS: [number, string][] = [
 ];
 // A level is its place in LEVELS: 0 is the highest.
 export const ALL_STAR = 1,
-  TOP_STARTER = 2,
+  HIGH_STARTER = 2,
   STARTER = 3,
   ROTATION = 4,
   BENCH = 5;

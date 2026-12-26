@@ -14,6 +14,7 @@ export interface FinishContext {
   putback?: boolean;
   opening?: number;
   post?: boolean; // a post-up: his back to the basket, so more of his close shots are hooks and turnarounds (Inside)
+  dunk?: number; // exactly this share of dunks (finisherPct)
 }
 export interface FinishNorms {
   offset: Record<FinishType, number>;
@@ -92,16 +93,26 @@ export const dunkLift = (r: any) => 14 + 0.26 * rating(r, 'jmp');
 // How far over the rim he gets the ball (inches, after the room a dunk needs): 0 is just enough.
 export const dunkMargin = (r: any) => standingReach(r) + dunkLift(r) - DUNK_BODY.need;
 const dnkE = (r: any) => dunkEff(rating(r, 'dnk'));
-// Natural preference is only a default (an authored frequency can be zero; it never changes how likely an attempt is to go
-// in): a capable dunker wants his clear looks as dunks.
-export const DUNK_WANT = { cap: 0.9, edge: 3, edgeK: 4, dnk: 55, dnkK: 8 };
+const clearOver = (r: any) => sigmoid(dunkMargin(r) / DUNK_BODY.spread); // how surely he gets it over the rim with nobody there
+// How much of his work at the rim is dunks, when his playing style doesn't say (an authored share can be zero; it never
+// changes how likely an attempt is to go in). Fitted on 292 real players' dunks a rim shot, 2023–26 (2026-12-26): the Dunks
+// rating and the reach share it evenly (correlation .81), and nobody dunks much more than six rim shots in ten. Until then a
+// cliff at a 55 rating: under 50 almost nobody dunked (NBA players rated 40–50: 15% of their rim shots) and over 70 nearly
+// every clear look was one, so the league dunked half as often as the NBA (.126 of rim shots, NBA .216). By position now:
+// guards .11, wings .18, big men .31 (NBA .10, .22, .33). A player whose reach and lift fall short of the rim still can't.
+export const DUNK_WANT = { cap: 0.63, dnk: 74, dnkK: 24, reach: 104, reachK: 7.6, edge: -4, edgeK: 2 };
 export function naturalDunkShare(r: any, _grp?: string): number {
-  return DUNK_WANT.cap * sigmoid((dunkMargin(r) - DUNK_WANT.edge) / DUNK_WANT.edgeK) * sigmoid((dnkE(r) - DUNK_WANT.dnk) / DUNK_WANT.dnkK);
+  return (
+    DUNK_WANT.cap *
+    sigmoid((dnkE(r) - DUNK_WANT.dnk) / DUNK_WANT.dnkK + (standingReach(r) - DUNK_WANT.reach) / DUNK_WANT.reachK) *
+    sigmoid((dunkMargin(r) - DUNK_WANT.edge) / DUNK_WANT.edgeK)
+  );
 }
 // Whether he can finish a clear gather with a dunk (ability, whatever his playing style says): enough margin, and enough
 // of the Dunks skill to go up for it.
-export const DUNK_ABLE = { dnk: 52, k: 8 };
-export const dunkAble = (r: any) => sigmoid(dunkMargin(r) / DUNK_BODY.spread) * sigmoid((dnkE(r) - DUNK_ABLE.dnk) / DUNK_ABLE.k);
+export const DUNK_ABLE = { edge: -1, edgeK: 1.5, dnk: 35, k: 10 };
+export const dunkAble = (r: any) =>
+  sigmoid((dunkMargin(r) - DUNK_ABLE.edge) / DUNK_ABLE.edgeK) * sigmoid((dnkE(r) - DUNK_ABLE.dnk) / DUNK_ABLE.k);
 // How the gather's openness changes that (finishMix `opening`): clear, 1; a defender close (sim.ts 'pressured'), he needs
 // DUNK_BODY.pressured more inches; contested, DUNK_BODY.contested more, his own explosion (lift) and the Dunks skill to go
 // up through it (DUNK_THROUGH.cap at most); then the contest makes it harder and blockable.
@@ -109,7 +120,7 @@ export const DUNK_THROUGH = { cap: 0.4, dnk: 60, k: 10 };
 export const dunkOpening = (contest: CloseContest, r: any) => {
   if (contest === 'open') return 1;
   const m = dunkMargin(r),
-    clear = Math.max(0.05, sigmoid(m / DUNK_BODY.spread));
+    clear = Math.max(0.05, clearOver(r));
   if (contest === 'pressured') return Math.min(1, sigmoid((m - DUNK_BODY.pressured) / DUNK_BODY.spread) / clear);
   return Math.min(
     1,
@@ -121,17 +132,27 @@ export const dunkOpening = (contest: CloseContest, r: any) => {
   );
 };
 
+// How open a player's gathers at the rim are in an average game (clear, a defender close, contested), for his body: what a dunk
+// share is measured against, so that the share his playing style gives is the share he dunks (measured in 5,000 games).
+export const DUNK_CTX = { open: 0.62, pressured: 0.16, contested: 0.29 };
+export const dunkOpenness = (r: any) =>
+  DUNK_CTX.open + DUNK_CTX.pressured * dunkOpening('pressured', r) + DUNK_CTX.contested * dunkOpening('contested', r);
+
 // The help defense waits for a high-usage scorer at the rim (2026-11-29). Both parts scale with his usage past the knee
 // times his rim share, so they fall on a big who lives at the rim; a star guard who drives now and then, and a low-usage
 // rim-running big, are hardly touched. open: fewer clear gathers (and so fewer dunks). pct (sim.ts): his make chance at
-// the rim. back: the league-wide cost (about 2.5 points at the rim) is given back to every rim shot in the game (sim.ts),
-// so a new league starts where it did and the change only moves efficiency from focal rim scorers to everyone else (the
-// CCP's quick model, ccp.ts, has neither). Before this, 20-PPG bigs got open looks more often than other bigs and made
-// 74% at the rim (the top ones 77–85%), and 20-PPG scorers at 65%+ true shooting came 7–8 a season (NBA: 1). Measured on
-// eight leagues over three seasons: 3–5 a season, 70%+ about half as often, median true shooting of 20-PPG scorers
-// 59.3–60.4% (was 60.6–61.8%; NBA 59.1–59.3%), 20-PPG bigs 66–70% at the rim. A make cost on every high-usage rim shot
-// (star guards too) or a stronger general usage trade-off cut the tail about as much but halved the 25+ PPG scorers.
-export const RIM_FOCUS = { open: 20, knee: 0.2, pct: 1, back: 0.025 };
+// the rim. Before this, 20-PPG bigs got open looks more often than other bigs and made 74% at the rim (the top ones
+// 77–85%), and 20-PPG scorers at 65%+ true shooting came 7–8 a season (NBA: 1–2).
+// 2026-12-26: the help has a limit (`limit` of make chance, reached the sooner the higher `steep`): a defense can send two
+// men, not four. Without one, the biggest rim scorers paid 10 points at the rim (Giannis Antetokounmpo) and 7–9 (Victor
+// Wembanyama), an average star 2, and made 62% where they make 74–76% in real life. With it everyone at 20+ points pays
+// 2–3 points. The .025 that used to be given back to every rim shot (`back`) is part of the league's level again (sim.ts
+// CAL). Measured: docs/EFFICIENCY_BALANCE_2026-11-28.md.
+export const RIM_FOCUS = { open: 20, knee: 0.2, pct: 1, limit: 0.03, steep: 1.5 };
+export function rimFocus(usage: number, rimShare: number): number {
+  const { knee, limit, steep } = RIM_FOCUS;
+  return limit * Math.tanh((steep * Math.max(0, usage - knee) * rimShare) / limit);
+}
 // A clear gather depends on creation, help defense and how predictable the attack is.
 export function rimOpening(
   creation: number,
@@ -142,13 +163,28 @@ export function rimOpening(
   transition: boolean,
   putback: boolean,
 ): number {
-  const attention =
-    Math.max(0, usage - 0.19) * 4 + Math.max(0, rimShare - 0.38) * 1.8 + RIM_FOCUS.open * Math.max(0, usage - RIM_FOCUS.knee) * rimShare;
+  const attention = Math.max(0, usage - 0.19) * 4 + Math.max(0, rimShare - 0.38) * 1.8 + RIM_FOCUS.open * rimFocus(usage, rimShare);
   return sigmoid(0.1 + 0.055 * creation - 0.045 * help + 0.024 * spacing - attention + (transition ? 2 : putback ? 0.65 : 0));
 }
 
 export function rimDenial(opening: number, usage: number, rimShare: number): number {
   return (1 - opening) * clamp(0.1 + 0.78 * Math.max(0, rimShare - 0.32) + 0.8 * Math.max(0, usage - 0.2), 0, 1);
+}
+
+// How often this close look ends in a dunk. On a clear gather more often than his share, in traffic less, so an average game
+// comes out at his share; what his body and skill allow is the limit (a smooth minimum of the two).
+function dunkShare(p: FinishPlayer, context: FinishContext): number {
+  const r = p.r,
+    authored = p.tend?.dunk;
+  let want = Number.isFinite(authored) ? clamp(authored!, 0, 1) : naturalDunkShare(r, p.grp);
+  // Run-outs and rebound catches create different opportunities. The smooth
+  // odds tilt leaves an explicit zero at zero and never introduces a threshold.
+  const tilt = context.transition ? 1.4 : context.putback ? 1.15 : 1;
+  want = (want * tilt) / (1 + want * (tilt - 1));
+  const able = dunkAble(r);
+  if (want <= 0 || able <= 0) return 0;
+  const usual = dunkOpenness(r);
+  return Math.pow(Math.pow(want / usual, -4) + Math.pow(able, -4), -0.25) * (context.opening ?? usual);
 }
 
 export function finishMix(p: FinishPlayer, zone: 'rim' | 'paint', context: FinishContext = {}): Record<FinishType, number> {
@@ -167,14 +203,8 @@ export function finishMix(p: FinishPlayer, zone: 'rim' | 'paint', context: Finis
     mix.paintJumper = 1 - mix.layup - mix.floater - mix.hook;
     return mix;
   }
-  const authored = p.tend?.dunk;
-  let preference = Number.isFinite(authored) ? clamp(authored!, 0, 1) : naturalDunkShare(r, p.grp);
-  // Run-outs and rebound catches create different opportunities. The smooth
-  // odds tilt leaves an explicit zero at zero and never introduces a threshold.
-  const tilt = context.transition ? 1.4 : context.putback ? 1.15 : 1;
-  preference = (preference * tilt) / (1 + preference * (tilt - 1));
   const post = !!context.post && !context.putback;
-  mix.dunk = preference * dunkAble(r) * (context.opening ?? 1) * (post ? 0.7 : 1);
+  mix.dunk = context.dunk ?? dunkShare(p, context) * (post ? 0.7 : 1);
   const rest = 1 - mix.dunk;
   const tip = context.putback ? 0.4 : big ? 0.025 : 0.003;
   // A post-up that gets all the way to the rim ends in a jump hook as often as a layup (2026-11-08).
@@ -238,6 +268,17 @@ export function finishMean(p: FinishPlayer, zone: 'rim' | 'paint', norms?: Finis
   const mix = finishMix(p, zone, context);
   return FINISH_TYPES.reduce((sum, type) => sum + mix[type] * finishingPct(p, type, norms), 0);
 }
+
+// How good a finisher he is at the rim, as one chance: his clear looks, a strong dunker's as dunks. It decides how much of a
+// scorer he is (sim.ts scoringOf: who gets the shots, the order of a team's options), not how he shoots in a game, so it
+// kept its curve when dunks in games got theirs from real life (2026-12-26): nobody's part in his offense changed.
+const FINISHER = { cap: 0.9, edge: 3, edgeK: 4, dnk: 55, able: 52, dnkK: 8 };
+// On that curve: how often he goes for a dunk when he's clear, and whether he gets it down (until 2026-12-26 this was also how
+// often he dunked in games, so older saves' dunk shares are read with it: tendencies.ts dunkAsShare).
+export const clearWant = (r: any) =>
+  FINISHER.cap * sigmoid((dunkMargin(r) - FINISHER.edge) / FINISHER.edgeK) * sigmoid((dnkE(r) - FINISHER.dnk) / FINISHER.dnkK);
+export const clearDunks = (r: any) => clearOver(r) * sigmoid((dnkE(r) - FINISHER.able) / FINISHER.dnkK);
+export const finisherPct = (r: any) => finishMean({ r }, 'rim', undefined, { dunk: clearWant(r) * clearDunks(r) });
 
 export function finishLabel(type: FinishType): string {
   return { layup: 'a layup', dunk: 'a dunk', floater: 'a floater', hook: 'a hook shot', tip: 'a tip-in', paintJumper: 'a short jumper' }[

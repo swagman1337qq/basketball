@@ -1,0 +1,249 @@
+{
+  "date": "2026-12-26",
+  "change": "A playing style's \"dunk\" is now the share of his restricted-area shots he dunks (finishing.ts dunkShare). Until then it was how often he wanted to on a clear look, and his body and the defense took a fifth to all of it away.",
+  "method": "Each ready-made card takes its player's real share: dunks per restricted-area shot, from the shot records on the card. Where no such record exists (recorded: null) it keeps the share it really played before. Cards without a dunk share of their own, or whose share was already the real one, are unchanged. `before` was the old preference, `playedBefore` the dunks it led to.",
+  "cards": [
+    {
+      "preset": 0,
+      "label": "Luka Dončić – Rookie year (2018–19)",
+      "before": 32,
+      "after": 8.7,
+      "playedBefore": 2.8,
+      "recorded": {
+        "dunks": 26,
+        "restrictedAreaShots": 300
+      }
+    },
+    {
+      "preset": 1,
+      "label": "Dalton Knecht – Rookie year (2024–25)",
+      "before": 50,
+      "after": 47.7,
+      "playedBefore": 25.9,
+      "recorded": {
+        "dunks": 53,
+        "restrictedAreaShots": 111
+      }
+    },
+    {
+      "preset": 2,
+      "label": "Ben Simmons – Rookie year (2017–18)",
+      "before": 51,
+      "after": 30.5,
+      "playedBefore": 32.4,
+      "recorded": {
+        "dunks": 161,
+        "restrictedAreaShots": 528
+      }
+    },
+    {
+      "preset": 3,
+      "label": "Al Horford – Rookie year (2007–08)",
+      "before": 35.95,
+      "after": 25.3,
+      "playedBefore": 3.9,
+      "recorded": {
+        "dunks": 72,
+        "restrictedAreaShots": 285
+      }
+    },
+    {
+      "preset": 4,
+      "label": "Chris Paul – Rookie year (2005–06)",
+      "before": 6,
+      "after": 3.5,
+      "playedBefore": 0,
+      "recorded": {
+        "dunks": 12,
+        "restrictedAreaShots": 340
+      }
+    },
+    {
+      "preset": 5,
+      "label": "Klay Thompson – Rookie year (2011–12)",
+      "before": 22.55,
+      "after": 10.5,
+      "playedBefore": 8.3,
+      "recorded": {
+        "dunks": 13,
+        "restrictedAreaShots": 124
+      }
+    },
+    {
+      "preset": 7,
+      "label": "Dwight Howard – Rookie year (2004–05)",
+      "before": 70,
+      "after": 41.6,
+      "playedBefore": 55,
+      "recorded": {
+        "dunks": 174,
+        "restrictedAreaShots": 418
+      }
+    },
+    {
+      "preset": 8,
+      "label": "John Wall – Rookie year (2010–11)",
+      "before": 19.1,
+      "after": 6.9,
+      "playedBefore": 10.4,
+      "recorded": {
+        "dunks": 27,
+        "restrictedAreaShots": 394
+      }
+    },
+    {
+      "preset": 9,
+      "label": "Yi Jianlian – Rookie year (2007–08)",
+      "before": 41,
+      "after": 30.3,
+      "playedBefore": 0.6,
+      "recorded": {
+        "dunks": 47,
+        "restrictedAreaShots": 155
+      }
+    },
+    {
+      "preset": 10,
+      "label": "Andrei Kirilenko – Rookie year (2001–02)",
+      "before": 54.5,
+      "after": 41,
+      "playedBefore": 41,
+      "recorded": null
+    },
+    {
+      "preset": 12,
+      "label": "Toney Douglas – Rookie year (2009–10)",
+      "before": 7.7,
+      "after": 1.7,
+      "playedBefore": 0.6,
+      "recorded": {
+        "dunks": 2,
+        "restrictedAreaShots": 115
+      }
+    },
+    {
+      "preset": 14,
+      "label": "Bismack Biyombo – Rookie year (2011–12)",
+      "before": 53,
+      "after": 27.6,
+      "playedBefore": 41.5,
+      "recorded": {
+        "dunks": 45,
+        "restrictedAreaShots": 163
+      }
+    },
+    {
+      "preset": 17,
+      "label": "Jarred Vanderbilt – 2022–23",
+      "before": 56,
+      "after": 36.1,
+      "playedBefore": 39.9,
+      "recorded": {
+        "dunks": 96,
+        "restrictedAreaShots": 266
+      }
+    },
+    {
+      "preset": 19,
+      "label": "Joel Embiid – Draft night (2014, Kansas)",
+      "before": 61.3,
+      "after": 47.8,
+      "playedBefore": 47.8,
+      "recorded": null
+    },
+    {
+      "preset": 21,
+      "label": "Joel Embiid – MVP season (2022–23)",
+      "before": 40,
+      "after": 20.6,
+      "playedBefore": 26.2,
+      "recorded": {
+        "dunks": 87,
+        "restrictedAreaShots": 422
+      }
+    },
+    {
+      "preset": 22,
+      "label": "Anthony Bennett – Draft night (2013, UNLV)",
+      "before": 33.3,
+      "after": 15.5,
+      "playedBefore": 15.5,
+      "recorded": null
+    },
+    {
+      "preset": 24,
+      "label": "Blake Griffin – Rookie year (2010–11)",
+      "before": 52,
+      "after": 34.6,
+      "playedBefore": 39.4,
+      "recorded": {
+        "dunks": 242,
+        "restrictedAreaShots": 699
+      },
+      "college": {
+        "before": 63.6,
+        "after": 45.2
+      }
+    },
+    {
+      "preset": 26,
+      "label": "Robert Sacre – Prime (2013–14)",
+      "before": 65,
+      "after": 41,
+      "playedBefore": 44.4,
+      "recorded": {
+        "dunks": 41,
+        "restrictedAreaShots": 100
+      }
+    },
+    {
+      "preset": 29,
+      "label": "Jalen Green – Rookie year (2021–22)",
+      "before": 35,
+      "after": 26.7,
+      "playedBefore": 24.7,
+      "recorded": {
+        "dunks": 83,
+        "restrictedAreaShots": 311
+      }
+    },
+    {
+      "preset": 33,
+      "label": "Michael Kidd-Gilchrist – Rookie (2012–13 Charlotte Bobcats)",
+      "before": 27,
+      "after": 18.9,
+      "playedBefore": 20.6,
+      "recorded": {
+        "dunks": 64,
+        "restrictedAreaShots": 338
+      }
+    },
+    {
+      "preset": null,
+      "file": "charles-barkley-1984-85.json",
+      "label": "Charles Barkley – Rookie (1984-85 Philadelphia 76ers)",
+      "before": 25,
+      "after": 18.8,
+      "playedBefore": 18.8,
+      "recorded": null
+    },
+    {
+      "preset": null,
+      "file": "charles-barkley-1989-90.json",
+      "label": "Charles Barkley – Statistical peak (1989-90 Philadelphia 76ers)",
+      "before": 31,
+      "after": 24.3,
+      "playedBefore": 24.3,
+      "recorded": null
+    },
+    {
+      "preset": null,
+      "file": "charles-barkley-1992-93.json",
+      "label": "Charles Barkley – MVP (1992-93 Phoenix Suns)",
+      "before": 29,
+      "after": 21.1,
+      "playedBefore": 21.1,
+      "recorded": null
+    }
+  ]
+}

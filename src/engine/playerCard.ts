@@ -6,7 +6,10 @@ import { setTruePot } from './potential';
 import {
   anchorCardStyle,
   cardDom,
+  collegeDunkPlayed,
   CRE_TEN,
+  dunkAsShare,
+  dunkPlayed,
   ensureTen,
   HABIT_TEN,
   initTendencies,
@@ -15,6 +18,7 @@ import {
   tenTargets,
   ZONE_TEN,
 } from './tendencies';
+import { withBody } from './finishing';
 import { groupsOf } from '../data/heritage';
 import { refreshElig } from './eligibility';
 import { OLD_CARD_BUILDS, OLD_CARD_TENS } from '../data/cardBuilds';
@@ -49,8 +53,23 @@ const KEEP = [
   'tenLock',
 ] as const;
 
+// The card's format. 2 (2026-12-26): "dunk" is the share of his restricted-area shots he dunks, and he plays it. In an older
+// card (1) it's how often he wanted to on a clear look, and his body and the defense took a fifth to all of it away: such a card
+// is read as the share it really played.
+export const CARD_FORMAT = 2;
+const isOldCard = (card: any) => Number.isFinite(card?.card) && card.card < CARD_FORMAT;
+export function modernCard(card: any) {
+  if (!card || typeof card !== 'object' || !isOldCard(card)) return card;
+  const c = { ...card, card: CARD_FORMAT },
+    body = withBody(card),
+    share = Number.isFinite;
+  if (share(card.ten?.dunk)) c.ten = { ...card.ten, dunk: dunkPlayed(card.ten.dunk, body) };
+  if (share(card.am?.habits?.dunk))
+    c.am = { ...card.am, habits: { ...card.am.habits, dunk: collegeDunkPlayed(card.am.habits.dunk, { ...body, ...card.am.r }) } };
+  return c;
+}
 export function exportCard(p: any) {
-  const c: any = { card: 1 };
+  const c: any = { card: CARD_FORMAT };
   KEEP.forEach(k => {
     if (p[k] !== undefined && p[k] !== '') c[k] = JSON.parse(JSON.stringify(p[k]));
   });
@@ -71,7 +90,8 @@ export function cardUndoSnapshot(p: any) {
 }
 
 export function restoreCardUndo(p: any, card: any, C: Record<string, any>): string {
-  const error = applyCard(p, card, C);
+  const old = isOldCard(card), // an undo kept since before the format changed: put back as it was, then read like his save (below)
+    error = applyCard(p, old ? { ...card, card: CARD_FORMAT } : card, C);
   if (error) return error;
   for (const k of ['tenBase', 'tenQ', 'tenLock', 'cardName', 'cardPreset', 'posLock', 'home']) {
     const saved = card._undoStyle?.[k];
@@ -88,6 +108,7 @@ export function restoreCardUndo(p: any, card: any, C: Record<string, any>): stri
       else delete p[k];
     }
   }
+  if (old) dunkAsShare(p, cardDunkRefit(p));
   return '';
 }
 
@@ -102,6 +123,7 @@ export function applyCard(p: any, card: any, C: Record<string, any>): string {
   for (const [k, v] of Object.entries(card.am?.r || {}))
     if (typeof v !== 'number' || !isFinite(v as number)) return 'College rating "' + k + '" isn’t a number.';
   if (card.pos && !GRP[card.pos]) return 'Unknown position "' + card.pos + '".';
+  card = modernCard(card);
   const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, Math.round(v)));
   // A card is a build, not a person: his ratings, playing style, body (height, weight, wingspan), position,
   // potential, personality and intangibles. Who he is stays his own: name, age and birthday, hometown, the
@@ -190,7 +212,7 @@ export function applyCard(p: any, card: any, C: Record<string, any>): string {
 
 // A blank template: an average 19-year-old wing, every rating 50. Fill it in yourself.
 export const BLANK_CARD = {
-  card: 1,
+  card: 2,
   label: 'Blank card',
   name: 'New Player',
   first: 'New',
@@ -301,9 +323,17 @@ const OLD_PRESET_TEN3 = [
 // one that still holds an earlier build exactly (data/cardBuilds.ts: 2026-10-11 Kawhi Leonard toned down,
 // 2026-10-14 Jeremy Lin's shot mix, 2026-10-18 every card retuned for today's engine) takes today's ratings,
 // potential, intangibles, work ethic and playing style.
+// Any other card (your own, or a ready-made one you edited) is only brought to today's format.
 export function upgradePresetCard(row: { id: string; card: any }): boolean {
-  const changed = upgradeBuild(row);
-  return refitFouls(row) || changed;
+  const old = !!row.card && isOldCard(row.card),
+    rebuilt = upgradeBuild(row),
+    refit = refitStyle(row);
+  if (old && isOldCard(row.card)) {
+    const now = PRESET_CARDS[+(/^preset(\d+)$/.exec(row.id || '')?.[1] ?? -1)]?.card,
+      today = !!now && row.card.name === now.name && JSON.stringify(row.card.ten) === JSON.stringify(now.ten); // his style is already today's
+    row.card = today ? { ...row.card, card: CARD_FORMAT } : modernCard(row.card);
+  }
+  return rebuilt || refit || old;
 }
 // 2026-12-25: a good defender no longer fouls less for that alone (sim.ts foulWeight), so 22 cards' foul habits were fitted to
 // their real rates again (docs/PLAYER_CARD_FOULS_2026-12-25.json). What each had before: a copy that is otherwise today's card
@@ -332,18 +362,60 @@ const FOULS_BEFORE: Record<number, number> = {
   33: 58,
   34: 58,
 };
-function refitFouls(row: { id: string; card: any }): boolean {
+// 2026-12-26: a card's dunk share is its player's real one (dunks per restricted-area shot that season), because in games he now
+// dunks about that often (finishing.ts). What each had before, set higher to make up for the dunks his body and the defense
+// used to take away. Without real counts (Kirilenko, the draft nights of Embiid and Bennett): what the card really played.
+const DUNKS_BEFORE: Record<number, number> = {
+  0: 32,
+  1: 50,
+  2: 51,
+  3: 35.95,
+  4: 6,
+  5: 22.55,
+  7: 70,
+  8: 19.1,
+  9: 41,
+  10: 54.5,
+  12: 7.7,
+  14: 53,
+  17: 56,
+  19: 61.3,
+  21: 40,
+  22: 33.3,
+  24: 52,
+  26: 65,
+  29: 35,
+  33: 27,
+};
+// The same for his college game, on the one card whose college dunks changed (Blake Griffin, what it played).
+const COLLEGE_DUNKS_BEFORE: Record<number, number> = { 24: 63.6 };
+// A copy that is today's card but for the fouls or dunks it had before (or the format) takes the new ones.
+function refitStyle(row: { id: string; card: any }): boolean {
   const i = +(/^preset(\d+)$/.exec(row.id || '')?.[1] ?? -1),
-    was = FOULS_BEFORE[i],
     c = row.card,
     now = PRESET_CARDS[i]?.card,
     same = (a: any, b: any) => JSON.stringify(a) === JSON.stringify(b);
-  if (was == null || !now || c?.name !== now.name || c.ten?.fouls !== was) return false;
-  if (!same({ ...c.ten, fouls: now.ten.fouls }, now.ten) || !same(c.r, now.r) || !same(c.intg, now.intg)) return false;
-  if (c.pot !== now.pot || c.pers?.work !== now.pers.work || !same(c.am ?? null, now.am ?? null)) return false;
+  if (!now || c?.name !== now.name || !c.ten) return false;
+  const ten = { ...c.ten };
+  if (ten.fouls === FOULS_BEFORE[i]) ten.fouls = now.ten.fouls;
+  if (ten.dunk === DUNKS_BEFORE[i]) ten.dunk = now.ten.dunk;
+  if (same(ten, c.ten) && !isOldCard(c)) return false;
+  const am =
+    now.am && c.am?.habits && c.am.habits.dunk === COLLEGE_DUNKS_BEFORE[i]
+      ? { ...c.am, habits: { ...c.am.habits, dunk: now.am.habits.dunk } }
+      : c.am;
+  if (!same(ten, now.ten) || !same(c.r, now.r) || !same(c.intg, now.intg)) return false;
+  if (c.pot !== now.pot || c.pers?.work !== now.pers.work || !same(am ?? null, now.am ?? null)) return false;
+  if (am) c.am = am;
   c.ten = { ...now.ten };
+  c.card = CARD_FORMAT;
   return true;
 }
+// The card a player was given, if his dunk share is still the one it had before (Game.ts rimV 3).
+export const cardDunkRefit = (p: any) => {
+  const was = DUNKS_BEFORE[p?.cardPreset];
+  return was != null && p.tenBase?.ten?.dunk === was ? PRESET_CARDS[p.cardPreset]?.card : undefined;
+};
 export function refitCarrierFouls(P: Record<number, any>): number {
   let n = 0;
   Object.values(P).forEach((p: any) => {
@@ -542,7 +614,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Luka Dončić – Rookie year (2018–19)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Luka Dončić',
       first: 'Luka',
       last: 'Dončić',
@@ -620,7 +692,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         turnovers: 58,
         fouls: 31,
         crash: 39,
-        dunk: 32,
+        dunk: 8.7,
       },
       label: 'Luka Dončić – Rookie year (2018–19)',
       ovr: 58,
@@ -1166,7 +1238,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Dalton Knecht – Rookie year (2024–25)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Dalton Knecht',
       first: 'Dalton',
       last: 'Knecht',
@@ -1247,7 +1319,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         fouls: 39,
         crash: 28,
         dom: 69.22,
-        dunk: 50,
+        dunk: 47.7,
       },
       label: 'Dalton Knecht – Rookie year (2024–25)',
       ovr: 48,
@@ -1769,7 +1841,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Ben Simmons – Rookie year (2017–18)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Ben Simmons',
       first: 'Ben',
       last: 'Simmons',
@@ -1848,7 +1920,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         turnovers: 57,
         fouls: 50,
         crash: 61,
-        dunk: 51,
+        dunk: 30.5,
       },
       label: 'Ben Simmons – Rookie year (2017–18)',
       ovr: 57,
@@ -2436,7 +2508,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Al Horford – Rookie year (2007–08)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Al Horford',
       first: 'Al',
       last: 'Horford',
@@ -2515,7 +2587,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         turnovers: 69.62,
         fouls: 51.755,
         crash: 41.6,
-        dunk: 35.95,
+        dunk: 25.3,
       },
       label: 'Al Horford – Rookie year (2007–08)',
       ovr: 52,
@@ -3023,7 +3095,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Chris Paul – Rookie year (2005–06)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Chris Paul',
       first: 'Chris',
       last: 'Paul',
@@ -3103,7 +3175,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         turnovers: 65,
         fouls: 60,
         crash: 50,
-        dunk: 6,
+        dunk: 3.5,
       },
       label: 'Chris Paul – Rookie year (2005–06)',
       ovr: 59,
@@ -3521,7 +3593,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Klay Thompson – Rookie year (2011–12)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Klay Thompson',
       first: 'Klay',
       last: 'Thompson',
@@ -3601,7 +3673,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         turnovers: 42.35,
         fouls: 61.045,
         crash: 46.965,
-        dunk: 22.55,
+        dunk: 10.5,
       },
       label: 'Klay Thompson – Rookie year (2011–12)',
       ovr: 55,
@@ -4095,7 +4167,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Kawhi Leonard – Rookie year (2011–12)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Kawhi Leonard',
       first: 'Kawhi',
       last: 'Leonard',
@@ -4678,7 +4750,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Dwight Howard – Rookie year (2004–05)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Dwight Howard',
       first: 'Dwight',
       last: 'Howard',
@@ -4759,7 +4831,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         fouls: 40,
         crash: 44,
         dom: 53.27,
-        dunk: 70,
+        dunk: 41.6,
       },
       label: 'Dwight Howard – Rookie year (2004–05)',
       ovr: 53,
@@ -5233,7 +5305,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'John Wall – Rookie year (2010–11)',
     card: {
-      card: 1,
+      card: 2,
       name: 'John Wall',
       first: 'John',
       last: 'Wall',
@@ -5314,7 +5386,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         fouls: 44.74,
         crash: 34.215,
         dom: 65.67,
-        dunk: 19.1,
+        dunk: 6.9,
       },
       label: 'John Wall – Rookie year (2010–11)',
       ovr: 56,
@@ -5832,7 +5904,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Yi Jianlian – Rookie year (2007–08)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Yi Jianlian',
       first: 'Jianlian',
       last: 'Yi',
@@ -5916,7 +5988,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         fouls: 48,
         crash: 34,
         dom: 64.5,
-        dunk: 41,
+        dunk: 30.3,
       },
       label: 'Yi Jianlian – Rookie year (2007–08)',
       ovr: 50,
@@ -6353,7 +6425,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Andrei Kirilenko – Rookie year (2001–02)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Andrei Kirilenko',
       first: 'Andrei',
       last: 'Kirilenko',
@@ -6435,7 +6507,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         turnovers: 48,
         fouls: 52,
         crash: 78,
-        dunk: 54.5,
+        dunk: 41,
       },
       label: 'Andrei Kirilenko – Rookie year (2001–02)',
       ovr: 58,
@@ -6678,7 +6750,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Jeremy Lin – Rookie year (2010–11)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Jeremy Lin',
       first: 'Jeremy',
       last: 'Lin',
@@ -7185,7 +7257,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Toney Douglas – Rookie year (2009–10)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Toney Douglas',
       first: 'Toney',
       last: 'Douglas',
@@ -7265,7 +7337,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         turnovers: 39,
         fouls: 74,
         crash: 88,
-        dunk: 7.7,
+        dunk: 1.7,
       },
       label: 'Toney Douglas – Rookie year (2009–10)',
       ovr: 55,
@@ -7703,7 +7775,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Jan Veselý – Rookie year (2011–12)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Jan Veselý',
       first: 'Jan',
       last: 'Veselý',
@@ -8262,7 +8334,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Bismack Biyombo – Rookie year (2011–12)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Bismack Biyombo',
       first: 'Bismack',
       last: 'Biyombo',
@@ -8342,7 +8414,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         fouls: 54,
         crash: 35,
         dom: 29.66,
-        dunk: 53,
+        dunk: 27.6,
       },
       label: 'Bismack Biyombo – Rookie year (2011–12)',
       ovr: 50,
@@ -8792,7 +8864,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Bronny James – Rookie year (2024–25)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Bronny James',
       first: 'Bronny',
       last: 'James',
@@ -9368,7 +9440,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Jarrett Culver – Rookie year (2019–20)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Jarrett Culver',
       first: 'Jarrett',
       last: 'Culver',
@@ -9979,7 +10051,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Jarred Vanderbilt – 2022–23',
     card: {
-      card: 1,
+      card: 2,
       name: 'Jarred Vanderbilt',
       first: 'Jarred',
       last: 'Vanderbilt',
@@ -10059,7 +10131,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         turnovers: 64,
         fouls: 54,
         crash: 30,
-        dunk: 56,
+        dunk: 36.1,
       },
       label: 'Jarred Vanderbilt – 2022–23',
       ovr: 55,
@@ -10609,7 +10681,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Maxi Kleber – Prime (2019–20)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Maxi Kleber',
       first: 'Maxi',
       last: 'Kleber',
@@ -11195,7 +11267,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Joel Embiid – Draft night (2014, Kansas)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Joel Embiid',
       first: 'Joel',
       last: 'Embiid',
@@ -11274,7 +11346,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         turnovers: 53,
         fouls: 64,
         crash: 48,
-        dunk: 61.3,
+        dunk: 47.8,
       },
       label: 'Joel Embiid – Draft night (2014, Kansas)',
       ovr: 62,
@@ -11404,7 +11476,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Joel Embiid – Rookie year (2016–17)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Joel Embiid',
       first: 'Joel',
       last: 'Embiid',
@@ -12015,7 +12087,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Joel Embiid – MVP season (2022–23)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Joel Embiid',
       first: 'Joel',
       last: 'Embiid',
@@ -12094,7 +12166,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         turnovers: 65,
         fouls: 54,
         crash: 2,
-        dunk: 40,
+        dunk: 20.6,
       },
       label: 'Joel Embiid – MVP season (2022–23)',
       ovr: 66,
@@ -12680,7 +12752,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Anthony Bennett – Draft night (2013, UNLV)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Anthony Bennett',
       first: 'Anthony',
       last: 'Bennett',
@@ -12759,7 +12831,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         turnovers: 44,
         fouls: 49,
         crash: 53,
-        dunk: 33.3,
+        dunk: 15.5,
       },
       label: 'Anthony Bennett – Draft night (2013, UNLV)',
       ovr: 46,
@@ -12887,7 +12959,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Tyler Hansbrough – Draft night (2009, North Carolina)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Tyler Hansbrough',
       first: 'Tyler',
       last: 'Hansbrough',
@@ -13095,7 +13167,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Blake Griffin – Rookie year (2010–11)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Blake Griffin',
       first: 'Blake',
       last: 'Griffin',
@@ -13174,7 +13246,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         turnovers: 55,
         fouls: 47,
         crash: 26,
-        dunk: 52,
+        dunk: 34.6,
       },
       am: {
         r: {
@@ -13205,7 +13277,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
           turnovers: 50,
           fouls: 48,
           crash: 28,
-          dunk: 63.6,
+          dunk: 45.2,
         },
         zones: {
           ra: 63.5,
@@ -13859,7 +13931,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Jeremy Lin – Linsanity season (2011–12 Knicks)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Jeremy Lin',
       first: 'Jeremy',
       last: 'Lin',
@@ -14507,7 +14579,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Robert Sacre – Prime (2013–14)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Robert Sacre',
       first: 'Robert',
       last: 'Sacre',
@@ -14573,7 +14645,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
       },
       ten: {
         usage: 54,
-        dunk: 65,
+        dunk: 41,
         ftr: 68,
         ra: 35.1392,
         paint: 37.3504,
@@ -15038,7 +15110,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Matt Ryan – 2023–24',
     card: {
-      card: 1,
+      card: 2,
       name: 'Matt Ryan',
       first: 'Matt',
       last: 'Ryan',
@@ -15521,7 +15593,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Monte Morris – 2018–19',
     card: {
-      card: 1,
+      card: 2,
       name: 'Monte Morris',
       first: 'Monte',
       last: 'Morris',
@@ -16197,7 +16269,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Jalen Green – Rookie year (2021–22)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Jalen Green',
       first: 'Jalen',
       last: 'Green',
@@ -16264,7 +16336,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
       },
       ten: {
         usage: 74,
-        dunk: 35,
+        dunk: 26.7,
         ftr: 50,
         ra: 33.6552,
         paint: 8.8842,
@@ -16842,7 +16914,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Emmanuel Mudiay – 2021–22',
     card: {
-      card: 1,
+      card: 2,
       name: 'Emmanuel Mudiay',
       first: 'Emmanuel',
       last: 'Mudiay',
@@ -17170,7 +17242,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'KJ Simpson – Draft night (2024, Colorado)',
     card: {
-      card: 1,
+      card: 2,
       name: 'KJ Simpson',
       first: 'KJ',
       last: 'Simpson',
@@ -17933,7 +18005,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Henry Ellenson – Worst season (2016–17 rookie)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Henry Ellenson',
       first: 'Henry',
       last: 'Ellenson',
@@ -18417,7 +18489,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Michael Kidd-Gilchrist – Rookie (2012–13 Charlotte Bobcats)',
     card: {
-      card: 1,
+      card: 2,
       label: 'Michael Kidd-Gilchrist – Rookie (2012–13 Charlotte Bobcats)',
       name: 'Michael Kidd-Gilchrist',
       first: 'Michael',
@@ -18496,7 +18568,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pullup: 20,
         step: 2,
         fade: 4,
-        dunk: 27,
+        dunk: 18.9,
         turnovers: 47,
         fouls: 54,
         crash: 60,
@@ -19163,7 +19235,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
   {
     label: 'Kawhi Leonard – Prime (2016–17)',
     card: {
-      card: 1,
+      card: 2,
       name: 'Kawhi Leonard',
       first: 'Kawhi',
       last: 'Leonard',

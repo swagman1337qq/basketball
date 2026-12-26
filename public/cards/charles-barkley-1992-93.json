@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "label": "Charles Barkley – MVP (1992-93 Phoenix Suns)",
   "name": "Charles Barkley",
   "first": "Charles",
@@ -78,7 +78,7 @@
     "pullup": 28,
     "step": 1,
     "fade": 32,
-    "dunk": 29,
+    "dunk": 21.1,
     "turnovers": 70,
     "fouls": 49,
     "crash": 26

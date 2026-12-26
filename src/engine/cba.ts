@@ -7,7 +7,16 @@ import { canOfferSwap } from './pickRules';
 // cap (so everything scales when the cap grows, which it does by up to 10% a year).
 import type { Game } from './Game';
 import { capGrowthFor } from './capModel';
-import { expandedLimit, matchProblem, planMatch, type HeldException, type MatchPlan, type MatchRules, type MatchSide } from './tradeMatch';
+import {
+  closestMatch,
+  expandedLimit,
+  matchProblem,
+  planMatch,
+  type HeldException,
+  type MatchPlan,
+  type MatchRules,
+  type MatchSide,
+} from './tradeMatch';
 
 // ── League calendar (82 game days spread from late October to mid-April) ────────────
 export const DAY = {
@@ -918,6 +927,31 @@ export function matchLines(g: Game, t: TradePlan): string[] {
     });
 }
 
+// How close an illegal trade comes, in words: the match that doesn't work, and by how much.
+function missBy(g: Game, t: TradePlan): string {
+  const near = closestMatch(matchRules(g), t);
+  if (!near) return '';
+  const nm = (ids: number[]) => ids.map(id => g.db.P[id].last || g.db.P[id].name).join(' + '),
+    m = (x: number) => x.toFixed(2) + 'M',
+    { part, limit, over } = near;
+  return (
+    'The closest split misses by ' +
+    m(over) +
+    ': ' +
+    (part.how === 'match'
+      ? nm(part.out) + ' (' + m(part.outAmt) + ') can bring back'
+      : part.how === 'room'
+        ? 'its cap room holds'
+        : 'its ' + m(t.exc[part.exc!].amt) + ' exception holds') +
+    ' at most ' +
+    m(limit) +
+    ', and ' +
+    nm(part.inn) +
+    (part.inn.length > 1 ? ' count ' : ' counts ') +
+    m(part.inAmt)
+  );
+}
+
 // After a trade a player stays with his new team for 20 days: nobody can trade him before that (2026-12-25, the user's
 // rule, so nobody flips players; the NBA's own only stops a team combining his salary with others' for two months). A
 // trade puts the day on him (txlog.ts recordTrade: p.traded); a new contract somewhere else ends the wait.
@@ -985,7 +1019,18 @@ export function tradeHolds(g: Game, s: any, tid: number, id: number): TradeHold[
   }
   return holds;
 }
-export function checkTrade(g: Game, s: any, a: number, b: number, fromA: number[], fromB: number[], picksA: string[], picksB: string[]) {
+// `explain`: say how close the salaries come (slower: for the trade you're looking at, not for the computer teams' search).
+export function checkTrade(
+  g: Game,
+  s: any,
+  a: number,
+  b: number,
+  fromA: number[],
+  fromB: number[],
+  picksA: string[],
+  picksB: string[],
+  explain = false,
+) {
   const P = g.db.P,
     N = nums(g),
     errs: string[] = [],
@@ -1019,7 +1064,8 @@ export function checkTrade(g: Game, s: any, a: number, b: number, fromA: number[
                 'M) is more than it can match: at most ' +
                 x.most.toFixed(2) +
                 'M for one player'
-              : 'Matching each salary on its own or together, over the cap it may take back at most ' + x.all.toFixed(2) + 'M') +
+              : (explain && missBy(g, t)) ||
+                'Matching each salary on its own or together, over the cap it may take back at most ' + x.all.toFixed(2) + 'M') +
             (apronRules(g) && !x.expand
               ? ' (100% above the 1st apron)'
               : classicCap(g) && after > N.TAX

@@ -1,9 +1,10 @@
 // Dunking (2026-11-29, finishing.ts DUNK_BODY and friends, ratings.ts dunkEff): the body decides whether and in how much
 // traffic a player can dunk (standing reach from height and wingspan, plus lift from Jumping); the Dunks rating is the
 // skill once he's up there, with diminishing returns past 69; the overall uses the same diminished Dunks.
+// 2026-12-26: the Dunks rating no longer works like a switch at 55 (NBA players rated 40-50 dunk one rim shot in seven).
 // Run: npx tsx scripts/dunkBody.mts
 import assert from 'node:assert/strict';
-import { dunkAble, dunkMargin, dunkOpening, naturalDunkShare, withBody } from '../src/engine/finishing';
+import { DUNK_CTX, dunkAble, dunkMargin, dunkOpening, finishMix, naturalDunkShare, withBody } from '../src/engine/finishing';
 import { dunkEff, ovrExact, overallWith, ovrWeights } from '../src/engine/ratings';
 
 const can = (r: any, c: 'open' | 'pressured' | 'contested') => dunkAble(r) * dunkOpening(c, r);
@@ -21,7 +22,25 @@ assert.ok(can(leaper, 'open') > 0.8);
 assert.ok(can(earthbound, 'open') < 0.02 && naturalDunkShare(earthbound) < 0.01);
 // The body: longer arms or more lift, more margin; the same body with poor Dunks dunks far less.
 assert.ok(dunkMargin({ ...giant, ape: 9 }) > dunkMargin(giant) && dunkMargin({ ...giant, jmp: 60 }) > dunkMargin(giant));
-assert.ok(can({ ...giant, dnk: 35 }, 'open') < can(giant, 'open') * 0.4, 'the Dunks skill gates even a giant');
+assert.ok(can({ ...giant, dnk: 20 }, 'open') < can(giant, 'open') * 0.25, 'the Dunks skill gates even a giant');
+assert.ok(can({ ...giant, dnk: 45 }, 'open') > can(giant, 'open') * 0.7, 'but not like a switch: a 45 still dunks');
+// A playing style's dunk share is the share of his rim shots he dunks over an average game's looks (DUNK_CTX), for a player who
+// can get up there; one who can't dunks what his body allows, whatever his style says; and zero is zero.
+const played = (r: any, share: number) =>
+  (['open', 'pressured', 'contested'] as const).reduce(
+    (a, c) => a + DUNK_CTX[c] * finishMix({ r, tend: { dunk: share } }, 'rim', { opening: dunkOpening(c, r) }).dunk,
+    0,
+  );
+for (const share of [0.05, 0.15, 0.3, 0.45]) {
+  assert.ok(Math.abs(played(athlete, share) - share) < 0.02, `athlete ${share}: ${played(athlete, share).toFixed(3)}`);
+  assert.ok(Math.abs(played(leaper, share) - share) < 0.03, `leaper ${share}: ${played(leaper, share).toFixed(3)}`);
+}
+assert.ok(played(earthbound, 0.4) < 0.002);
+assert.equal(played(athlete, 0), 0);
+// Left to his body and skill, nobody dunks much more than six rim shots in ten, and an average NBA big man about three.
+assert.ok(naturalDunkShare({ ...athlete, hIn: 87, ape: 9, dnk: 99, jmp: 95 }) < 0.63);
+const center = naturalDunkShare({ hIn: 83, ape: 5, hgt: 66, jmp: 50, dnk: 60 });
+assert.ok(center > 0.25 && center < 0.45, `an ordinary center: ${center.toFixed(2)}`);
 // Diminishing returns past 69: as is to 69, then each point adds less; 70 about half a point, a 99 under 78.
 for (const v of [10, 40, 69]) assert.equal(dunkEff(v), v);
 assert.ok(dunkEff(70) - 69 < 0.55 && dunkEff(70) > 69);

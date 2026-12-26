@@ -129,8 +129,8 @@ test('touch decides layups and hooks: a 40 and an 80 are far apart', () => {
 });
 test("a tall, bouncy player who can't dunk lays it up; a real dunker dunks through contact", () => {
   const big = { hgt: 85, jmp: 85, stre: 60 };
-  assert.ok(dunkAble({ ...big, dnk: 25 }) < 0.2 && dunkAble({ ...big, dnk: 75 }) > 0.9);
-  assert.ok(naturalDunkShare({ ...big, dnk: 25 }) < 0.2 && naturalDunkShare({ ...big, dnk: 80 }) > 0.65);
+  assert.ok(dunkAble({ ...big, dnk: 25 }) < 0.3 && dunkAble({ ...big, dnk: 75 }) > 0.9);
+  assert.ok(naturalDunkShare({ ...big, dnk: 25 }) < 0.3 && naturalDunkShare({ ...big, dnk: 80 }) > 0.5); // of his shots at the rim (NBA's most: .60-.65)
   assert.equal(dunkOpening('open', { dnk: 20 }), 1);
   // Through a contest it takes the body (reach and his own lift) and the Dunks skill (2026-11-29).
   assert.ok(dunkOpening('contested', { ...big, dnk: 40 }) < 0.05 && dunkOpening('contested', { ...big, dnk: 85 }) > 0.25);

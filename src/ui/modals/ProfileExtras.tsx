@@ -106,7 +106,9 @@ export function fiveZones(t: any) {
     ['Above the break 3', t.bm || 0, t.ba || 0],
   ] as [string, number, number][];
 }
-export const LEAGUE_ZONE = [0.69, 0.39, 0.352, 0.388, 0.352]; // the league's FG% by zone in the engine (restricted area, paint non-RA, mid-range, corner 3, above the break 3)
+// The league's FG% by zone (restricted area, paint non-RA, mid-range, corner 3, above the break 3): eight full seasons,
+// 2026-12-26; the NBA’s of 2024–26 are within a point (.667, .445, .417, .387, .350).
+export const LEAGUE_ZONE = [0.667, 0.437, 0.41, 0.389, 0.355];
 
 // The draft combine (workouts.ts): his measurements stay on his profile for good, and your workout report while
 // it's that draft's summer (or the invite, from the lottery until the first pick).

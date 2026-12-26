@@ -5,8 +5,10 @@
 // p.rl: he gets a photo when available (engine/PlainPortrait.tsx), no invented hometown, college, relatives or past seasons, and
 // a neutral personality.
 import type { Game } from './Game';
-import { apronSalary, freshExceptions, nums } from './cba';
+import { fmtMoney as money } from './capModel';
+import { apronSalary, capRules, freshExceptions, nums } from './cba';
 import { initCeil, keepRoom, refreshPot, setTruePot, unsqueezeTop } from './potential';
+import { addNotice } from './preFA';
 import { hgtFromInches, ovrExact, syncOvr, teamRating } from './ratings';
 import { foulWeight, turnoverWeight, usageRaw } from './sim';
 import { anchorCardStyle, cardDom, effTend, ensureTen, initTendencies, round100, tenScore, usageScoreFor } from './tendencies';
@@ -310,82 +312,150 @@ function payPlan(sal: number[], first: number) {
 
 // His contract as the file has it: this deal, then the extension he has signed, if any. (In a file without extensions of
 // their own, a deal whose pay jumps is this contract plus one.)
+function realDeal(g: Game, p: any, tid: number, c: NonNullable<RealPlayer['contract']>) {
+  const N = nums(g);
+  if (c.type === 'twoWay') {
+    Object.assign(p, { ctype: 'twoWay', amt: N.TWO_WAY, capOverride: 0, twoWay: { tid, games: 0 }, raise: 0, exp: 2027 });
+    return;
+  }
+  let now = c.sal,
+    ext = c.ext;
+  if (!ext) {
+    let n = now.length;
+    if (c.type === 'rookie') n = cl(p.draft + 4 - 2026, 1, n);
+    else {
+      const j = now.findIndex((x, i) => i > 0 && x > 8e6 && x / now[i - 1] > 1.12 && !c.opt);
+      if (j > 0) n = j;
+    }
+    if (n < now.length) ext = { sal: now.slice(n, n + 5) };
+    now = now.slice(0, n);
+  }
+  const d = payPlan(now, 2027);
+  Object.assign(p, { amt: d.amt, raiseBase: d.amt, raise: d.raise, exp: 2026 + now.length });
+  if (d.pay) p.pay = d.pay;
+  p.opt = c.opt && c.opt.season <= p.exp ? { ...c.opt } : undefined;
+  if (ext) {
+    const e = payPlan(ext.sal, p.exp + 1);
+    p.ext = { amt: e.amt, yrs: ext.sal.length, raise: ext.max ? 0.08 : e.raise, start: p.exp + 1, ovr: p.ovr };
+    if (ext.max)
+      p.ext.maxPct = ext.max; // a max deal follows the cap of the season it starts in
+    else if (e.pay) p.ext.pay = e.pay;
+    if (ext.opt) p.ext.opt = { ...ext.opt };
+  }
+  const by = (a: number[]) => Object.fromEntries(a.map((x, i) => [2027 + i, +(x / 1e6).toFixed(2)]).filter(x => x[1]));
+  p.inc = (['likely', 'unlikely'] as const)
+    .filter(q => c[q]?.some(Boolean))
+    .map(q => {
+      const m = by(c[q]!);
+      return {
+        k: 'real',
+        label: q === 'likely' ? 'Likely bonuses' : 'Unlikely bonuses',
+        target: 0,
+        amt: m[2027] || 0,
+        likely: q === 'likely',
+        by: m,
+      };
+    });
+  p.kicker = c.kick || 0;
+  p.ntc = !!c.ntc;
+  if (c.type === 'rookie') {
+    p.ctype = 'rookie';
+    p.rookieScale = { pick: p.dr?.pick ?? 30, tid };
+  } else if (c.type === 'min') {
+    // A one-year minimum for a veteran: the league pays what's above the two-year minimum, which is what the cap counts.
+    p.ctype = 'min';
+    if (now.length === 1 && p.yos0 > 2 && Math.abs(d.amt - N.min(2)) < 0.02) {
+      p.capOverride = d.amt;
+      p.amt = p.raiseBase = N.min(p.yos0);
+    }
+  } else p.ctype = p.amt >= N.max(p.yos0) - 0.35 ? 'max' : 'standard';
+  if (p.yrsWith >= p.yos0) p.draftTid = tid;
+  p.contractMeta = {
+    season: 2027,
+    service: p.yos0,
+    cap: N.CAP,
+    max: N.max(p.yos0),
+    maxAtSigning: p.ctype === 'max',
+    source: 'initial',
+  };
+}
 export function realContracts(g: Game, rosters: Record<number, number[]>) {
-  const P = g.db.P,
-    N = nums(g);
   Object.keys(rosters).forEach(k =>
     rosters[+k].forEach(id => {
-      const p = P[id],
+      const p = g.db.P[id],
         c = p.rc as RealPlayer['contract'];
       if (!c) return;
       delete p.rc;
-      const tid = +k;
-      if (c.type === 'twoWay') {
-        Object.assign(p, { ctype: 'twoWay', amt: N.TWO_WAY, capOverride: 0, twoWay: { tid, games: 0 }, raise: 0, exp: 2027 });
-        return;
-      }
-      let now = c.sal,
-        ext = c.ext;
-      if (!ext) {
-        let n = now.length;
-        if (c.type === 'rookie') n = cl(p.draft + 4 - 2026, 1, n);
-        else {
-          const j = now.findIndex((x, i) => i > 0 && x > 8e6 && x / now[i - 1] > 1.12 && !c.opt);
-          if (j > 0) n = j;
-        }
-        if (n < now.length) ext = { sal: now.slice(n, n + 5) };
-        now = now.slice(0, n);
-      }
-      const d = payPlan(now, 2027);
-      Object.assign(p, { amt: d.amt, raiseBase: d.amt, raise: d.raise, exp: 2026 + now.length });
-      if (d.pay) p.pay = d.pay;
-      p.opt = c.opt && c.opt.season <= p.exp ? { ...c.opt } : undefined;
-      if (ext) {
-        const e = payPlan(ext.sal, p.exp + 1);
-        p.ext = { amt: e.amt, yrs: ext.sal.length, raise: ext.max ? 0.08 : e.raise, start: p.exp + 1, ovr: p.ovr };
-        if (ext.max)
-          p.ext.maxPct = ext.max; // a max deal follows the cap of the season it starts in
-        else if (e.pay) p.ext.pay = e.pay;
-        if (ext.opt) p.ext.opt = { ...ext.opt };
-      }
-      const by = (a: number[]) => Object.fromEntries(a.map((x, i) => [2027 + i, +(x / 1e6).toFixed(2)]).filter(x => x[1]));
-      p.inc = (['likely', 'unlikely'] as const)
-        .filter(q => c[q]?.some(Boolean))
-        .map(q => {
-          const m = by(c[q]!);
-          return {
-            k: 'real',
-            label: q === 'likely' ? 'Likely bonuses' : 'Unlikely bonuses',
-            target: 0,
-            amt: m[2027] || 0,
-            likely: q === 'likely',
-            by: m,
-          };
-        });
-      p.kicker = c.kick || 0;
-      p.ntc = !!c.ntc;
-      if (c.type === 'rookie') {
-        p.ctype = 'rookie';
-        p.rookieScale = { pick: p.dr?.pick ?? 30, tid };
-      } else if (c.type === 'min') {
-        // A one-year minimum for a veteran: the league pays what's above the two-year minimum, which is what the cap counts.
-        p.ctype = 'min';
-        if (now.length === 1 && p.yos0 > 2 && Math.abs(d.amt - N.min(2)) < 0.02) {
-          p.capOverride = d.amt;
-          p.amt = p.raiseBase = N.min(p.yos0);
-        }
-      } else p.ctype = p.amt >= N.max(p.yos0) - 0.35 ? 'max' : 'standard';
-      if (p.yrsWith >= p.yos0) p.draftTid = tid;
-      p.contractMeta = {
-        season: 2027,
-        service: p.yos0,
-        cap: N.CAP,
-        max: N.max(p.yos0),
-        maxAtSigning: p.ctype === 'max',
-        source: 'initial',
-      };
+      realDeal(g, p, +k, c);
     }),
   );
+}
+// The contracts were checked again on December 24, 2026: bonuses a player is unlikely to earn are no longer in his salary
+// (Aaron Gordon counts $31.98M, not $33.66M), and pay, options and extensions are exact. A league of real players started
+// before that gets them when it's opened (2026-12-26), for everyone still on the contract he came with, told by the missing
+// `kicker`. Once the league is past its first season, or that season's options are settled, only the pay changes. Such a
+// league also began on the classic cap, before the NBA's own rules became the default with real players: in its first
+// season it moves to those (Settings can take it back). A mail says so.
+export function syncContracts(g: Game, R: RealRoster): boolean {
+  const s = g.state,
+    file = new Map(R.players.map(h => [h.first + ' ' + h.last, h.contract])),
+    first = g.Y === 2027,
+    whole = first && ['preseason', 'regular', 'playin', 'playoffs'].includes(s.phase),
+    i = g.Y - 2027,
+    mine: string[] = [];
+  let changed = false;
+  Object.keys(s.rosters).forEach(k =>
+    s.rosters[+k].forEach((id: number) => {
+      const p = g.db.P[id],
+        c = p?.rl && file.get(p.name);
+      if (!c || p.kicker !== undefined || p.contractMeta?.source !== 'initial' || p.ctype === 'twoWay' || c.type === 'twoWay') return;
+      changed = true;
+      const was = money(g.capHit(p));
+      if (whole && !p.barred?.ruled) {
+        const { ext, draftTid, rookieScale } = p;
+        delete p.pay;
+        delete p.ext;
+        delete p.capOverride;
+        realDeal(g, p, +k, c);
+        if (p.tx?.some((t: any) => t.k === 'extend')) p.ext = ext; // one he signed in this league
+        if (draftTid === undefined) delete p.draftTid;
+        else p.draftTid = draftTid;
+        if (rookieScale) p.rookieScale = rookieScale;
+      } else {
+        p.kicker = c.kick || 0;
+        p.ntc = !!c.ntc;
+        if (c.sal[i] && p.capOverride == null && c.type !== 'min' && p.exp <= 2026 + c.sal.length) {
+          const d = payPlan(c.sal, 2027);
+          Object.assign(p, { amt: +(c.sal[i] / 1e6).toFixed(2), raiseBase: d.amt, raise: d.raise });
+          if (d.pay && p.exp > g.Y) p.pay = d.pay;
+          else delete p.pay;
+        }
+      }
+      const now = money(g.capHit(p));
+      if (g.isUser(s, +k) && now !== was) mine.push(p.name + ' ' + now + ' (was ' + was + ')');
+    }),
+  );
+  if (!changed || !first) return changed;
+  const old = capRules(g) === 'classic'; // the easy modes stay as they are
+  if (old) g.setState({ capRules: 'aprons' });
+  g.setState((st: any) => ({
+    notices: addNotice(st, {
+      tone: 'info',
+      title: old ? 'Real contracts and trade rules updated' : 'Real contracts updated',
+      lines: [
+        'The real players’ contracts in this league were checked again. Bonuses a player isn’t likely to earn no longer count in his salary: Aaron Gordon, for example, counts $31.98M, not $33.66M.',
+        ...(mine.length ? ['On your team: ' + mine.join(', ') + '.'] : []),
+        ...(old
+          ? [
+              'The league also plays by the NBA’s current salary rules now (the aprons), like every new league with real players. Players you combine in a trade can bring back up to ' +
+                money(nums(g).TRADE_ADD) +
+                ' more than they earn, if your team stays under the 1st apron. To go back to the old rules: Settings, Salary cap rules.',
+            ]
+          : []),
+      ],
+    }),
+  }));
+  return true;
 }
 
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');

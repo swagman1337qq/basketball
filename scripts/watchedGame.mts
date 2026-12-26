@@ -23,8 +23,14 @@ const original = Math.random;
 try {
   const g: Game = newLeague(631);
   clr(g);
-  g.setState({ coachPid: 7, anPid: 8, letterOpen: g.Y - 1, dialog: { type: 'old-dialog' }, modal: true });
-  const start = await startWatchedGame(g);
+  const open = () => g.setState({ coachPid: 7, anPid: 8, letterOpen: g.Y - 1, dialog: { type: 'old-dialog' }, modal: true });
+  open();
+  let start = await startWatchedGame(g);
+  if (!start) {
+    clr(g); // mail on the way to the first game (a trade offer) comes first: read it, then go on
+    open();
+    start = await startWatchedGame(g);
+  }
   assert(start);
   g.stopSim();
   assert.equal(g.state.screen, 'game');

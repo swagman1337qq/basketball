@@ -19,7 +19,7 @@ import {
   type CreTen,
   type ZoneTen,
 } from '../engine/tendencies';
-import { naturalDunkShare } from '../engine/finishing';
+import { naturalDunkShare, withBody } from '../engine/finishing';
 import { GOD_PINK, muted, NumInput } from './kit';
 
 // `auto`: what the game's AI would set for him (tendencies.ts targetTen: his ratings, personality, age and role),
@@ -169,12 +169,12 @@ export function TendencyEditor({
       {row(
         'dunk',
         TEN_LABEL.dunk,
-        Math.round(t.dunk ?? naturalDunkShare(p.r, p.grp) * 100),
+        Math.round(t.dunk ?? naturalDunkShare(withBody(p), p.grp) * 100),
         0,
         100,
         v => onTen({ ...t, dunk: v }),
         '%',
-        'desired dunk share · available chances still depend on his reach, lift and the defense',
+        'about the share he dunks in an average game · less if he can’t get up there',
         TEN_DESC.dunk,
       )}
       {head('How he creates his jump shots (% of his jumpers)')}

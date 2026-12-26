@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { cardLib, cardsVersion, loadCards, setCardLib, subscribeCards } from '../../db/cards';
 import type { VM } from '../vm';
 import { Combo, CountryPicker, FtInInput, muted, NumInput, ruleH4 } from '../kit';
-import { applyCard, BLANK_CARD, cardUndoSnapshot, exportCard, restoreCardUndo } from '../../engine/playerCard';
+import { applyCard, BLANK_CARD, CARD_FORMAT, cardUndoSnapshot, exportCard, modernCard, restoreCardUndo } from '../../engine/playerCard';
 import { badgesOf, ovrExact } from '../../engine/ratings';
 import { TRAITS } from '../../engine/traits';
 import { TendencyEditor } from '../TendencyEditor';
@@ -147,7 +147,7 @@ export function CardLibrary({ vm, p }: { vm: VM; p: any | null }) {
     try {
       const c = JSON.parse(t);
       if (!c?.r) return say('✗ That isn’t a player card (it needs his ratings, "r").');
-      open(newId(), { ...c, label: c.label || c.name || from });
+      open(newId(), { ...modernCard(c), label: c.label || c.name || from });
       say('Opened ' + from + ' as a new card: edit it, then Save or Apply.');
     } catch {
       say('✗ That isn’t valid JSON.');
@@ -613,7 +613,7 @@ export function CardLibrary({ vm, p }: { vm: VM; p: any | null }) {
             >
               Duplicate
             </button>
-            <button className="btn btn-ghost" style={{ fontSize: '12px' }} onClick={() => download({ ...draft, card: 1 })}>
+            <button className="btn btn-ghost" style={{ fontSize: '12px' }} onClick={() => download({ ...draft, card: CARD_FORMAT })}>
               Download
             </button>
             <button
@@ -688,7 +688,7 @@ function cardPlayer(draft: any) {
   };
   q.ovr = Math.round(ovrExact(q));
   q.pot = Math.max(q.ovr, draft.pot ?? q.ovr);
-  applyCard(q, { r: q.r, ten: draft.ten, tend: draft.tend }, {});
+  applyCard(q, { card: draft.card, r: q.r, ten: draft.ten, tend: draft.tend }, {});
   return q;
 }
 function CardStyle({ gm, draft, set }: { gm: any; draft: any; set: (f: (d: any) => void) => void }) {

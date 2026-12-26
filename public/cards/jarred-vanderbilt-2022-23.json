@@ -1,5 +1,5 @@
 {
-  "card": 1,
+  "card": 2,
   "name": "Jarred Vanderbilt",
   "first": "Jarred",
   "last": "Vanderbilt",
@@ -79,7 +79,7 @@
     "turnovers": 64,
     "fouls": 54,
     "crash": 30,
-    "dunk": 56
+    "dunk": 36.1
   },
   "label": "Jarred Vanderbilt – 2022–23",
   "ovr": 55,

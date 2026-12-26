@@ -8,8 +8,8 @@ import { Game } from '../src/engine/Game';
 import { apronSalary, capState, checkTrade, matchLines, nums, setCap, teamSalary } from '../src/engine/cba';
 import { tradeCap } from '../src/engine/cbaFlow';
 import { mulberry32 } from '../src/engine/rng';
-import { loadRealRoster } from '../src/engine/realRoster';
-import { expandedLimit, planMatch, type MatchRules, type MatchSide } from '../src/engine/tradeMatch';
+import { loadRealRoster, syncContracts } from '../src/engine/realRoster';
+import { closestMatch, expandedLimit, planMatch, type MatchRules, type MatchSide } from '../src/engine/tradeMatch';
 import { SEAT } from '../src/data/realTeams';
 
 const rnd = mulberry32(27),
@@ -273,6 +273,108 @@ assert(
   assert(!r.ok && r.errs.some(e => /aggregate/.test(e)), 'above the 2nd apron: ' + r.errs.join(' '));
 }
 
+// ── A league with real players started before their contracts were checked again (December 24): opened today, it gets them,
+// and the NBA's current rules with them. The user's trade for Gordon was illegal there under the old ones. ────────
+{
+  const h: any = Game.create(28, [at('LAC')], { real: F }),
+    Q = h.db.P,
+    id = (n: string) => (Object.values(Q) as any[]).find(p => p.rl && p.name === n).id as number,
+    keys = [
+      'amt',
+      'raiseBase',
+      'raise',
+      'exp',
+      'pay',
+      'opt',
+      'ext',
+      'inc',
+      'kicker',
+      'ntc',
+      'ctype',
+      'capOverride',
+      'rookieScale',
+      'draftTid',
+    ],
+    sheet = (n: string) => JSON.stringify(keys.map(k => Q[id(n)][k])),
+    names = (Object.values(h.state.rosters).flat() as number[]).filter(x => Q[x].rl).map(x => Q[x].name),
+    today = new Map(names.map(n => [n, sheet(n)])),
+    ask = (explain = true) => checkTrade(h, h.state, at('LAC'), at('DEN'), LAC.map(id), DEN.map(id), [], [], explain);
+  // As it was then: no bonuses of their own, no trade kickers, Gordon with his unlikely bonus in his salary, Curry's
+  // extension part of his contract.
+  for (const n of names) {
+    const p = Q[id(n)];
+    if (p.ctype === 'twoWay') continue;
+    delete p.kicker;
+    delete p.inc;
+    delete p.ntc;
+  }
+  Object.assign(Q[id('Aaron Gordon')], { amt: 33.66, raiseBase: 33.66 });
+  Object.assign(Q[id('Stephen Curry')], { exp: 2029, ext: undefined });
+  Object.assign(Q[id('Kris Dunn')], { amt: 5.5, raiseBase: 5.5 }); // on your team: the mail names him
+  h.state.capRules = 'classic';
+  // Two contracts of this league's own: an extension he signed here, and a deal the league cut short.
+  const mine = { amt: 20, yrs: 3, raise: 0.08, start: 2028, ovr: 60 },
+    kept = Q[id('Rui Hachimura')],
+    cut = Q[id('Gary Trent Jr.')];
+  kept.ext = mine;
+  kept.tx = [...(kept.tx || []), { season: 2027, date: '', k: 'extend', text: '' }];
+  Object.assign(cut, { exp: 2027, opt: undefined, ext: undefined, pay: undefined, barred: { tid: at('MIL'), ruled: true } });
+  const was = ask();
+  assert(
+    !was.ok && /The closest split misses by 2\.\d\dM: Hachimura \+ Jones Jr\. \(24\.48M\) can bring back at most 31\./.test(was.errs[0]),
+    was.errs[0],
+  );
+  assert(/over the cap it may take back at most/.test(ask(false).errs[0]), 'the short answer for the computer teams');
+  const mails = (h.state.mail || []).length;
+  assert(syncContracts(h, F) && !syncContracts(h, F), 'corrected once');
+  const off = names.filter(n => sheet(n) !== today.get(n)).sort();
+  assert.deepEqual(off, ['Gary Trent Jr.', 'Rui Hachimura'], 'everyone else has today’s contract');
+  assert(kept.ext === mine && cut.exp === 2027 && !cut.opt && !cut.pay, 'what this league decided stays');
+  assert.equal(h.state.capRules, 'aprons');
+  const mail = h.state.mail[0]; // the newest one: in the mailbox at once, not only when the league is opened again
+  assert(
+    h.state.mail.length === mails + 1 &&
+      !h.state.notices?.length &&
+      /On your team: Kris Dunn \$5\.7M \(was \$5\.5M\)\./.test(mail.lines.join(' ')),
+    mail.lines.join(' '),
+  );
+  const ok = ask();
+  assert(ok.ok, 'the trade for Gordon: ' + ok.errs.join(' '));
+  // Next season only the pay is corrected, the rules stay the user's.
+  const w: any = Game.create(29, [0], { real: F }),
+    g29 = (Object.values(w.db.P) as any[]).find(p => p.rl && p.name === 'Aaron Gordon');
+  Object.assign(g29, { amt: 36.35, raiseBase: 33.66, kicker: undefined, inc: [] });
+  w.state = { ...w.state, season: 2028, capRules: 'classic' };
+  assert(
+    syncContracts(w, F) && near(g29.amt, 34.54) && near(w.salAt(g29, 2029), 37.09) && w.state.capRules === 'classic',
+    'a later season',
+  );
+}
+// How close an illegal trade comes: raise that one limit by what's missing and it's legal, a cent less and it isn't.
+{
+  let n = 0;
+  for (let i = 0; i < 400 && n < 60; i++) {
+    const pay = () => 2 + rnd() * 30,
+      x: MatchSide = {
+        before: 185,
+        after: 185,
+        apron: 185,
+        hard: null,
+        out: Array.from({ length: 1 + Math.floor(rnd() * 3) }, (_, k) => ({ id: k, amt: +pay().toFixed(2) })),
+        inn: Array.from({ length: 1 + Math.floor(rnd() * 3) }, (_, k) => ({ id: 10 + k, amt: +(pay() * 1.4).toFixed(2) })),
+        exc: [],
+      };
+    if (planMatch(APRONS, x)) continue;
+    const c = closestMatch(APRONS, x)!;
+    n++;
+    assert(
+      c.over > 0 && planMatch(APRONS, x, c.over + 0.011) && !planMatch(APRONS, x, c.over - 0.011) && near(c.part.inAmt - c.limit, c.over),
+      JSON.stringify({ x, c }),
+    );
+  }
+  assert(n >= 60, 'enough illegal trades');
+}
+
 // Fast enough to be asked thousands of times a day by the AI teams.
 {
   const big: MatchSide = team({
@@ -296,5 +398,5 @@ console.log(
     slow.toFixed(1) +
     ' ms), ' +
     real.length +
-    ' real team sides, the Clippers’ trade with Denver, exceptions and hard caps.',
+    ' real team sides, the Clippers’ trade with Denver (also in an older league), exceptions and hard caps.',
 );

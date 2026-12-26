@@ -114,6 +114,7 @@ const SCRIPTS = [
   'shopSweeteners',
   'rimFocus',
   'rimAttention',
+  'rimShooting',
   'dunkBody',
   'playerCardRefinement',
   'cardCatalog',
@@ -129,6 +130,7 @@ const SCRIPTS = [
 ];
 const SLOW = new Set([
   'foulHabits',
+  'rimShooting',
   'gamePoolRules',
   'realDraft',
   'overseas',

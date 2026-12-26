@@ -41,3 +41,31 @@ Every extreme season was a high-volume center who took about half his shots at t
 Result (eight leagues, three seasons): 3.1 / 3.6 / 5.2 a season at 65%+ in seasons 1–3 (baseline 4.5 / 6.8 / about 7); on the original four leagues over all three seasons, 65%+ 78 → 49 and 70%+ 7 → 4. Median TS of 20-PPG scorers 59.3 / 59.5 / 60.4% (60.6 / 61.5 / 61.8%). 20-PPG bigs make 66–70% at the rim (71–74%); low-usage rim-running bigs keep TS about 61%. The league realism check passes every band, with 5–11 players at 25+ PPG a season (7–14 before).
 
 Still above the NBA: the remaining 65%+ seasons are half bigs, half guards and wings, good at everything (73–76% at the rim, 38–41% from three, 83–85% from the line). Closing the rest needs compressing the top of the shooting and finishing curves (which changes every rating's value) and letting stars take more shots so 25+ PPG scoring holds.
+
+## Follow-up — 2026-12-26: stars at the rim
+
+Reported: Giannis Antetokounmpo made about 55% at the rim (62% in a league played on), 76.5% in real life (2,004 shots, 2023–26). Fixed games on common seeds, full seasons and the NBA's own shot counts of 2023–26 (`stats.nba.com` zones and dunks by player) showed five causes:
+
+1. **A season that wasn't played here.** `Game.leagueDrift` corrects next season's level from the season just played. A new league with real players was "corrected" from their real 2025–26 totals: −2.7 points at the rim, −2 from mid-range and a quarter more shots at the rim, for everyone.
+2. **No limit on the help at the rim** (`RIM_FOCUS`): −10 points for Antetokounmpo. In the NBA the biggest rim scorers make as many there as anybody of their size.
+3. **Little more than half as many dunks as the NBA:** .124–.144 of rim shots against .216. `ten.dunk` was a wish, lost on most looks, with a cliff at a 55 Dunks rating.
+4. **Height counted three times:** in the finishing ratings, the dunks and blocks, and once more as a flat bonus.
+5. **Generated stars kept a role player's easy shots** as their share of the offense grew, so once the league's rim level was right again they'd have been too efficient.
+
+What changed: the correction only reads seasons played in this league and starts from a measured level (`CAL`, `REAL_ADJ`); the help costs 3 points at most (`rimFocus`); a player dunks the share he's meant to (`dunkShare`), his natural share fitted on 292 players; `RIM_SIZE` is a third of what it was; and the more of the offense a player carries, the more floaters and mid-range shots he takes (`LOAD_TILT`, fitted on the same players).
+
+Full seasons (before: four generated leagues, three seasons; now: two leagues of each kind, two seasons):
+
+| | Before (generated) | Now, generated | Now, real players | NBA 2024–26 |
+|---|---|---|---|---|
+| Rim shots made | .616–.628 in a new league, then .652–.668 | .661–.680 | .659–.667 | .664–.671 |
+| Dunks, share of rim shots | .124–.144 | .185–.190 | .213–.223 | .216–.219 |
+| Points a game | 107.7–110.4 in a new league, then 113.2–115.6 | 111.6–112.2, then 115.2–115.4 | 114.6–115.6 | about 114 |
+| 20-point scorers a season | 40.3 | 42 | 37 | 39.7 |
+| … median true shooting | .604 | .606 | .606 | .591 |
+| … at 65%+ | 6.2 | 6.5 | 3.8 | 1.5 |
+| … at 70%+ | 0.8 | 0.3 | 0.3 | 0.2 |
+
+Real stars, first season (points, true shooting, rim): Antetokounmpo 30.4, .618, .745 (was .526 and about .55 at the rim); Wembanyama 28.8, .577, .693; Gilgeous-Alexander 28.7, .602, .679; Dončić 32.2, .584, .725; Jokić 25.8, .604, .638; Edwards 23.8, .627, .800; Williamson 22.0, .628, .682.
+
+Checks: 12 league-seasons in the realism bands (seeds 11 and 12, generated and real, three seasons each), the ratings' value in games (100,000 games; the baseline was recorded again), `scripts/rimShooting.mts` (level, stars, dunks, older saves and cards). Still above the NBA: scorers at 65%+ in generated leagues.

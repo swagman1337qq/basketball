@@ -34,8 +34,10 @@ import {
   rimDenial,
   rimOpening,
   RIM_FOCUS,
+  rimFocus,
   DUNK_CONTACT,
   finishLabel,
+  finisherPct,
   finishMean,
   finishMix,
   finishSkill,
@@ -212,9 +214,12 @@ export function possessionKind(roll: number, nonShoot: number, tov: number, trip
   const turnoverEnd = nonShoot + tov + extraTov;
   return roll < nonShoot ? 'nsf' : roll < turnoverEnd ? 'tov' : roll < turnoverEnd + trip ? 'trip' : 'fga';
 }
-// Small constant nudges (fatigue and venue penalties sit below zero on average);
+// Small constant nudges (fatigue, venue and help penalties sit below zero on average);
 // found by simulating full seasons against the baselines.
-export const CAL: Record<Zone | 'ft', number> = { rim: 0.007, mid: 0.008, c3: 0.007, atb: 0.005, ft: 0.019 };
+// 2026-12-26: rim .007 → .055 (it takes over the .025 the help at the rim used to give back, finishing.ts), mid .008 → −.009,
+// c3 .007 → .009, atb .005 → .013: what the yearly correction (Game.leagueDrift) kept arriving at, so a new league plays its
+// first season at the NBA's level too (it made .62 at the rim and scored 108–110 a game).
+export const CAL: Record<Zone | 'ft', number> = { rim: 0.055, mid: -0.009, c3: 0.009, atb: 0.013, ft: 0.019 };
 // Defenses key on a lineup of shot-makers and help off one that can't shoot, so part of a lineup's
 // shooting edge (its players' usage-weighted average against the league) is given back on every
 // shot; the differences between its own players stay. Without it, team shooting spread about twice
@@ -284,9 +289,11 @@ export const CURVE_OF: Record<Zone, string> = { rim: 'rim', mid: 'jumper', c3: '
 // shoots over, so in the NBA small guards make about 58–64% in the restricted area and centers
 // 70%+. Height and length (wingspan) are a big part of finishing; touch and craft (Layups, Inside)
 // let a skilled small guard still finish well.
-// On top of that, a straight size edge on every rim shot: about 4 points of FG% between a 6'2" guard
-// and a 7-footer with the same skills (centered on the league, so overall scoring doesn't move).
-const RIM_SIZE = 0.0015;
+// On top of that, a small straight size edge on every rim shot: 2 points of FG% between a 6'2" guard and a
+// 7-footer with the same skills (centered on the league, so overall scoring doesn't move).
+// 2026-12-26: 0.0015 → 0.0005. That was 6 points, on top of the dunks a tall player gets anyway: small guards finished too
+// low and big men too high. Now guards make .644 at the rim, wings .697 and big men .708 (NBA .645, .677, .703).
+export const RIM_SIZE = 0.0005;
 // A big with no touch around the basket (Layups, Inside and Dunks averaging under 32) misses even from close:
 // each point under costs 0.7% at the rim (2026-10-30; a raw 7-footer at 23 makes about 52%, not 60%). Guards'
 // rim skill leans on height, so this is for bigs only; about 1 big in 30, all deep bench.
@@ -307,7 +314,7 @@ export function zoneSkill(r: any): Record<Zone, number> {
 // and still not a scorer). Rotation players average about 57.
 // His scoring alone: his best way to score counts most (at the rim, mid-range or from three), then the next, plus free throws.
 export function scoringOf(r: any) {
-  const rim = Math.max(1, Math.min(99, 55 + (finishMean({ r }, 'rim') - 0.67) / 0.004)),
+  const rim = Math.max(1, Math.min(99, 55 + (finisherPct(r) - 0.67) / 0.004)),
     z = [rim, r.fg, r.tp].sort((a, b) => b - a);
   return z[0] * 0.5 + z[1] * 0.3 + z[2] * 0.1 + r.ft * 0.1;
 }
@@ -1303,7 +1310,7 @@ export class GameSim {
               quality +
               CAL[z] +
               (this.norms.adj?.[z] ?? 0) +
-              (z === 'rim' ? RIM_FOCUS.back + RIM_SIZE * (p.r.hgt - (this.norms.rimHgt ?? 55)) : 0),
+              (z === 'rim' ? RIM_SIZE * (p.r.hgt - (this.norms.rimHgt ?? 55)) : 0),
             0.01,
             0.99,
           );
@@ -2117,7 +2124,7 @@ export class GameSim {
       const sk = finish ? finishSkill(sh.r, finish) : cs[z],
         subD = z === 'mid' && !paint ? (-PAINT_D * PAINT_SHARE) / (1 - PAINT_SHARE) : 0;
       const shotBase = finish
-        ? finishingPct(sh, finish, n.finish) + CAL[z] + (z === 'rim' ? RIM_FOCUS.back : 0)
+        ? finishingPct(sh, finish, n.finish) + CAL[z]
         : BASE.zone[z].pct + subD + CAL[z] + curve(CURVE_OF[z], sk) + n.offset[z];
       // A jump shot (mid-range or a three): how he creates it. A heat check comes off the dribble.
       const jz: JumpZone | null = z === 'rim' || paint ? null : (z as JumpZone),
@@ -2299,7 +2306,7 @@ export class GameSim {
         condPen(sh) +
         (z === 'rim'
           ? RIM_SIZE * (sh.r.hgt - (n.rimHgt ?? 55)) -
-            RIM_FOCUS.pct * Math.max(0, Math.max(shShare, rimAttention) - RIM_FOCUS.knee) * rimShare -
+            RIM_FOCUS.pct * rimFocus(Math.max(shShare, rimAttention), rimShare) -
             (sh.grp !== 'B' && !putback ? 0.15 * cl((55 - Math.max(sh.r.tp, sh.r.fg)) / 100, 0, 0.4) : 0) +
             (putback || fb ? 0 : MID_THREAT.rim * (sh.r.fg - (n.rimFg ?? 52))) +
             0.0006 *
@@ -2320,12 +2327,12 @@ export class GameSim {
 
       if (finish === 'dunk') {
         const positive =
-          Math.max(0, CAL[z] + RIM_FOCUS.back) +
+          Math.max(0, CAL[z]) +
           Math.max(0, n.adj?.[z] ?? 0) +
           Math.max(0, -closeDef) +
           fbD +
           Math.max(0, RIM_SIZE * (sh.r.hgt - (n.rimHgt ?? 55)));
-        pct += dunkContextBonus(shotBase - CAL[z] - RIM_FOCUS.back, positive) - positive;
+        pct += dunkContextBonus(shotBase - CAL[z], positive) - positive;
       }
 
       const three = z === 'c3' || z === 'atb',

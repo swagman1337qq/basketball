@@ -118,8 +118,9 @@ function groups(out: SentPlayer[], combine: boolean, limit: (o: number) => numbe
   return list.sort((a, b) => (a.n > 1 ? 1 : 0) - (b.n > 1 ? 1 : 0) || a.sum - b.sum);
 }
 
-// The best legal way to match a trade's salaries for one team, or null if there's none.
-export function planMatch(R: MatchRules, x: MatchSide): MatchPlan | null {
+// The best legal way to match a trade's salaries for one team, or null if there's none. (`extra`: as if every limit were
+// that much higher, to find how close a trade comes: closestMatch.)
+export function planMatch(R: MatchRules, x: MatchSide, extra = 0): MatchPlan | null {
   const aprons = R.kind === 'aprons',
     over = x.before > R.CAP - EPS,
     out = x.out.filter(p => p.amt > EPS),
@@ -149,14 +150,14 @@ export function planMatch(R: MatchRules, x: MatchSide): MatchPlan | null {
   });
   const fits = inAmt === 0 || x.after - sumOf(mins) <= R.CAP + R.BUF + EPS; // under the cap when it's done
   if (!over && fits) return roomPart();
-  const limit = (o: number) => (canExpand ? expandedLimit(R, o, x.after) : o);
+  const limit = (o: number) => (canExpand ? expandedLimit(R, o, x.after) : o) + extra;
   const list = groups(out, canCombine, limit),
     bins: Bin[] = [];
   if (x.before < R.CAP - EPS)
-    bins.push({ how: 'room', mask: 0, n: 0, sum: 0, max: R.CAP + R.BUF - x.before, load: 0, exc: -1, one: false, count: 0 });
+    bins.push({ how: 'room', mask: 0, n: 0, sum: 0, max: R.CAP + R.BUF - x.before + extra, load: 0, exc: -1, one: false, count: 0 });
   x.exc.forEach((e, k) => {
     if (e.amt < R.MIN || (aprons && e.old && !canExpand)) return;
-    const max = e.amt + (canExpand ? R.BUF : 0);
+    const max = e.amt + (canExpand ? R.BUF : 0) + extra;
     bins.push({ how: 'exception', mask: 0, n: 0, sum: e.amt, max, load: 0, exc: k, one: !!e.injury, count: 0 });
   });
   // Quick answers: one player who fits nowhere, or more pay than every place together holds.
@@ -262,6 +263,25 @@ export function planMatch(R: MatchRules, x: MatchSide): MatchPlan | null {
   return { parts: [...parts, ...minPart], cap: plan.cost === 2 ? 'AP1' : plan.cost === 1 ? 'AP2' : null };
 }
 
+// The split that comes closest when none is legal: its match that's over the limit, the limit and by how much.
+export function closestMatch(R: MatchRules, x: MatchSide): { part: MatchPart; limit: number; over: number } | null {
+  let lo = 0,
+    hi = x.inn.reduce((n, p) => n + p.amt, 0),
+    plan = planMatch(R, x, hi);
+  while (plan && hi - lo > 0.0004) {
+    const mid = (lo + hi) / 2,
+      near = planMatch(R, x, mid);
+    if (near) {
+      hi = mid;
+      plan = near;
+    } else lo = mid;
+  }
+  const part = plan?.parts.filter(p => p.how !== 'minimum').sort((a, b) => b.inAmt - b.limit - (a.inAmt - a.limit))[0];
+  if (!part) return null;
+  const limit = r2(part.limit - hi),
+    over = r2(part.inAmt - limit);
+  return over > 0 ? { part, limit, over } : null;
+}
 // Why no split works, for the league office's answer: the player who fits nowhere (and the most the team could take
 // back for one player), or the most it could take back in all.
 export function matchProblem(R: MatchRules, x: MatchSide) {

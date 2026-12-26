@@ -24,6 +24,11 @@ const fouls = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_FOULS_2026
   (x: any) => x.label === record.label,
 );
 if (fouls) record.revised = { ...record.revised, ten: { ...record.revised.ten, fouls: fouls.after } };
+// And its 2026-12-26 dunk share (the player's real one).
+const dunks = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_DUNKS_2026-12-26.json', import.meta.url), 'utf8')).cards.find(
+  (x: any) => x.label === record.label,
+);
+if (dunks) record.revised = { ...record.revised, card: 2, ten: { ...record.revised.ten, dunk: dunks.after } };
 if (index === 15)
   record.revised = JSON.parse(fs.readFileSync(new URL('../docs/BRONNY_JAMES_CARD_2026-12-03.json', import.meta.url), 'utf8')).finalCard;
 const options = record.revised.validation.options,

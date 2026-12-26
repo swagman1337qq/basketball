@@ -11,7 +11,7 @@ import { intelF } from './scoutIntel';
 import { mulberry32 } from './rng';
 import { badgesOf, type Badge } from './ratings';
 import { yosOf } from './cba';
-import { ALL_STAR, BENCH, levelAt, levelOf, ROTATION, STARTER, TOP_STARTER } from './levels';
+import { ALL_STAR, BENCH, levelAt, levelOf, ROTATION, STARTER, HIGH_STARTER } from './levels';
 
 export type ReportKind = 'prospect' | 'overseas' | 'mine' | 'league' | 'fa';
 export interface Report {
@@ -315,7 +315,9 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
   const now = levelOf(s, p, o.ovr),
     top = Math.min(now, levelAt(o.pot)),
     word = (level: number) =>
-      ['superstar', 'All-Star', 'top starter', 'starter', 'rotation player', 'end-of-bench / two-way player', 'G League player'][level],
+      ['superstar', 'All-Star', 'high-level starter', 'starter', 'rotation player', 'end-of-bench / two-way player', 'G League player'][
+        level
+      ],
     an = (w: string) => (/^[AEIOU]/i.test(w) ? 'an ' : 'a ') + w;
   const projection =
     rd.kind === 'prospect'
@@ -416,7 +418,7 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
           : 'Fairly polished; less projection left in his game.'
       : now <= ALL_STAR
         ? 'One of the better players in the league at his position.'
-        : now <= TOP_STARTER
+        : now <= HIGH_STARTER
           ? 'He would start for almost any team.'
           : now <= STARTER
             ? 'A starting-caliber player.'
@@ -481,7 +483,7 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
     tk(
       [
         ['a franchise-level', 'a cornerstone', 'a face-of-the-franchise'],
-        ['a high-level', 'an All-Star-caliber', 'a top-tier'],
+        ['a star-level', 'an All-Star-caliber', 'a top-tier'],
         ['a top-end starting', 'a high-level starting', 'a quality starting'],
         ['a legitimate starting', 'a starting-caliber', 'a solid starting'],
         ['a solid rotation', 'a dependable rotation', 'a useful rotation'],
@@ -493,7 +495,7 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
     [
       ['franchise-player upside', 'the ceiling of a franchise player', 'No. 1 option upside'],
       ['legitimate star upside', 'All-Star upside', 'star potential'],
-      ['top-starter upside', 'the upside of a high-level starter', 'the upside to start for a contender'],
+      ['high-end starter upside', 'the upside of a high-level starter', 'the upside to start for a contender'],
       ['real starter upside', 'the upside of a long-time starter', 'starting-caliber upside'],
       ['rotation-player upside', 'the upside of a solid rotation piece', 'a path to real rotation minutes'],
       ['a shot at sticking in the league', 'an outside shot at an NBA roster spot', 'a chance to stick in the league'],

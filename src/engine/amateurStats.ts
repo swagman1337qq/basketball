@@ -10,8 +10,7 @@ import { mulberry32 } from './rng';
 import { ovrExact } from './ratings';
 import { blockSkill, offAbility, PAINT_SHARE, rebSkill, stealSkill, zoneSkill } from './sim';
 import { FINISH_TYPES, finishMix, finishingPct, naturalDunkShare, type FinishType } from './finishing';
-const AM_OPEN = 0.75,
-  AM_DUNK = 0.05;
+const AM_DUNK = 0.05;
 import { SKILLS } from './development';
 import { amateurAdvanced, type StatLine } from './advanced';
 import { COLLEGES, D2, D3, IVY_LEAGUE, JUCO, LOW_MAJORS, MID_MAJORS, MORE_COLLEGES, NAIA } from '../data/world';
@@ -235,9 +234,9 @@ export function seasonLine(p: any, season: number, yearsBack: number, st?: Stint
       outsideA = midA - paintA;
     const finishCounts: Record<string, number> = Object.fromEntries(FINISH_TYPES.flatMap(type => finishKeys[type].map(key => [key, 0])));
     const finishShots = (attempts: number, zone: 'rim' | 'paint') => {
-      // No gathers here: AM_OPEN stands for the share of rim looks clear or pressured enough to dunk, and AM_DUNK for
-      // the clear look's ease (sim.ts), so prospects dunk about as often and as well as before the 2026-11-08 change.
-      const mix = finishMix(finisher, zone, { opening: AM_OPEN });
+      // No gathers here: he dunks his usual share of his rim looks (finishing.ts), and AM_DUNK stands for the clear look's
+      // ease (sim.ts).
+      const mix = finishMix(finisher, zone);
       let left = attempts,
         mass = 1,
         made = 0;

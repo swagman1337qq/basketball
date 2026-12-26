@@ -1270,7 +1270,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
         const out = send.reduce((a, p) => a + gm.capHit(p), 0),
           inc = get.reduce((a, p) => a + tradeHit(gm, p), 0), // a trade kicker raises what he counts for his new team
           after = payroll - out + inc;
-        const chk = checkTrade(gm, { ...s, god: false }, s.me, s.tTid, s.tMine, s.tTheirs, s.tkMine, s.tkTheirs),
+        const chk = checkTrade(gm, { ...s, god: false }, s.me, s.tTid, s.tMine, s.tTheirs, s.tkMine, s.tkTheirs, true),
           salOk = chk.ok,
           rosOk = true;
         const any = send.length + get.length + s.tkMine.length + s.tkTheirs.length > 0;

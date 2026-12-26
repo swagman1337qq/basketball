@@ -23,7 +23,8 @@ assert.ok(perim.length > 150);
 const [h30, h70] = [mean(perim, 30, hard), mean(perim, 70, hard)];
 assert.ok(h30 - h70 > 12, `tough jumpers ${h30.toFixed(1)} vs ${h70.toFixed(1)}`);
 assert.ok(mean(perim, 30, t => t.cns) < mean(perim, 70, t => t.cns) - 12);
-assert.ok(mean(perim, 30, t => t.mid) > mean(perim, 70, t => t.mid) + 2);
+// (A sixth more mid-range at least. He also runs less of the offense, which takes some of it away again: tendencies.ts LOAD_TILT.)
+assert.ok(mean(perim, 30, t => t.mid) > mean(perim, 70, t => t.mid) * 1.16);
 assert.ok(mean(perim, 30, t => t.ra) < mean(perim, 70, t => t.ra) - 3);
 
 // A center who can't shoot still doesn't take threes or mid-range jumpers, however low his IQ; he forces paint shots instead.
@@ -34,7 +35,7 @@ assert.ok(mean(bigs, 30, three) < 3, `threes ${mean(bigs, 30, three).toFixed(1)}
 assert.ok(Math.abs(mean(bigs, 30, three) - mean(bigs, 70, three)) < 0.6);
 assert.ok(mean(bigs, 30, t => t.mid) < 6);
 assert.ok(mean(bigs, 30, t => t.mid) - mean(bigs, 70, t => t.mid) < 1.5);
-assert.ok(mean(bigs, 30, t => t.paint) > mean(bigs, 70, t => t.paint) + 4);
+assert.ok(mean(bigs, 30, t => t.paint) > mean(bigs, 70, t => t.paint) * 1.16);
 // Nobody under 35 from three gets the gunner's three-point belief.
 for (const p of P.filter(q => q.r.tp < 35))
   assert.equal(shotSense({ ...p, r: { ...p.r, oiq: 20 }, pers: { alpha: true, heat: true } }).b3, 0);
@@ -55,12 +56,17 @@ assert.equal(senseLine({ ...g, r: { ...g.r, oiq: 30 }, tenLock: true }), '');
 // A ready-made card keeps its authored shot mix: applied now, the AI's refresh lands on it; anchored before shot sense
 // (no tenBase.sense), a lower IQ doesn't move it either.
 const card = PRESET_CARDS[25].card;
-const holder: any = { ...structuredClone(card), id: 951, name: 'Holder', age: 25, grp: 'G', tid: 0, stats: [], amt: 4, exp: 2028 };
+const holder: any = { ...structuredClone(card), id: 951, name: 'Holder', age: card.age, grp: 'G', tid: 0, stats: [], amt: 4, exp: 2028 };
 assert.equal(applyCard(holder, structuredClone(card), {}), '');
 assert.equal(holder.tenBase.sense, 1);
 const zonesOf = (t: any) => ZONE_TEN.map(k => t[k]);
 zonesOf(targetTen(holder, null)).forEach((v, i) => assert.ok(Math.abs(v - zonesOf(holder.tenBase.ten)[i]) < 0.6, `zone ${ZONE_TEN[i]}`));
+// On an older or younger player his part in the offense differs a little, and his shots move with it (LOAD_TILT), not far.
+zonesOf(targetTen({ ...holder, age: card.age + 3 }, null)).forEach((v, i) =>
+  assert.ok(Math.abs(v - zonesOf(holder.tenBase.ten)[i]) < 5, `three years on, zone ${ZONE_TEN[i]}`),
+);
 delete holder.tenBase.sense;
+delete holder.tenBase.load; // nor his part in the offense: an anchor that old has neither
 const before = zonesOf(targetTen(holder, null)),
   lowIq = zonesOf(targetTen({ ...holder, r: { ...holder.r, oiq: 20 } }, null));
 before.forEach((v, i) => assert.ok(Math.abs(v - lowIq[i]) < 1.5, `old anchor ${ZONE_TEN[i]} ${v} → ${lowIq[i]}`));

@@ -13,7 +13,7 @@ import { excludesTrade } from './tradeExclusions';
 // Rules follow HANDOFF.md and the Claude Design prototype; the UI reads a view
 // model built from this state (see ui/viewModel.ts).
 import { darkoUpdate, hollingerU, PER_TEAM_FIELDS } from './advanced';
-import { PRESET_CARDS, refitCarrierFouls, retuneCarriers, upgradePresetCard } from './playerCard';
+import { cardDunkRefit, PRESET_CARDS, refitCarrierFouls, retuneCarriers, upgradePresetCard } from './playerCard';
 import { allStarDay, runAllStar } from './allStar';
 import { placeNamedOwners, stampOwnerBgs } from './owners';
 import {
@@ -73,7 +73,7 @@ import {
   TWO_TRIBES_SHARE,
 } from '../data/heritage';
 import { voteHof } from './hof';
-import { autoTen, effTend, ensureTen, initTendencies, optionRanks, quirkOf, tenTargets } from './tendencies';
+import { autoTen, dunkAsShare, effTend, ensureTen, initTendencies, optionRanks, quirkOf, tenTargets } from './tendencies';
 import {
   decisionOverall,
   blendHeight,
@@ -437,6 +437,10 @@ export interface SaveData {
 // these settle near 117 and 38.
 const DRIFT_PACE = 98.6,
   DRIFT_3 = 0.42;
+// What a league of real players starts with (2026-12-26): their rosters shoot a little better than the norms expect, so the
+// same nudges as everywhere (sim.ts CAL) would leave it over the NBA's percentages. Measured over full first seasons; from
+// its second season on the league corrects itself (leagueDrift).
+const REAL_ADJ = { rim: -0.026, mid: -0.008, c3: -0.012, atb: -0.011 };
 const DRIFT_SHARE = (z: string) => {
   const b = BASE.zone as any,
     three = b.c3.share + b.atb.share;
@@ -522,7 +526,7 @@ export class Game {
     g.db.usgV = 1;
     g.db.ten3 = 1; // shot volume follows the offensive game and role; tendencies are the NBA's shot categories (tendencies.ts)
     g.refreshNorms(g.state);
-    g.db.rimV = 2;
+    g.db.rimV = 3;
     g.db.ftV = 4;
     g.state.intel = scoutTick(g, g.state);
     placeInGLeague(g, g.state, g.state.fa, g.rng(seed + 77)); // unsigned players start the season in the CCP
@@ -1575,6 +1579,29 @@ export class Game {
           rimHgt: nw.rimHgt,
         };
       g.db.rimV = 2;
+    }
+    // 2026-12-26: shooting at the rim (finishing.ts, sim.ts CAL and RIM_SIZE). Dunk shares are read the new way; a league in its
+    // first season starts over from today's level (one of real players had been corrected from a season that wasn't played
+    // here, leagueDrift), and an older one keeps what it has learned, less what every league now gets from CAL.
+    if (g.db.rimV < 3) {
+      Object.values(g.db.P).forEach(p => dunkAsShare(p, cardDunkRefit(p)));
+      const old = g.db.norms;
+      g.refreshNorms(g.state);
+      const nw = g.db.norms;
+      if (old && nw.season <= (g.db.firstSeason ?? 2027)) {
+        if (g.gamesPlayed(g.state)) g.db.driftFrom = nw.season + 1;
+        g.db.norms = { ...old, finish: nw.finish, ...g.leagueDrift(nw.season - 1) };
+      } else if (old) {
+        const less: Record<string, number> = { rim: 0.048, mid: -0.017, c3: 0.002, atb: 0.008 };
+        g.db.norms = {
+          ...old,
+          finish: nw.finish,
+          adj: Object.fromEntries(
+            Object.keys(less).map(z => [z, +Math.max(-0.06, Math.min(0.06, (old.adj?.[z] ?? 0) - less[z])).toFixed(4)]),
+          ),
+        };
+      }
+      g.db.rimV = 3;
     }
     // 2026-10: free throws fall off faster below a 40 rating and the best shooters reach 90%+ (sim.ts curve): re-center the league's free throw norm once.
     if ((g.db.ftV || 0) < 4) {
@@ -3506,12 +3533,23 @@ export class Game {
   // game in a new league, 120 and .377 from three after 27 seasons. So each season also looks at last
   // season's results: how the league shot from each tier and how often it turned the ball over, against
   // the NBA's (BASE), and the correction in use moves most of the way to close the gap (each season
-  // only once). A league in its first season, or one too young to have played one, has none.
+  // only once). A league in its first season has none: the seasons before it weren't played here. (Until 2026-12-26 a new
+  // league of real players was corrected from their real 2025–26 season as if this engine had played it, and lost 3 points at
+  // the rim and 2 from mid-range. A first season played in part like that doesn't count either: db.driftFrom, set on load.)
   leagueDrift(
     season: number,
     prev?: any,
   ): { adj?: Record<string, number>; tovM?: number; paceM?: number; ftM?: number; zoneM?: Record<string, number>; adjFrom?: number } {
     const keep = (p: any) => (p ? { adj: p.adj, tovM: p.tovM, paceM: p.paceM, ftM: p.ftM, zoneM: p.zoneM } : {});
+    if (season < (this.db.driftFrom ?? this.db.firstSeason ?? 2027))
+      return {
+        adj: this.db.real ? { ...REAL_ADJ } : { rim: 0, mid: 0, c3: 0, atb: 0 },
+        tovM: 1,
+        paceM: 1,
+        ftM: 1,
+        zoneM: { rim: 1, mid: 1, c3: 1, atb: 1 },
+        adjFrom: season,
+      };
     if (prev?.adjFrom === season) return { ...keep(prev), adjFrom: season };
     const T: Record<string, number> = {
       rm: 0,
@@ -8197,7 +8235,7 @@ export class Game {
         return a[(s.tTid * 7 + s.day + (s.tTheirs.length + s.tMine.length) * 3) % a.length];
       };
       if (!force) {
-        const chk = checkTrade(this, { ...s, god: false }, s.me, s.tTid, s.tMine, s.tTheirs, s.tkMine, s.tkTheirs);
+        const chk = checkTrade(this, { ...s, god: false }, s.me, s.tTid, s.tMine, s.tTheirs, s.tkMine, s.tkTheirs, true);
         if (!chk.ok) return { tMsg: 'League office: ' + chk.errs.join(' ') };
       }
       if (!ev.ok && !force && !honor && !this.isUser(s, s.tTid))
