@@ -96,13 +96,15 @@ export const realPools = (): PickPool[] => structuredClone(real().pools);
 export const realPickYears = (): number[] => [...real().byYear.keys()].sort();
 
 // The picks of draft `yr` a league doesn't have yet (`have`: the ones it has, by pickKey): the real owners in a league made with
-// the real picks, else each team its own. A first the league took away (pickRules.ts lostPick) is never made.
+// the real picks, else each team its own. A first the league took away (pickRules.ts lostPick) is never made, and one that was
+// traded before its draft joined goes to its new owner (s.movedPicks, realTrades.ts).
 export function newPicks(s: any, isReal: boolean, yr: number, teams: { tid: number }[], have = new Set<string>()): any[] {
   const out: any[] = [],
     push = (a: any) => {
       const k = pickKey(a);
       if (have.has(k) || (a.rd === 1 && lostPick(s, yr, a.orig))) return;
       have.add(k);
+      if (s?.movedPicks?.[a.id] != null) a.owner = s.movedPicks[a.id];
       out.push(a);
     };
   if (isReal) (real().byYear.get(yr) || []).forEach(a => push({ ...a }));

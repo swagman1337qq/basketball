@@ -15,6 +15,7 @@ import type { Game } from './Game';
 import { remainingGuaranteed, stdIds } from './cba';
 import { decisionOverall } from './ratings';
 import { agingLoss, typicalLoss } from './agingOutlook';
+import { heldForTrade } from './realTrades';
 
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const EFFICIENCY_FORM = new WeakMap<
@@ -178,16 +179,17 @@ export function rosterValue(g: Game, s: any, tid: number, p: any, ids: number[],
   v += Math.min(4, mine.filter(r => !theirs.has(r)).length * 2); // a skill the rotation doesn't have
   return v;
 }
-// Who goes: the standard-contract player with the least worth to the team (two-ways aside).
-export function pickCut(g: Game, s: any, tid: number, ids: number[]) {
+// Who goes: the standard-contract player with the least worth to the team (two-ways aside), never one of `keep`.
+export function pickCut(g: Game, s: any, tid: number, ids: number[], keep?: ReadonlySet<number>) {
   const P = g.db.P,
     std = stdIds(g, ids),
+    held = heldForTrade(g, s), // a real trade still to come needs him (realTrades.ts)
     tl = timelineOf(g, s, tid);
   let best: any = null,
     low = Infinity;
   std.forEach(id => {
     const p = P[id];
-    if (!p) return;
+    if (!p || held.has(id) || keep?.has(id)) return;
     const v = rosterValue(g, s, tid, p, std, tl);
     if (v < low) {
       low = v;

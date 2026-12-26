@@ -99,6 +99,7 @@ const SCRIPTS = [
   'realRoster',
   'realEvents',
   'realPicks',
+  'realTrades',
   'realStaff',
   'playerLevels',
   'realDraft',

@@ -20,6 +20,7 @@ import { checkTrade, nums, seasonMax, teamSalary, tradeHolds } from './cba';
 import { expectedByRank } from './lottery';
 import { poolOf, poolTeams, resolvePool, tied, type PickPool } from './pickPools';
 import { protFactor } from './pickRules';
+import { heldForTrade } from './realTrades';
 import { decisionOverall, teamRating } from './ratings';
 import { agingPath } from './agingOutlook';
 import { ovrExact } from './ratings';
@@ -278,10 +279,17 @@ function subsets(xs: any[], k: number): any[][] {
 }
 
 // The players a team may trade now: the searches leave out anyone the league office would stop whoever the partner
-// (cba.ts tradeHolds: traded or signed too recently, a no-trade clause).
+// (cba.ts tradeHolds: traded or signed too recently, a no-trade clause), and whoever is part of a real trade still to come
+// (realTrades.ts).
 const movable = (g: Game, s: any, tid: number): number[] => {
-  const gd = s.god ? { ...s, god: false } : s;
-  return (s.rosters[tid] || []).filter((id: number) => !tradeHolds(g, gd, tid, id).length);
+  const gd = s.god ? { ...s, god: false } : s,
+    held = heldForTrade(g, s);
+  return (s.rosters[tid] || []).filter((id: number) => !held.has(id) && !tradeHolds(g, gd, tid, id).length);
+};
+// The picks a team can throw in: the same.
+const spendable = (g: Game, s: any, tid: number): any[] => {
+  const held = heldForTrade(g, s);
+  return tradablePicks(g, s, tid).filter((a: any) => !held.has(a.id));
 };
 
 export interface TradeIdea {
@@ -346,7 +354,7 @@ function buildPackage(
       .slice(0, 2);
     outP.push(...extra);
   }
-  const outK = tradablePicks(g, s, buyer)
+  const outK = spendable(g, s, buyer)
     .sort(
       wideRequest
         ? (a: any, b: any) => requestValues!.pick(seller, b.id, false) - requestValues!.pick(seller, a.id, false)
@@ -560,7 +568,7 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
     const recv = pick(rebuilders.length && rnd() < 0.75 ? rebuilders : ai.filter(fits)); // rebuilders first
     if (recv == null) return null;
     const gd = { ...s, god: false },
-      sweet = tradablePicks(g, s, dumper)
+      sweet = spendable(g, s, dumper)
         .map((a: any) => a.id)
         .sort(() => rnd() - 0.5)
         .slice(0, 4),
@@ -803,7 +811,7 @@ export function offerToUser(
       .map((id: number) => P[id])
       .filter((p: any) => badContract(g, p))[0];
     if (!bad || teamSalary(g, s, me) + bad.amt > N.TAX - 2) continue;
-    const sweet = tradablePicks(g, s, t)
+    const sweet = spendable(g, s, t)
       .map((a: any) => a.id)
       .slice(0, 4);
     for (const ks of subsets(sweet, 2)) {

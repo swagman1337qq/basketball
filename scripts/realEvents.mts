@@ -1,7 +1,8 @@
 // What the real league did in 2026-27 (engine/realEvents.ts), in leagues with real players: the Clippers' and the Bucks'
 // punishments (their dates, the picks, the fines, Gary Trent Jr.'s contract, the mail that holds the sim, the owner's view of
 // them), a draft with first-round picks missing, and the two teams that join in 2029-30 (`npm run test:league:real` plays
-// that far). Run: npx tsx scripts/realEvents.mts
+// that far). The real trades, which come the same way, have their own test (realTrades.mts).
+// Run: npx tsx scripts/realEvents.mts
 import assert from 'node:assert/strict';
 import { Game } from '../src/engine/Game';
 import { acceptance } from '../src/engine/contracts';
@@ -16,6 +17,7 @@ import { loadRealRoster } from '../src/engine/realRoster';
 import { realOwner } from '../src/engine/realStaff';
 import { SEAT_TID } from '../src/data/realTeams';
 import { mulberry32 } from '../src/engine/rng';
+import { REAL_TRADES } from '../src/data/realTrades';
 
 const real = await loadRealRoster(),
   LAC = SEAT_TID.LAC,
@@ -31,9 +33,10 @@ const league = (tid: number, extra: any = {}): any => {
 const copy = (g: any): any => Game.load(structuredClone(g.toSave()));
 const read = (g: any) => g.setState({ mailRead: g.state.mailSeq || 0, letterUnread: null, letterOpen: null, inOffers: [], dialog: null });
 const mails = (g: any, words: string) => (g.state.mail || []).filter((m: any) => m.title.includes(words));
-// League news you haven't read that holds the sim (a trade offer or an agent's call can be waiting too).
-const holding = (g: any) =>
-  g.state.mail.filter((m: any) => m.league && (m.seq || 0) > (g.state.mailRead || 0) && g.mailNeedsAnswer(g.state, m)).length;
+const news = (g: any) => g.state.mail.filter((m: any) => m.league && m.tag !== 'Trade'); // from the league office
+// The ones you haven't read that hold the sim (a trade offer or an agent's call can be waiting too).
+const holding = (g: any) => news(g).filter((m: any) => (m.seq || 0) > (g.state.mailRead || 0) && g.mailNeedsAnswer(g.state, m)).length;
+const TRADED = REAL_TRADES.map(t => t.id);
 // The drafts for which a team's own first exists, whoever has it (real leagues: many are traded, realPicks.ts).
 const firsts = (g: any, tid: number): number[] => g.state.assets.filter((a: any) => a.rd === 1 && a.orig === tid).map((a: any) => a.yr);
 // The same league as it was before the real traded picks: every team with its own, up to 2031.
@@ -135,9 +138,9 @@ const g0 = league(0);
   await play(g, 103);
   assert.equal(mails(g, 'Seattle')[0].date, 'Feb 2, 2027');
   assert.equal(holding(g), 0);
-  assert.deepEqual(g.state.realDone, ['lac', 'mil', 'horst', 'lv', 'sea']);
+  assert.deepEqual(g.state.realDone, ['lac', ...TRADED, 'mil', 'horst', 'lv', 'sea'], 'in the order they happened');
   await play(g, 104);
-  assert.equal(g.state.mail.filter((m: any) => m.league).length, 5, 'nothing comes twice');
+  assert.equal(news(g).length, 5, 'nothing comes twice');
 }
 
 // ── You run the Bucks ──
@@ -237,10 +240,11 @@ const g0 = league(0);
     cap: { ...st.cap, [LAC]: { ...st.cap[LAC], fines: undefined } },
     assets: st.assets.map((a: any) => (a.id === sold.id ? sold : a)),
     rosters: { ...st.rosters, [MIL]: st.rosters[MIL].filter((id: number) => id !== p.id), 5: [...st.rosters[5], p.id] },
+    tTid: LAC,
     tkTheirs: ['2029-1-' + LAC, '2027-1-' + LAC],
   });
   await play(g, 90);
-  assert.equal(g.state.mail.filter((m: any) => m.league).length, 4, 'what it has passed comes at once');
+  assert.equal(news(g).length, 4, 'what it has passed comes at once');
   assert.deepEqual(g.state.lostFirsts[LAC], [2029, 2031, 2032, 2033, 2034], 'a sold pick stays sold: they give up the next one');
   assert.ok(g.state.assets.some((a: any) => a.id === sold.id && a.owner === 3));
   assert.equal(p.exp, 2030, 'a contract he has with another team stays as it is');

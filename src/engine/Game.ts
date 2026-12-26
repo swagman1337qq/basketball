@@ -7112,11 +7112,11 @@ export class Game {
     box.assets = box.assets.map(k => (x.aK.includes(k.id) ? { ...k, owner: x.b } : x.bK.includes(k.id) ? { ...k, owner: x.a } : k));
     return { day, type: 'Trade', teams: T[x.a].abbr + ' · ' + T[x.b].abbr, pids: [...x.aP, ...x.bP], got: x.bP[0] ?? null, text }; // got: the main player the first team took in (press story)
   }
-  // The trade you're building without picks that no longer exist (the league took them: realEvents.ts).
+  // The trade you're building without picks that are gone: the league took them, or their team traded them (realEvents.ts).
   dropPicks(s: any, assets: any[]) {
-    const has = new Set(assets.map(a => a.id)),
-      left = (ks: string[]) => (ks || []).filter(k => Game.isSwap(k) || has.has(k));
-    return { tkMine: left(s.tkMine), tkTheirs: left(s.tkTheirs) };
+    const at = new Map(assets.map(a => [a.id, a.owner])),
+      left = (ks: string[], tid: number) => (ks || []).filter(k => Game.isSwap(k) || at.get(k) === tid);
+    return { tkMine: left(s.tkMine, s.me), tkTheirs: left(s.tkTheirs, s.tTid) };
   }
   // Every team's picks exist through the trading horizon (God Mode setting; default four drafts ahead), except firsts the
   // league took away (pickRules.ts lostPick). In a league with the real traded picks, a new draft's belong to whoever has them.
@@ -7702,12 +7702,15 @@ export class Game {
     aiStarRequests(this, { ...s, teams, rosters: box.rosters }, day, lgLog); // AI teams' stars ask out too
     const rq = tradeRequestTick(this, { ...s, teams, rosters: box.rosters, games: gameLog }, day, notices);
     notices = rq.notices;
-    // What the real league did by the new date (real players): punishments, expansion votes.
+    // What the real league did by the new date (real players): punishments, trades, expansion votes. An offer to you is off
+    // when something in it is gone.
     const real = realEventsTick(this, { ...s, teams }, day, box, lgLog, notices);
     if (real) {
       notices = real.notices;
-      const has = new Set(box.assets.map(a => a.id));
-      inOffers = inOffers.filter((o: any) => [...o.aK, ...o.bK].every((k: string) => Game.isSwap(k) || has.has(k)));
+      const at = new Map(box.assets.map(a => [a.id, a.owner])),
+        has = (tid: number, ids: number[], ks: string[]) =>
+          ids.every(id => box.rosters[tid]?.includes(id)) && ks.every(k => Game.isSwap(k) || at.get(k) === tid);
+      inOffers = inOffers.filter((o: any) => has(o.a, o.aP, o.aK) && has(o.b, o.bP, o.bK));
     }
     return {
       ...patch,

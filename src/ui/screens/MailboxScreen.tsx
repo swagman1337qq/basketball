@@ -102,6 +102,25 @@ const labeled = (l: string): ReactNode => {
     l
   );
 };
+// A message's lines. "• …" is an item of a list, "Denver gets:" the heading of one.
+const isItem = (l: ReactNode): l is string => typeof l === 'string' && l.startsWith('• '),
+  isHead = (l: ReactNode) => typeof l === 'string' && l.endsWith(' gets:');
+const lineRows = (lines: ReactNode[], lk: (l: ReactNode) => ReactNode) => (
+  <div style={{ fontSize: '13px', lineHeight: 1.5 }}>
+    {lines.map((l, i) =>
+      isItem(l) ? (
+        <div key={i} style={{ display: 'flex', gap: 7 }}>
+          <span aria-hidden="true">•</span>
+          <div style={{ minWidth: 0 }}>{lk(l.slice(2))}</div>
+        </div>
+      ) : (
+        <div key={i} style={{ fontWeight: isHead(l) ? 600 : undefined, marginTop: isHead(l) || (i && isItem(lines[i - 1])) ? 6 : 0 }}>
+          {lk(l)}
+        </div>
+      ),
+    )}
+  </div>
+);
 const when = (d: string, season: number) => {
   const t = Date.parse(d);
   return isFinite(t) ? t : Date.parse('Jul 1, ' + season);
@@ -306,6 +325,7 @@ export function MailboxScreen({ vm }: { vm: VM }) {
     items.push({
       key: 'm' + m.id,
       kind: m.offerId ? 'trade' : m.league ? 'league' : m.move ? 'job' : 'update',
+      tag: m.tag,
       ms: when(m.date, m.season),
       date: m.date,
       title: m.title,
@@ -697,13 +717,7 @@ export function MailboxScreen({ vm }: { vm: VM }) {
                   {cur.status && <b style={{ marginLeft: 'auto', color: cur.status[1] }}>{cur.status[0]}</b>}
                 </div>
                 <div style={{ fontWeight: 600, fontSize: '15px' }}>{lk(cur.title)}</div>
-                {cur.lines.length > 0 && (
-                  <div style={{ fontSize: '13px', lineHeight: 1.5 }}>
-                    {cur.lines.map((l, i) => (
-                      <div key={i}>{lk(l)}</div>
-                    ))}
-                  </div>
-                )}
+                {cur.lines.length > 0 && lineRows(cur.lines, lk)}
                 {profiles(cur)}
                 {actionRow(cur, '12.5px')}
                 {at < list.length - 1 && (
@@ -758,13 +772,7 @@ export function MailboxScreen({ vm }: { vm: VM }) {
               {x.status && <b style={{ marginLeft: 'auto', color: x.status[1] }}>{x.status[0]}</b>}
             </div>
             <div style={{ fontWeight: 600 }}>{lk(x.title)}</div>
-            {x.lines.length > 0 && (
-              <div style={{ fontSize: '13px', lineHeight: 1.5 }}>
-                {x.lines.map((l, i) => (
-                  <div key={i}>{lk(l)}</div>
-                ))}
-              </div>
-            )}
+            {x.lines.length > 0 && lineRows(x.lines, lk)}
             {profiles(x)}
             {actionRow(x)}
           </div>

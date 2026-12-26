@@ -1,12 +1,16 @@
 # What the league did in 2026-27
 
 In a league with real players, the NBA's biggest decisions of the season happen on their real dates. Code:
-`src/engine/realEvents.ts`. Test: `scripts/realEvents.mts`; `npm run test:league:real` plays on until the new teams join.
-Facts as of December 24, 2026.
+`src/engine/realEvents.ts`; the trades are in `src/engine/realTrades.ts` and `src/data/realTrades.ts`. Tests: `scripts/realEvents.mts`
+and `scripts/realTrades.mts`; `npm run test:league:real` plays on until the new teams join. Facts as of December 26, 2026.
 
 | Date | What | In the game |
 | --- | --- | --- |
 | September 2, 2026 | The Clippers are punished for Kawhi Leonard's pay from companies the team did business with | Waiting in the Mailbox on opening night; holds the sim |
+| November 8, 2026 | Nique Clifford is traded to Oklahoma City | That day's Mailbox; holds the sim (so do the other trades) |
+| December 3, 2026 | Dejounte Murray for Jalen Green (Phoenix, New Orleans) | The same |
+| December 11, 2026 | Trey Murphy III for Michael Porter Jr. (Brooklyn, New Orleans) | The same |
+| December 16, 2026 | Aaron Gordon to the Clippers (Denver) | The same |
 | December 19, 2026 | The Bucks are punished for Gary Trent Jr.'s contract | That day's Mailbox; holds the sim |
 | December 22, 2026 | The Bucks fire general manager Jon Horst | That day's Mailbox, unless you run the Bucks |
 | December 22, 2026 | The owners approve a Las Vegas team | That day's Mailbox |
@@ -54,6 +58,34 @@ How the game applies it:
 - God Mode skips the trade ban. Spectator Mode gets everything except the mail.
 - A league started before this update gets what's still ahead of it, plus what it has already passed in 2026-27, on its next
   simulated day.
+
+## Trades
+
+Every trade NBA teams made between opening night and December 26, 2026 (the
+[NBA's list](https://www.nba.com/news/2026-27-nba-trade-tracker)):
+
+| Date | Teams | Trade |
+| --- | --- | --- |
+| [November 8](https://www.nba.com/news/kings-trade-nique-clifford-thunder) | Oklahoma City, Sacramento | Nique Clifford to Oklahoma City for two seconds: Utah's of 2028 and Minnesota's of 2030 |
+| [December 3](https://www.nba.com/news/suns-pelicans-jalen-green-dejounte-murray-trade) | Phoenix, New Orleans | Dejounte Murray and New Orleans's 2033 second to Phoenix for Jalen Green. Left out: Phoenix may swap 2032 seconds, New Orleans got [$3M in cash](https://ny1.com/nyc/all-boroughs/ap-top-news/2026/12/03/suns-acquire-veteran-guard-dejounte-murray-from-pelicans-in-exchange-for-jalen-green-ap-source-says) |
+| [December 11](https://www.nba.com/news/nets-pelicans-michael-porter-jr-trey-murphy-trade) | Brooklyn, New Orleans | Trey Murphy III and Jordan Poole to Brooklyn for Michael Porter Jr., Terance Mann, New York's 2027 first (Brooklyn keeps it in the top 16), the worst of the 2029 firsts of Houston, Dallas and Phoenix, the Lakers' 2027 second and Brooklyn's 2028 second |
+| [December 16](https://www.nba.com/news/nuggets-clippers-aaron-gordon-trade) | Denver, the Clippers | Aaron Gordon, Zeke Nnaji, Cleveland's 2031 first and Sacramento's 2032 second to the Clippers for Rui Hachimura, Derrick Jones Jr. and Kris Dunn |
+
+How the game applies them:
+
+- **Between other teams only.** If you run one of the two teams nothing changes: a mail says what they did in real life, and the sim
+  goes on. The same goes for a trade with a player who isn't with his real team anymore.
+- **Until its date** computer teams keep what a trade needs (`heldForTrade`): they don't trade or waive the players, nor offer the picks
+  that go with them. You can still trade for any of them.
+- **It's a trade like any other:** it's in the records and the league log, the players can't be traded again for 20 days, and the payrolls
+  and trade exceptions follow. All four are legal under the game's own rules. A team left with more than 15 players waives the one it
+  needs least, never one it just got.
+- **The mail** has every player with his contract, every pick by whose it is, both payrolls, and what the game leaves out.
+- **Picks.** One a team has given away since goes as its own of the same draft and round, or else its nearest of that round. So do all of
+  them in leagues without the real picks (started before December 25). A pick of a draft the league hasn't got to yet is in
+  `s.movedPicks` until that draft joins (`realPicks.ts` `newPicks`).
+- **After the trade deadline** (a league already that far) nothing happens. In Spectator Mode the trades happen without the mail.
+- **A new trade** is one more entry in `REAL_TRADES`; the test checks its names and teams.
 
 ## Las Vegas and Seattle
 

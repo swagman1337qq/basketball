@@ -1,19 +1,23 @@
 // What the league really did around the 2026-27 season, in leagues with real players (2026-12-24): the punishments of the
-// Clippers and the Bucks, and the two expansion teams, on their real dates (sources: docs/REAL_EVENTS.md). `openRealEvents`
-// applies what came before opening night when the league is made; `realEventsTick` looks once per simulated day for the rest.
+// Clippers and the Bucks, the trades (realTrades.ts), and the two expansion teams, on their real dates (sources:
+// docs/REAL_EVENTS.md). `openRealEvents` applies what came before opening night when the league is made; `realEventsTick` looks
+// once per simulated day for the rest.
 // s.realDone: the events that have happened. s.lostFirsts: { team: [years] }, first-round picks taken away for good, by the
 // team whose pick it was (pickRules.ts lostPick); s.lostBy: { 'year-team': who had it }, when that's another team.
 // p.barred: { tid, ruled }, a player his team may not trade, nor sign again once the league has ruled (cba.ts barredFrom).
-// cap[tid].fines: league fines (frontOffice.ts financesOf).
+// cap[tid].fines: league fines (frontOffice.ts financesOf). s.movedPicks: { pick id: owner }, traded picks of drafts that haven't
+// joined the league yet (realPicks.ts newPicks).
 // A league from before this update gets what's still ahead of it, and what it has already passed this season.
 import type { Game } from './Game';
 import { money } from './frontOffice';
 import { addNotice, type Notice } from './preFA';
 import { newPicks } from './realPicks';
+import { runRealTrade } from './realTrades';
 import { addTx } from './txlog';
 import { letGo, vacancyOf, withOpening } from './gmMoves';
 import { ownerFields, realGm, type RealOwner } from './realStaff';
 import { SEAT_TID } from '../data/realTeams';
+import { REAL_TRADES } from '../data/realTrades';
 import { FRANCHISES, marketOf } from '../data/franchises';
 import { defaultTeamSpecs, teamStyle } from '../data/world';
 
@@ -23,6 +27,9 @@ interface Ctx {
   lost: Record<number, number[]>; // s.lostFirsts to be
   lostBy: Record<string, number>; // and s.lostBy
   jobs: any; // s.jobs to be: open GM jobs (gmMoves.ts)
+  moved: Record<string, number>; // and s.movedPicks
+  day: number; // the day that was just played
+  lgLog: any[]; // the transactions, newest first
   log: (tid: number | null, text: string, pids?: number[]) => void; // the league's transactions (null: the league itself)
 }
 interface RealEvent {
@@ -233,7 +240,9 @@ const EVENTS: RealEvent[] = [
       };
     },
   },
+  ...REAL_TRADES.map((t): RealEvent => ({ id: t.id, at: t.at, run: (g, x) => runRealTrade(g, t, x) })),
 ];
+const dateOf = (e: RealEvent) => new Date(e.at[0], e.at[1] - 1, e.at[2]).getTime();
 
 // ── The two new teams ──
 const NEW_OWNERS: Record<string, RealOwner> = {
@@ -335,6 +344,9 @@ function happen(g: Game, s: any, box: any, lgLog: any[], day: number, due: RealE
     lost: { ...(s.lostFirsts || {}) },
     lostBy: { ...(s.lostBy || {}) },
     jobs: s.jobs,
+    moved: { ...(s.movedPicks || {}) },
+    day,
+    lgLog,
     log: (tid, text, pids) =>
       lgLog.unshift({ day, type: 'Team', teams: tid == null ? 'League' : s.teams[tid].abbr, ...(pids?.length ? { pids } : {}), text }),
   };
@@ -346,6 +358,7 @@ function happen(g: Game, s: any, box: any, lgLog: any[], day: number, due: RealE
     lostFirsts: x.lost,
     lostBy: x.lostBy,
     ...(x.jobs !== s.jobs ? { jobs: x.jobs } : {}),
+    ...(Object.keys(x.moved).length ? { movedPicks: x.moved } : {}),
     realDone: [...(s.realDone || []), ...due.map(e => e.id)],
     notices,
   };
@@ -365,6 +378,6 @@ export function realEventsTick(g: Game, s: any, day: number, box: any, lgLog: an
   if (!(g.db as any).real || g.Y !== SEASON || done.length === EVENTS.length) return null;
   if (!done.includes('mil')) watchTrent(g, s, box.rosters);
   const now = g.dateOf(day + 1).getTime(),
-    due = EVENTS.filter(e => !done.includes(e.id) && new Date(e.at[0], e.at[1] - 1, e.at[2]).getTime() <= now);
+    due = EVENTS.filter(e => !done.includes(e.id) && dateOf(e) <= now).sort((a, b) => dateOf(a) - dateOf(b));
   return due.length ? happen(g, s, box, lgLog, day, due, notices) : null;
 }

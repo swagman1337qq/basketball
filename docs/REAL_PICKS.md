@@ -15,6 +15,7 @@ as rules, checked twice against it, team by team and draft by draft. Changed or 
 
 - Trades made after opening night are undone, as for the players: the two seconds Sacramento got for Nique Clifford on November 8
   (Utah's of 2028, Minnesota's of 2030) are Oklahoma City's again, and the 2033 second New Orleans gave Phoenix on December 3 is its own.
+  They change hands on those days (`docs/REAL_EVENTS.md`, Trades).
 - Toronto's 2031 and 2033 firsts belong to the Clippers (the Kawhi Leonard trade,
   [ESPN](https://www.espn.com/nba/story/_/id/49228663/sources-raptors-nearing-deal-acquire-leonard-clippers)); the list had no row for them.
 - What Minnesota gave for LaMelo Ball was checked against [theScore](https://www.thescore.com/nba/news/3558211).
