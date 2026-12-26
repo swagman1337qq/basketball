@@ -36,8 +36,7 @@ export type SlGame = { d: number; k: 'g' | 's' | 'c' | 'f'; h: number; a: number
 export const SL_KIND = { g: 'Group game', s: 'Semifinal', c: 'Placement game', f: 'Final' } as const;
 
 // Who can be invited: a free agent 25 or under still on the market.
-export const slEligible = (g: Game, s: any, p: any) =>
-  !!p && !p.retired && (s.fa || []).includes(p.id) && p.age <= 25 && !(p.abroad && p.abroad.clause);
+export const slEligible = (g: Game, s: any, p: any) => !!p && !p.retired && (s.fa || []).includes(p.id) && p.age <= 25;
 export const slOpen = (g: Game, s: any) =>
   (s.phase === 'draft' && (s.picks || []).length > 0 && (s.picks || []).every((x: any) => x.pid)) ||
   s.phase === 'preFA' ||

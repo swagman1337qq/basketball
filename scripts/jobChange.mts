@@ -24,7 +24,7 @@ const check = (when: string) => {
     };
   Object.entries(S().rosters as Record<string, number[]>).forEach(([t, ids]) => ids.forEach(id => put(id, S().teams[+t].abbr)));
   S().fa.forEach((id: number) => put(id, 'free agency'));
-  (S().overseas || []).forEach((id: number) => put(id, 'a club abroad'));
+  (S().overseas || []).forEach((id: number) => put(id, 'overseas'));
   return at;
 };
 // The players a team drafted this June: those who have signed, and how often.

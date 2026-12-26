@@ -3,6 +3,9 @@
 The question: are tactics needed, how useful are the CCP and the overseas players, and does the game have too many features,
 overlapping ones, or too few? **Tested and planned only: nothing here has been changed in the game.**
 
+**Decided since (2026-12-26):** the CCP stays as it is, and the Overseas page is gone: players still leave and come back, but the
+game only says "Overseas". The rest of the plan is open.
+
 ## The short answer
 
 | | Verdict |

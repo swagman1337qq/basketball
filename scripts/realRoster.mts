@@ -13,7 +13,6 @@ import { howAcquired, yearsWithTeam } from '../src/engine/txlog';
 import { BALANCED, loadRealRoster, PAST_FIELDS, REAL_RATINGS, syncPhotos, type RealRoster } from '../src/engine/realRoster';
 import { realTeamSpecs, SEAT } from '../src/data/realTeams';
 import { FRANCHISES } from '../src/data/franchises';
-import { LEAGUES } from '../src/data/leagues';
 import { defaultTeamSpecs } from '../src/data/world';
 import { officialHeadshot, OfficialPortrait, PlainPortrait, RealPortrait } from '../src/engine/PlainPortrait';
 import { POS_GROUP } from '../src/engine/ratings';
@@ -117,8 +116,8 @@ function check(R: RealRoster) {
     }
     if (!h.team) {
       assert(!where.has(p.id), p.name + ' is unsigned');
-      assert.deepEqual(p.abroad && [p.abroad.club, p.abroad.lg, p.abroad.country], h.abroad, p.name + ': his club abroad');
-      assert((h.abroad ? s.overseas : s.fa).includes(p.id), p.name + (h.abroad ? ' plays abroad' : ' is a free agent'));
+      assert.equal(p.abroad, h.abroad && 2026, p.name + ': only that he left after last season');
+      assert((h.abroad ? s.overseas : s.fa).includes(p.id), p.name + (h.abroad ? ' is overseas' : ' is a free agent'));
       continue;
     }
     const c = h.contract!;
@@ -292,16 +291,16 @@ const { g: league, cut: over } = check(F),
   pay = league.state.teams.map((t: any) => teamSalary(league, league.state, t.tid)),
   full = process.argv[2] === 'season';
 assert.equal(over, 0, 'nobody is let go for room');
-// The NBA players who went abroad: at real clubs, in leagues the game knows, with a few made-up players among them.
+// The NBA players who went overseas (overseas.ts), with a few made-up players among them.
 {
   const { overseas, fa } = league.state,
     away = F.players.filter(h => h.abroad),
     fake = (ids: number[]) => ids.filter(id => !league.db.P[id].rl).length;
-  for (const h of away) {
-    const [club, lg, country] = h.abroad!;
-    assert(!h.team && club && (lg === 'EuroLeague' || LEAGUES[country]?.[lg]), h.last + ': ' + club + ' in the ' + lg);
-  }
-  assert(away.length >= 35 && overseas.length === 45 && fake(overseas) === 45 - away.length, 'abroad: real players and a few made up');
+  assert(
+    away.every(h => !h.team),
+    'nobody is on a team and overseas',
+  );
+  assert(away.length >= 35 && overseas.length === 45 && fake(overseas) === 45 - away.length, 'overseas: real players and a few made up');
   const pool = fa.filter((id: number) => !league.db.P[id].gl); // (G League players apart)
   assert(fake(pool) > 0 && fake(pool) < pool.length / 2, 'free agents: mostly real players, a few made up');
   const names = new Set(F.players.map(h => h.first + ' ' + h.last));

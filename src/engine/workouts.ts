@@ -6,7 +6,7 @@
 //    prospects from abroad skips it.
 //  • Workouts: from the lottery until the first pick, you can bring in WO_MAX prospects. A workout halves the error
 //    in your read of his ceiling (potential.ts potView `wo`, Game.potRead), adds a lot of scouting intel (sharper
-//    skill reads and badges, overseas.ts intelF), and gives a report: shooting drills, the doctors' look and the
+//    skill reads and badges, scoutIntel.ts intelF), and gives a report: shooting drills, the doctors' look and the
 //    interview. A prospect projected far above your first pick (or anyone in the first round when you have no
 //    pick) usually won't come: his agent wants him seen by the teams at the top.
 // Nothing here runs during games: the combine is one pass over a class once a year, a workout one click.

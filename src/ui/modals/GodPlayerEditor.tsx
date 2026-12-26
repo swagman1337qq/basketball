@@ -1122,7 +1122,7 @@ function ContractEditor({ vm, p, mut, grid }: { vm: VM; p: any; mut: (f: (p: any
             : fa
               ? 'Free agent'
               : p.abroad
-                ? 'Playing overseas'
+                ? 'Overseas'
                 : p.cls
                   ? 'Draft prospect'
                   : 'Unsigned'}

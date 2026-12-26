@@ -27,8 +27,8 @@ Legend: **Done** is implemented and playable. **Partial** notes what's simplifie
 | Back from a player opened out of a country / draft-class list returns to that list | Done | `pageStack` in `viewModel.ts` |
 | Locker room (team morale): happiness, veteran leaders, winning, troublemakers; affects mood, shooting and growth | Done | `engine/lockerRoom.ts`, Roster header |
 | Mentoring and culture: paired or informal veteran mentors can remove bad traits / pass on good ones; bad rooms breed egos, great rooms team players; all gated by a hidden malleability (God Mode shows it) and rare | Done | `mentorTick()`, Development → Mentoring |
-| Click-to-sort columns (player by last name) on player lists, standings, transactions (date), stats, trade, draft, free agency, shortlist, scouting, overseas, development; college / former club opens a player list | Done | `ui/sortable.tsx` |
-| Player transaction history (drafted, signed / re-signed, traded with everything that came back, waived, expansion draft, sent overseas, retired); traded picks followed to the player they became; AI contenders trade players + firsts for veterans | Done | `engine/txlog.ts`, profile → Transactions |
+| Click-to-sort columns (player by last name) on player lists, standings, transactions (date), stats, trade, draft, free agency, shortlist, scouting, development; college / former club opens a player list | Done | `ui/sortable.tsx` |
+| Player transaction history (drafted, signed / re-signed, traded with everything that came back, waived, expansion draft, went overseas, retired); traded picks followed to the player they became; AI contenders trade players + firsts for veterans | Done | `engine/txlog.ts`, profile → Transactions |
 | New ratings: Acceleration (first step), Layups (split from Dunks), Boxing out (team rebounding without the individual numbers); measured wingspan per player (−6″ to +12″ vs height) that affects contests, blocks, rebounds and steals; new badges (Blow-By, Crafty Finisher, Box-Out Beast, Condor) | Done | `RATING_KEYS`, `sim.ts`, derived on load for old saves |
 | God Mode: hometown (city + country) and pre-NBA team editable; generating a name from a country moves the hometown there; scouting reports label the scout | Done | `GodPlayerEditor` |
 | Awards | Done | Voted by formula in the Basketball GM custom-award format (`data/awardDefs.ts`, evaluated by `formula.ts`): MVP, DPOY, ROY, 6MOY, MIP, Finals MVP, conference-finals MVPs, All-League (3), All-Defensive (2), All-Rookie (2), OPOY, Playmaker, the Jokic advanced-stats award, Glue Guy, LVP, Mr. Perfectly Average, Least Improved, Least Efficient, Worst Defender, plus Coach of the Year. The advanced stats they use (PER, WS/OWS/DWS/WS48, BPM/OBPM/DBPM, VORP, EWA, on/off, USG%, AST%, rebound/steal/block/turnover rates, ORtg/DRtg) come from `advanced.ts`. Edit, import or export the formulas in **Settings → Award formulas**. |
@@ -68,7 +68,7 @@ Legend: **Done** is implemented and playable. **Partial** notes what's simplifie
 |---|---|---|
 | Regional talent pools, tiers 1–4 | Done | `regions()` in `data/world.ts` (tier 4: Angola, Côte d’Ivoire, Jamaica, Venezuela, Uruguay) |
 | Scout specialties; mismatches widen margins | Done | **Scouting** screen; `Game.regFactorK()` |
-| Fuzzy reports with margins that shrink with investment; strengths, weaknesses, intangibles, comparisons | Done | Profile scouting report; intel accumulates monthly (`overseas.ts` `scoutTick()`), focus up to five prospects |
+| Fuzzy reports with margins that shrink with investment; strengths, weaknesses, intangibles, comparisons | Done | Profile scouting report; intel accumulates monthly (`scoutIntel.ts` `scoutTick()`), focus up to five prospects |
 | Verbal draft promises with hidden commitment strength | Done | Promise from a prospect's profile |
 | Draft-night heists: boycott (loyalty) or betrayal (ambition, agent reputation hit) | Done | `Game.aiDraft()` / `heistLoyal()` |
 
@@ -86,10 +86,10 @@ Legend: **Done** is implemented and playable. **Partial** notes what's simplifie
 
 | Point | Status | Where |
 |---|---|---|
-| Overseas redemption arcs (minutes abroad grow confidence and skill) | Done | Release a player overseas from his profile; arc shown in **History** |
-| Overseas market limited to drafted or declared players, with projected translation | Done | **Overseas** screen; `overseas.ts` `translation()` by league strength |
-| Buyout negotiations (out clauses vs negotiated fees, cap hit, assets) | Done | **Overseas → Negotiate buyout**: hidden floor, counters, second-round pick, walk-away |
-| 15-game adjustment period, shortened by minutes and coaching | Done | `adjustGames()`; decays faster with 24+ minutes and a $25M+ Coaching budget |
+| Overseas redemption arcs (minutes abroad grow confidence and skill) | Removed 2026-12-26 | Players go overseas on their own and develop there; the good ones return as free agents (`overseas.ts`) |
+| Overseas market limited to drafted or declared players, with projected translation | Removed 2026-12-26 | The game only says that a player is overseas |
+| Buyout negotiations (out clauses vs negotiated fees, cap hit, assets) | Removed 2026-12-26 | Nobody can be signed there |
+| 15-game adjustment period, shortened by minutes and coaching | Removed 2026-12-26 | |
 
 ## 8. Interface
 

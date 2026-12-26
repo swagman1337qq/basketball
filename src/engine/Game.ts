@@ -120,7 +120,7 @@ import {
   WNG_W_V1,
   wngRating,
 } from './ratings';
-import { ensureIntg, gemTick, rollGem } from './intangibles';
+import { confidenceTick, ensureIntg, gemTick, rollGem } from './intangibles';
 import { runBriefs } from './scoutBrief';
 import { mulberry32 as seeded } from './rng';
 import { mediaPreds } from './media';
@@ -150,7 +150,6 @@ import {
 import {
   agentCallNotice,
   askOf,
-  settleAbroad,
   acceptQualifyingOffers,
   aiFreeAgencyDay,
   lastCall,
@@ -255,7 +254,7 @@ import {
 } from '../data/world';
 import { faceSvg, makeFace } from './faces';
 import { hopelessPicks, hopelessReport, hopelessTid, makeHopeless } from './startRoster';
-import { applyOpeningInjuries, realCaps, realContracts, retieTwoWays, seatReal, type Club, type RealRoster } from './realRoster';
+import { applyOpeningInjuries, realCaps, realContracts, retieTwoWays, seatReal, type RealRoster } from './realRoster';
 import { seatProspects } from './realDraft';
 import { collegeHeadshot, officialHeadshot, realPortrait } from './PlainPortrait';
 import { SEAT_TID, realTeamSpecs } from '../data/realTeams';
@@ -280,14 +279,14 @@ import {
   ownerFavorite,
   teamSales,
 } from './frontOffice';
-import { adjustGames, confidenceTick, leagueStr, scoutTick } from './overseas';
+import { backFromOverseas, goOverseas, MAY_RETURN, overseasForGood, OVERSEAS_MAX, plainOverseas } from './overseas';
+import { scoutTick } from './scoutIntel';
 import { lockerRoom, mentorTick } from './lockerRoom';
 import { addTx, dateOf as txDate, pickUsed, recordTrade } from './txlog';
 import { aiStarRequests, losingYears, requestFactors, tradeRequestTick } from './tradeRequests';
 import { BASE, blankLine, GameSim, zoneSkill, type FourFactors, type GameResult, type ShotEvent, type SimTeam } from './sim';
 import { agingEdge } from './agingOutlook';
 
-const OVERSEAS_MAX = 45; // players abroad the league keeps track of: every summer the best ones stay on the list
 // 2026–27 cap figures ($M). They rise 2% when the league expands, so they live on the save.
 export const CAPS0 = { CAP: 165.0, MINP: 148.5, TAX: 201.0, AP1: 209.0, AP2: 221.7, VMIN: 3.87, MLE: 15.0, MAXC: 57.7 };
 // What a player of a given overall is worth per year at the 2026-27 scale ($M, before the league's
@@ -483,8 +482,7 @@ export class Game {
     g.db.slV = 1; // Summer League keeps no stats on profiles (summerLeague.ts)
     g.db.coachFixV = 1; // nothing to repair in a new league (prune.ts repairGoneCoaches)
     g.db.favV = 1; // the owner's favorite counts benched games, not days (Game.ts simDaySteps)
-    settleAbroad(g, g.state.overseas || [], false);
-    g.db.osV = 1; // players abroad: their price (cbaFlow.ts); their NBA years and draft were set with the world
+    g.db.osV = 2; // players overseas: only that they are (overseas.ts)
     g.db.payOpen = +(
       g.state.teams.reduce((a: number, t: any) => a + teamSalary(g, g.state, t.tid), 0) /
       g.state.teams.length /
@@ -526,7 +524,7 @@ export class Game {
     g.refreshNorms(g.state);
     g.db.rimV = 2;
     g.db.ftV = 4;
-    g.state.intel = scoutTick(g, g.state, g.state.overseas);
+    g.state.intel = scoutTick(g, g.state);
     placeInGLeague(g, g.state, g.state.fa, g.rng(seed + 77)); // unsigned players start the season in the CCP
     ccpNewSeason(g, g.state);
     ccpTopUp(g, g.state, g.state.fa); // the CCP (development league) season
@@ -937,10 +935,7 @@ export class Game {
       });
       g.db.ceilFloorV = 1;
     } // 2026-10-28: no ceiling far below the skill (potential.ts floorCeil)
-    if (!g.db.osV) {
-      settleAbroad(g, g.state.overseas || [], true);
-      g.db.osV = 1;
-    } // 2026-10-28: players abroad (cbaFlow.ts settleAbroad)
+    if ((g.db.osV || 0) < 2) plainOverseas(g); // 2026-12-26: players overseas have no club, stats or price any more (overseas.ts)
     ensureStaff(g); // 2026-11-15: coaches as people, your assistant staff (staff.ts)
     {
       const hl = syncHeadCoaches(g, g.state); // every AI team's head coach; your teams' staffs (coachCareer.ts)
@@ -2222,9 +2217,9 @@ export class Game {
     else
       for (let k = 0; k < 90; k++)
         fa.push(mk(k < 5 ? 54 + rnd() * 6 : k < 25 ? 47 + rnd() * 8 : 38 + rnd() * 12, 22 + Math.floor(rnd() * 13), W_NBA, 0).id);
-    // Players abroad (2026-10-28): a mix, like the real pool. [how many, ages, overall, NBA years, share drafted]
+    // Players overseas (2026-10-28): a mix, like the real pool. [how many, ages, overall, NBA years, share drafted]
     //   flamed out after a season or two · never made an NBA team · had a few chances in their mid-to-late 20s ·
-    //   a year or two in the league, then years abroad · veterans finishing their careers there
+    //   a year or two in the league, then years overseas · veterans finishing their careers there
     const os: any[] = [],
       AB: [number, number, number, number, number, number, number, number][] = [
         [6, 22, 25, 41, 50, 1, 2, 0.7],
@@ -2233,10 +2228,10 @@ export class Game {
         [5, 28, 32, 46, 55, 1, 2, 0.55],
         [6, 32, 35, 44, 53, 3, 10, 0.65],
       ];
-    // With real players (2026-12-24): the NBA players who went abroad, at the clubs they signed with, and a few made-up players of
-    // each kind, no better than they are, for the places left (the pool is cut to OVERSEAS_MAX every summer).
-    (seated?.abroad || []).forEach(([id, club]) => {
-      this.sendAbroad(P[id], rnd, club);
+    // With real players (2026-12-24): the NBA players who went abroad, and a few made-up players of each kind, no better than they
+    // are, for the places left (the pool is cut to OVERSEAS_MAX every summer).
+    (seated?.abroad || []).forEach(id => {
+      P[id].abroad = 2026;
       os.push(id);
     });
     const few = os.length ? Math.max(0, Math.ceil((OVERSEAS_MAX - os.length) / AB.length)) : Infinity;
@@ -2246,7 +2241,7 @@ export class Game {
           p = mk(few < n ? 36 + rnd() * 8 : o0 + rnd() * (o1 - o0), age, W_NBA, 0);
         p.yos0 = y0 + Math.floor(rnd() * (y1 - y0 + 1));
         p.dr = rnd() < dp ? { rd: 2, pick: 1 } : null; // (draft slots are dealt out below)
-        this.sendAbroad(p, rnd);
+        p.abroad = 2026; // the last season before he left (overseas.ts)
         os.push(p.id);
       }
     });
@@ -2986,7 +2981,6 @@ export class Game {
     'promises',
     'agentRep',
     'mleUsed',
-    'buyoutCash',
     'bonusPaid',
     'bonusYear',
     'taxHist',
@@ -3043,7 +3037,6 @@ export class Game {
       promises: {},
       agentRep: 50,
       mleUsed: false,
-      buyoutCash: 0,
       bonusPaid: 0,
       bonusYear: this.Y,
       taxHist: [],
@@ -3260,7 +3253,6 @@ export class Game {
           conf: p.conf,
           alpha: p.pers.alpha,
           touches: p.pers.touches,
-          adj: p.adjust > 0,
           dtd: !!(p.inj && (p.inj.dtd || hurt(p))),
           fat: p.fat || 0,
           protect: !!p.protect,
@@ -4766,50 +4758,23 @@ export class Game {
           .map(k => +k.slice(2));
       const { faNotes, ...out } = openFreeAgency(this, s),
         Pp = this.db.P;
-      // 2026-10-28: players abroad good enough for the NBA come back to its market (about a third of those 49 or better and
-      // 32 or younger, half of those 53+; at most four a summer): free agents like any other, still finding their feet here.
+      // The best players overseas come back to the NBA's market (overseas.ts): free agents like any other.
       {
-        const ov: number[] = ((out as any).overseas || s.overseas || []).slice(),
-          back: number[] = [];
-        ov.filter(id => {
-          const p = Pp[id];
-          return p?.abroad && !p.retired && p.age <= 32 && p.ovr >= 49;
-        })
-          .sort((a, b) => Pp[b].ovr - Pp[a].ovr)
-          .forEach(id => {
-            if (back.length < 4 && Math.random() < (Pp[id].ovr >= 53 ? 0.5 : 0.3)) back.push(id);
-          });
+        const pool: number[] = ((out as any).overseas || s.overseas || []).slice(),
+          back = backFromOverseas(this, s, pool);
         back.forEach(id => {
-          const p = Pp[id],
-            a = p.abroad;
-          p.adjust = adjustGames(p);
-          p.overseasArc = {
-            ...(p.overseasArc || {}),
-            back: Y,
-            club: a.club,
-            lg: a.lg,
-            line: a.pts + ' pts · ' + a.reb + ' reb · ' + a.ast + ' ast',
-            conf: Math.round(p.conf ?? 50),
-          };
-          delete p.abroad;
+          const p = Pp[id];
           p.ask = askOf(this, p);
           p.exp = Y;
           p.birdTid = null;
           p.yrsWith = 0;
-          addTx(this, s, p, { k: 'abroad', text: 'Left ' + a.club + ' for NBA free agency' });
           out.lgLog = [
-            {
-              day: s.day,
-              type: 'Signing',
-              teams: 'FA',
-              pids: [id],
-              text: p.name + ' left ' + a.club + ' (' + a.lg + ') to become an NBA free agent',
-            },
+            { day: s.day, type: 'Signing', teams: 'FA', pids: [id], text: p.name + ' is back from overseas: a free agent' },
             ...out.lgLog,
           ];
         });
         if (back.length) {
-          (out as any).overseas = ov.filter(id => !back.includes(id));
+          (out as any).overseas = pool.filter(id => !back.includes(id));
           out.fa = [...out.fa, ...back];
         }
       }
@@ -4907,11 +4872,7 @@ export class Game {
   stampFA(s, lgLog: any[], oldLen: number) {
     const n = lgLog.length - oldLen;
     if (n <= 0 || s.faStart == null) return lgLog;
-    return lgLog.map((e, i) =>
-      i < n && !e.date && e.day >= s.faStart
-        ? { ...e, date: new Date(this.Y, 5, 30 + e.day - s.faStart).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) }
-        : e,
-    );
+    return lgLog.map((e, i) => (i < n && !e.date && e.day >= s.faStart ? { ...e, date: this.fmtFA(e.day - s.faStart) } : e));
   }
   advanceFA(days) {
     if (this.mailWaiting()) return;
@@ -5393,7 +5354,7 @@ export class Game {
       fa.forEach(id => grow(P[id]));
       (s.overseas || []).forEach(id => {
         if (P[id]?.r && !P[id].retired) grow(P[id]);
-      }); // free agents and players abroad: their summer too
+      }); // free agents and players overseas: their summer too
       // His playing style catches up with his game: the AI sets it to what his new skills and role point to
       // (tendencies.ts autoTen; hand-set tendencies stay). tenPrev keeps last season's for the arrows.
       {
@@ -5443,9 +5404,9 @@ export class Game {
       });
       // About 100 prospects declare each year and 60 are drafted; the best ~45 undrafted players
       // sign as free agents (Exhibit 10s, two-ways, the CCP). The rest go overseas or back to school.
-      // 2026-10-28: five of the undrafted who are 19 or older sign with clubs abroad instead (players raised outside the
-      // US first, then the best): the pool of players abroad keeps going, and some grow into players worth bringing over
-      // in their mid-20s. The oldest players abroad retire.
+      // 2026-10-28: five of the undrafted who are 19 or older go overseas instead (players raised outside the US first, then
+      // the best): the pool there keeps going, and some grow into players who come back in their mid-20s (overseas.ts). The
+      // oldest players overseas retire.
       const undr = d.cls[this.Y].filter(id => !s.picks.some(x => x.pid === id) && P[id]?.r && !P[id].retired);
       const abroadNew = undr
         .filter(id => (P[id].age ?? 0) >= 19)
@@ -5471,7 +5432,7 @@ export class Game {
       });
       abroadNew.forEach(id => {
         Object.assign(P[id], { undrafted: this.Y, cls: 0, dr: null, draft: this.Y, exp: Y + 1, yrsWith: 0, yos0: 0 });
-        this.sendAbroad(P[id]);
+        goOverseas(this, s, P[id]);
       });
       const abroadOut = (s.overseas || []).filter(id => {
         const q = P[id];
@@ -5479,8 +5440,9 @@ export class Game {
       });
       abroadOut.forEach(id => {
         const q = P[id];
-        q.retired = { season: this.Y, age: q.age, tid: -1, why: 'Retired abroad' };
+        q.retired = { season: this.Y, age: q.age, tid: -1, why: 'Retired' };
         delete q.abroad;
+        addTx(this, s, q, { k: 'retire', text: 'Retired at ' + q.age });
       });
       [Y, Y + 1].forEach(yr =>
         (d.cls[yr] || []).forEach(id => {
@@ -5650,7 +5612,7 @@ export class Game {
       });
       // Free agents with no NBA future leave the league.
       // Unsigned free agents with no NBA future leave the league (or retire when they're old).
-      // 2026-10-28: most of the young and prime-age ones sign abroad instead, and some veterans (abroadMove).
+      // 2026-10-28: most of the young and prime-age ones go overseas instead, and some veterans (abroadMove).
       const toAbroad: number[] = [],
         abroadMove = (p: any) => {
           const ch = p.age <= 29 ? 0.85 : p.age <= 32 ? 0.6 : p.age <= 34 ? 0.35 : 0;
@@ -5666,7 +5628,7 @@ export class Game {
         return false;
       });
       // The market holds about 90 players into the season (the NBA's in-season pool of unsigned
-      // veterans and CCP hopefuls); the rest sign abroad or move on.
+      // veterans and CCP hopefuls); the rest go overseas or move on.
       if (box.fa.length > 90) {
         const val = id => P[id].ovr + (P[id].age < 25 ? Math.max(0, P[id].pot - P[id].ovr) * 0.5 : 0) + (P[id].rfa ? 50 : 0);
         const keep = new Set(
@@ -5685,90 +5647,51 @@ export class Game {
         }); // recent contributors remain signable; the pool cap cannot retire them indirectly
         box.fa = box.fa.filter(id => {
           if (keep.has(id)) return true;
+          if (P[id].age < 32) {
+            toAbroad.push(id);
+            return false;
+          }
           if (abroadMove(P[id])) return false;
-          P[id].retired = { season: this.Y, age: P[id].age, tid: -1, why: P[id].age >= 32 ? 'Retired' : 'Left the league (signed abroad)' };
-          addTx(this, s, P[id], { k: 'retire', text: P[id].retired.why + ' at ' + P[id].age });
+          P[id].retired = { season: this.Y, age: P[id].age, tid: -1, why: 'Retired' };
+          addTx(this, s, P[id], { k: 'retire', text: 'Retired at ' + P[id].age });
           return false;
         });
       }
-      // About 45 players abroad at most, so only some of them are followed there: players on your shortlists first, then
-      // the most promising (the youngest, the best); the rest leave the league as before. Past 45, the least promising of
-      // the players already abroad stay over there for good.
+      // Only OVERSEAS_MAX of the players overseas are followed there: players on your shortlists and draftees who'll be free
+      // agents next summer (p.boycott) first, then the most promising (the youngest, the best). The rest, and the least
+      // promising of those already there, are gone for good.
+      const onList = new Set<number>((s.lists || []).flatMap((l: any) => l.ids || []));
       {
-        const onList0 = new Set<number>((s.lists || []).flatMap((l: any) => l.ids || [])),
-          v = (id: number) =>
-            P[id].ovr +
-            (P[id].age < 26 ? Math.max(0, P[id].pot - P[id].ovr) * 0.5 : 0) -
-            Math.max(0, P[id].age - 30) +
-            (onList0.has(id) ? 100 : 0);
-        const room = Math.max(0, 45 - box.overseas.length),
-          go = toAbroad.slice().sort((a, b) => v(b) - v(a)),
-          keepGo = go.slice(0, Math.max(room, go.filter(id => onList0.has(id)).length));
-        go.filter(id => !keepGo.includes(id)).forEach(id => {
-          const p = P[id];
-          p.retired = { season: this.Y, age: p.age, tid: -1, why: 'Left the league (signed abroad)' };
-          addTx(this, s, p, { k: 'retire', text: p.retired.why + ' at ' + p.age });
-        });
-        toAbroad.length = 0;
-        toAbroad.push(...keepGo);
-        toAbroad.forEach(id => {
-          const p = P[id];
-          this.sendAbroad(p);
-          box.overseas.push(id);
-          addTx(this, s, p, { k: 'abroad', text: 'Signed with ' + p.abroad.club + ' (' + p.abroad.lg + ')' });
-          lgA.push({
-            day: s.day,
-            type: 'Signing',
-            teams: 'Abroad',
-            pids: [id],
-            text: p.name + ' signed with ' + p.abroad.club + ' (' + p.abroad.lg + ')',
-          });
+        const v = (id: number) =>
+          P[id].ovr +
+          (P[id].age < 26 ? Math.max(0, P[id].pot - P[id].ovr) * 0.5 : 0) -
+          Math.max(0, P[id].age - 30) +
+          (onList.has(id) || P[id].boycott ? 100 : 0);
+        const go = toAbroad.sort((a, b) => v(b) - v(a)),
+          room = Math.max(0, OVERSEAS_MAX - box.overseas.length, go.filter(id => onList.has(id)).length);
+        go.forEach((id, i) => {
+          if (i < room) {
+            goOverseas(this, s, P[id]);
+            box.overseas.push(id);
+          } else overseasForGood(this, s, P[id]);
+          // (the couple of hundred a summer who never played here leave without a line in the league's log)
+          if (i < room || P[id].stats?.length)
+            lgA.push({ day: s.day, type: 'Release', teams: 'Overseas', pids: [id], text: P[id].name + ' went overseas' });
         });
         if (box.overseas.length > OVERSEAS_MAX) {
-          const keepA = new Set(
-            box.overseas
-              .slice()
-              .sort((a, b) => v(b) - v(a))
-              .slice(0, OVERSEAS_MAX),
-          );
-          box.overseas = box.overseas.filter(id => {
-            if (keepA.has(id)) return true;
-            const q = P[id];
-            q.retired = { season: this.Y, age: q.age, tid: -1, why: 'Stayed abroad' };
-            delete q.abroad;
-            return false;
-          });
+          const byV = box.overseas.slice().sort((a, b) => v(b) - v(a));
+          box.overseas = byV.slice(0, OVERSEAS_MAX);
+          byV.slice(OVERSEAS_MAX).forEach(id => overseasForGood(this, s, P[id], true));
         }
       }
-      settleAbroad(this, box.overseas, false); // a new summer, a new price (cbaFlow.ts overseasAsk)
-      // Players on your shortlists who signed abroad this summer: a note in the Mailbox.
+      // Players on your shortlists who went overseas this summer: a note in the Mailbox.
       {
-        const onList = new Set<number>((s.lists || []).flatMap((l: any) => l.ids || [])),
-          went = [...abroadNew, ...toAbroad].filter(id => onList.has(id) && box.overseas.includes(id));
+        const went = [...abroadNew, ...toAbroad].filter(id => onList.has(id));
         if (went.length)
           abroadNote = {
             tone: 'info',
-            title: (went.length === 1 ? P[went[0]].name + ' signed' : went.length + ' players on your shortlists signed') + ' abroad',
-            lines: went
-              .map(id => {
-                const p = P[id];
-                return (
-                  p.name +
-                  ' (' +
-                  p.pos +
-                  ', ' +
-                  p.age +
-                  ', ' +
-                  p.ovr +
-                  ' overall): ' +
-                  p.abroad.club +
-                  ', ' +
-                  p.abroad.lg +
-                  '. ' +
-                  (p.abroad.clause === 'NBA out clause' ? 'He has an NBA out clause.' : 'His club would want a buyout.')
-                );
-              })
-              .concat(['You can still bring them over from the Overseas screen.']),
+            title: (went.length === 1 ? P[went[0]].name : went.length + ' players on your shortlists') + ' went overseas',
+            lines: [...went.map(id => P[id].name + ' (' + P[id].pos + ', ' + P[id].age + ', ' + P[id].ovr + ' overall)'), MAY_RETURN],
             pids: went,
           };
       }
@@ -5897,13 +5820,13 @@ export class Game {
       this.setState(st => ({ ...(cn.length ? { notices: notify(st, cn) } : {}), ...(hl.length ? { lgLog: [...hl, ...st.lgLog] } : {}) }));
     }
     if (dealNote) this.setState(st => ({ notices: addNotice(st, dealNote) })); // the summer's deals in the Mailbox
-    if (abroadNote) this.setState(st => ({ notices: addNotice(st, abroadNote) })); // shortlisted players who signed abroad
+    if (abroadNote) this.setState(st => ({ notices: addNotice(st, abroadNote) })); // shortlisted players who went overseas
     if (joinNote) this.setState(st => ({ notices: addNotice(st, joinNote) })); // Las Vegas and Seattle (realEvents.ts)
   }
   // Opening night: every club needs 13 players. Short-handed managed clubs sign the best
   // remaining free agents to minimum deals (logged), as the league would require.
   // Mandatory retirement age (Settings): anyone at or past it retires on the spot,
-  // from a roster, free agency or a club abroad.
+  // from a roster, free agency or overseas.
   enforceRetirement() {
     this.setState(s => {
       const lim = s.retireAge;
@@ -5939,7 +5862,7 @@ export class Game {
           return {
             day: s.day,
             type: 'Release',
-            teams: t >= 0 ? s.teams[t].abbr : t === -2 ? 'Abroad' : 'FA',
+            teams: t >= 0 ? s.teams[t].abbr : t === -2 ? 'Overseas' : 'FA',
             pids: [id],
             text: p.name + ' retired at ' + p.age + ': the league’s mandatory retirement age is ' + lim,
           };
@@ -6098,6 +6021,7 @@ export class Game {
   // "Oct 21": one shared formatter and a per-season cache (formatting dates is slow).
   private fmtCache: { k: string; m: Map<number, string> } = { k: '', m: new Map() };
   fmtS(off) {
+    if (this.state?.phase === 'fa' && off >= this.state.faStart) return this.fmtFA(off - this.state.faStart);
     const k = this.Y + '|' + (this.db.midStart ? 1 : 0);
     if (this.fmtCache.k !== k) this.fmtCache = { k, m: new Map() };
     let v = this.fmtCache.m.get(off);
@@ -6106,6 +6030,10 @@ export class Game {
       this.fmtCache.m.set(off, v);
     }
     return v;
+  }
+  // A day of free agency by its own calendar: June 30, then a day per day (the season's day counter runs faster by then).
+  fmtFA(fd: number) {
+    return SHORT_DATE.format(this.faDate(this.state, fd));
   }
   logEntry(st, text) {
     return [{ date: this.fmtS(st.day), day: st.day, text }, ...st.log];
@@ -6389,7 +6317,7 @@ export class Game {
       open = dayNum(new Date(s.phase === 'preseason' ? Y - 1 : Y, 9, 21));
     return until <= open ? 0 : 1 + Math.floor((until - open) / 2.14);
   }
-  // Everyone heals on the calendar (rosters, free agents, players abroad): when his day comes he's back,
+  // Everyone heals on the calendar (rosters, free agents, players overseas): when his day comes he's back,
   // whether or not his team played. Teams in `alive` are still playing (the play-in, the playoffs): their
   // players miss the postseason games before that day; everyone else's games are next season's. Returns who healed.
   healCal(s, rosters = s.rosters, alive?: Set<number>) {
@@ -6502,7 +6430,7 @@ export class Game {
         ? l.games + 'g / ' + d
         : l.games + ' game' + (l.games === 1 ? '' : 's') + ' / ' + d;
   }
-  // Free agents and players abroad heal on the calendar; in season their games left follow the days.
+  // Free agents and players overseas heal on the calendar; in season their games left follow the days.
   healIdle(s) {
     this.healCal(s, s.rosters);
   }
@@ -7106,7 +7034,7 @@ export class Game {
 
   // One random move by an AI-run team: a signing (through a CBA method, within its owner's
   // budget), a like-for-like trade that passes the league office, or a waiver to open a spot.
-  // A month of development for a player without an NBA team (the CCP, abroad): his plan at his pace in
+  // A month of development for a player without an NBA team (the CCP, overseas): his plan at his pace in
   // his environment, like everyone else (no shortcut to his ceiling).
   devIdle(s, p) {
     if (!p?.r || p.frozen || p.retired || p.gone) return;
@@ -7592,16 +7520,9 @@ export class Game {
     }
     this.planCheck(s.teams, teams);
     if (touched.length) this.refreshAverages(touched);
-    touched.forEach(id => {
-      const q = this.db.P[id];
-      if (q.adjust > 0) {
-        const c = this.clubOf(s, this.tidOf(rosters, id));
-        q.adjust = Math.max(0, q.adjust - 1 - (mins[id] >= 24 ? 0.5 : 0) - (c && c.budget.Coaching >= 25 ? 0.25 : 0));
-      }
-    });
     this.fatigueTick(rosters, mins, this.db.calendarV ? 1 / 2.14 : 1);
     this.injTick(rosters, day, s, inj, mins);
-    this.healCal({ ...s, day: this.db.calendarV ? day + 1 : day, rosters }, rosters); // anyone whose day has come (free agents and players abroad too)
+    this.healCal({ ...s, day: this.db.calendarV ? day + 1 : day, rosters }, rosters); // anyone whose day has come (free agents and players overseas too)
     const cbaLog: Record<number, string[]> = {};
     seasonTick(this, s, day, box, lgLog, cbaLog, touched, inj, routineDay);
     yield;
@@ -7622,7 +7543,7 @@ export class Game {
         mnt = mentorTick(this, s, rosters);
       s.managed.forEach(t =>
         addClub(t, c => ({
-          intel: scoutTick(this, c, s.overseas),
+          intel: scoutTick(this, c),
           ...runBriefs(this, s, c, t),
           ...(reps[t] ? { reports: [reps[t], ...(c.reports || [])].slice(0, 6) } : {}),
           ...(mnt[t]
@@ -7631,7 +7552,7 @@ export class Game {
         })),
       );
       Object.entries(mnt).forEach(([t, xs]) => xs.forEach(text => lgLog.unshift({ day, type: 'Team', teams: s.teams[+t].abbr, text })));
-      confidenceTick(this, s, rosters);
+      confidenceTick(this.db.P, rosters, s.overseas);
       {
         const mf = midSeasonFirings(this, { ...s, teams, rosters }, day); // include the games he coached today before handing over
         lgLog.unshift(...mf.log);
@@ -7641,13 +7562,7 @@ export class Game {
       ccpTopUp(this, s, box.fa);
       gLeagueTick(this, box.fa, this.gamesPlayed(s));
       if (s.easy?.tactics) s.managed.forEach(t => addClub(t, c => ({ tactics: bestTactics(this, rosters[t], c.tactics) })));
-      (s.overseas || []).forEach(id => {
-        const q = this.db.P[id];
-        if (q?.abroad) {
-          this.devIdle(s, q);
-          q.abroad.pts = +Math.max(2, 8 + (q.ovr - 44) * 1.1 + 2).toFixed(1);
-        }
-      }); // players abroad develop on their plan (devIdle)
+      (s.overseas || []).forEach(id => this.devIdle(s, this.db.P[id])); // players overseas develop on their plan (devIdle)
     }
     yield;
     // Budget categories on Auto follow the recommendation as the record and revenue move.
@@ -7895,12 +7810,11 @@ export class Game {
           delete pr2[id];
           const text = loyal
             ? p.name +
-              ' refused to report to ' +
+              ' refused to sign with ' +
               T.abbr +
-              ' and will return to ' +
-              p.from.team +
               ', honoring his commitment to ' +
-              s.teams[pt].region
+              s.teams[pt].region +
+              ': he’ll play overseas for a season and be a free agent next summer'
             : p.name + ' signed with ' + T.abbr + ' despite his promise to ' + s.teams[pt].region + '. Agent reputation fell.';
           if (loyal) p.boycott = true;
           setClub(pt, {
@@ -8094,79 +8008,6 @@ export class Game {
       };
     });
   }
-  // A player signs with a club abroad (2026-10-28). Where: a league about his level (overseas.ts leagueStr: a
-  // EuroLeague club for the best, second divisions and smaller leagues for the rest), often at home if his country has
-  // one, and China's CBA is a favourite of former NBA players and veterans (it pays the most). Japan, Australia, Korea,
-  // the Philippines, Puerto Rico and the rest take their share. `at`: the club a real player signed with.
-  sendAbroad(p: any, r: () => number = Math.random, at?: Club) {
-    const CL: Record<string, [string, string][]> = clubs() as any,
-      home = p.raised || p.born,
-      nba = (p.stats || []).length > 0 || (p.yos0 || 0) > 0;
-    const CW: Record<string, number> = {
-      ES: 1.5,
-      TR: 1.4,
-      FR: 1.3,
-      GR: 1.2,
-      IT: 1.2,
-      DE: 1,
-      IL: 0.9,
-      RS: 0.8,
-      LT: 0.7,
-      HR: 0.4,
-      SI: 0.2,
-      ME: 0.2,
-      BA: 0.2,
-      LV: 0.3,
-      GE: 0.2,
-      FI: 0.2,
-      GB: 0.3,
-      AU: 1.5,
-      NZ: 0.3,
-      CN: nba || p.age >= 27 ? 5 : 2,
-      JP: 2.2,
-      KR: 0.9,
-      PH: 0.6,
-      PR: 0.7,
-      TW: 0.5,
-      LB: 0.4,
-      DO: 0.3,
-      BR: 0.3,
-      AR: 0.3,
-      MX: 0.4,
-      VE: 0.3,
-      UY: 0.2,
-      AO: 0.2,
-    };
-    const opts: [string, string, string, number][] = [];
-    Object.keys(CL).forEach(cc =>
-      CL[cc].forEach(([club, lg]) => {
-        const lvl = 20 + 50 * leagueStr(lg),
-          fit = Math.exp(-(((p.ovr - lvl) / 6) ** 2)) + 0.005;
-        opts.push([club, lg, cc, ((CW[cc] ?? 0.2) * (cc === home ? 6 : 1) * fit) / CL[cc].length]);
-      }),
-    );
-    let x = r() * opts.reduce((a, o) => a + o[3], 0),
-      k2 = opts[0];
-    for (const o of opts) {
-      x -= o[3];
-      if (x <= 0) {
-        k2 = o;
-        break;
-      }
-    }
-    if (at) k2 = [...at, 0];
-    const out = r() < 0.45;
-    p.abroad = {
-      club: k2[0],
-      lg: k2[1],
-      country: k2[2],
-      pts: +Math.max(2, 8 + (p.ovr - 44) * 1.1 + r() * 4).toFixed(1),
-      reb: +(2 + p.r.reb / 14 + r() * 2).toFixed(1),
-      ast: +(1 + p.r.pss / 18 + r() * 2).toFixed(1),
-      clause: out ? 'NBA out clause' : 'Buyout',
-      fee: +(out ? 0.3 + r() * 0.7 : 1.5 + r() * 3.5).toFixed(1),
-    };
-  }
   askFor(p, s) {
     const me = s.teams[s.me],
       top = this.seeds(s, me.conf).indexOf(me.tid) < 6,
@@ -8278,25 +8119,6 @@ export class Game {
       const dg = s.dialog;
       if (!dg) return null;
       const p = this.db.P[dg.pid];
-      if (dg.type === 'abroad') {
-        const box = { rosters: { ...s.rosters }, fa: [...s.fa], cap: { ...s.cap } };
-        waivePlayer(this, s, box, s.me, p, 'waive', 0, false);
-        const CL = clubs(),
-          cc0 = ['ES', 'TR', 'GR', 'IT', 'FR', 'DE', 'CN', 'AU'][Math.floor(Math.random() * 8)],
-          k2 = CL[cc0][Math.floor(Math.random() * CL[cc0].length)];
-        p.abroad = { club: k2[0], lg: k2[1], country: cc0, pts: 0, reb: 0, ast: 0, clause: 'NBA out clause', fee: 0.5 };
-        p.redeem = true;
-        addTx(this, s, p, { k: 'abroad', tid: s.me, text: 'Released to play overseas for ' + k2[0] + ' (' + k2[1] + ')' });
-        p.overseasArc = { left: this.Y, from: s.teams[s.me].abbr, ovr: p.ovr, club: k2[0], lg: k2[1] };
-        p.ask = Math.max(2.44, p.amt * 0.7);
-        return {
-          dialog: null,
-          overseas: [p.id, ...(s.overseas || [])],
-          cap: box.cap,
-          rosters: box.rosters,
-          log: this.logEntry(s, 'Released ' + p.name + ' to play for ' + k2[0] + ' (' + k2[1] + ')'),
-        };
-      }
       if (dg.type === 'release') {
         p.ask = Math.max(2.44, p.amt);
         return {

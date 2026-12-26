@@ -36,9 +36,8 @@ export interface RealCaps {
   dead?: [name: string, ...pay: number[]][]; // players waived: what still counts, per season from 2026-27
   tpe?: [from: string, amt: number, made: string][]; // trade exceptions and the day each was made
 }
-export type Club = [club: string, league: string, country: string];
 export interface RealPlayer {
-  team: string | null; // the NBA team's code; null: a free agent, or playing abroad
+  team: string | null; // the NBA team's code; null: a free agent, or playing overseas
   first: string;
   last: string;
   pos: string;
@@ -52,7 +51,7 @@ export interface RealPlayer {
   since: number | null; // the year he joined his team
   with?: number; // the first season of his current stretch with his team (2010: 2009-10)
   contract: RealContract | null;
-  abroad?: Club; // no NBA team, but under contract with a club abroad
+  abroad?: 1; // no NBA team, but under contract overseas
   past?: (number | string)[][]; // his NBA seasons so far: one row per season and team, playoffs apart (PAST_FIELDS)
   wing: number; // wingspan in inches
   // His real playing style (last season's, older ones for few minutes; none: his skills decide): usage rate, his shots by zone
@@ -236,19 +235,14 @@ export function takeIdentity(g: Game, p: any, h: Pick<RealPlayer, 'first' | 'las
   if (h.num != null) p.num = p.numFav = String(h.num);
 }
 
-// Make the file's players and put them on their clubs. Returns the unsigned ones and the ones playing abroad (with their club).
-export function seatReal(
-  g: Game,
-  R: RealRoster,
-  teams: any[],
-  rosters: Record<number, number[]>,
-): { fa: number[]; abroad: [number, Club][] } {
+// Make the file's players and put them on their clubs. Returns the unsigned ones and the ones playing overseas.
+export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<number, number[]>): { fa: number[]; abroad: number[] } {
   const db: any = g.db,
     tidOf: Record<string, number> = {};
   Object.entries(SEAT).forEach(([nba, abbr]) => (tidOf[nba] = teams.findIndex(t => t.abbr === abbr)));
   if (Object.values(tidOf).some(t => t < 0) || teams.length !== 30) throw new Error('Real players need the teams of the 30 NBA cities.');
   const fa: number[] = [],
-    abroad: [number, Club][] = [];
+    abroad: number[] = [];
   teams.forEach(t => {
     rosters[t.tid] = [];
     t.str = 50;
@@ -296,8 +290,7 @@ export function seatReal(
     if (tid != null) p.arrived = { tid, season: first }; // years with the team count from here (txlog.ts yearsWithTeam)
     p.exp = 2027;
     p.rc = tid != null ? h.contract : null; // read by realContracts, then dropped
-    if (tid == null && h.abroad) abroad.push([p.id, h.abroad]);
-    else (tid != null ? rosters[tid] : fa).push(p.id);
+    (tid != null ? rosters[tid] : h.abroad ? abroad : fa).push(p.id);
   });
   syncHabits(db, R);
   teams.forEach(t => rosters[t.tid].sort((a, b) => db.P[b].ovr - db.P[a].ovr));

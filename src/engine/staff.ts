@@ -322,7 +322,7 @@ export function playLine(c: Coach) {
         (p.tier === 3 ? ' (an All-Star)' : p.tier === 2 ? ' (a starter)' : ' (a role player)')
       );
     case 'overseas':
-      return 'Played ' + s(p.yrs) + ' abroad (' + p.where + ')';
+      return 'Played ' + s(p.yrs) + (p.where ? ' abroad (' + p.where + ')' : ' overseas');
     case 'college':
       return 'Played ' + p.yrs + ' year' + (p.yrs === 1 ? '' : 's') + ' at ' + p.where;
     case 'women':

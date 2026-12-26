@@ -14,7 +14,7 @@ trade, exception and hard-cap pages (December 24, 2026). Everything is as of ope
   Knecht, Rafael Castro, Zack Austin, Jonas Aidoo, Carson Cooper, Johni Broome, Richie Saunders, Sean Pedulla, Micah Peavy, Kobe
   Bufkin and Norchad Omier.
 - Waived or moved later, so back on their teams: Tony Bradley and Trey Alexander (Utah), Kevin McCullar Jr. (New York).
-- Playing abroad (`abroad`): 40 players with NBA seasons who signed with foreign clubs, from Hoops Rumors'
+- Overseas (`abroad`): 40 players with NBA seasons who signed with foreign clubs, from Hoops Rumors'
   [list](https://www.hoopsrumors.com/2026/10/nba-free-agents-who-signed-with-overseas-teams-2.html) and club news through
   December 24, 2026. 33 of them, and six free agents (Dwight Powell, waived by Dallas on October 19, Blake Wesley, Riley Minix, Drew
   Peterson, Christian Koloko, Chris Boucher), were added that day: 624 players in all. Players who retired (Russell Westbrook) or whose
@@ -76,13 +76,13 @@ Loading a save never reapplies the list.
 
 | Field               | Meaning                                                                                                                                                                                                         |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `team`              | NBA team code (`src/data/realTeams.ts` says which of the game's teams takes its players); `null` for a free agent or a player abroad. Each team has 14 or 15 players on standard contracts and up to 3 two-ways. |
+| `team`              | NBA team code (`src/data/realTeams.ts` says which of the game's teams takes its players); `null` for a free agent or a player overseas. Each team has 14 or 15 players on standard contracts and up to 3 two-ways. |
 | `pos`, `age`, `hgt` | Required. Position (PG, SG, G, GF, SF, F, PF, FC, C), age on opening night, `[feet, inches]`.                                                                                                                   |
 | `draft`             | Year and overall pick (`pick: null` = undrafted); `null` if unknown.                                                                                                                                            |
 | `yos`, `since`      | NBA seasons before 2026–27; the year he joined his team.                                                                                                                                                        |
 | `with` | The first season of his current stretch with his team (2010: 2009–10), from his career rows, a season missed injured included; 2027 if he's new. Years with the team (YWT), Bird rights and loyalty count from it. Left out for free agents. |
 | `contract` | `type`: `standard`, `rookie`, `min` (signed with the minimum exception, one or two seasons) or `twoWay`. `sal`: dollars for each season from 2026–27, option years included, without bonuses. `opt`: `kind` (`player` or `team`) and the `season` it's for, named by the year it ends (rookies: the next team option). `likely` / `unlikely`: bonuses per season; likely ones count on the cap, unlikely ones only against the aprons and hard caps. `ext`: an extension already signed, with its own `sal` and `opt` (`max`: his share of that season's cap, for a maximum extension). `kick`: trade kicker, a share of his pay. `ntc`: can refuse a trade. Needed for anyone on a team. |
-| `abroad` | `[club, league, country]` for a player under contract abroad: he starts on the Overseas page at that club. His buyout and his numbers there are the game's own. Left out for everyone else. |
+| `abroad` | `1` for a player under contract overseas (the clubs were taken out on 2026-12-26: the game doesn't name them). Left out for everyone else. |
 | `wing` | Wingspan in inches. |
 | `photo` | His photo's file name in `public/faces/` (240×320 WebP), without the ending; left out if there's none. |
 | `r` | Twenty ratings, 1–98, in the order of `REAL_RATINGS` (`realRoster.ts`): strength, speed, burst, leaping, stamina, inside, dunk, layup, free throw, mid-range, three, offensive IQ, defensive IQ, block, steal, dribble, pass, rebound, box out, feel. Height comes from `hgt`. |

@@ -34,7 +34,6 @@ for (const seed of seedsCsv.split(',').map(Number)) {
     Object.assign(p, {
       age: spec.card.age ?? p.age,
       fat: 0,
-      adjust: 0,
       rot: minutes,
       ctype: 'standard',
       dev: false,

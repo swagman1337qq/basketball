@@ -320,7 +320,7 @@ export function faAdvice(g: Game, s: any, tid: number): FaAdvice {
       : p.glT || p.gl?.tid != null
         ? 'playing in the CCP'
         : 'no NBA stats last season';
-  const cands = (s.fa || []).map((id: number) => P[id]).filter((p: any) => p && !p.retired && !(p.abroad && p.abroad.clause === 'Buyout'));
+  const cands = (s.fa || []).map((id: number) => P[id]).filter((p: any) => p && !p.retired);
   const score = (p: any, ask: number) => {
     const imp = Math.max(0, p.ovr - eighth),
       val = Math.max(0.5, Math.min(2, g.fair(p.ovr) / Math.max(0.5, ask))),

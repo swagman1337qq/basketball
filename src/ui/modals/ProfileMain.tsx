@@ -5,6 +5,7 @@ import { fmtChange } from '../../engine/progress';
 import { yosOf } from '../../engine/cba';
 import { BADGE_FLAVOR, homePos, outOfPosition, overallsByJob, TIERS } from '../../engine/ratings';
 import { JOBS, JOBS_OF } from '../../engine/jobs';
+import { isOverseas } from '../../engine/overseas';
 import { knownBadges } from '../../engine/scoutReport';
 import { BadgeChip } from '../BadgeChip';
 import { HoverCard } from '../HoverCard';
@@ -476,9 +477,6 @@ export function ProfileHeader({ vm }: { vm: VM }) {
                 <button className="btn btn-secondary" onClick={pl.release}>
                   Release
                 </button>
-                <button className="btn btn-ghost" onClick={pl.toAbroad} style={{ fontSize: '12px' }}>
-                  Release to play overseas
-                </button>
               </>
             )}
             {pl.isOther && (
@@ -708,7 +706,8 @@ export function ProfileOverview({ vm }: { vm: VM }) {
                           {' '}
                           ·{' '}
                           {q.retired
-                            ? 'retired' + ((vm.ctx.s.hof || []).some(h => h.pid === q.id) ? ', Hall of Fame' : '')
+                            ? (isOverseas(q) ? 'overseas' : 'retired') +
+                              ((vm.ctx.s.hof || []).some(h => h.pid === q.id) ? ', Hall of Fame' : '')
                             : q.pos + ' · ' + q.ovr + ' ovr'}
                         </span>
                       </div>

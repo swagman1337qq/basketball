@@ -28,7 +28,6 @@ const AwardsScreen = lazy(() => import('./screens/AwardsScreen').then(m => ({ de
 import { MyTeamsScreen } from './screens/MyTeamsScreen';
 import { TacticsScreen } from './screens/TacticsScreen';
 import { ScoutingScreen } from './screens/ScoutingScreen';
-import { OverseasScreen } from './screens/OverseasScreen';
 import { DevelopmentScreen } from './screens/DevelopmentScreen';
 import { HierarchyScreen } from './screens/HierarchyScreen';
 import { StaffScreen } from './screens/StaffScreen';
@@ -229,7 +228,6 @@ export function GMView({ vm }: { vm: VM }) {
                     {!!vm.is.teams && <MyTeamsScreen vm={vm} />}
                     {!!vm.is.tactics && <TacticsScreen vm={vm} />}
                     {!!vm.is.scouting && <ScoutingScreen vm={vm} />}
-                    {!!vm.is.overseas && <OverseasScreen vm={vm} />}
                     {!!vm.is.dev && <DevelopmentScreen vm={vm} />}
                     {!!vm.is.hier && <HierarchyScreen vm={vm} />}
                     {!!vm.is.staff && <StaffScreen vm={vm} />}

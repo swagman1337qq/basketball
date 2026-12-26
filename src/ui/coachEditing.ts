@@ -56,7 +56,7 @@ export const coachBioDraft = (g: Game, c: EditableCoach): CoachBioDraft => ({
   age: g.Y - c.born,
   race: c.race,
   nat: c.nat,
-  where: c.play.where || (c.pid != null ? g.db.P[c.pid]?.from?.team : '') || '',
+  where: c.play.where || (c.pid != null && c.play.k !== 'overseas' ? g.db.P[c.pid]?.from?.team : '') || '',
   rep: c.rep,
   years: coachYears(g, c),
   fem: c.fem,

@@ -21,7 +21,8 @@ import { gmLabel, ownerTag, ownerType, realOwner } from '../engine/realStaff';
 import { Game } from '../engine/Game';
 import { baseline, deltas, potChange } from '../engine/progress';
 import { addTx, lastTeam } from '../engine/txlog';
-import { intelF } from '../engine/overseas';
+import { isOverseas } from '../engine/overseas';
+import { intelF } from '../engine/scoutIntel';
 import { badgesOf, setOverall, setRating, setWing, syncOvr, teamRating, wngOf } from '../engine/ratings';
 import { askOffers, shopOffers, tradeBlocked } from '../engine/tradeOffers';
 import { gapsOf, homePos, outOfPosition, overallsByJob, recommendPos } from '../engine/ratings';
@@ -421,7 +422,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     ['draft', 'Draft', 'Management'],
     ['short', 'Shortlist', 'Management'],
     ['scouting', 'Scouting', 'Management'],
-    ['overseas', 'Overseas', 'Management'],
     ['owner', 'Owner', 'Management'],
     ['career', 'Career', 'Management'],
     ...(s.god
@@ -481,7 +481,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     ],
     tactics: ['M3 4h18v16H3z', 'M12 4v16', 'M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4'],
     scouting: ['M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z', 'M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0'],
-    overseas: ['M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0', 'M2 12h20', 'M12 2a15 15 0 0 1 0 20', 'M12 2a15 15 0 0 0 0 20'],
     owner: ['M2 20h20', 'M4 20V9l8-5 8 5v11', 'M9 20v-6h6v6'],
     playoffs: ['M6 9H4.5a2.5 2.5 0 0 1 0-5H6', 'M18 9h1.5a2.5 2.5 0 0 0 0-5H18', 'M4 22h16', 'M18 2H6v7a6 6 0 0 0 12 0V2Z'],
     settings: ['M4 21v-7', 'M4 10V3', 'M12 21v-9', 'M12 8V3', 'M20 21v-5', 'M20 12V3', 'M1 14h6', 'M9 8h6', 'M17 16h6'],
@@ -559,7 +558,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     'ccp',
     'short',
     'scouting',
-    'overseas',
     'owner',
     'career',
     'cards',
@@ -851,7 +849,17 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     ptid = tidOf[pp.id];
   const pk = s.picks.find(x => x.pid === pp.id);
   const status =
-    ptid === s.me && !spect ? 'mine' : ptid === -1 ? 'fa' : ptid === -2 ? 'abroad' : ptid >= 0 ? 'other' : pp.retired ? 'retired' : 'pro';
+    ptid === s.me && !spect
+      ? 'mine'
+      : ptid === -1
+        ? 'fa'
+        : isOverseas(pp)
+          ? 'overseas'
+          : ptid >= 0
+            ? 'other'
+            : pp.retired
+              ? 'retired'
+              : 'pro';
   // The header's line for a player with no team (2026-10-30): retired, a prospect in a class still to come, or just
   // without a team; never "Class of 0".
   const headStatus = () =>
@@ -1039,8 +1047,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     })),
     teamLogo: ptid >= 0 ? logo(ptid, 16) : null,
     teamLabel:
-      ptid === -2
-        ? 'Overseas · ' + pp.abroad.club + ' (' + pp.abroad.lg + ')'
+      status === 'overseas'
+        ? 'Overseas'
         : ptid >= 0
           ? T[ptid].region + ' ' + T[ptid].name
           : ptid === -1
@@ -1080,19 +1088,21 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
           : 'Undrafted in ' + pp.draft + (pp.from.team ? ' – out of ' + fr : '');
       })(),
     contractLine:
-      status === 'retired'
-        ? ((s.hof || []).some(h => h.pid === pp.id) ? 'Hall of Famer · ' : '') +
-          'Retired after the ' +
-          (pp.retired.season - 1) +
-          '–' +
-          String(pp.retired.season).slice(2) +
-          ' season, at ' +
-          pp.retired.age
-        : status === 'fa'
-          ? 'Asking ' + money(gm.askFor(pp, s)) + ' per year through ' + pp.exp + ' · ' + pp.mood.toLowerCase() + ' to sign'
-          : status === 'pro'
-            ? 'Projected #' + d.rank[pp.id] + ' on the ' + pp.cls + ' big board'
-            : money(pp.amt) + ' per year through ' + pp.exp,
+      status === 'overseas' && !pp.retired
+        ? 'Playing overseas'
+        : pp.retired
+          ? ((s.hof || []).some(h => h.pid === pp.id) ? 'Hall of Famer · ' : '') +
+            (status === 'overseas' ? 'Went overseas after the ' : 'Retired after the ') +
+            (pp.retired.season - 1) +
+            '–' +
+            String(pp.retired.season).slice(2) +
+            ' season, at ' +
+            pp.retired.age
+          : status === 'fa'
+            ? 'Asking ' + money(gm.askFor(pp, s)) + ' per year through ' + pp.exp + ' · ' + pp.mood.toLowerCase() + ' to sign'
+            : status === 'pro'
+              ? 'Projected #' + d.rank[pp.id] + ' on the ' + pp.cls + ' big board'
+              : money(pp.amt) + ' per year through ' + pp.exp,
     bgRows: [
       {
         k: 'Health',
@@ -1117,9 +1127,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     ask: money(gm.askFor(pp, s)),
     isMine: status === 'mine',
     isOther: status === 'other' && !spect,
-    isFA: (status === 'fa' || status === 'abroad') && !spect,
-    abroadBtn: status === 'mine',
-    toAbroad: () => gm.setState({ dialog: { type: 'abroad', pid: pp.id } }),
+    isFA: status === 'fa' && !spect,
     jsonLabel: s.showJson ? 'Hide face JSON' : 'Show face JSON',
     faceJson: JSON.stringify(fc, null, 2),
     release: () => gm.setState({ dialog: { type: 'release', pid: pp.id } }),
@@ -2118,11 +2126,14 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
           ...keyed(myNow).map(l => ({ ...l, day: l.day ?? s.day, type: typeOf(l.text), teams: me.abbr, mine: true })),
           ...keyed(lgNow).map(e => ({ ...e, mine: false })),
         ].sort((x, y) => y._k - x._k || x._i - y._i);
+        // The summer's moves, training camp's too, go by free agency's calendar (Game.fmtFA) from the day it opened.
+        const faDay0 = s.lgLog[capIdx[txYi]]?.day,
+          txDate = (x: any) => (x._k < 100000 && x.day >= faDay0 ? gm.fmtFA(x.day - faDay0) : x.date || gm.fmtS(x.day));
         const txRows = allTx
           .filter(x => s.txFilter === 'All' || x.type === s.txFilter)
           .filter(x => txTeam === 'all' || String(x.teams).split(' · ').includes(T[txTeam].abbr))
           .map(x => ({
-            date: x.date || gm.fmtS(x.day),
+            date: txDate(x),
             type: x.type,
             teams: x.teams,
             teamLinks: String(x.teams)
@@ -2164,7 +2175,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       ? T[t].abbr
       : t === -1
         ? 'Free agent'
-        : t === -2
+        : isOverseas(P[id])
           ? 'Overseas'
           : P[id].retired
             ? 'Retired'
@@ -2266,7 +2277,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
         v:
           P[x.pid].name +
           (P[x.pid].retired
-            ? ' (retired' + ((s.hof || []).some(h => h.pid === x.pid) ? ', Hall of Fame' : '') + ')'
+            ? (isOverseas(P[x.pid]) ? ' (overseas' : ' (retired') + ((s.hof || []).some(h => h.pid === x.pid) ? ', Hall of Fame' : '') + ')'
             : tidOf[x.pid] >= 0
               ? ' · ' + T[tidOf[x.pid]].abbr
               : ''),
@@ -2422,8 +2433,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
         ...pBase(id),
         team: teamOf(id),
         openT: openTeam(tidOf[id] ?? -1),
-        money: tidOf[id] === -1 ? 'Asking ' + money(P[id].ask) : P[id].cls && tidOf[id] === undefined ? '—' : money(P[id].amt),
-        moneySort: tidOf[id] === -1 ? P[id].ask : P[id].cls && tidOf[id] === undefined ? null : P[id].amt,
+        money: tidOf[id] === -1 ? 'Asking ' + money(P[id].ask) : tidOf[id] >= 0 ? money(P[id].amt) : '—',
+        moneySort: tidOf[id] === -1 ? P[id].ask : tidOf[id] >= 0 ? P[id].amt : null,
         contractEnd: tidOf[id] >= 0 ? P[id].exp : null,
         remove: e => {
           e.stopPropagation();
@@ -2476,7 +2487,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       ? md.factors.map(([n, v]) => ({ n, v: (v > 0 ? '+' : '') + v, color: v > 0 ? 'var(--gm-good)' : 'var(--gm-bad)' }))
       : [];
     pl.fitNote = 'Happiness is tracked for players on your roster. ' + FIT[m];
-    const live = status !== 'pro' && status !== 'retired',
+    const live = !['pro', 'retired', 'overseas'].includes(status),
       yosP = live ? yosForSeason(gm, pp, contractSeason(gm, s)) : 0,
       N = nums(gm);
     const mx = live
@@ -2515,91 +2526,100 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
         ? T[pp.birdTid].abbr + ' hold ' + BIRD_LABEL[birdOf(pp, pp.birdTid) || 'non'] + ' rights · cap hold ' + money(capHold(gm, s, pp))
         : 'Nobody (he can sign anywhere with cap space or an exception)';
     pl.cRows =
-      status === 'retired'
-        ? [
-            { k: 'Status', v: 'Retired (' + pp.retired.why + ')' },
-            { k: 'Final season', v: pp.retired.season - 1 + '–' + String(pp.retired.season).slice(2) },
-          ]
-        : status === 'pro'
+      status === 'overseas' && !pp.retired
+        ? [{ k: 'Status', v: 'Overseas' }]
+        : pp.retired
           ? [
-              { k: 'Status', v: 'Draft prospect' },
-              { k: 'If drafted in round 1', v: '4-year rookie-scale contract (120% of the scale), team options on years 3 and 4' },
-              { k: 'If drafted in round 2', v: 'Two-way or minimum contract' },
+              {
+                k: 'Status',
+                v: status === 'overseas' ? 'Overseas' : pp.retired.why === 'Retired' ? 'Retired' : 'Retired (' + pp.retired.why + ')',
+              },
+              { k: 'Final season', v: pp.retired.season - 1 + '–' + String(pp.retired.season).slice(2) },
             ]
-          : status === 'fa'
+          : status === 'pro'
             ? [
-                { k: 'Asking', v: money(gm.askFor(pp, s)) + ' per year' },
-                ...(pp.rfa
-                  ? [
-                      {
-                        k: 'Restricted',
-                        v: T[pp.rfa.tid].abbr + ' extended a ' + money(pp.rfa.qo) + ' qualifying offer and can match any offer sheet',
-                      },
-                    ]
-                  : []),
-                { k: 'Bird rights', v: holder },
-                { k: 'Wants', v: m },
-                { k: 'Service', v: yosP + ' season' + (yosP === 1 ? '' : 's') + ' · minimum ' + money(N.min(yosP)) },
-                { k: 'Max salary', v: money(maxSal) + ' (' + mx.tier + ')' },
+                { k: 'Status', v: 'Draft prospect' },
+                { k: 'If drafted in round 1', v: '4-year rookie-scale contract (120% of the scale), team options on years 3 and 4' },
+                { k: 'If drafted in round 2', v: 'Two-way or minimum contract' },
               ]
-            : [
-                {
-                  k: gm.seasonLbl() + ' salary',
-                  v: money(pp.amt) + (gm.capHit(pp) !== pp.amt ? ' · cap hit ' + money(gm.capHit(pp)) : ''),
-                },
-                {
-                  k: 'Contract',
-                  v:
-                    describeContract(gm, pp) +
-                    (pp.signed?.method
-                      ? ' · signed with ' +
-                        (
-                          {
-                            bird: 'Bird rights',
-                            cap: 'cap space',
-                            ntmle: 'the non-taxpayer MLE',
-                            tpmle: 'the taxpayer MLE',
-                            bae: 'the bi-annual',
-                            room: 'the room exception',
-                            min: 'the minimum exception',
-                            twoWay: 'a two-way slot',
-                            ex10: 'an Exhibit 10',
-                            tenDay: 'a 10-day',
-                            hardship: 'the hardship exception',
-                            dpe: 'the DPE',
-                            rookie: 'the rookie scale',
-                            extension: 'an extension',
-                            offer: 'an offer sheet',
-                          } as any
-                        )[pp.signed.method]
-                      : ''),
-                },
-                { k: 'By season', v: sched + (pp.ext ? ' · then extended ' + pp.ext.yrs + ' yrs at ' + money(pp.ext.amt) : '') },
-                ...(pp.ctype === 'twoWay'
-                  ? [{ k: 'Two-way', v: (pp.twoWay?.games || 0) + ' of 50 NBA games used · off the cap · not playoff-eligible' }]
-                  : []),
-                { k: 'Bird rights', v: bird + ' · ' + (pp.yrsWith || 0) + ' season' + (pp.yrsWith === 1 ? '' : 's') + ' with the team' },
-                { k: 'Service', v: yosP + ' season' + (yosP === 1 ? '' : 's') },
-                { k: 'Max salary', v: money(maxSal) + ' (' + mx.tier + ')' },
-                ...(holds.length ? [{ k: 'Trades', v: holds.map(h => h.text).join(' ') }] : []),
-              ];
+            : status === 'fa'
+              ? [
+                  { k: 'Asking', v: money(gm.askFor(pp, s)) + ' per year' },
+                  ...(pp.rfa
+                    ? [
+                        {
+                          k: 'Restricted',
+                          v: T[pp.rfa.tid].abbr + ' extended a ' + money(pp.rfa.qo) + ' qualifying offer and can match any offer sheet',
+                        },
+                      ]
+                    : []),
+                  { k: 'Bird rights', v: holder },
+                  { k: 'Wants', v: m },
+                  { k: 'Service', v: yosP + ' season' + (yosP === 1 ? '' : 's') + ' · minimum ' + money(N.min(yosP)) },
+                  { k: 'Max salary', v: money(maxSal) + ' (' + mx.tier + ')' },
+                ]
+              : [
+                  {
+                    k: gm.seasonLbl() + ' salary',
+                    v: money(pp.amt) + (gm.capHit(pp) !== pp.amt ? ' · cap hit ' + money(gm.capHit(pp)) : ''),
+                  },
+                  {
+                    k: 'Contract',
+                    v:
+                      describeContract(gm, pp) +
+                      (pp.signed?.method
+                        ? ' · signed with ' +
+                          (
+                            {
+                              bird: 'Bird rights',
+                              cap: 'cap space',
+                              ntmle: 'the non-taxpayer MLE',
+                              tpmle: 'the taxpayer MLE',
+                              bae: 'the bi-annual',
+                              room: 'the room exception',
+                              min: 'the minimum exception',
+                              twoWay: 'a two-way slot',
+                              ex10: 'an Exhibit 10',
+                              tenDay: 'a 10-day',
+                              hardship: 'the hardship exception',
+                              dpe: 'the DPE',
+                              rookie: 'the rookie scale',
+                              extension: 'an extension',
+                              offer: 'an offer sheet',
+                            } as any
+                          )[pp.signed.method]
+                        : ''),
+                  },
+                  { k: 'By season', v: sched + (pp.ext ? ' · then extended ' + pp.ext.yrs + ' yrs at ' + money(pp.ext.amt) : '') },
+                  ...(pp.ctype === 'twoWay'
+                    ? [{ k: 'Two-way', v: (pp.twoWay?.games || 0) + ' of 50 NBA games used · off the cap · not playoff-eligible' }]
+                    : []),
+                  { k: 'Bird rights', v: bird + ' · ' + (pp.yrsWith || 0) + ' season' + (pp.yrsWith === 1 ? '' : 's') + ' with the team' },
+                  { k: 'Service', v: yosP + ' season' + (yosP === 1 ? '' : 's') },
+                  { k: 'Max salary', v: money(maxSal) + ' (' + mx.tier + ')' },
+                  ...(holds.length ? [{ k: 'Trades', v: holds.map(h => h.text).join(' ') }] : []),
+                ];
     pl.cStatus =
-      status === 'retired'
-        ? 'Retired.'
-        : status === 'pro'
-          ? 'Not yet drafted.'
-          : status === 'fa'
-            ? pp.rfa
-              ? 'Restricted free agent.'
-              : 'Unrestricted free agent.'
-            : pp.exp === gm.Y && !pp.ext
-              ? (qo
-                  ? 'Restricted free agent in July if you extend his ' +
-                    money(qo) +
-                    ' qualifying offer (decide on the Cap sheet): you could then match any offer sheet.'
-                  : 'Unrestricted free agent in July.') +
-                (status === 'mine' && !easyK(gm) ? ' With ' + bird + ' rights you ' + birdCap + '.' : '')
-              : 'Under contract through ' + (pp.ext ? pp.exp + pp.ext.yrs : pp.exp) + '.';
+      status === 'overseas'
+        ? pp.retired
+          ? 'He left to play overseas.'
+          : 'Playing overseas: no contract here. He may come back as a free agent in a later summer.'
+        : status === 'retired'
+          ? 'Retired.'
+          : status === 'pro'
+            ? 'Not yet drafted.'
+            : status === 'fa'
+              ? pp.rfa
+                ? 'Restricted free agent.'
+                : 'Unrestricted free agent.'
+              : pp.exp === gm.Y && !pp.ext
+                ? (qo
+                    ? 'Restricted free agent in July if you extend his ' +
+                      money(qo) +
+                      ' qualifying offer (decide on the Cap sheet): you could then match any offer sheet.'
+                    : 'Unrestricted free agent in July.') +
+                  (status === 'mine' && !easyK(gm) ? ' With ' + bird + ' rights you ' + birdCap + '.' : '')
+                : 'Under contract through ' + (pp.ext ? pp.exp + pp.ext.yrs : pp.exp) + '.';
     const xw = extWindow(gm, s, pp),
       canExt = status === 'mine' && xw.ok;
     pl.canExt = canExt;
@@ -3326,7 +3346,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     rows: r.rows.map(x => ({ ...x, color: x.up ? 'var(--gm-good)' : 'var(--gm-bad)', open: open(x.id) })),
   }));
   const REG = regions();
-  if (status === 'pro' || status === 'abroad') {
+  if (status === 'pro' || ptid === -2) {
     const fac = gm.regFactor(pp, s),
       yo = Math.max(0, (pp.cls || gm.Y) - gm.Y),
       iF = intelF(s, pp.id),
@@ -3494,12 +3514,12 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
               where:
                 tidOf[id] >= 0
                   ? T[tidOf[id]].abbr
-                  : p.retired
-                    ? 'Retired'
-                    : p.cls && p.cls >= gm.Y
-                      ? 'Class of ' + p.cls
-                      : (s.overseas || []).includes(id)
-                        ? 'Overseas'
+                  : isOverseas(p)
+                    ? 'Overseas'
+                    : p.retired
+                      ? 'Retired'
+                      : p.cls && p.cls >= gm.Y
+                        ? 'Class of ' + p.cls
                         : 'FA',
               why: bp ? bp.why : 'Assigned by you',
               auto: !!bp,
@@ -3519,41 +3539,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     label: s.agentRep >= 65 ? 'Trusted by agents' : s.agentRep >= 40 ? 'Neutral' : 'Agents are wary',
     w: s.agentRep + '%',
   };
-  const ovRows = (visible('overseas') ? s.overseas || [] : [])
-    .map(id => {
-      const p = P[id],
-        a = p.abroad || {};
-      return {
-        ...pBase(id),
-        club: a.club,
-        lg: a.lg,
-        clubC: C[a.country] ? C[a.country].n : '',
-        line: a.pts + ' pts · ' + a.reb + ' reb · ' + a.ast + ' ast',
-        proj: Math.max(25, p.ovr - 3) + '–' + (p.ovr + 3),
-        clause: a.clause,
-        fee: money(a.fee),
-        capHit: a.fee > 0.85 ? money(a.fee - 0.85) + ' counts against the cap' : 'No cap hit',
-        ask: money(gm.askFor(p, s)),
-        ...(() => {
-          const ms = signingMethods(gm, s, s.me, p),
-            ok = ms.filter(m => m.ok);
-          return {
-            how:
-              a.clause === 'Buyout' && !s.god
-                ? 'Buyout first'
-                : s.god
-                  ? 'God Mode'
-                  : ok.length
-                    ? ok[0].label
-                    : ms[0]?.why || 'Can\u2019t fit',
-            cant: !s.god && (a.clause === 'Buyout' || !ok.length),
-          };
-        })(),
-        sign: () => gm.setState({ dialog: { type: 'sign', pid: id } }),
-        drafted: p.dr ? 'Drafted ' + p.draft : 'Undrafted ' + p.draft,
-      };
-    })
-    .sort((x, y) => y.ovr - x.ovr);
   const TAC: any[] = TACTIC_GROUPS.map(g => [g.k, g.label, g.opts.map(o => o.v), g.desc]);
   // Target minutes per player: his own setting, else the default for his slot among healthy players.
   const plan = visible('tactics') ? gm.minutesPlan(s, s.me) : {},
@@ -4333,7 +4318,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     teams: 'My teams',
     tactics: 'Tactics & rotation',
     scouting: 'Global scouting',
-    overseas: 'Overseas market',
     dev: 'Player development',
     hier: 'Team hierarchy',
     analytics: 'Analytics reports',
@@ -4394,7 +4378,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     teams: s.managed.length + ' franchise' + (s.managed.length === 1 ? '' : 's') + ' under your control',
     tactics: 'You are GM and head coach',
     scouting: s.scouts.length + ' scouts · agent reputation ' + s.agentRep,
-    overseas: (s.overseas || []).length + ' players abroad',
     dev: 'Growth is calculated monthly',
     hier: 'Who leads the room, and whom the young players follow',
     analytics: 'Numbers only: your analysts never see ratings',
@@ -4501,14 +4484,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
               gm.setState({ dialog: null });
             },
           }
-        : dg.type !== 'abroad'
-          ? {}
-          : {
-              title: 'Release ' + dp.name + ' to play overseas?',
-              body: 'He joins a club abroad, where heavy minutes can rebuild his game. He stays on the overseas market and can be signed back later. His contract comes off your books (no dead money: the club takes it over).',
-              cta: 'Release overseas',
-              confirm: () => gm.confirmDialog(),
-            };
+        : {};
 
   return {
     ctx: {
@@ -4752,7 +4728,6 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     promisesV,
     noPromises: promisesV.length === 0,
     repV,
-    ovRows,
     tacV,
     natRows,
     resetNat: () => gm.setState({ natW: natDefault() }),

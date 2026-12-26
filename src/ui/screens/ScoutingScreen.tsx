@@ -3,7 +3,7 @@ import type { VM } from '../vm';
 import { byLast, useSort } from '../sortable';
 import { ScoutReportsSection } from './ScoutReportsSection';
 import { BRIEF_AGE, BRIEF_FOCUS, BRIEF_POOL, BRIEF_POS } from '../../engine/scoutBrief';
-import { PERSONAL_MAX } from '../../engine/overseas';
+import { PERSONAL_MAX } from '../../engine/scoutIntel';
 
 export function ScoutingScreen({ vm }: { vm: VM }) {
   const srtR = useSort<any>(vm.scoutRegions || [], {

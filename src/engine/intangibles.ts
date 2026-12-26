@@ -71,3 +71,15 @@ export function gemTick(p: any): number {
 
 export const feelWord = (v: number) =>
   v >= 85 ? 'Elite' : v >= 72 ? 'Great' : v >= 60 ? 'Good' : v >= 45 ? 'Average' : v >= 32 ? 'Limited' : 'Poor';
+
+// Confidence, hidden, 0–100. Heavy minutes and a big role grow it (overseas especially, where he plays a lot); sitting drains it.
+export function confidenceTick(P: Record<number, any>, rosters: Record<string, number[]>, overseas: number[] = []) {
+  Object.values(rosters)
+    .flat()
+    .forEach(id => {
+      const p = P[id],
+        m = p.min || 0;
+      p.conf = cl((p.conf ?? 50) + (m >= 28 ? 2 : m >= 20 ? 1 : m < 8 && p.age >= 22 ? -1.5 : 0) + (p.dev ? 1.5 : 0), 5, 95);
+    });
+  overseas.forEach(id => (P[id].conf = cl((P[id].conf ?? 45) + (P[id].ovr >= 48 ? 4 : 2.5), 5, 95)));
+}

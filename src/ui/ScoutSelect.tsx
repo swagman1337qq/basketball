@@ -1,11 +1,11 @@
 // Pick players in any list, then right-click (or use the bar above the table) to act on them: have one of
 // your scouts follow them personally, or put them on a shortlist. Picking (2026-10-30): click a row, drag
 // across rows, shift-click to take in a range, ctrl/cmd-click to add or drop one; or the checkboxes. Clicks
-// on a name, button or box inside a row keep doing what they did. Used on the Draft board, Free agency,
-// Overseas and the Shortlist.
+// on a name, button or box inside a row keep doing what they did. Used on the Draft board, Free agency and
+// the Shortlist.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { VM } from './vm';
-import { assignScout, PERSONAL_MAX, unassignScout } from '../engine/overseas';
+import { assignScout, PERSONAL_MAX, unassignScout } from '../engine/scoutIntel';
 import { regions } from '../data/world';
 import { muted } from './kit';
 

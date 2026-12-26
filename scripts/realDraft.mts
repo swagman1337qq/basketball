@@ -71,7 +71,7 @@ for (const h of F) {
   );
   h.past?.forEach((a, i) => assert(Math.abs(L[i].disp.pts / L[i].gp - (a[18] as number)) < 0.01 && L[i].gp === a[2], who + ': on record'));
   const now = L.at(-1)!;
-  assert(now.gp > 0 && now.gp <= 33, who + ' plays this season');
+  assert(now.gp > 0 && now.gp <= (h.now ? 33 : 34), who + ' plays this season'); // (the game's own club seasons: 22 to 34 games)
   if (h.now) {
     const d = now.disp,
       avg = [d.min, d.fgm, d.fga, d.tpm, d.tpa, d.ftm, d.fta, d.orb, d.drb, d.ast, d.stl, d.blk, d.tov, d.pf, d.pts].map(v => v / now.gp);

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { VM } from '../vm';
 import { CLASS_MAX, FIRST_BALLOT, HOF_BAR, hofScore, MIN_SEASONS, WAIT } from '../../engine/hof';
+import { isOverseas } from '../../engine/overseas';
 import { Bar, Kicker, Link, muted, ruleH4, Seg, usePaged } from '../kit';
 
 export function HallOfFameScreen({ vm }: { vm: VM }) {
@@ -82,7 +83,9 @@ export function HallOfFameScreen({ vm }: { vm: VM }) {
         <span style={{ ...muted, fontSize: '11px' }}>
           {x.p.pos} ·{' '}
           {x.p.retired
-            ? 'retired ' + x.p.retired.season + (x.p.retired.season + WAIT > gm.Y ? ' · eligible ' + (x.p.retired.season + WAIT) : '')
+            ? (isOverseas(x.p) ? 'overseas since ' : 'retired ') +
+              x.p.retired.season +
+              (x.p.retired.season + WAIT > gm.Y ? ' · eligible ' + (x.p.retired.season + WAIT) : '')
             : 'age ' + x.p.age}
         </span>
       </span>

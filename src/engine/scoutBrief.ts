@@ -4,7 +4,7 @@
 // with a track record all make the read closer to the truth, so a poor scout can chase the wrong
 // players. Intangibles are twice as hard to read as skills.
 import type { Game } from './Game';
-import { PERSONAL_MAX, intelF } from './overseas';
+import { PERSONAL_MAX, intelF } from './scoutIntel';
 import { mulberry32 } from './rng';
 import { ensureIntg } from './intangibles';
 import { draftResearch, prioritizeDraft } from './draftScouting';
@@ -37,7 +37,6 @@ export const BRIEF_FOCUS: [string, string, string][] = [
 export const BRIEF_POOL: [string, string][] = [
   ['draft', 'Next draft class'],
   ['future', 'All three draft classes'],
-  ['overseas', 'Overseas'],
   ['fa', 'Free agents'],
   ['league', 'Other NBA teams'],
   ['any', 'Everywhere'],
@@ -97,11 +96,10 @@ function poolOf(g: Game, s: any, c: any, pool: string, nextDraft = g.Y): number[
   const by: Record<string, () => number[]> = {
     draft: () => cls([Y]),
     future: () => cls([Y, Y + 1, Y + 2]),
-    overseas: () => s.overseas || [],
     fa: () => s.fa || [],
     league: () => league,
   };
-  const ids = pool === 'any' ? [...by.future(), ...by.overseas(), ...by.fa(), ...league] : (by[pool] || by.draft)();
+  const ids = pool === 'any' ? [...by.future(), ...by.fa(), ...league] : (by[pool] || by.draft)();
   return [...new Set(ids)].filter(id => {
     const p = g.db.P[id];
     return p && !p.retired && !p.gone && !mine.has(id);

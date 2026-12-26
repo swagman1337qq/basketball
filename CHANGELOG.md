@@ -2,6 +2,18 @@
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
+## 2026-12-26
+
+### Changed
+- **Players who go overseas are just "Overseas".** Free agents nobody signs and undrafted players still leave to play overseas. The game says so on their profile, in the search and on your shortlists, and no more than that: no clubs, leagues, stats, prices or buyouts. The Overseas page is gone. Nobody can sign a player while he's there, and you can't send one of yours anymore. The good ones come back as free agents in a later summer, when any team can sign them. You still get a mail when a player on your shortlist leaves. Leagues you already started change when you open them. Draft prospects keep their clubs on the draft board.
+- **A prospect who turns down another team to keep his promise to you** plays overseas for one season and is a free agent the next summer. Before, you had to buy him out of his old club.
+- **Players back from overseas play at full strength at once.** They used to shoot worse and lose more balls for about 15 games.
+- **Scouts no longer watch players overseas,** which leaves them more time for the draft prospects in their region. A scout you told to look overseas looks at free agents now.
+
+### Fixed
+- **Wrong dates on the Transactions page.** Moves made at training camp said "Dec 24" in October, and your own summer signings could be weeks off. Leagues you already started show the right dates too.
+- **A retired player's Contract tab** said "Retired (Retired)".
+
 ## 2026-12-25
 
 ### Added

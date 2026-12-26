@@ -1,6 +1,6 @@
 # Basketball Manager
 
-A single-player basketball GM and head-coach sim that runs entirely in your browser. Run one club or any number of the 30 (15 per conference): set the rotation and tactics, trade, sign free agents and overseas players, scout the world and draft, develop young players, and keep your owner happy, season after season, through a play-in, an East/West playoff bracket, awards, and a job market that can fire or hire you.
+A single-player basketball GM and head-coach sim that runs entirely in your browser. Run one club or any number of the 30 (15 per conference): set the rotation and tactics, trade, sign free agents, scout the world and draft, develop young players, and keep your owner happy, season after season, through a play-in, an East/West playoff bracket, awards, and a job market that can fire or hire you.
 
 `docs/FEATURE_MAP.md` is the one-page overview: how the pieces fit, the season loop, every feature area with its screens and code, and a checklist of known issues. `docs/SPEC_STATUS.md` walks through the full feature spec point by point and says where each piece lives.
 
@@ -63,7 +63,8 @@ src/
                          restricted free agency and offer sheets, AI free agency, draftee contracts,
                          10-days/hardship/two-ways/DPE in season, TPEs and trade kickers
   engine/capModel.ts     real salary-cap history and the 500-season cap projection the league follows
-  engine/overseas.ts     league-strength translation, buyouts, confidence, scouting intel
+  engine/overseas.ts     who goes overseas and who comes back as a free agent
+  engine/scoutIntel.ts   what your scouts learn by watching, month after month
   engine/faces.ts        deterministic SVG faces
   engine/rng.ts          seeded mulberry32 RNG (the world seed is saved with the league)
   db/saves.ts            IndexedDB save slots, export/import

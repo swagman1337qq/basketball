@@ -24,7 +24,7 @@ export function RetirementSetting({ vm }: { vm: VM }) {
       <div>
         <div>{on ? 'Mandatory at ' + s.retireAge : 'Off: players retire on their own, usually 35–40'}</div>
         <div style={{ fontSize: '12px', ...muted }}>
-          When on, any player who reaches this age retires immediately, whether he’s on a roster, a free agent or playing abroad. Lowering
+          When on, any player who reaches this age retires immediately, whether he’s on a roster, a free agent or playing overseas. Lowering
           it retires everyone already past it.
         </div>
       </div>

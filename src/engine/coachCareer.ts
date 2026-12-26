@@ -1,6 +1,6 @@
 // Coach careers (2026-11-15, phase 2): where coaches come from and what they've done.
 //  • Retiring players: a quarter of everyone who retires from playing (at random: stars, role players, an injury
-//    retirement at 27, a career spent abroad) becomes a coach. His playing career is his own, linked.
+//    retirement at 27, a career spent overseas) becomes a coach. His playing career is his own, linked.
 //  • Generated careers, seeded by the coach's id: the seasons he played
 //    (college, abroad, the CCP league, the women's league, or the league before this one began) with stat lines,
 //    and the jobs he held before he came into view (high school, college, abroad, the CCP, an NBA bench), with
@@ -11,6 +11,7 @@
 //  • Every AI team has a head coach as a person (a record and a history; who he is doesn't change its games, and
 //    teams don't hire or fire them yet: phase 3). You're the head coach of your teams.
 import type { Game } from './Game';
+import { isOverseas } from './overseas';
 import { mulberry32 } from './rng';
 import { randomName } from '../data/heritage';
 import { pickCollege } from '../data/world';
@@ -28,7 +29,7 @@ const seeded = (c: Coach, salt: number) => mulberry32(((c.id * 2654435761) ^ (sa
 
 // ── Retiring players ────────────────────────────────────────────────────────────────
 export const PLAYER_TO_COACH = 0.25;
-const LEFT_PLAYING = (why: string) => !/signed abroad|Stayed abroad|Deleted/.test(why || '');
+const stoppedPlaying = (p: any) => !isOverseas(p) && !/Deleted/.test(p.retired.why || '');
 // Once a summer: everyone who retired since the last look, a quarter of them into coaching.
 export function coachPipeline(g: Game, s: any): number {
   const d: any = g.db,
@@ -37,7 +38,7 @@ export function coachPipeline(g: Game, s: any): number {
   (Object.values(g.db.P) as any[]).forEach(p => {
     if (!p?.retired || p.coachRoll || p.retired.season < from) return;
     p.coachRoll = 1;
-    if (!LEFT_PLAYING(p.retired.why) || Math.random() >= PLAYER_TO_COACH) return;
+    if (!stoppedPlaying(p) || Math.random() >= PLAYER_TO_COACH) return;
     coachFromPlayer(g, p);
     n++;
   });
@@ -69,10 +70,7 @@ export function coachFromPlayer(g: Game, p: any): Coach {
     since: g.Y,
     coachExpAdj: 0,
     bg: 'Just retired as a player',
-    play:
-      seasons > 0
-        ? { k: 'league', yrs: seasons, tier }
-        : { k: 'overseas', yrs: Math.max(2, p.age - 21), where: p.abroad?.club || p.from?.team || EUROLEAGUE[0] },
+    play: seasons > 0 ? { k: 'league', yrs: seasons, tier } : { k: 'overseas', yrs: Math.max(2, p.age - 21) }, // where isn't on record (overseas.ts)
   });
   c.rep = repOf(g, c);
   preserveCoachCareer(g, g.state, c);
@@ -225,7 +223,7 @@ export function playRows(g: Game, s: any, c: Coach): PlayRow[] {
     );
   }
   const k = c.play.k;
-  if (k === 'none' || k === 'hs' || !c.play.yrs) return [];
+  if (k === 'none' || k === 'hs' || !c.play.yrs || (k === 'overseas' && !c.play.where)) return [];
   const r0 = seeded(c, 3),
     n = c.play.yrs,
     start0 = c.born + (k === 'college' ? 18 : k === 'women' ? 22 : 20 + Math.floor(r0() * 3));
@@ -293,7 +291,7 @@ function teamsFor(g: Game, s: any, c: Coach, k: string, n: number, rnd: () => nu
     k === 'college'
       ? [c.play.where || pickCollege(rnd)]
       : k === 'overseas'
-        ? [c.play.where || EUROLEAGUE[0], ...EUROLEAGUE, ...leaguesIn(c.nat).flatMap(l => l.teams)]
+        ? [c.play.where!, ...EUROLEAGUE, ...leaguesIn(c.nat).flatMap(l => l.teams)]
         : k === 'women'
           ? s.teams.map((t: any) => t.region)
           : k === 'ccp'
@@ -302,7 +300,7 @@ function teamsFor(g: Game, s: any, c: Coach, k: string, n: number, rnd: () => nu
   const out: string[] = [];
   let cur = pool[Math.floor(rnd() * pool.length)],
     left = 2 + Math.floor(rnd() * 4);
-  if (k === 'overseas' && c.play.where) cur = c.play.where;
+  if (k === 'overseas') cur = c.play.where!;
   for (let i = 0; i < n; i++) {
     if (left-- <= 0 && k !== 'college') {
       cur = pool[Math.floor(rnd() * pool.length)];

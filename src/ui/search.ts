@@ -2,6 +2,7 @@
 // ("china", "chinese"), heritage or tribe ("native", "navajo", "mixed"), college or former club, and
 // position; also teams and screens.
 import { heritageLabel } from '../data/heritage';
+import { isOverseas } from '../engine/overseas';
 
 export const fold = (x: string) =>
   String(x || '')
@@ -196,7 +197,7 @@ export function searchAll(o: {
       meta:
         p.pos +
         ' · ' +
-        (p.retired ? 'Retired' : t >= 0 ? T[t].abbr : t === -1 ? 'FA' : t === -2 ? 'Overseas' : p.cls ? 'Class of ' + p.cls : '—') +
+        (isOverseas(p) ? 'Overseas' : p.retired ? 'Retired' : t >= 0 ? T[t].abbr : t === -1 ? 'FA' : p.cls ? 'Class of ' + p.cls : '—') +
         ' · ' +
         p.ovr,
       open: o.open(p.id),

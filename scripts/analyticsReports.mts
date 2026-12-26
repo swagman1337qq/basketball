@@ -33,7 +33,7 @@ assert.equal(
   dept.reduce((t, a) => t + AN_CAP[a.role || 'analyst'], 0),
 );
 
-// Who can be asked about: NBA players (rosters, free agents) and draft prospects; nobody abroad.
+// Who can be asked about: NBA players (rosters, free agents) and draft prospects; nobody overseas.
 const nba = (Object.values(s().rosters).flat() as number[]).filter(id => !s().rosters[me].includes(id)),
   prospect = (Object.values(g.db.cls || {}).flat() as number[]).find(id => anKind(g, s(), P[id]) === 'prospect')!,
   abroad = (s().overseas || [])[0];

@@ -1,11 +1,11 @@
 // Hand-written sections of the player profile: form, morale, home/road splits and the
 // five-zone shooting chart (Overview); bonus checklist and trade value (Contract);
-// the Development and Comparison tabs; and the overseas arc (History).
+// the Development and Comparison tabs.
 import { useState, type ReactNode } from 'react';
 import type { VM } from '../vm';
 import { fmtChange, RNAME, yearByYear } from '../../engine/progress';
 import { incentiveProgress } from '../../engine/frontOffice';
-import { intelF, leagueStr } from '../../engine/overseas';
+import { intelF } from '../../engine/scoutIntel';
 import { convertContract, convOptions } from '../../engine/cbaFlow';
 import { devOutlook } from '../../engine/development';
 import { ceilList, fullCeil, paceLabel, paceOf, potView, scoutSd } from '../../engine/potential';
@@ -376,7 +376,6 @@ export function OverviewExtras({ vm, stack }: { vm: VM; stack?: boolean }) {
               />
             ))}
         </div>
-        {p.adjust > 0 && <Row k="League adjustment" v={Math.ceil(p.adjust) + ' games left'} c={bad} />}
       </section>
       <section>
         <h4 style={ruleH4}>Home / road</h4>
@@ -1005,75 +1004,19 @@ export function HistoryExtras({ vm }: { vm: VM }) {
   return (
     <>
       <InjuryHistory vm={vm} p={p} />
-      <HistoryMore vm={vm} p={p} />
+      <HistoryMore p={p} />
     </>
   );
 }
-function HistoryMore({ vm, p }: { vm: VM; p: any }) {
-  const { money } = vm.ctx;
-  const arc = p.overseasArc,
-    a = p.abroad,
-    L = p.legacy;
-  if (L)
-    return (
-      <section style={{ marginTop: '22px' }}>
-        <h4 style={ruleH4}>Career before the league’s records</h4>
-        <Row k="Seasons" v={L.seasons + ' (retired ' + p.retired.season + ')'} />
-        <Row k="Per game" v={L.pts + ' pts · ' + L.reb + ' reb · ' + L.ast + ' ast'} />
-        {L.allStar > 0 && <Row k="All-Star" v={L.allStar + (L.allStar === 1 ? ' selection' : ' selections')} c={gold} />}
-      </section>
-    );
-  if (!arc && !a && !(p.adjust > 0)) return null;
+function HistoryMore({ p }: { p: any }) {
+  const L = p.legacy;
+  if (!L) return null;
   return (
     <section style={{ marginTop: '22px' }}>
-      <h4 style={ruleH4}>Overseas arc</h4>
-      {arc?.from && <Row k="Left the league" v={arc.left + ' · from ' + arc.from + ' at ' + arc.ovr + ' overall'} />}
-      {a && (
-        <Row
-          k="Now playing"
-          v={
-            a.club +
-            ' (' +
-            a.lg +
-            ', strength ×' +
-            leagueStr(a.lg).toFixed(2) +
-            ') · ' +
-            a.pts +
-            ' pts · ' +
-            a.reb +
-            ' reb · ' +
-            a.ast +
-            ' ast'
-          }
-        />
-      )}
-      {a && <Row k="Contract abroad" v={a.clause + ' · ' + money(a.fee)} />}
-      {arc?.back && (
-        <Row
-          k="Returned"
-          v={
-            arc.back +
-            ' from ' +
-            arc.club +
-            ' (' +
-            arc.line +
-            ')' +
-            (arc.from ? ' · ' + (p.ovr - arc.ovr >= 0 ? '+' : '') + (p.ovr - arc.ovr) + ' overall since leaving' : '')
-          }
-          c={arc.from && p.ovr > arc.ovr ? good : undefined}
-        />
-      )}
-      <Row
-        k="Adjustment status"
-        v={
-          p.adjust > 0
-            ? Math.ceil(p.adjust) + ' games of adjustment left (efficiency and decisions are down)'
-            : arc?.back
-              ? 'Fully adjusted'
-              : 'Not applicable'
-        }
-        c={p.adjust > 0 ? bad : good}
-      />
+      <h4 style={ruleH4}>Career before the league’s records</h4>
+      <Row k="Seasons" v={L.seasons + ' (retired ' + p.retired.season + ')'} />
+      <Row k="Per game" v={L.pts + ' pts · ' + L.reb + ' reb · ' + L.ast + ' ast'} />
+      {L.allStar > 0 && <Row k="All-Star" v={L.allStar + (L.allStar === 1 ? ' selection' : ' selections')} c={gold} />}
     </section>
   );
 }

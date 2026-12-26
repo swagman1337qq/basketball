@@ -1,5 +1,5 @@
 // Hovering a player's name anywhere shows a snapshot of his stats (2026-10-30): this season's (or his last one's) for a
-// player in the league, the latest college or club season for a prospect, his line abroad for a player overseas.
+// player in the league, the latest college or club season for a prospect.
 // One listener for the whole game: a name is anything whose click opens a player (viewModel `open` tags its handler
 // with the player's id, `__pid`), so every screen gets it without its own code. In a table row that opens a player, only
 // his name counts (the text that is his name), not the whole row.
@@ -69,17 +69,6 @@ export function snapshot(g: Game, p: any): Snap {
       x = (classStats(g, c, g.db.cls?.[c] || [], g.state.gv || 0)[p.id] || []).filter((l: any) => l.gp > 0).slice(-1)[0];
     if (x) return { title, sub: sl(x.season) + ' · ' + x.team + ' · ' + x.level, cells: line(x.disp, x.mpg) };
   }
-  // Abroad: the line his club reports.
-  if (p.abroad)
-    return {
-      title,
-      sub: p.abroad.club + ' · ' + p.abroad.lg,
-      cells: [
-        ['PTS', String(p.abroad.pts)],
-        ['REB', String(p.abroad.reb)],
-        ['AST', String(p.abroad.ast)],
-      ],
-    };
   return { title, sub: '', none: 'No games yet.' };
 }
 

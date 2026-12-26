@@ -1,9 +1,8 @@
 // Signing and release dialogs. Signing: every CBA method the team can use for this player
 // (with the reason when one is unavailable), years, first-year salary, options, trade kicker,
 // no-trade clause and incentives, and a live read on whether he'd sign. Every rule applies in God
-// Mode too; God Mode adds Force Sign, which signs him past the salary cap, the roster limit and an
-// overseas buyout clause (you can't play a game over the limit). Release: waive, stretch or
-// buy out, with the dead money each season.
+// Mode too; God Mode adds Force Sign, which signs him past the salary cap and the roster limit (you
+// can't play a game over the limit). Release: waive, stretch or buy out, with the dead money each season.
 import type { VM } from '../vm';
 import {
   BIRD_LABEL,
@@ -137,7 +136,6 @@ function Sign({ vm }: { vm: VM }) {
           {p.pos} · {p.age} · {p.ovr} ovr · {yos} year{yos === 1 ? '' : 's'} of service
           {bird ? ' · you hold ' + BIRD_LABEL[bird] + ' rights' : ''}
           {p.rfa ? ' · restricted FA (' + s.teams[p.rfa.tid].abbr + ' can match)' : ''}
-          {p.abroad ? ' · under contract at ' + p.abroad.club : ''}
         </div>
         {(() => {
           // qualifying offers you still have out: unsigned at camp, they join this roster too
@@ -301,13 +299,6 @@ function Sign({ vm }: { vm: VM }) {
                 fmtMoney((m.hardCap || cs.hardCap) === 'AP1' ? N.AP1 : N.AP2)
               : ''}
           </div>
-          {p.abroad && (
-            <div>
-              His {p.abroad.clause.toLowerCase()} costs {fmtMoney(p.abroad.fee)} in cash
-              {p.abroad.fee > 0.85 ? '; ' + fmtMoney(p.abroad.fee - 0.85) + ' of it counts on your cap this season' : ''}. Expect a 15-game
-              adjustment.
-            </div>
-          )}
           <div style={{ marginTop: '4px', color: !v.ok ? 'var(--gm-bad)' : acc.ok ? 'var(--gm-good)' : 'var(--color-accent-800)' }}>
             {!v.ok ? 'League office: ' + v.why : acc.ok ? p.name + '’s camp: “We have a deal.”' : p.name + '’s camp: “' + acc.why + '”'}
           </div>
@@ -323,7 +314,7 @@ function Sign({ vm }: { vm: VM }) {
             className="btn"
             style={{ ...godFill, marginRight: 'auto' }}
             title={
-              'God Mode: sign him on these terms whatever the salary cap, the roster limit or his overseas club’s buyout clause say (his club gets its asking price), and he accepts.' +
+              'God Mode: sign him on these terms whatever the salary cap or the roster limit say, and he accepts.' +
               (fsOver ? ' Your roster is full: you’ll have to waive or trade someone before your next game.' : '')
             }
             onClick={() => {

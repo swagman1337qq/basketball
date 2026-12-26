@@ -1,5 +1,5 @@
 // Scouting reports on the Scouting screen: every player your staff has a file on (draft
-// prospects, players abroad, your roster, the rest of the league), filterable, with a
+// prospects, your roster, the rest of the league), filterable, with a
 // search to put anyone on the scouting list, and the full report for the one selected.
 import { useState } from 'react';
 import { byLast, useSort } from '../sortable';
@@ -69,7 +69,6 @@ export function ScoutReportsSection({ vm }: { vm: VM }) {
           options={[
             ['all', 'All ' + ids.length],
             ['prospect', 'Draft prospects ' + counts('prospect')],
-            ['overseas', 'Overseas ' + counts('overseas')],
             ['mine', 'My team ' + counts('mine')],
             ['league', 'League ' + counts('league')],
             ['fa', 'Free agents ' + counts('fa')],
@@ -127,8 +126,8 @@ export function ScoutReportsSection({ vm }: { vm: VM }) {
         </span>
       </div>
       <p style={{ ...muted, fontSize: '12px', margin: '0 0 8px' }}>
-        Reports cover draft prospects and players abroad in regions your scouts cover, everyone on your roster and anyone you put on the
-        scouting list (up to 20). Scouts add intel every month: the longer they watch, the tighter the read.
+        Reports cover draft prospects in regions your scouts cover, everyone on your roster and anyone you put on the scouting list (up to
+        20). Scouts add intel every month: the longer they watch, the tighter the read.
       </p>
       <div style={{ maxHeight: 320, overflowY: 'auto', border: '1px solid var(--color-divider)', borderRadius: 'var(--radius-sm)' }}>
         <table className="table" style={{ fontSize: '12.5px' }}>

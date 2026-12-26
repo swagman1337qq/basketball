@@ -211,7 +211,7 @@ export function possessionKind(roll: number, nonShoot: number, tov: number, trip
   const turnoverEnd = nonShoot + tov + extraTov;
   return roll < nonShoot ? 'nsf' : roll < turnoverEnd ? 'tov' : roll < turnoverEnd + trip ? 'trip' : 'fga';
 }
-// Small constant nudges (fatigue, venue and adjustment penalties sit below zero on average);
+// Small constant nudges (fatigue and venue penalties sit below zero on average);
 // found by simulating full seasons against the baselines.
 export const CAL: Record<Zone | 'ft', number> = { rim: 0.007, mid: 0.008, c3: 0.007, atb: 0.005, ft: 0.019 };
 // Defenses key on a lineup of shot-makers and help off one that can't shoot, so part of a lineup's
@@ -705,7 +705,6 @@ export interface SimPlayer {
   selfish?: boolean;
   alpha?: boolean;
   touches?: boolean;
-  adj?: boolean;
   dtd?: boolean;
   fat?: number;
   age?: number;
@@ -1620,8 +1619,7 @@ export class GameSim {
         ? VENUE.k * (p.crowd ? 0.026 : 0.013) * cl(1 - ((p.poise ?? POISE_MID) - POISE_MID) / 60, 0.3, 1.6)
         : 0; // poise steadies him on the road
     const roadDef = awayDef ? VENUE.k * onD.filter(p => C(p).role && !C(p).star).length * 0.002 : 0;
-    const condPen = (p: SimPlayer) =>
-      (p.adj ? 0.03 : 0) + (p.dtd ? 0.03 : 0) + (p.conf == null ? 0 : cl((50 - p.conf) * 0.0004, -0.012, 0.012));
+    const condPen = (p: SimPlayer) => (p.dtd ? 0.03 : 0) + (p.conf == null ? 0 : cl((50 - p.conf) * 0.0004, -0.012, 0.012));
 
     const handleO = avg(onO, p => p.r.drb * 0.45 + p.r.pss * 0.45 + (p.r.acc ?? p.r.drb) * 0.1),
       pressD = avg(onD, p => C(p).defense.perim);
@@ -1763,8 +1761,7 @@ export class GameSim {
     const handler =
       jobTov > 0 && Math.random() * pTov < jobTov ? wpick(onO, p => jobO.o[onO.indexOf(p)]) : wpick(onO, p => turnoverWeight(p, use(p)));
     const r = Math.random();
-    const kind0 =
-      hackT && Math.random() < 0.5 ? 'hack' : possessionKind(r, pNsf, pTov, pTrip, roadPen(handler) + (handler.adj ? 0.015 : 0));
+    const kind0 = hackT && Math.random() < 0.5 ? 'hack' : possessionKind(r, pNsf, pTov, pTrip, roadPen(handler));
     // Defensive three seconds: bigs who don't read the play camp in the lane (about 0.4 a game).
     const p3 = putback ? 0 : 0.0011 * onD.reduce((a, p) => a + (p.grp === 'B' ? Math.exp((52 - p.r.diq) / 12) : 0), 0);
     const kind1 = kind0 === 'fga' && Math.random() < p3 ? 'd3' : kind0;
@@ -2681,7 +2678,6 @@ export class GameSim {
   ) {
     const pct = cl(
       this.ftPct(sh) -
-        (sh.adj ? 0.02 : 0) -
         0.03 * (this.tired(sh) - TIRED0) +
         (this.q >= 4 && this.t < 300 ? 0.0006 * ((sh.poise ?? POISE_MID) - POISE_MID) : 0) +
         (this.q >= 4 && this.t <= 24 && Math.abs(O.pts - D.pts) <= 10 ? LATE.ft : 0),

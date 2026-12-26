@@ -196,7 +196,6 @@ export function evaluateCard(card: any, options: Options = {}) {
           Object.assign(p, {
             age: card.age ?? p.age,
             fat: 0,
-            adjust: 0,
             rot: minutes,
             ctype: 'standard',
             dev: false,

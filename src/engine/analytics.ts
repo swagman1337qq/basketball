@@ -773,7 +773,7 @@ export const hasDept = (g: Game, tid: number) => deptOf(g, tid).length > 0;
 // Three sources: you (the Analytics screen's list, `anList`, or Ask analytics on a profile), your scouts (their
 // scouting list, focus and the players they follow) and your assistant GM (players in trade offers to you, your
 // shortlists, and the draft prospects your scouts rank around your pick). Only active NBA players (on a roster or in
-// free agency) and draft prospects: nobody abroad. Each analyst covers a number of players (`AN_CAP`); your requests
+// free agency) and draft prospects: nobody overseas. Each analyst covers a number of players (`AN_CAP`); your requests
 // come first, then the scouts', then the assistant GM's, and the rest wait. A covered player gets the full report
 // and the sharper read everywhere (`DEEP_SD`).
 export type ReqBy = 'you' | 'scouts' | 'agm';

@@ -12,6 +12,7 @@ import { answerAgentCall, answerOfferSheet, callFits } from '../../engine/cbaFlo
 import { fmtMoney } from '../../engine/capModel';
 import { DAY } from '../../engine/cba';
 import { applyForJob, reputation, resolveInbox } from '../../engine/frontOffice';
+import { isOverseas } from '../../engine/overseas';
 import { jobState, type JobState } from '../../engine/gmMoves';
 import { mailTeamLinks } from '../mailTeamLinks';
 
@@ -19,6 +20,7 @@ type Kind = 'agent' | 'request' | 'trade' | 'owner' | 'job' | 'league' | 'sheet'
 interface Item {
   key: string;
   kind: Kind;
+  tag?: string; // in place of its kind's
   ms: number;
   date: string;
   title: ReactNode;
@@ -53,6 +55,7 @@ const TAG: Record<Kind, string> = {
   retire: 'Retirement',
   update: 'Update',
 };
+const tagOf = (x: { kind: Kind; tag?: string }) => x.tag || TAG[x.kind];
 // Mail search: a message's words as plain text (its kind, date, title, lines, status and the players in it), with
 // accents and case folded, so "garcia" finds "García".
 const fold = (x: string) =>
@@ -71,10 +74,10 @@ const plain = (n: any): string =>
           ? plain(n.props.children)
           : '';
 export const textOfItem = (
-  x: { kind: Kind; date: string; title: ReactNode; lines: ReactNode[]; status?: [string, string]; pids?: number[] },
+  x: { kind: Kind; tag?: string; date: string; title: ReactNode; lines: ReactNode[]; status?: [string, string]; pids?: number[] },
   P: any,
 ) =>
-  [TAG[x.kind], x.date, plain(x.title), ...x.lines.map(plain), x.status?.[0] || '', ...(x.pids || []).map(id => P[id]?.name || '')].join(
+  [tagOf(x), x.date, plain(x.title), ...x.lines.map(plain), x.status?.[0] || '', ...(x.pids || []).map(id => P[id]?.name || '')].join(
     ' \n ',
   );
 // A mail about a GM's job: where it stands (gmMoves.ts jobState), what you can do, and the answer if you applied.
@@ -424,12 +427,13 @@ export function MailboxScreen({ vm }: { vm: VM }) {
     (p.tx || [])
       .slice()
       .reverse()
-      .find((e: any) => e.k === 'retire')?.date || 'Jun ' + p.retired.season;
+      .find((e: any) => e.k === 'retire' || e.k === 'abroad')?.date || 'Jun ' + p.retired.season;
   recent.filter(notable).forEach(p => {
     const yrs = new Set((p.stats || []).filter((r: any) => !r.po).map((r: any) => r.season)).size;
     items.push({
       key: 'r' + p.id,
       kind: 'retire',
+      tag: isOverseas(p) ? 'Overseas' : undefined,
       ms: when(rDate(p), p.retired.season),
       date: rDate(p),
       pids: [p.id],
@@ -438,7 +442,7 @@ export function MailboxScreen({ vm }: { vm: VM }) {
           <Link pid={p.id} onClick={() => open(p.id)}>
             {p.name}
           </Link>{' '}
-          {p.retired.why === 'Retired' ? 'retired' : p.retired.why.toLowerCase()} at {p.retired.age}
+          {p.retired.why === 'Retired' ? 'retired' : isOverseas(p) ? 'went overseas' : p.retired.why.toLowerCase()} at {p.retired.age}
         </>
       ),
       lines: [
@@ -659,7 +663,7 @@ export function MailboxScreen({ vm }: { vm: VM }) {
                     <span style={{ ...muted, flex: '0 0 64px', fontSize: '12px', whiteSpace: 'nowrap', overflow: 'hidden' }} title={x.date}>
                       {shortDate(x.date)}
                     </span>
-                    <span style={{ ...muted, flex: '0 0 92px', fontSize: '11.5px', whiteSpace: 'nowrap' }}>{TAG[x.kind]}</span>
+                    <span style={{ ...muted, flex: '0 0 92px', fontSize: '11.5px', whiteSpace: 'nowrap' }}>{tagOf(x)}</span>
                     <span
                       style={{
                         flex: '1 1 150px',
@@ -687,7 +691,7 @@ export function MailboxScreen({ vm }: { vm: VM }) {
             {cur && (
               <div className="card" style={{ flex: '1 1 380px', minWidth: 0, padding: '14px 16px', gap: 6, position: 'sticky', top: 12 }}>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap', fontSize: '11.5px', ...muted }}>
-                  <span style={{ letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 600 }}>{TAG[cur.kind]}</span>
+                  <span style={{ letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 600 }}>{tagOf(cur)}</span>
                   <span>{cur.date}</span>
                   {cur.isNew && <b style={{ color: 'var(--accent-ink)' }}>New</b>}
                   {cur.status && <b style={{ marginLeft: 'auto', color: cur.status[1] }}>{cur.status[0]}</b>}
@@ -748,7 +752,7 @@ export function MailboxScreen({ vm }: { vm: VM }) {
             style={{ padding: '10px 14px', gap: 4, borderLeft: '3px solid ' + (x.isNew ? 'var(--color-accent)' : 'var(--color-divider)') }}
           >
             <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap', fontSize: '11.5px', ...muted }}>
-              <span style={{ letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 600 }}>{TAG[x.kind]}</span>
+              <span style={{ letterSpacing: '.06em', textTransform: 'uppercase', fontWeight: 600 }}>{tagOf(x)}</span>
               <span>{x.date}</span>
               {x.isNew && <b style={{ color: 'var(--accent-ink)' }}>New</b>}
               {x.status && <b style={{ marginLeft: 'auto', color: x.status[1] }}>{x.status[0]}</b>}

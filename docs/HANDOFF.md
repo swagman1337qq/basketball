@@ -18,7 +18,7 @@ A single-player basketball GM + head-coach sim. The prototype is built as a Desi
 **The user team is `tid 0` (Baltimore Tides).** Many rules assume this. Multi-team control needs this generalized first (see §7).
 
 ### Global state (key fields)
-`screen, phase ('regular'|'playoffs'|'lottery'|'draft'|'fa'|'preseason'), season (ending year; starts 2027), day, teams[] (w,l,hw,hl,rw,rl,seq,str,mkt,owner,arch,gm), rosters{tid:[pid]} (index order = rotation; first 5 start), fa[], overseas[], assets[] (draft picks {id,yr,rd,orig,owner}), picks[] (current draft order {n,orig,pid}), pi (pick index), results[], log[] (user moves), lgLog[] (league moves), po (playoff rounds), playinRes, history[], budget{Coaching,Health,Facilities,Scouting,Tickets}, tactics{pace,off,def,clutch}, train{pid:focus}, reports[], scouts[], promises{pid:{n,str}}, agentRep, natW{country:weight}, lists[] (shortlist categories), taxHist[], mleUsed, buyoutCash, god, expansion/expanded, theme, modal/pid/ptab, teamModal, listModal, dialog`.
+`screen, phase ('regular'|'playoffs'|'lottery'|'draft'|'fa'|'preseason'), season (ending year; starts 2027), day, teams[] (w,l,hw,hl,rw,rl,seq,str,mkt,owner,arch,gm), rosters{tid:[pid]} (index order = rotation; first 5 start), fa[], overseas[], assets[] (draft picks {id,yr,rd,orig,owner}), picks[] (current draft order {n,orig,pid}), pi (pick index), results[], log[] (user moves), lgLog[] (league moves), po (playoff rounds), playinRes, history[], budget{Coaching,Health,Facilities,Scouting,Tickets}, tactics{pace,off,def,clutch}, train{pid:focus}, reports[], scouts[], promises{pid:{n,str}}, agentRep, natW{country:weight}, lists[] (shortlist categories), taxHist[], mleUsed, god, expansion/expanded, theme, modal/pid/ptab, teamModal, listModal, dialog`.
 
 Player record (`P[id]`): `name, native, pos, grp (G/W/B), age, ovr, pot, r{15 ratings}, rx{} (hidden decimals), hgt, wt, amt, exp, ext, rookie, yrsWith, birdTid, dr{rd,pick}, draft, cls (prospect class year), from{team,lg,country}, her/born/raised/rep/elig[]/city/race, pers{mot, alpha, touches, pro, volatile, crowd, clutch, prone}, inj, injHist, minorCount, dev (dev-league flag), adjust (games left in adjustment), abroad{club,lg,country,pts,reb,ast,clause,fee}, gp/min/pts/reb/ast/per, ask, mood`.
 
@@ -36,7 +36,7 @@ The 15 ratings are `hgt stre spd jmp endu ins dnk ft fg tp oiq diq drb pss reb`.
 **Nav groups:**
 - **League:** Dashboard, Standings, Schedule, Transactions, Playoffs, Settings.
 - **Team:** Roster, Depth chart, Development, Tactics, Finances.
-- **Front office:** Trade, Free agency, Draft, Shortlist, Scouting, Overseas, Owner.
+- **Front office:** Trade, Free agency, Draft, Shortlist, Scouting, Owner.
 
 **Phase bar** (top of main, every screen):
 - Shows the season label, a stepper (Regular season → Play-in → Playoffs → Lottery → Draft → Free agency → Preseason), a context note, and the phase actions.
@@ -82,7 +82,6 @@ The 15 ratings are `hgt stre spd jmp endu ins dnk ft fg tp oiq diq drb pss reb`.
     - **Assists:** 82% of made 3s, 55% at the rim, 45% from mid.
   - **Clutch** (Q4/OT, last 5:00, margin ≤6): a Four Factors advantage (shooting, ball security, offensive rebounding, FT rate) shifts make, turnover and rebound odds. The `Clutch` trait adds +.03.
   - **Away role players** (not in the lineup's top-2 usage): −2.5% make and more turnovers; −5% if `Crowd reliant`. Stars are unaffected.
-  - **Adjustment period:** returning overseas players shoot −3%.
   - **Tactics:**
     - Aggressive D: +2% opponent turnovers, more fouls.
     - Switch: −1% opponent 3P, +1% opponent rim.
@@ -142,7 +141,7 @@ The 15 ratings are `hgt stre spd jmp endu ins dnk ft fg tp oiq diq drb pss reb`.
 ### Finances
 - **Payroll bar** on a $120–240M scale with markers: Minimum $148.5M, Cap $165.0M, Tax $201.0M, 1st apron $209.0M, 2nd apron $221.7M (2026–27 figures), plus a status line.
 - **Revenue:** tickets (price × attendance × 41), national media $152M, local media 34·mkt^1.5, sponsorship 48·mkt, merchandise 22·mkt·(.8+.4·win%), tax distribution $11.5M if under the tax, revenue sharing received if the market is small.
-- **Expenses:** payroll, luxury tax (brackets of $5M starting at 1.5×, +1.0 on every bracket under the **repeater** rule = taxpayer in 3 of the last 4 seasons), arena ops $55M, front office $25M, travel $9M, revenue sharing paid (25·(mkt−.95)), overseas buyouts, and the budgets.
+- **Expenses:** payroll, luxury tax (brackets of $5M starting at 1.5×, +1.0 on every bracket under the **repeater** rule = taxpayer in 3 of the last 4 seasons), arena ops $55M, front office $25M, travel $9M, revenue sharing paid (25·(mkt−.95)), and the budgets.
 - **Budget sliders** (per season, with league rank and effect text): Ticket price $35–300, Coaching $5–40M (progression), Health $3–25M (injury recovery), Facilities $3–30M (attendance), Scouting $1–12M (draft margins).
 - **Committed salary ledger,** 5 seasons, including extensions.
 
@@ -200,14 +199,12 @@ The 15 ratings are `hgt stre spd jmp endu ins dnk ft fg tp oiq diq drb pss reb`.
   - A scout working his specialty: factor .45; outside it: .75; both × (1.2 − skill·.08).
   - An uncovered region: 1.25.
 - **Draft promises** (max 2) and the agent reputation meter.
-  - If a rival drafts a promised player: loyal → boycott (goes overseas, +3 reputation); ambitious (Money/Fame) → signs anyway (−10).
+  - If a rival drafts a promised player: loyal → boycott (plays overseas for a season, then a free agent; +3 reputation); ambitious (Money/Fame) → signs anyway (−10).
   - Drafting your promised player at your pick: +5. Picking someone else there: −15. Withdrawing: −5.
 
-### Overseas market
-- Eligible: drafted, or declared and went undrafted.
-- **Row:** player, club (league, country), stats abroad, projected ovr range, contract (NBA out clause $0.3–1.0M or Buyout $1.5–5.0M; the part above $0.85M is a cap hit this season), asking, Sign.
-- **On signing:** buyout cash goes to Finances, and a 15-game adjustment period starts.
-- **Release to play overseas** (from the Player modal): the player grows monthly abroad if age ≤29 (×1.3 if redeeming) and can return later.
+### Overseas
+- Free agents nobody signs and undrafted players can leave to play overseas. The game says "Overseas" and nothing more: no page, clubs, stats or prices (since 2026-12-26), and nobody can sign them there.
+- They develop monthly like players without a team here. The good ones come back as free agents in a later summer.
 
 ### Owner
 - Owner name and archetype, with a description, job security meter, budget limits, "You're fired if" list, and an expectations table with Met / At risk / Failing.
@@ -225,12 +222,12 @@ The 15 ratings are `hgt stre spd jmp endu ins dnk ft fg tp oiq diq drb pss reb`.
   - name | native script;
   - bio line: "Age · height · weight · Drafted YYYY in round R, pick #P, overall #O – out of Club, Country" (or "(NCAA)" / "Undrafted");
   - contract line, Ovr/Pot;
-  - actions: Release, Release to play overseas, Trade for, Sign.
+  - actions: Release, Trade for, Sign.
   - Shortlist chips appear under the header.
 - **Overview:**
   - **Background:** Health (injury plus history count), Born (city, state/region, country → link), Represents (link), Draft class (link → class modal), Eligible for (each country a link, with reason: by birth / through parents / naturalized).
   - **Ratings** in 3 groups with bars.
-  - **Scouting report** for prospects and overseas players: margin, strengths and weaknesses, plays-like comparison (nearest rating shape in the league), intangibles once scouted well, promise controls.
+  - **Scouting report** for prospects: margin, strengths and weaknesses, plays-like comparison (nearest rating shape in the league), intangibles once scouted well, promise controls.
   - **Personality:** motivation, traits.
   - **Happiness** (own players): a breakdown of factors — team success, role, No. 1 option, touches, pay, extension, market, loyalty, professional; volatile ×1.4, professional ×.7.
 - **Contract:** salary, through, type, Bird rights (Full ≥3 years / Early 2 / Non-Bird), service, max tier (25/30/35% of cap at 0–6 / 7–9 / 10+ years), status (restricted FA with a qualifying offer of about 135% of salary for rookie-scale players, unrestricted with Bird re-sign limits).
@@ -250,13 +247,13 @@ The 15 ratings are `hgt stre spd jmp endu ins dnk ft fg tp oiq diq drb pss reb`.
 
 **List modal:** Country (everyone who represents it; born column) or Draft class (in pick order or board rank).
 
-**Dialog:** confirm sign / release / release overseas.
+**Dialog:** confirm sign / release.
 
 ---
 
 ## 4. Season cycle (engine)
 1. **Regular season:** 82 games; every team plays daily. The sim stops at 82.
-   - **Daily:** AI transactions (35%), injury ticks, games-played counts, adjustment countdown. On a month change: development report and overseas growth.
+   - **Daily:** AI transactions (35%), injury ticks, games-played counts. On a month change: development report and overseas growth.
 2. **Play-in** (per conference): 7v8 winner = seed 7; 9v10 winner plays the 7v8 loser for seed 8.
 3. **Playoffs:** 1-8 / 4-5 / 3-6 / 2-7, re-paired within the conference by seed. Best-of-7, home court 2-2-1-1-1. Finals home court goes to the better record. The champion is added to history.
 4. **Lottery:** non-playoff teams with odds 140,140,140,125,105,90,75,60,45,30,20,15,10,5 (per 1000); the top 4 are drawn, the rest go in record order, then playoff teams.

@@ -31,7 +31,7 @@ const FIN: [RegExp, string][] = [
 const finText = (fin: string) => FIN.find(([re]) => re.test(fin))?.[1] ?? fin.toLowerCase();
 const madePO = (fin: string) => /title|finals|semifinals|first round/i.test(fin),
   madeFinals = (fin: string) => /title|lost in the finals/i.test(fin);
-// Where a player is now: on the team, still playing elsewhere (another team, unsigned, abroad,
+// Where a player is now: on the team, still playing elsewhere (another team, unsigned, overseas,
 // the CCP), retired, or retired into the Hall of Fame.
 // Row colors by where he is now. "On the team now" is your team's own color on the history of the team
 // you're running, lavender on any other team's.

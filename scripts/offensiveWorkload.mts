@@ -44,7 +44,6 @@ try {
         age: 27,
         fat: 0,
         dtd: false,
-        adj: false,
         conf: 50,
         target: targets[i],
         ovr: 55,

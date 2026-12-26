@@ -21,7 +21,6 @@ try {
       export {OwnerScreen} from './src/ui/screens/OwnerScreen';
       export {TransactionsScreen} from './src/ui/screens/TransactionsScreen';
       export {ScoutingScreen} from './src/ui/screens/ScoutingScreen';
-      export {OverseasScreen} from './src/ui/screens/OverseasScreen';
       export {DevelopmentScreen} from './src/ui/screens/DevelopmentScreen';
       export {TradeScreen} from './src/ui/screens/TradeScreen';
       export {tradeContractTerm} from './src/ui/tradePlayerColumns';
@@ -52,7 +51,6 @@ try {
     ['owner', 'own', 'OwnerScreen'],
     ['tx', 'txSegs', 'TransactionsScreen'],
     ['scouting', 'scoutRegions', 'ScoutingScreen'],
-    ['overseas', 'ovRows', 'OverseasScreen'],
     ['dev', 'devRows', 'DevelopmentScreen'],
     ['trade', 'tMine', 'TradeScreen'],
     ['settings', 'natRows', null],
@@ -73,6 +71,31 @@ try {
     assert(hidden[key] == null || hidden[key].length === 0, screen + ' skips hidden data');
     assert.equal(hidden.books.length, current.books.length, 'Shared shell books remain available');
     assert.equal(hidden.ph.note, current.ph.note, 'Shared phase controls remain available');
+  }
+
+  // A player overseas: the game says that and nothing more, and there's nothing to sign or pay.
+  {
+    const ids = g.state.overseas.slice(0, 2),
+      gone = g.db.P[ids[1]],
+      text = (el: any) => m.renderToString(el).replace(/<!-- -->/g, '');
+    g.setState({ screen: 'dash', overseas: g.state.overseas.filter((id: number) => id !== gone.id) });
+    delete gone.abroad;
+    gone.retired = { season: g.Y - 1, age: 27, tid: -1, why: 'Overseas' }; // for good
+    for (const id of ids) {
+      const p = g.db.P[id];
+      g.setState({ modal: true, pid: id, ptab: 'overview', q: p.name });
+      const v = vm(),
+        row = v.matches.find((r: any) => r.name === p.name);
+      assert.equal(v.pl.teamLabel, 'Overseas');
+      assert.equal(v.pl.contractLine, id === gone.id ? 'Went overseas after the 2025–26 season, at 27' : 'Playing overseas');
+      assert(!v.pl.isFA && !v.pl.isMine && !v.pl.isOther, 'no Sign, Trade or Release button');
+      assert.equal(row.meta, p.pos + ' · Overseas · ' + p.ovr);
+      assert(text(m.createElement(m.ProfileOverview, { vm: v })).length > 100);
+      g.setState({ ptab: 'contract' });
+      assert.deepEqual(vm().pl.cRows[0], { k: 'Status', v: 'Overseas' });
+    }
+    assert(!vm().nav.some((n: any) => n.key === 'overseas'), 'no page for them in the menu');
+    g.setState({ modal: false, q: '' });
   }
 
   const extended = { exp: 2029, ext: { yrs: 2 }, opt: { kind: 'player', season: 2029 } },
@@ -344,6 +367,35 @@ try {
       moves().includes('third-release-marker') &&
       moves().includes('The 2027–28 salary cap is $160M'),
   );
+  // Dates: free agency's days follow the calendar from June 30, and training camp (its last day) belongs to it.
+  {
+    const { log, lgLog, phase, day, faStart } = txg.state,
+      x = (d: number, text: string, more = {}) => ({ day: d, type: 'Signing', teams: txTeams[0].abbr, text, ...more });
+    txg.setState({
+      lgLog: [
+        x(3, 'season'),
+        x(293, 'camp'),
+        x(213, 'july', { date: 'Jul 12' }),
+        x(212, 'no date'),
+        x(201, 'The 2027–28 salary cap is $160M', { teams: 'League' }),
+      ],
+      log: [{ day: 213, date: 'Jul 6', text: 'Signed me' }],
+    });
+    assert.deepEqual(
+      txvm().txRows.map((r: any) => [r.text, r.date]),
+      [
+        ['season', 'Oct 24'],
+        ['camp', 'Sep 30'],
+        ['Signed me', 'Jul 12'],
+        ['july', 'Jul 12'],
+        ['no date', 'Jul 11'],
+        ['The 2027–28 salary cap is $160M', 'Jun 30'],
+      ],
+    );
+    txg.setState({ phase: 'fa', faStart: 201, day: 213 });
+    assert.deepEqual([txg.fmtS(213), txg.fmtS(3), txg.logEntry(txg.state, 'Signed')[0].date], ['Jul 12', 'Oct 24', 'Jul 12']);
+    txg.setState({ log, lgLog, phase, day, faStart });
+  }
   txvm().setTxTeam(1);
   txg.setState({ screen: 'roster' });
   txg.setState({ screen: 'tx' });
@@ -401,7 +453,7 @@ try {
       activeId = h.state.rosters[0][0],
       p = h.db.P[archivedId],
       veteran = h.db.P[retiredId];
-    p.retired = { season: h.Y - 3, age: 27, tid: -1, why: 'Left the league (signed abroad)' };
+    p.retired = { season: h.Y - 3, age: 27, tid: -1, why: 'Overseas' };
     p.stats = [];
     veteran.retired = { season: h.Y - 1, age: 37, tid: 0, why: 'Retired' };
     veteran.stats = [{ season: h.Y - 1, tid: 0, gp: 60, gs: 20, min: 1200, pts: 500 }];
@@ -467,7 +519,7 @@ try {
     assert(html.includes('Final') && html.includes('of about 76 games played'), 'Summer League scores');
   }
   console.log(
-    'PASS: visible screen data, rendered finance/owner/transactions/scouting/overseas/development/trade screens, hidden profile work and intact shell controls.',
+    'PASS: visible screen data, rendered finance/owner/transactions/scouting/development/trade screens, players overseas, hidden profile work and intact shell controls.',
   );
 } finally {
   await rm(dir + '/bundle.mjs', { force: true });

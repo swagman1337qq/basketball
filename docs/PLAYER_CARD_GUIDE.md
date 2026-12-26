@@ -772,7 +772,6 @@ L, rel(x) and shoot3 are defined in section K. "handle" = (drb + acc)/2, and "fi
 - **Hot and cold streaks** (`streaky`): each game day `hot` = .85 × yesterday's + a random amount, kept between −1 and 1. It moves every jump shot by up to ±9% (±2.5% at the rim).
 - **Heat check:** after 2 straight makes, usage ×1.45, above-the-break threes ×2 and −2% per shot.
 - **Tilt** (`volatile`): after 3 straight misses (or any miss while down 18+), usage ×1.3 and −4% per shot.
-- **Adjusting** (back from overseas): −3% per shot until the adjustment games run out.
 - **Playing hurt** (day-to-day): −3% per shot, usage ×0.9, starts with 5 less energy.
 - **Selfish teammates** (`padder`): −1.5% on everyone else's shots; selfish defenders give the offense +1.2%.
 - **Defensive three seconds:** bigs with low Defensive IQ get called about 0.4 times a game. Each call is one technical free throw.

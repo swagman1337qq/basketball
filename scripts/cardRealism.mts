@@ -30,7 +30,7 @@ function trial(card: any, w: (typeof worlds)[number]) {
     rows: any[] = [];
   g.db.P[pid] = p;
   try {
-    Object.assign(p, { age: card.age, rot: 24, fat: 0, adjust: 0, hot: 0, inj: undefined, ctype: 'standard' });
+    Object.assign(p, { age: card.age, rot: 24, fat: 0, hot: 0, inj: undefined, ctype: 'standard' });
     Math.random = mulberry32(seed + 991);
     const error = applyCard(p, card, g.db.C);
     if (error) throw new Error(error);

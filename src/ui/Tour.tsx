@@ -619,16 +619,6 @@ function deepSteps(vm: VM): Step[] {
       screen: 'scouting',
     },
     {
-      section: 'Building the team',
-      title: 'Overseas',
-      lines: [
-        'Hundreds of players in leagues abroad (Spain, Türkiye, Greece, Australia, China…). Their stats are translated to NBA terms.',
-        'To sign one, you pay his club a buyout (up to $0.85M doesn’t count against the cap). You can also send a struggling player abroad to rebuild his confidence.',
-      ],
-      screen: 'overseas',
-    },
-
-    {
       section: 'Your job',
       title: 'The owner',
       lines: [

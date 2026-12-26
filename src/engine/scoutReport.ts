@@ -1,4 +1,4 @@
-// Scouting reports for any player: draft prospects, players abroad, your own roster and
+// Scouting reports for any player: draft prospects, players overseas, your own roster and
 // everyone else in the league. What the scouts see is the truth plus noise: the margin
 // shrinks with scout skill, specialty, the scouting budget and time spent watching (intel),
 // and your own players are seen every day. Text is written from the observed ratings.
@@ -6,7 +6,8 @@ import { hometownOf } from '../data/hometown';
 import { ensureIntg, feelWord } from './intangibles';
 import type { Game } from './Game';
 import { regions } from '../data/world';
-import { intelF } from './overseas';
+import { isOverseas } from './overseas';
+import { intelF } from './scoutIntel';
 import { mulberry32 } from './rng';
 import { badgesOf, type Badge } from './ratings';
 import { yosOf } from './cba';
@@ -43,7 +44,7 @@ const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const g10 = (v: number) => Math.round(cl((v - 22) / 7, 1, 10) * 2) / 2; // 25 → 1, 90 → 10 (half points)
 
 export function kindOf(g: Game, s: any, p: any): ReportKind {
-  if (s.overseas?.includes(p.id)) return 'overseas';
+  if (isOverseas(p)) return 'overseas';
   if (p.cls && !Object.values(s.rosters).some((r: any) => r.includes(p.id))) return 'prospect';
   if (s.fa?.includes(p.id)) return 'fa';
   return (s.rosters[s.me] || []).includes(p.id) || s.managed.some((t: number) => (s.rosters[t] || []).includes(p.id)) ? 'mine' : 'league';
@@ -275,7 +276,7 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
     wing = p.wing ?? hIn + 3 + (p.id % 4);
   const team = (() => {
     for (const k of Object.keys(s.rosters)) if (s.rosters[k].includes(pid)) return s.teams[+k].region + ' ' + s.teams[+k].name;
-    return p.abroad ? p.abroad.club + ' (' + p.abroad.lg + ')' : p.cls ? p.from.team + ' (' + p.from.lg + ')' : 'Free agent';
+    return isOverseas(p) ? 'Overseas' : p.cls ? p.from.team + ' (' + p.from.lg + ')' : 'Free agent';
   })();
   const measure: [string, string][] = [
     ['Position', p.pos],
@@ -337,7 +338,7 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
         ? o.ovr >= TIER[3]
           ? 'Ready to contribute in the NBA now'
           : o.pot >= TIER[2]
-            ? 'NBA prospect: one or two more seasons abroad'
+            ? 'NBA prospect: one or two more seasons overseas'
             : 'Long shot for the NBA'
         : 'Currently ' + an(ceilOf(o.ovr));
   const ceiling =
@@ -385,7 +386,7 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
             ? 'in high school at ' + p.from.team
             : 'with ' + p.from?.team + ' in ' + (C[p.from?.country]?.n || 'his home country')
       : rd.kind === 'overseas'
-        ? 'for ' + p.abroad?.club + ' in ' + (C[p.abroad?.country]?.n || 'Europe')
+        ? 'overseas'
         : 'in the NBA';
   const overview =
     p.name +
@@ -724,19 +725,6 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
         (p.per || 0).toFixed(1) +
         ' PER.',
     );
-  if (p.abroad)
-    notes.push(
-      'Abroad: ' +
-        p.abroad.pts +
-        ' pts · ' +
-        p.abroad.reb +
-        ' reb · ' +
-        p.abroad.ast +
-        ' ast. Contract: ' +
-        p.abroad.clause +
-        (p.abroad.fee ? ' (' + p.abroad.fee.toFixed(2) + 'M)' : '') +
-        '.',
-    );
   if (rd.kind === 'league' || rd.kind === 'fa')
     notes.push(
       rd.kind === 'fa'
@@ -778,12 +766,12 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
   };
 }
 
-// Everyone the club has a file on: the scouting list, focused prospects, prospects and
-// overseas players with intel, and the club's own roster.
+// Everyone the club has a file on: the scouting list, focused prospects, players with intel (not
+// the ones who went overseas since) and the club's own roster.
 export function scoutedIds(g: Game, s: any) {
   const set = new Set<number>([...(s.scoutList || []), ...(s.scoutFocus || []), ...(s.rosters[s.me] || [])]);
   Object.entries(s.intel || {}).forEach(([id, v]: any) => {
-    if (v > 0 && g.db.P[+id] && !g.db.P[+id].retired) set.add(+id);
+    if (v > 0 && g.db.P[+id] && !g.db.P[+id].retired && !isOverseas(g.db.P[+id])) set.add(+id);
   });
   return [...set].filter(id => g.db.P[id] && !g.db.P[id].retired);
 }

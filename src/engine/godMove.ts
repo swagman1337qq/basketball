@@ -1,6 +1,6 @@
 // God Mode: move any player to any team, right now. A player under contract keeps his deal (it
 // travels with him, as in a trade, and goes on his record as a God Mode move); anyone without one
-// (a free agent, a CCP player, a player abroad, a draft prospect) signs a fair contract for what
+// (a free agent, a CCP player, a player overseas, a draft prospect) signs a fair contract for what
 // he's worth: his overall, plus part of his upside if he's young, and the years a player his age
 // wants. A full AI roster waives its last minimum-salary player to make room.
 import { glLabel } from './gleague';
@@ -8,7 +8,7 @@ import type { Game } from './Game';
 import { addTx, recordTrade } from './txlog';
 import { applySigning, prefYears } from './contracts';
 import { nums, rosterMax, stdIds, yosOf } from './cba';
-import { adjustGames } from './overseas';
+import { isOverseas } from './overseas';
 import { addNotice } from './preFA';
 import { fmtMoney } from './capModel';
 
@@ -28,22 +28,21 @@ export function whereIs(g: Game, s: any, pid: number) {
   const p = g.db.P[pid],
     tid = g.tidOf(s.rosters, pid);
   if (tid >= 0) return { tid, label: s.teams[tid].region + ' ' + s.teams[tid].name };
-  if ((s.overseas || []).includes(pid)) return { tid: -1, label: p.abroad?.club ? p.abroad.club + ' (abroad)' : 'abroad' };
+  if (isOverseas(p)) return { tid: -1, label: 'overseas' };
   if ((s.fa || []).includes(pid)) return { tid: -1, label: p.gl?.tid != null ? 'the CCP' : 'free agency' };
   if (p.cls) return { tid: -1, label: 'the ' + p.cls + ' draft class' };
   return { tid: -1, label: 'nowhere' };
 }
 
-// Where a player is now, for lists: his NBA team, Retired, Free agent, his CCP club, his club abroad,
-// still a draft prospect, or out of the league (an undrafted player who went home, or one long gone).
+// Where a player is now, for lists: his NBA team, Overseas, Retired, Free agent, his CCP club, still a
+// draft prospect, or out of the league (an undrafted player who went home, or one long gone).
 export function nowLabel(g: Game, s: any, p: any): { label: string; tid: number } {
   if (!p) return { label: '—', tid: -1 };
+  if (isOverseas(p)) return { label: 'Overseas', tid: -1 };
   if (p.retired)
     return { label: p.gone ? 'Out of the league' : 'Retired' + (p.retired.season ? ' (' + p.retired.season + ')' : ''), tid: -1 };
   const tid = g.tidOf(s.rosters, p.id);
   if (tid >= 0) return { label: s.teams[tid].abbr, tid };
-  if ((s.overseas || []).includes(p.id))
-    return { label: (p.abroad?.club || 'Abroad') + (p.abroad?.lg ? ' (' + p.abroad.lg + ')' : ' (abroad)'), tid: -1 };
   if ((s.fa || []).includes(p.id)) return { label: p.gl?.tid != null ? 'CCP: ' + glLabel(s, p) : 'Free agent', tid: -1 };
   if (p.cls && p.cls >= g.Y) return { label: 'Draft prospect (' + p.cls + ')', tid: -1 };
   return { label: 'Out of the league', tid: -1 };
@@ -82,7 +81,7 @@ export function cantMove(g: Game, s: any, pid: number, to: number) {
   const p = g.db.P[pid];
   if (!s.god) return 'God Mode only.';
   if (!p || p.gone) return 'No such player.';
-  if (p.retired) return p.name + ' is retired.';
+  if (p.retired) return p.name + (isOverseas(p) ? ' is overseas for good.' : ' is retired.');
   if (!s.teams[to]) return 'Pick a team.';
   if (g.tidOf(s.rosters, pid) === to) return p.name + ' already plays for the ' + s.teams[to].name + '.';
   const pk = (s.picks || []).find((x: any) => x.pid === pid);
@@ -126,7 +125,7 @@ export function godMovePlayer(g: Game, pid: number, to: number) {
         String(p.exp).slice(2) +
         ')';
     } else {
-      // Out of the league's rosters: out of his draft class or his club abroad, then a fair contract.
+      // Out of the league's rosters: out of his draft class, free agency or overseas, then a fair contract.
       Object.keys(g.db.cls || {}).forEach(y => {
         const c = g.db.cls[y];
         if (c?.includes(pid)) g.db.cls[y] = c.filter((x: number) => x !== pid);
@@ -134,18 +133,8 @@ export function godMovePlayer(g: Game, pid: number, to: number) {
       if (p.cls) {
         Object.assign(p, { undrafted: g.Y, cls: 0, dr: null, draft: g.Y, yrsWith: 0, yos0: 0 });
       }
-      if (p.abroad) {
-        p.adjust = adjustGames(p);
-        p.overseasArc = {
-          ...(p.overseasArc || {}),
-          back: g.Y,
-          club: p.abroad.club,
-          lg: p.abroad.lg,
-          line: p.abroad.pts + ' pts · ' + p.abroad.reb + ' reb · ' + p.abroad.ast + ' ast',
-          conf: Math.round(p.conf ?? 50),
-        };
-        delete p.abroad;
-      }
+      delete p.abroad;
+      delete p.boycott;
       delete p.rfa;
       const t = godTerms(g, p);
       line = applySigning(g, s, box, to, p, { method: 'god', amt: t.amt, years: t.years });

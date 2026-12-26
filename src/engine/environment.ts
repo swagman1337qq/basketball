@@ -67,11 +67,11 @@ export function envOf(g: Game, s: any, p: any, tid: number, rosters = s.rosters)
   }
   if (a <= 24) {
     const ccp = p.dev || (tid < 0 && p.gl?.tid != null),
-      abroad = tid < 0 && !!p.abroad,
+      overseas = tid < 0 && !!p.abroad,
       mpg = p.min || 0;
-    let x = ccp ? 0.12 : abroad ? 0.04 : mpg < 10 ? -0.25 : mpg < 20 ? -0.08 : mpg < 28 ? 0.04 : 0.08;
+    let x = ccp ? 0.12 : overseas ? 0.04 : mpg < 10 ? -0.25 : mpg < 20 ? -0.08 : mpg < 28 ? 0.04 : 0.08;
     if (x < 0) x *= 1 - cl((wk - 55) / 45, 0, 1) * 0.8; // a gym rat makes up most of it
-    parts.push([ccp ? 'CCP reps' : abroad ? 'Playing abroad' : 'Playing time', x]);
+    parts.push([ccp ? 'CCP reps' : overseas ? 'Playing overseas' : 'Playing time', x]);
   }
   const S = parts.reduce((t, [, v]) => t + v, 0),
     d = 0.25 * Math.tanh(S / 0.25),

@@ -247,7 +247,6 @@ export function financesOf(g: Game, s: any, tid: number) {
     ['Team travel', 9.0 * lf],
     ...(share > 0 ? [['Revenue sharing paid', share] as [string, number]] : []),
     ...(fines ? [['League fine', fines] as [string, number]] : []),
-    ...(club?.buyoutCash ? [['Overseas buyouts', club.buyoutCash] as [string, number]] : []),
     ...(bonusPaid ? [[settled ? 'Incentive bonuses paid' : 'Incentive bonuses (projected)', bonusPaid] as [string, number]] : []),
     hasStaff(g, s, tid) ? ['Coaching staff', staffCost(g, s, tid)] : ['Coaching', b.Coaching * lf], // your assistants' salaries and support staff (staff.ts)
     ...(analyticsCost(g, s, tid) ? [['Analytics department', analyticsCost(g, s, tid)] as [string, number]] : []), // analytics.ts

@@ -79,7 +79,7 @@ assert.deepEqual(done(after), done(was), 'a retired player keeps his seasons, mo
     Y2 = h.Y,
     fa = h.state.fa.slice(0, 3);
   fa.forEach((id: number, i: number) => {
-    h.db.P[id].retired = { season: Y2 - GONE_KEEP + (i === 2 ? 1 : 0), age: 27, tid: -1, why: 'Left the league (signed abroad)' };
+    h.db.P[id].retired = { season: Y2 - GONE_KEEP + (i === 2 ? 1 : 0), age: 27, tid: -1, why: 'Overseas' };
     h.db.P[id].stats = [];
   });
   h.setState({ fa: h.state.fa.filter((id: number) => !fa.includes(id)) });

@@ -58,7 +58,7 @@ import {
   waivePlayer,
   type Terms,
 } from './contracts';
-import { adjustGames } from './overseas';
+import { goOverseas } from './overseas';
 import { affiliateOf } from './gleague';
 import { fmtMoney as money } from './capModel';
 import { addNotice } from './preFA';
@@ -158,32 +158,6 @@ export function askingFloor(g: Game, p: any) {
   const current = askOf(g, p);
   return Math.max(current * 0.85, Math.min(p.ask0 ?? current, current) * 0.95);
 }
-// Players abroad (2026-10-28). What one asks to come over: about 45% of what an NBA free agent of his rating and
-// age asks (he's unproven here, and clubs over there pay less), at most the non-taxpayer mid-level; at about 50
-// overall or below he takes the minimum (or a two-way, with under 4 years of NBA service). Refreshed every summer.
-// His club's buyout is separate (overseas.ts).
-export function overseasAsk(g: Game, p: any) {
-  const N = nums(g),
-    minS = N.min(yosForContract(g, p));
-  return p.ovr <= 50 ? minS : +Math.max(minS, Math.min(N.NTMLE, askOf(g, p) * 0.45)).toFixed(2);
-}
-// The pool abroad, once per league (a new one, or an older save): NBA service counts NBA seasons only (one who never
-// played here has none), and about 60% of those who never played here went undrafted. Then everyone's price.
-export function settleAbroad(g: Game, ids: number[], first: boolean) {
-  ids.forEach(id => {
-    const p = g.db.P[id];
-    if (!p?.r || p.retired) return;
-    if (first && !(p.stats || []).length && !p.draftTid) {
-      p.yos0 = 0;
-      const u = ((Math.imul(p.id, 2654435761) ^ 0x0b5ea5) >>> 0) / 4294967296;
-      if (p.dr && u < 0.6) {
-        p.dr = null;
-        p.undrafted = p.draft;
-      }
-    }
-    p.ask = overseasAsk(g, p);
-  });
-}
 // 2026-10-22: a contender keeps its best players. Re-signing one of its top three (Bird rights), a contending
 // team goes past its owner's usual ceiling, up to the second apron (how most NBA teams end up in the tax).
 // Any team keeps its franchise player: one of its two best, priced like a top-30 player (STAR_B), up to the
@@ -254,10 +228,10 @@ export function defaultTerms(g: Game, s: any, tid: number, p: any, methods: any[
 }
 
 // ── The user signs a player (from the signing dialog in s.dialog) ────────────────────
-// Every rule applies, God Mode included. force: God Mode's Force Sign, the one way past the salary cap,
-// the roster limit and an overseas club's buyout clause (his club gets its asking price): he signs. A cap
-// method he couldn't use becomes a plain God Mode contract, so no exception is spent and no hard cap is
-// triggered. Over the roster limit, you can't play a game until you're back under it (Game.canPlay).
+// Every rule applies, God Mode included. force: God Mode's Force Sign, the one way past the salary cap and
+// the roster limit: he signs. A cap method he couldn't use becomes a plain God Mode contract, so no exception
+// is spent and no hard cap is triggered. Over the roster limit, you can't play a game until you're back under
+// it (Game.canPlay).
 export function userSign(g: Game, force = false) {
   g.setState(s => {
     const dg = s.dialog;
@@ -277,13 +251,12 @@ export function userSign(g: Game, force = false) {
       inc: (dg.inc || []).map(x => ({ ...x })),
     };
     const err = (why: string) => ({ dialog: { ...dg, err: why } });
+    if (p.abroad) return err('He’s playing overseas: he can only sign here once he’s back as a free agent.');
     if (force) {
       if (!s.god) return null;
       const likely = t.inc!.filter(x => x.likely).reduce((a, x) => a + x.amt, 0);
       if (CAP_METHODS.includes(t.method) && !validateSigning(g, s, tid, p, { ...t, amt: t.amt + likely }).ok) t.method = 'god';
     } else {
-      if (p.abroad && p.abroad.clause === 'Buyout')
-        return err('His club holds a buyout clause: agree a buyout on the Overseas screen first.');
       if (buyoutBlocked(g, s, tid, p))
         return err(
           'Above the 1st apron you can’t sign a player waived this season whose salary was over the mid-level (' + N.NTMLE + 'M).',
@@ -376,40 +349,6 @@ export function userSign(g: Game, force = false) {
       }
     }
     const sheet = p.rfa && p.rfa.tid !== tid ? T[p.rfa.tid] : null; // he had an offer sheet the other team declined to match
-    let cash = 0;
-    const boughtOut =
-      force && p.abroad?.clause === 'Buyout'
-        ? p.abroad.club + ' got its asking price for him: a ' + money(p.abroad.fee) + ' buyout (Force Sign).'
-        : '';
-    if (p.abroad) {
-      // NBA out clause: the fee is cash, and anything above $0.85M counts on the cap this season
-      cash = p.abroad.fee;
-      const over = Math.max(0, p.abroad.fee - 0.85);
-      if (over > 0) {
-        const c = { ...(box.cap[tid] || {}) };
-        c.dead = [
-          ...(c.dead || []),
-          {
-            pid: p.id,
-            name: p.name + ' (buyout above the allowance)',
-            amts: { [g.Y + (['fa', 'draft', 'lottery'].includes(s.phase) ? 1 : 0)]: +over.toFixed(2) },
-            mode: 'buyout',
-            season: g.Y,
-          },
-        ];
-        box.cap[tid] = c;
-      }
-      p.adjust = adjustGames(p);
-      p.overseasArc = {
-        ...(p.overseasArc || {}),
-        back: g.Y,
-        club: p.abroad.club,
-        lg: p.abroad.lg,
-        line: p.abroad.pts + ' pts · ' + p.abroad.reb + ' reb · ' + p.abroad.ast + ' ast',
-        conf: Math.round(p.conf ?? 50),
-      };
-      delete p.abroad;
-    }
     const line = applySigning(g, s, box, tid, p, t);
     lgLog = [{ day: s.day, type: 'Signing', teams: T[tid].abbr, pids: [p.id], text: line }, ...lgLog];
     log = g.logEntry(
@@ -422,7 +361,6 @@ export function userSign(g: Game, force = false) {
     const ids2 = box.rosters[tid],
       over = stdIds(g, ids2).length > rosterMax(s) || twoWayIds(g, ids2).length > TWO_WAY_MAX;
     const overLine = [
-      ...(boughtOut ? [boughtOut] : []),
       ...(over
         ? [
             'You’re over the roster limit (' +
@@ -461,7 +399,6 @@ export function userSign(g: Game, force = false) {
     return {
       dialog: null,
       ...unbox(box),
-      buyoutCash: (s.buyoutCash || 0) + cash,
       lgLog,
       log,
       offered,
@@ -1052,17 +989,8 @@ export function openFreeAgency(g: Game, s: any) {
     if (!p || hasSigned(g, p) || on.has(p.id)) return;
     const ow = g.owner2027(pk.orig, s.assets, pk.rd);
     if (p.boycott) {
-      p.abroad = {
-        club: p.from.team,
-        lg: p.from.lg,
-        country: p.from.country || p.raised,
-        pts: 12,
-        reb: 5,
-        ast: 2,
-        clause: 'Buyout',
-        fee: 2.5,
-      };
       Object.assign(p, { cls: 0, dr: { rd: pk.rd || 1, pick: inRound(s.picks, pk) }, draft: Y });
+      goOverseas(g, s, p); // for a season (overseas.ts backFromOverseas)
       box.overseas.push(pk.pid);
       return;
     }

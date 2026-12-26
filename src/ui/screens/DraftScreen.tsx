@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { classStats } from '../../engine/amateurStats';
 import { anRev, deptView, hasDept } from '../../engine/analytics';
+import { isOverseas } from '../../engine/overseas';
 import { TraitFilter, byTrait } from '../TraitFilter';
 import { muted, Seg, usePaged } from '../kit';
 import { MockDrafts } from './MockDrafts';
@@ -860,10 +861,10 @@ function PastDraft({ vm }: { vm: VM }) {
     };
   };
   const where = (p: any) => {
+    if (isOverseas(p)) return 'Overseas';
     if (p.retired) return p.gone ? 'Left the league' : 'Retired' + (p.retired.season ? ' (' + p.retired.season + ')' : '');
     const t = gm.tidOf(s.rosters, p.id);
     if (t >= 0) return T[t].abbr;
-    if ((s.overseas || []).includes(p.id)) return 'Overseas';
     if ((s.fa || []).includes(p.id)) return 'Free agent';
     return '—';
   };
