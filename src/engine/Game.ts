@@ -4898,7 +4898,7 @@ export class Game {
           : fd <= 20
             ? 'Summer League in Las Vegas'
             : fd <= 60
-              ? 'The quiet stretch: good players still waiting for their price come down'
+              ? 'The quiet stretch: good players without a deal lower their price'
               : fd < Game.FA_END
                 ? 'Camp invites and last-minute deals'
                 : 'Training camps open';
