@@ -1,6 +1,12 @@
-import{Ri as e}from"./coachCareer-CIlQGzlU.js";import{k as t,u as n}from"./kit-BcTBVjqA.js";var r=`# Changelog
+import{Ri as e}from"./coachCareer-BWREG6qJ.js";import{k as t,u as n}from"./kit-D_E9HhXh.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
+
+## 2026-12-27
+
+### Fixed
+- **Playing style says what a player really is.** The sentence on a player's profile called Nikola Jokić, Giannis Antetokounmpo and James Harden "a low-usage role player", and many of the best prospects too. In games they always had the ball as much as they should, only the words were wrong. Now the sentence comes from what he does in games next to the teammates he has: Jokić reads "a ball-dominant scorer and creator", Harden "a pass-first creator". A trade or a new offense can change it. Prospects are described by their season in college or abroad.
+- **Usage rate on the profile is the real one.** It could be off by ten points or more: Giannis showed 22% of his team's plays and used 37%. **Ball dominance** now shows how many of his teammates' baskets he sets up instead of a number out of 100, and both rows have this season's number next to them. In God Mode, the usage you set for a player is the usage he gets in games.
 
 ## 2026-12-26
 
