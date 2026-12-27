@@ -9,6 +9,7 @@ import { cachedProfileSeason, profileStatsEpoch, type ProfileSeasonData } from '
 import { loadProfileStats } from '../profileStatsClient';
 import { roundStat, statVal } from '../../engine/leaders';
 import { allStarsOf } from '../../engine/allStar';
+import { allLeague, honorYears } from '../../engine/honors';
 import { awardTags } from '../awardTags';
 import { titleYears } from '../../engine/hof';
 import { fiveZones, LEAGUE_ZONE } from './ProfileExtras';
@@ -137,6 +138,13 @@ export function orderRows(children: ReactNode, sort: [number, number] | null): R
   return [...groups.flat(), ...tail];
 }
 
+const STAT_TITLES = [
+  ['LPTS', 'pts'],
+  ['LTRB', 'trb'],
+  ['LAST', 'ast'],
+  ['LSTL', 'stl'],
+  ['LBLK', 'blk'],
+];
 export function PlayerStatsTab({ vm }: { vm: VM }) {
   const { gm, s } = vm.ctx,
     p = gm.db.P[s.pid];
@@ -417,7 +425,14 @@ export function PlayerStatsTab({ vm }: { vm: VM }) {
     ) : null;
 
   // Basketball-Reference's main table. League leaders (NBA regular season, per game or totals) in bold.
-  const lead = (y: number) => (!ccp && !po && mode !== 'p36' ? (ready[y]?.[mode === 'tot' ? 'tot' : 'pg'] ?? null) : null);
+  const lead = (y: number) =>
+    !ccp && !po && mode !== 'p36' ? (ready[y]?.[mode === 'tot' ? 'tot' : 'pg'] ?? (mode === 'pg' ? ledBefore(y) : null)) : null;
+  // The stat titles a real player won before the league (points, rebounds, assists, steals, blocks a game).
+  const ledBefore = (y: number) => {
+    const ks = STAT_TITLES.filter(([k]) => honorYears(p, k).includes(y)).map(([, stat]) => stat),
+      t = ks.length ? gm.seasonTotals(p, y) : null;
+    return t ? Object.fromEntries(ks.map(k => [k, roundStat(k, statVal(t, k, 'pg'), 'pg')])) : null;
+  };
   const COLS: [string, string, string?][] = [
     ['gp', 'G'],
     ['gs', 'GS'],
@@ -475,7 +490,7 @@ export function PlayerStatsTab({ vm }: { vm: VM }) {
   };
   const Aw = ({ y }: { y: number }) => {
     if (ccp) return <td />;
-    const tags = awardTags(s, p.id, y, po);
+    const tags = awardTags(gm.db, s, p, y, po);
     return (
       <td style={{ padding: '2px 4px', whiteSpace: 'nowrap', fontSize: '11.5px' }}>
         {tags.map((a, i) => (
@@ -483,8 +498,14 @@ export function PlayerStatsTab({ vm }: { vm: VM }) {
             {i ? ', ' : ''}
             <button
               className="hv4"
-              title={a.name + ': see the ' + (y - 1) + '–' + String(y).slice(2) + ' awards'}
-              onClick={() => gm.setState({ screen: 'awards', awardsYear: y, modal: false, teamModal: null, boxId: null })}
+              title={a.name + (a.before ? ': see his accolades' : ': see the ' + (y - 1) + '–' + String(y).slice(2) + ' awards')}
+              onClick={() =>
+                gm.setState((st: any) =>
+                  a.before
+                    ? { ptab: 'accolades', ptabHist: [...(st.ptabHist || []), st.ptab || 'overview'].slice(-10) }
+                    : { screen: 'awards', awardsYear: y, modal: false, teamModal: null, boxId: null },
+                )
+              }
               style={{
                 all: 'unset',
                 cursor: 'pointer',
@@ -504,9 +525,10 @@ export function PlayerStatsTab({ vm }: { vm: VM }) {
   };
   const start = gm.db.firstSeason || 2027; // a real player's earlier seasons: his own numbers only
   const lgName = ccp ? 'CCP' : 'NBA',
-    allStar = (y: number) => !ccp && !po && allStarsOf(s, y).includes(p.id);
+    allStar = (y: number) => !ccp && !po && (allStarsOf(s, y).includes(p.id) || honorYears(p, 'AS').includes(y));
   const titles = new Set(ccp ? [] : titleYears(s, p)),
-    champOf = (y: number) => T[(s.history || []).find((h: any) => h.year === y)?.champ];
+    champOf = (y: number) =>
+      T[(s.history || []).find((h: any) => h.year === y)?.champ ?? (p.honors || []).find((h: any) => h.k === 'CH' && h.y === y)?.t];
   const bbRow = (
     key: string,
     first: ReactNode,
@@ -810,8 +832,8 @@ export function PlayerStatsTab({ vm }: { vm: VM }) {
           <>
             Bold: led the league that season (per game with 70% of the games; percentages with 300 made field goals, 82 threes or 125 free
             throws over a full season). <Ring size={11} title="Champion" /> Won the title (on the champion’s roster at the end of the
-            Finals). ★ All-Star. Awards: voting finish (MVP-4 = 4th in MVP voting; winners in bold), AS All-Star, NBA1–3 All-League, DEF
-            All-Defensive, ROOK All-Rookie{po ? ', FMVP Finals MVP' : ''}.
+            Finals). ★ All-Star. Awards: voting finish (MVP-4 = 4th in MVP voting; winners in bold), AS All-Star, NBA1–3 {allLeague(gm.db)},
+            DEF All-Defensive, ROOK All-Rookie{po ? ', FMVP Finals MVP' : ''}.
           </>
         )}
       </p>

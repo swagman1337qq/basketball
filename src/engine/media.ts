@@ -6,6 +6,7 @@
 // so after the season you can see who got it right). Every outlet's noise is seeded by season,
 // outlet and team/player, so the same inputs always give the same picks.
 import type { Game } from './Game';
+import { honorYears } from './honors';
 import { teamRating, wngRating } from './ratings';
 
 export interface Outlet {
@@ -196,11 +197,20 @@ function build(g: Game, s: any): SeasonPreds {
   const act = (Object.values(s.rosters).flat() as number[]).map(id => P[id]).filter(Boolean);
   const tidOf: Record<number, number> = {};
   Object.keys(s.rosters).forEach(k => s.rosters[k].forEach((id: number) => (tidOf[id] = +k)));
-  const accol: Record<number, number> = {};
+  // What each player has won in the last three seasons (an MVP 3, the best three teams of a season 1.8, 1.2 and 0.6).
+  const accol: Record<number, number> = {},
+    lately = (y: number) => y >= Y - 3;
   Object.values(s.awards || {}).forEach((a: any) => {
+    if (!lately(a.season)) return;
     (a.mvp || []).slice(0, 1).forEach((x: any) => (accol[x.pid] = (accol[x.pid] || 0) + 3));
     (a.allLeague || []).forEach((tm: number[], i: number) => tm.forEach(pid => (accol[pid] = (accol[pid] || 0) + (3 - i) * 0.6)));
   });
+  act.forEach(p =>
+    [['MVP', 3] as const, ['ALL1', 1.8] as const, ['ALL2', 1.2] as const, ['ALL3', 0.6] as const].forEach(([k, v]) => {
+      const n = honorYears(p, k).filter(lately).length;
+      if (n) accol[p.id] = (accol[p.id] || 0) + n * v;
+    }),
+  );
   const rookie = (p: any) => p.draft === Y - 1 && !(p.stats || []).some((r: any) => r.season < Y);
   const bestTr = tids.slice().sort((a: number, b: number) => z.tr[b] - z.tr[a])[0];
   const outlets: Record<string, OutletPred> = {};

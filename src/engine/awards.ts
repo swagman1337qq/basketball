@@ -5,7 +5,7 @@
 import { headCoachOf } from './coachCareer';
 import type { Game } from './Game';
 import { DEFAULT_AWARDS, type AwardDef } from '../data/awardDefs';
-import { EARLIER_ALL_STARS, REAL_ALL_STARS } from '../data/realAllStars';
+import { honorYears, wasStar } from './honors';
 import { seasonAdvanced, seriesLine, type StatLine } from './advanced';
 import { allStarsOf } from './allStar';
 import { yosOf } from './cba';
@@ -92,8 +92,8 @@ export function statLine(x: StatLine, kind?: string) {
     : f1(x.pts) + ' pts · ' + f1(x.trb) + ' reb · ' + f1(x.ast) + ' ast · PER ' + f1(x.per) + ' · WS ' + f1(x.ws);
 }
 
-// numWon.X and numWonConsecutive.X for a player, from earlier seasons' awards.
-function wonVars(s: any, season: number, pid: number, defs: AwardDef[]) {
+// numWon.X and numWonConsecutive.X for a player, from earlier seasons' awards (a real player's own ones too).
+function wonVars(s: any, season: number, p: any, defs: AwardDef[]) {
   const v: Record<string, number> = {},
     past = Object.values(s.awards || {})
       .filter((a: any) => a.season < season)
@@ -102,19 +102,10 @@ function wonVars(s: any, season: number, pid: number, defs: AwardDef[]) {
     a.list?.[sn]?.[0]?.pid ?? (CLASSIC[sn] ? a[CLASSIC[sn]]?.[0]?.pid : sn === 'FMVP' ? a.fmvp?.pid : undefined);
   defs.forEach(d => {
     const sn = d.shortName;
-    let n = 0,
-      c = 0,
-      run = true,
-      y = season - 1;
-    past.forEach(a => {
-      const w = winner(a, sn) === pid;
-      if (w) n++;
-      if (run && a.season === y && w) {
-        c++;
-        y--;
-      } else if (a.season <= y) run = false;
-    });
-    v['numWon.' + sn] = n;
+    const won = new Set([...past.filter(a => winner(a, sn) === p.id).map(a => a.season), ...honorYears(p, sn)]);
+    let c = 0;
+    while (won.has(season - 1 - c)) c++;
+    v['numWon.' + sn] = won.size;
     v['numWonConsecutive.' + sn] = c;
   });
   return v;
@@ -135,11 +126,10 @@ function bestBefore(p: any, Y: number): number {
   return Math.max(0, ...Object.values(by).map(b => (b.gp >= 20 ? b.v / b.gp : 0)));
 }
 function starsBefore(s: any, Y: number): (p: any) => boolean {
-  const ids = new Set<number>(),
-    real = new Set([EARLIER_ALL_STARS, ...Object.values(REAL_ALL_STARS)].flat());
+  const ids = new Set<number>();
   Object.keys(s.allStars || {}).forEach(y => +y < Y && allStarsOf(s, +y).forEach(id => ids.add(id)));
   Object.values(s.awards || {}).forEach((a: any) => a.season < Y && (a.allLeague || []).flat().forEach((id: number) => ids.add(id)));
-  return p => ids.has(p.id) || (!!p.rl && real.has(p.name));
+  return p => ids.has(p.id) || wasStar(p);
 }
 
 export function computeAwards(g: Game, s: any): SeasonAwards {
@@ -155,7 +145,8 @@ export function computeAwards(g: Game, s: any): SeasonAwards {
     (p.rl || (p.yos0 ?? (p.cls ? 0 : Math.max(0, 2026 - (p.draft || 2026)))) === 0) && // a real player's earlier seasons are in his stats
     !(p.stats || []).some(r => r.season < Y && !r.po && r.gp > 0);
   const cands = Object.keys(adv).map(Number),
-    wasStar = starsBefore(s, Y),
+    starBefore = starsBefore(s, Y),
+    wonBy: Record<number, Record<string, number>> = {},
     known = Object.fromEntries(cands.map(pid => [pid, { age: P[pid].age, yos: yosOf(g, P[pid]) }]));
   const list: Record<string, AwardEntry[]> = {},
     teams: Record<string, number[][]> = {};
@@ -207,9 +198,9 @@ export function computeAwards(g: Game, s: any): SeasonAwards {
               });
               now.forEach(k => (vars[k] = x[k.slice(4)]));
               vars.careerBest = production(x) - bestBefore(p, Y);
-              vars.starBefore = wasStar(p) ? 1 : 0;
+              vars.starBefore = starBefore(p) ? 1 : 0;
             }
-            vars = { ...vars, ...wonVars(s, Y, pid, defs) };
+            vars = { ...vars, ...(wonBy[pid] ??= wonVars(s, Y, p, defs)) };
             const v = fn.run(vars);
             return v <= INELIGIBLE ? null : { pid, v, x, tid: x.tid };
           })
@@ -311,7 +302,7 @@ export function seriesMvp(
     .map(id => {
       const x = seriesLine(box[id]),
         tid = inTeam(id, series.a) ? series.a : series.b;
-      const v = fn.run({ ...x, won: tid === series.winner ? 1 : 0, ...wonVars(s, g.Y, id, awardDefs(s)) });
+      const v = fn.run({ ...x, won: tid === series.winner ? 1 : 0, ...wonVars(s, g.Y, g.db.P[id], awardDefs(s)) });
       return { pid: id, tid, v, x };
     })
     .sort((a, b) => b.v - a.v)[0];

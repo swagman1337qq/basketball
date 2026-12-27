@@ -3,8 +3,8 @@
 // players reach All-Star (24 are picked, plus injury replacements), 63–81 High-level starter (the two or three best of a team), 145–184
 // Starter (150 start) and about 300 Rotation (ten a team); Bench ends with the 15-man rosters. Until 2026-12-26 Starter began at
 // 56 (99 players, so a third of the real starters were "Rotation"), with no step between it and All-Star.
-import { REAL_ALL_STARS } from '../data/realAllStars';
 import { allStarsOf } from './allStar';
+import { honorYears } from './honors';
 
 export const LEVELS: [number, string][] = [
   [68, 'Superstar'],
@@ -31,8 +31,9 @@ export const levelAt = (v: number) =>
 
 // Which of the last three All-Star Games he was picked for: in this league, or in real life before it began.
 export function allStarYears(s: any, p: any): number[] {
-  const last = (s.allStars || {})[s.season] ? s.season : s.season - 1;
-  return [last - 2, last - 1, last].filter(y => allStarsOf(s, y).includes(p.id) || (!!p.rl && !!REAL_ALL_STARS[y]?.includes(p.name)));
+  const last = (s.allStars || {})[s.season] ? s.season : s.season - 1,
+    before = honorYears(p, 'AS');
+  return [last - 2, last - 1, last].filter(y => allStarsOf(s, y).includes(p.id) || before.includes(y));
 }
 
 // His level: what his rating says, and All-Star for a high-level starter picked for one of the last three All-Star Games. Below

@@ -1,14 +1,15 @@
 // Accolades: every honor a player has earned in this league, straight from the season awards
 // (your award formulas in Settings → Award formulas), the playoffs, the stat leaderboards, the
-// draft and the Hall of Fame. Like Basketball Reference's "Awards" box plus voting finishes.
+// draft and the Hall of Fame. Like Basketball Reference's "Awards" box plus voting finishes. A real player's list starts with
+// what he won before the league (ui/realHonors.ts).
 import { useMemo, type ReactNode } from 'react';
 import type { VM } from '../vm';
+import { allLeague, awardName } from '../../engine/honors';
 import { Link, muted, ruleH4 } from '../kit';
+import { avgLine, finish, realHonors, type HonorRow } from '../realHonors';
 import './AccoladesTab.css';
 
-const ORD = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 const TEAM_N = ['First', 'Second', 'Third', 'Fourth', 'Fifth'];
-const TEAM_AB: Record<string, string> = { ALL: 'All-League', DEF: 'All-Def', ALR: 'All-Rookie' }; // existing short names attached to award rows
 // Joke awards (the defaults, plus any you add with a name like these) go in their own box.
 const DUBIOUS = new Set(['LVP', 'AVG', 'LIP', 'LEP', 'WDP']),
   dubious = (sn: string, name: string) => DUBIOUS.has(sn) || /least|worst|perfectly average/i.test(name);
@@ -28,14 +29,7 @@ const LEAD: [string, string, (t: any) => number][] = [
 ];
 const MIN_GP = 58; // NBA stat titles: 70% of the schedule
 
-interface Row {
-  season: number;
-  label: string;
-  tid?: number;
-  line?: string;
-  key: string;
-  abbr?: string;
-} // abbr: the award's existing short name
+type Row = HonorRow;
 
 export function AccoladesTab({ vm }: { vm: VM }) {
   const { gm, s } = vm.ctx,
@@ -50,12 +44,9 @@ export function AccoladesTab({ vm }: { vm: VM }) {
   const nAw = Object.keys(s.awards || {}).length;
 
   const data = useMemo(() => {
-    const won: Row[] = [],
-      teams: Row[] = [],
-      votes: Row[] = [],
-      dub: Row[] = [],
-      series: Row[] = [];
-    if (!p) return { won, teams, votes, dub, series, titles: [] as Row[], leads: [] as Row[], allStar: [] as Row[] };
+    const { won, teams, votes, series, titles, leads, allStar, more } = realHonors(gm, p),
+      dub: Row[] = [];
+    if (!p) return { won, teams, votes, dub, series, titles, leads, allStar, more };
     Object.values(s.awards || {})
       .sort((a: any, b: any) => a.season - b.season)
       .forEach((a: any) => {
@@ -69,26 +60,11 @@ export function AccoladesTab({ vm }: { vm: VM }) {
           if (i < 0) return;
           const e = l[i],
             bad = dubious(sn, name),
-            row: Row = { season: y, tid: e.tid, line: e.line, key: sn, label: name, abbr: sn };
+            row: Row = { season: y, tid: e.tid, line: e.line, key: sn, label: name };
           if (i === 0) (bad ? dub : won).push(row);
-          else if (!bad)
-            votes.push({
-              ...row,
-              label:
-                ORD(i + 1) +
-                ' in ' +
-                name +
-                ' voting' +
-                (e.share != null
-                  ? ' (' +
-                    (e.share * 100).toFixed(1) +
-                    '% share' +
-                    (e.first ? ', ' + e.first + ' first-place vote' + (e.first === 1 ? '' : 's') : '') +
-                    ')'
-                  : ''),
-            });
+          else if (!bad) votes.push({ ...row, place: i + 1, line: [finish(i + 1, e.share, e.first), e.line].filter(Boolean).join(' · ') });
         });
-        // Team awards (All-League, All-Defensive, All-Rookie, and any you added).
+        // Team awards (All-League, All-Defensive, All-Rookie, and any you added), with his numbers that season.
         const tms: [string, string, number[][]][] = a.teams
           ? (a.defs || []).filter((d: any) => d.numTeams).map((d: any) => [d.shortName, d.name, a.teams[d.shortName] || []])
           : [
@@ -103,21 +79,18 @@ export function AccoladesTab({ vm }: { vm: VM }) {
                 season: y,
                 key: sn + (i + 1),
                 tid: tidIn(y),
-                label: (t.length > 1 ? TEAM_N[i] + ' Team ' : '') + name,
-                abbr: (TEAM_AB[sn] || sn) + (t.length > 1 ? ' ' + ORD(i + 1) : ''),
+                label: (t.length > 1 ? TEAM_N[i] + ' Team ' : '') + awardName(gm.db, name),
+                line: avgLine(gm, p, y, { def: sn === 'DEF' }),
               });
           }),
         );
         // Series MVPs.
-        if (a.fmvp?.pid === p.id)
-          series.push({ season: y, key: 'FMVP', tid: a.fmvp.tid, line: a.fmvp.line, label: 'Finals MVP', abbr: 'FMVP' });
+        if (a.fmvp?.pid === p.id) series.push({ season: y, key: 'FMVP', tid: a.fmvp.tid, line: a.fmvp.line, label: 'Finals MVP' });
         Object.entries(a.sfmvp || {}).forEach(([c, e]: any) => {
-          if (e?.pid === p.id)
-            series.push({ season: y, key: 'SFMVP', tid: e.tid, line: e.line, label: c + ' Finals MVP', abbr: String(c)[0] + 'CF MVP' });
+          if (e?.pid === p.id) series.push({ season: y, key: 'SFMVP', tid: e.tid, line: e.line, label: c + ' Finals MVP' });
         });
       });
     // All-Star selections and All-Star Game MVPs.
-    const allStar: Row[] = [];
     Object.entries(s.allStars || {}).forEach(([y, a]: any) => {
       (['East', 'West'] as const).forEach(c => {
         const st = a[c].starters.includes(p.id),
@@ -125,17 +98,22 @@ export function AccoladesTab({ vm }: { vm: VM }) {
         if (st || rs) allStar.push({ season: +y, key: 'AS', tid: tidIn(+y), label: 'All-Star', line: c + (st ? ' starter' : ' reserve') });
       });
       if (a.game?.mvp === p.id)
-        series.push({ season: +y, key: 'ASMVP', tid: a.game.mvpTid, line: a.game.mvpLine, label: 'All-Star Game MVP', abbr: 'ASG MVP' });
+        series.push({ season: +y, key: 'ASMVP', tid: a.game.mvpTid, line: a.game.mvpLine, label: 'All-Star Game MVP' });
     });
     // Championship wins only; a Finals appearance is season history, not an accolade.
-    const titles: Row[] = [];
     (s.history || []).forEach((h: any) => {
       const t = tidIn(h.year, true) ?? tidIn(h.year);
       if (t == null) return; // hurt all playoffs still gets the ring
-      if (h.champ === t) titles.push({ season: h.year, key: 'CH', tid: t, label: 'League Champion' });
+      if (h.champ === t)
+        titles.push({
+          season: h.year,
+          key: 'CH',
+          tid: t,
+          label: gm.db.real ? 'NBA Champion' : 'League Champion',
+          line: avgLine(gm, p, h.year, { po: true }) || 'didn’t play in the playoffs',
+        });
     });
     // League leader in a counting stat (per game, at least 58 games), in seasons the awards were voted.
-    const leads: Row[] = [];
     const mySeasons = [...new Set((p.stats || []).filter((r: any) => !r.po).map((r: any) => r.season))] as number[];
     const all = Object.values(P) as any[];
     mySeasons
@@ -156,15 +134,14 @@ export function AccoladesTab({ vm }: { vm: VM }) {
               tid: tidIn(y),
               label: 'Led the league in ' + name.toLowerCase(),
               line: (f(mine) / mine.gp).toFixed(1) + ' per game',
-              abbr: (k === 'trb' ? 'REB' : k.toUpperCase()) + ' leader',
             });
         });
       });
-    return { won, teams, votes, dub, series, titles, leads, allStar };
-  }, [p?.id, nAw, (s.history || []).length, Object.keys(s.allStars || {}).length]);
+    return { won, teams, votes, dub, series, titles, leads, allStar, more };
+  }, [p?.id, p?.honors, nAw, (s.history || []).length, Object.keys(s.allStars || {}).length]);
 
   if (!p) return null;
-  const { won, teams, votes, dub, series, titles, leads, allStar } = data;
+  const { won, teams, votes, dub, series, titles, leads, allStar, more } = data;
   const hof = (s.hof || []).find((h: any) => h.pid === p.id),
     no1 = p.dr?.rd === 1 && p.dr?.pick === 1,
     L = p.legacy;
@@ -203,21 +180,38 @@ export function AccoladesTab({ vm }: { vm: VM }) {
       ...c,
       label: c.label.replace(/^Led the league in (.+)$/, (_, name: string) => name[0].toUpperCase() + name.slice(1) + ' leader'),
     })),
+    ...count(more),
   ];
+  // His places in the voting, an award at a time: "2nd in … voting", or how many finishes and the best one.
+  const finishes = count(votes).map(c => {
+    const best = finish(Math.min(...c.rows.map(r => r.place!)));
+    return {
+      ...c,
+      text: c.rows.length > 1 ? c.label + ' voting: ' + c.rows.length + ' finishes, best ' + best : best + ' in ' + c.label + ' voting',
+    };
+  });
   const listStyle = { margin: '0 0 18px', paddingLeft: 24, fontSize: 15, lineHeight: 1.65, listStyleType: 'disc' };
-  const Team = ({ tid }: { tid?: number }) =>
-    tid != null && T[tid] ? (
-      <Link onClick={() => gm.setState({ teamModal: tid, modal: false })}>{T[tid].abbr}</Link>
+  const Team = ({ tid }: { tid?: number | number[] }) => {
+    const ts = (Array.isArray(tid) ? tid : [tid]).filter((t): t is number => t != null && !!T[t]);
+    return ts.length ? (
+      <span className="accolades-teams">
+        {ts.map(t => (
+          <Link key={t} onClick={() => gm.setState({ teamModal: t, modal: false })}>
+            {T[t].abbr}
+          </Link>
+        ))}
+      </span>
     ) : (
       <span style={muted}>—</span>
     );
+  };
   // Each grouped honor opens to its seasons (newest first): the season, the team (a link) and the stat line.
-  const HonorList = ({ groups }: { groups: ReturnType<typeof count> }) => (
+  const HonorList = ({ groups }: { groups: (ReturnType<typeof count>[number] & { text?: string })[] }) => (
     <ul className="accolades-list" style={listStyle}>
       {groups.map((c, i) => (
         <li key={i} style={{ marginBottom: 4, overflowWrap: 'anywhere' }}>
           <details className="accolades-honor">
-            <summary>{(c.rows.length > 1 ? c.rows.length + '× ' : '') + c.label + ' (' + yearsText(c.years) + ')'}</summary>
+            <summary>{(c.text ?? (c.rows.length > 1 ? c.rows.length + '× ' : '') + c.label) + ' (' + yearsText(c.years) + ')'}</summary>
             <ul className="accolades-seasons">
               {[...c.rows]
                 .sort((a, b) => b.season - a.season)
@@ -234,25 +228,29 @@ export function AccoladesTab({ vm }: { vm: VM }) {
       ))}
     </ul>
   );
-  const Section = ({ title, rows, note }: { title: string; rows: Row[]; note?: ReactNode }) =>
-    rows.length ? (
+  const Section = ({ title, groups, note }: { title: string; groups: Parameters<typeof HonorList>[0]['groups']; note?: ReactNode }) =>
+    groups.length ? (
       <section style={{ marginBottom: 18 }}>
         <h4 style={ruleH4}>{title}</h4>
-        <HonorList groups={count(rows)} />
+        <HonorList groups={groups} />
         {note && <p style={{ ...muted, fontSize: '11.5px', margin: '-12px 0 0' }}>{note}</p>}
       </section>
     ) : null;
 
+  // How the league picks its All-Stars and its leaders: said about the ones it picked itself, not the NBA's.
+  const first = gm.db.firstSeason || 2027,
+    pickedHere = allStar.some(r => r.season >= first),
+    ledHere = leads.some(r => r.season >= first);
   const nothing = !honors.length && !votes.length && !dub.length && !hof && !no1 && !L;
   return (
     <div style={{ marginTop: 18 }}>
       {honors.length > 0 && <HonorList groups={honors} />}
-      {(allStar.length > 0 || leads.length > 0) && (
+      {(pickedHere || ledHere) && (
         <div className="accolades-notes">
-          {allStar.length > 0 && (
+          {pickedHere && (
             <p>All-Star selections: twelve per conference at mid-season, five starters (the fan vote) and seven reserves (the coaches).</p>
           )}
-          {leads.length > 0 && (
+          {ledHere && (
             <p>League leaders: per game, among players with at least {MIN_GP} games (70% of the season), like the NBA’s stat titles.</p>
           )}
         </div>
@@ -282,11 +280,16 @@ export function AccoladesTab({ vm }: { vm: VM }) {
           </ul>
         </section>
       )}
-      <Section title="Award voting" rows={votes} note="Finishes in the media vote without winning (100 voters)." />
-      <Section title="Dubious honors" rows={dub} note="The joke awards from your award formulas." />
+      <Section
+        title="Award voting"
+        groups={finishes}
+        note={'Finishes in the media vote without winning' + (p.honors ? ' (top ten).' : ' (100 voters).')}
+      />
+      <Section title="Dubious honors" groups={count(dub)} note="The joke awards from your award formulas." />
       {nothing && <p style={{ ...muted, fontStyle: 'italic' }}>No accolades yet. Awards are voted at the end of each regular season.</p>}
       <p style={{ ...muted, fontSize: '11.5px', marginTop: 10 }}>
-        Awards come from your award formulas (
+        {p.honors && 'Everything before ' + lbl(first) + ' is what he really won in the NBA. '}
+        {p.honors ? 'From then on, awards' : 'Awards'} come from your award formulas (
         <Link onClick={() => gm.setState({ screen: 'settings', modal: false })}>Settings → Award formulas</Link>); every season’s full
         results are on the <Link onClick={() => gm.setState({ screen: 'awards', modal: false })}>Awards</Link> screen.
       </p>

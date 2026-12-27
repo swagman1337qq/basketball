@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { byLast } from '../sortable';
 import type { VM } from '../vm';
 import { roundStat, seasonLeaders, statVal } from '../../engine/leaders';
+import { allLeague } from '../../engine/honors';
 import { awardTags } from '../awardTags';
 import { seasonAdvanced } from '../../engine/advanced';
 import { computeAwards } from '../../engine/awards';
@@ -81,8 +82,8 @@ const BB: [string, string, string?][] = [
   ['pts', 'PTS'],
 ];
 const PCTK = new Set(['fgp', 'tpp', 'twp', 'efg', 'ftp']);
-const awardCell = (gm: any, s: any, pid: number, y: number, po: boolean) => {
-  const tags = awardTags(s, pid, y, po);
+const awardCell = (gm: any, s: any, p: any, y: number, po: boolean) => {
+  const tags = awardTags(gm.db, s, p, y, po);
   return tags.length ? (
     <span style={{ fontSize: '11.5px' }}>
       {tags.map((a, i) => (
@@ -334,7 +335,7 @@ function PlayerStats({ vm }: { vm: VM }) {
               k,
             ]),
             ...(season !== 'career'
-              ? [['Awards', 'Voting finishes and honors (winners in bold)', (r: any) => awardCell(gm, s, r.p.id, season as number, po)]]
+              ? [['Awards', 'Voting finishes and honors (winners in bold)', (r: any) => awardCell(gm, s, r.p, season as number, po)]]
               : []),
           ];
   const noAdv = mode === 'adv' && (season === 'career' || po);
@@ -649,7 +650,8 @@ function History({ vm }: { vm: VM }) {
         </table>
       </div>
       <p style={{ ...muted, fontSize: '12px' }}>
-        All-League, All-Defensive and All-Rookie teams and every custom award are on the Awards page; inductees are in the Hall of Fame.
+        {allLeague(gm.db)}, All-Defensive and All-Rookie teams and every custom award are on the Awards page; inductees are in the Hall of
+        Fame.
       </p>
     </>
   );

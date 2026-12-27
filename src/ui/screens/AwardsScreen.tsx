@@ -5,6 +5,7 @@ import { openSeasonRecap } from '../seasonRecap';
 import type { VM } from '../vm';
 import { h4Style, hlRow, Kicker, Link, muted, Seg, Swatch } from '../kit';
 import { awardDefs, runVote, VOTERS } from '../../engine/awards';
+import { allLeague } from '../../engine/honors';
 
 const INDIV: [string, string][] = [
   ['mvp', 'Most Valuable Player'],
@@ -245,7 +246,7 @@ export function AwardsScreen({ vm }: { vm: VM }) {
         <span style={{ ...muted, fontSize: '12px' }}>
           {a.list
             ? 'Voted by formula (hover a title to see it; edit them in Settings → Award formulas). Most awards need 65 games.'
-            : 'Individual awards and All-League teams need 58 of 82 games played.'}
+            : 'Individual awards and ' + allLeague(gm.db) + ' teams need 58 of 82 games played.'}
         </span>
       </div>
       {asNow}
@@ -368,7 +369,7 @@ export function AwardsScreen({ vm }: { vm: VM }) {
         )}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-        <TeamTable title="All-League" teams={a.allLeague} />
+        <TeamTable title={allLeague(gm.db)} teams={a.allLeague} />
         <div
           style={{
             display: 'grid',

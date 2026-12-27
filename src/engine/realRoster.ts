@@ -13,6 +13,7 @@ import { hgtFromInches, ovrExact, syncOvr, teamRating } from './ratings';
 import { foulWeight, passPull, turnoverWeight, usageRaw } from './sim';
 import { anchorCardStyle, cardDom, effTend, ensureTen, initTendencies, round100, tenScore, usageScoreFor } from './tendencies';
 import { SEAT } from '../data/realTeams';
+import { syncHonors, type RealHonors } from './honors';
 import type { RealStaff } from './realStaff';
 import type { RealProspect } from './realDraft';
 
@@ -72,6 +73,7 @@ export interface RealRoster {
   players: RealPlayer[];
   caps?: RealCaps[];
   openingInjuries?: Record<string, [condition: string, daysRemaining: number]>;
+  honors?: RealHonors; // what each player had won before the season (honors.ts)
 }
 
 // Every player's ratings come from play-by-play, box scores (this season's first weeks included), age and injuries, never from
@@ -398,6 +400,7 @@ export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<n
     p.rc = tid != null ? h.contract : null; // read by realContracts, then dropped
     (tid != null ? rosters[tid] : h.abroad ? abroad : fa).push(p.id);
   });
+  syncHonors(db, R);
   syncPassing(g, R, true);
   syncHabits(db, R);
   db.pullV = 1;

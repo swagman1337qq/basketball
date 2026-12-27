@@ -29,13 +29,31 @@
   font-size: 13.5px;
   line-height: 1.55;
 }
+/* The season, his team, his numbers; on a narrow screen the numbers go below. */
 .accolades-seasons li {
-  display: grid;
-  grid-template-columns: 64px 44px minmax(0, 1fr);
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
   align-items: baseline;
 }
+.accolades-seasons li > :nth-child(1) {
+  flex: 0 0 64px;
+}
+.accolades-seasons li > :nth-child(2) {
+  flex: 0 0 44px;
+}
+/* Two teams in a season (he was traded) stay next to each other. */
+.accolades-seasons:has(.accolades-teams > * + *) li > :nth-child(2) {
+  flex-basis: 72px;
+}
+.accolades-seasons .accolades-teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 5px;
+}
 .accolades-seasons .accolades-line {
+  flex: 1 1 180px;
+  min-width: 0;
   color: var(--color-neutral-700);
   overflow-wrap: anywhere;
 }

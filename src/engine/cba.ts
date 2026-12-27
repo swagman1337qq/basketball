@@ -7,6 +7,7 @@ import { canOfferSwap } from './pickRules';
 // cap (so everything scales when the cap grows, which it does by up to 10% a year).
 import type { Game } from './Game';
 import { capGrowthFor } from './capModel';
+import { honorYears } from './honors';
 import {
   closestMatch,
   expandedLimit,
@@ -222,14 +223,18 @@ export function numsForSeason(g: Game, season: number) {
 
 // Honors that unlock the higher maximums (Rose Rule and Designated Veteran "supermax"):
 // MVP in any of the last three seasons, or All-League / Defensive Player of the Year in
-// the last season or in two of the last three.
-export function honorsQualify(s: any, pid: number, Y: number) {
+// the last season or in two of the last three. The last season is this one from its vote on, the one before until then.
+export function honorsQualify(s: any, p: any, Y: number) {
   const A = s.awards || {},
-    seasons = [Y, Y - 1, Y - 2].map(y => A[y]).filter(Boolean);
-  const mvp = seasons.some(a => (a.list?.MVP?.[0]?.pid ?? a.mvp?.[0]?.pid) === pid);
-  const hon = (a: any) => (a.allLeague || []).some(t => t.includes(pid)) || (a.list?.DPOY?.[0]?.pid ?? a.dpoy?.[0]?.pid) === pid;
-  const last = A[Y] || A[Y - 1];
-  return mvp || (last && hon(last)) || seasons.filter(hon).length >= 2;
+    won = (y: number, k: string, classic: string) =>
+      (A[y] && (A[y].list?.[k]?.[0]?.pid ?? A[y][classic]?.[0]?.pid) === p.id) || honorYears(p, k).includes(y),
+    hon = (y: number) =>
+      (A[y]?.allLeague || []).some((t: number[]) => t.includes(p.id)) ||
+      won(y, 'DPOY', 'dpoy') ||
+      honorYears(p, 'ALL1', 'ALL2', 'ALL3').includes(y),
+    last = A[Y] ? Y : Y - 1,
+    seasons = [last, last - 1, last - 2];
+  return seasons.some(y => won(y, 'MVP', 'mvp')) || hon(last) || seasons.filter(hon).length >= 2;
 }
 
 // Maximum first-year salary for a new contract or extension with this team.
@@ -237,9 +242,9 @@ export function maxFor(g: Game, s: any, p: any, tid: number, kind: 'rookieExt' |
   const season = kind === 'fa' || !Number.isFinite(p.exp) || p.exp < g.Y ? contractSeason(g, s) : p.exp + 1,
     N = numsForSeason(g, season),
     yos = yosForSeason(g, p, season, kind !== 'fa');
-  if (kind === 'rookieExt' && honorsQualify(s, p.id, g.Y)) return { amt: N.max(yos, 'rose'), tier: 'Rose Rule (30%)', designated: false };
+  if (kind === 'rookieExt' && honorsQualify(s, p, g.Y)) return { amt: N.max(yos, 'rose'), tier: 'Rose Rule (30%)', designated: false };
   const withTeam = (p.draftTid === tid || p.rookieTid === tid) && !p.leftAsFA;
-  if (yos >= 7 && yos <= 9 && withTeam && honorsQualify(s, p.id, g.Y) && (kind === 'vetExt' || p.birdTid === tid))
+  if (yos >= 7 && yos <= 9 && withTeam && honorsQualify(s, p, g.Y) && (kind === 'vetExt' || p.birdTid === tid))
     return { amt: N.max(yos, 'super'), tier: 'Designated veteran "supermax" (35%)', designated: true };
   return {
     amt: N.max(yos),

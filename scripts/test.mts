@@ -106,6 +106,7 @@ const SCRIPTS = [
   'realPicks',
   'realTrades',
   'realStaff',
+  'realHonors',
   'playerLevels',
   'playerEdits',
   'realDraft',

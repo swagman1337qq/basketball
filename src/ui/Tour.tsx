@@ -7,6 +7,7 @@ import type { VM } from './vm';
 import { EASY } from '../engine/easy';
 import { capRules, nums } from '../engine/cba';
 import { fmtMoney } from '../engine/capModel';
+import { allLeague } from '../engine/honors';
 
 interface Step {
   title: string;
@@ -260,7 +261,11 @@ function deepSteps(vm: VM): Step[] {
     {
       section: 'League tabs',
       title: 'Awards',
-      lines: ['MVP, Defensive Player, Rookie, Sixth Man, Most Improved, Coach of the Year and the All-League teams, voted after game 82.'],
+      lines: [
+        'MVP, Defensive Player, Rookie, Sixth Man, Most Improved, Coach of the Year and the ' +
+          allLeague(gm.db) +
+          ' teams, voted after game 82.',
+      ],
       screen: 'awards',
     },
     {
@@ -534,7 +539,7 @@ function deepSteps(vm: VM): Step[] {
       section: 'The salary cap',
       title: 'Bonuses (incentives)',
       lines: [
-        'Add bonuses to a contract: points per game, games played, playoffs, All-League…',
+        'Add bonuses to a contract: points per game, games played, playoffs, ' + allLeague(gm.db) + '…',
         '“Likely” bonuses (he hit it last season) count against the cap. “Unlikely” ones don’t, which is how teams squeeze in extra pay.',
       ],
       screen: 'capsheet',
@@ -544,7 +549,7 @@ function deepSteps(vm: VM): Step[] {
       title: 'Special contracts',
       lines: [
         'Two-way (3 per team, NBA and CCP, up to 50 games), Exhibit 10 (training camp; a bonus if he joins your CCP team), 10-day deals (from January).',
-        'Maximums rise with years in the league; MVPs and All-League players can earn the “supermax”.',
+        'Maximums rise with years in the league; MVPs and ' + allLeague(gm.db) + ' players can earn the “supermax”.',
       ],
       screen: 'capsheet',
     },

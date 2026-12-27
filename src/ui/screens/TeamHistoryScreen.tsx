@@ -461,7 +461,7 @@ export function TeamHistoryScreen({ vm }: { vm: VM }) {
           ) : (
             <div className="team-history-banners">
               {champYears.map(y => (
-                <ChampBanner key={y} team={t} year={y} width={112} />
+                <ChampBanner key={y} team={t} year={y} width={112} label={gm.db.real ? 'NBA Champions' : undefined} />
               ))}
             </div>
           )}

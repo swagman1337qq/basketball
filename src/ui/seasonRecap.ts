@@ -1,4 +1,5 @@
 import type { Game } from '../engine/Game';
+import { allLeague, awardName } from '../engine/honors';
 
 const complete = (s: any, year: number) => !!s.awards?.[year] && (s.history || []).some((h: any) => h.year === year && h.champ != null);
 
@@ -99,12 +100,12 @@ export function seasonRecap(g: Game, year: number) {
   const groups = a.teams
     ? Object.entries(a.teams).map(([key, teams]) => ({
         key,
-        title: definitions.find((d: any) => d.shortName === key)?.name || key,
+        title: awardName(g.db, definitions.find((d: any) => d.shortName === key)?.name || key),
         defense: definitions.find((d: any) => d.shortName === key)?.showStats === 'defense',
         teams,
       }))
     : [
-        { key: 'ALL', title: 'All-League', teams: a.allLeague || [] },
+        { key: 'ALL', title: allLeague(g.db), teams: a.allLeague || [] },
         { key: 'DEF', title: 'All-Defensive', defense: true, teams: a.allDef || [] },
         { key: 'ALR', title: 'All-Rookie', teams: a.teams?.ALR || [a.allRookie || []] },
       ];

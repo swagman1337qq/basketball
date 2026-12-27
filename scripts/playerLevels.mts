@@ -16,7 +16,7 @@ try {
     stdin: {
       contents: `
       export {Game} from './src/engine/Game'; export * as levels from './src/engine/levels';
-      export {REAL_ALL_STARS} from './src/data/realAllStars'; export {loadRealRoster} from './src/engine/realRoster';
+      export {loadRealRoster} from './src/engine/realRoster';
       export {scoutReport} from './src/engine/scoutReport'; export {mulberry32} from './src/engine/rng';
       export {buildView} from './src/ui/viewModel'; export {ProfileHeader} from './src/ui/modals/ProfileMain';
       export {renderToString} from 'react-dom/server'; export {createElement} from 'react';
@@ -47,7 +47,8 @@ try {
       x.setState({ gmSetup: false });
       return x;
     },
-    g = league(5, await m.loadRealRoster()),
+    R = await m.loadRealRoster(),
+    g = league(5, R),
     P: any[] = Object.values(g.db.P),
     who = (n: string) => {
       const all = P.filter(p => p.rl && p.name === n);
@@ -57,9 +58,9 @@ try {
     is = (n: string, level: number, why: string) => assert.equal(name(levelOf(g.state, who(n))), name(level), n + ': ' + why);
 
   // The real selections: 24 spots and the replacements, everybody in the league under that name.
-  const picks: [string, string[]][] = Object.entries(m.REAL_ALL_STARS);
+  const picks = [2024, 2025, 2026].map((y): [number, string[]] => [y, Object.keys(R.honors).filter(n => R.honors[n].AS?.includes(y))]);
   assert.deepEqual(
-    picks.map(([y, names]) => [+y, new Set(names).size, names.length]),
+    picks.map(([y, names]) => [y, new Set(names).size, names.length]),
     [
       [2024, 26, 26],
       [2025, 26, 26],

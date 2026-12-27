@@ -1,7 +1,9 @@
 // A season's honors as Basketball-Reference writes them in the Awards column: "MVP-4, AS, NBA1".
 // Award names come from your award formulas; a finish in the voting is the award and his place
-// (winners are "-1"); teams are NBA1–3 (All-League), DEF1–2, ROOK1–2; AS is an All-Star selection.
+// (winners are "-1"); teams are NBA1–3 (All-League), DEF1–2, ROOK1–2; AS is an All-Star selection. A real player's
+// seasons from before the league show what he really won (engine/honors.ts): there is no Awards page to open for those.
 import { allStarsOf } from '../engine/allStar';
+import { awardName, VOTED, type Honor } from '../engine/honors';
 
 const DUBIOUS = new Set(['LVP', 'AVG', 'LIP', 'LEP', 'WDP']),
   dubious = (sn: string, name: string) => DUBIOUS.has(sn) || /least|worst|perfectly average/i.test(name);
@@ -18,8 +20,29 @@ export interface AwardTag {
   tag: string;
   name: string;
   won: boolean;
+  before?: boolean; // from before the league
 }
-export function awardTags(s: any, pid: number, y: number, po = false): AwardTag[] {
+function tagsBefore(db: any, honors: Honor[], po: boolean): AwardTag[] {
+  const tag = (t: string, name: string, won = false): AwardTag => ({ tag: t, name, won, before: true });
+  if (po) return honors.some(h => h.k === 'FMVP') ? [tag('FMVP', 'Finals MVP', true)] : [];
+  return [
+    ...honors
+      .filter(h => h.k in VOTED)
+      .map(h => tag(h.k + '-' + h.n, h.n === 1 ? VOTED[h.k] : ordinal(h.n!) + ' in ' + VOTED[h.k] + ' voting', h.n === 1)),
+    ...(honors.some(h => h.k === 'AS') ? [tag('AS', 'All-Star')] : []),
+    ...[
+      ['ALL', 'All-League'],
+      ['DEF', 'All-Defensive'],
+      ['ALR', 'All-Rookie'],
+    ].flatMap(([sn, name]) =>
+      honors.filter(h => h.k.slice(0, 3) === sn).map(h => tag(TEAM_TAG[sn] + h.k[3], ordinal(+h.k[3]) + ' Team ' + awardName(db, name))),
+    ),
+  ];
+}
+export function awardTags(db: any, s: any, p: any, y: number, po = false): AwardTag[] {
+  const pid = p.id,
+    before = ((p.honors || []) as Honor[]).filter(h => h.y === y);
+  if (before.length) return tagsBefore(db, before, po);
   const out: AwardTag[] = [],
     a = (s.awards || {})[y];
   if (po) {
@@ -52,7 +75,8 @@ export function awardTags(s: any, pid: number, y: number, po = false): AwardTag[
         ];
     tms.forEach(([sn, name, t]) =>
       t.forEach((tm, i) => {
-        if (tm.includes(pid)) out.push({ tag: (TEAM_TAG[sn] || sn) + (i + 1), name: ordinal(i + 1) + ' Team ' + name, won: false });
+        if (tm.includes(pid))
+          out.push({ tag: (TEAM_TAG[sn] || sn) + (i + 1), name: ordinal(i + 1) + ' Team ' + awardName(db, name), won: false });
       }),
     );
   }

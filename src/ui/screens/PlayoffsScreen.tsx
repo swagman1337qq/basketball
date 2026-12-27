@@ -376,7 +376,7 @@ export function PlayoffsScreen({ vm }: { vm: VM }) {
                 <SeriesCard vm={vm} x={finals} />
                 {champ != null && !projected && (
                   <div style={{ display: 'flex', justifyContent: 'center', marginTop: '14px' }}>
-                    <ChampBanner team={T[champ]} year={gm.Y} width={130} />
+                    <ChampBanner team={T[champ]} year={gm.Y} width={130} label={gm.db.real ? 'NBA Champions' : undefined} />
                   </div>
                 )}
               </div>

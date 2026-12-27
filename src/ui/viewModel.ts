@@ -13,6 +13,7 @@ import { represent } from '../engine/eligibility';
 import { PROT_OPTIONS } from '../engine/pickRules';
 import { createElement, type RefObject } from 'react';
 import { fmtMoney } from '../engine/capModel';
+import { allLeague } from '../engine/honors';
 import { glLabel } from '../engine/gleague';
 import { natDefault, regions, roleDefs } from '../data/world';
 import { hometownOf } from '../data/hometown';
@@ -3059,7 +3060,9 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
               money(maxSal) +
               ' (' +
               mx.tier +
-              '). The Rose Rule raises it to 30% of the cap if he makes an All-League team or wins MVP.'
+              '). The Rose Rule raises it to 30% of the cap if he makes an ' +
+              allLeague(gm.db) +
+              ' team or wins MVP.'
             : rules.designated
               ? 'Designated veteran supermax: ' +
                 rules.designatedYears +
@@ -4321,7 +4324,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     career: 'Reputation ' + reputation(s) + ' · ' + (s.career?.seasons || []).length + ' seasons',
     press: 'Owners and GMs around the league, on the record',
     awards: 'Voted at the end of the regular season',
-    seasonRecap: 'Champions, awards and All-League selections',
+    seasonRecap: 'Champions, awards and ' + allLeague(gm.db) + ' selections',
     teams: s.managed.length + ' franchise' + (s.managed.length === 1 ? '' : 's') + ' under your control',
     scouting: s.scouts.length + ' scouts · agent reputation ' + s.agentRep,
     dev: 'Growth is calculated monthly',

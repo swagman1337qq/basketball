@@ -102,6 +102,61 @@ Regular seasons: Basketball Reference totals, shooting and PER, from the public 
 player's teams add up to his season total, and points match the shots, in every row. Old team codes belong to today's team (NJN →
 BKN, SEA → OKC).
 
+## Honors
+
+`src/data/nba-honors.json` has what every real player won before this league, one player per line: 261 players, 1,570 honors, from
+2003–04 through 2025–26. `src/engine/honors.ts` puts them on the player (`p.honors`) when a league is made, and in older leagues when
+they're opened (`syncHonors`, by name). `src/ui/realHonors.ts` turns them into rows of the Accolades tab. Test:
+`scripts/realHonors.mts`.
+
+```json
+"Example Player": { "CH": [2024], "MVP": [[2023, 2, 0.55, 16], [2024, 1, 0.9, 90]], "AS": [2023, 2024], "CUP": [[2025, "MIL"]] }
+```
+
+A season is named by the year it ended. An entry is just the season, with two exceptions: the voted awards have
+`[season, place, share of the points, first-place votes]` (places 1 to 10; 1 is a win; `null` or left out if it wasn't published),
+and `[season, "TEAM"]` says the team when his games of that season don't (he played for two, or for none).
+
+| Key | Honor |
+| --- | --- |
+| `CH`, `FMVP`, `ECF`, `WCF` | NBA champion, Finals MVP, conference finals MVPs (since 2022) |
+| `MVP`, `DPOY`, `ROY`, `SMOY`, `MIP`, `CPOY` | The voted awards: Most Valuable, Defensive, Rookie, Sixth Man, Most Improved, Clutch (since 2023) |
+| `ALL1`–`ALL3`, `DEF1`–`DEF2`, `ALR1`–`ALR2` | All-NBA, All-Defensive and All-Rookie teams |
+| `AS`, `ASMVP` | All-Star (injured picks and their replacements count, as in the NBA), All-Star Game MVP |
+| `LPTS`, `LTRB`, `LAST`, `LSTL`, `LBLK` | Led the league per game, by the NBA's minimums |
+| `CUP`, `CUPMVP`, `CUPT` | NBA Cup champion, its MVP and its All-Tournament Team (since 2023–24) |
+| `DUNK`, `THREE`, `HUSTLE`, `MATE`, `SPORT`, `T75` | Dunk and three-point contests, Hustle Award, Teammate of the Year, Sportsmanship Award, 75th Anniversary Team |
+
+**Who counts as a champion:** everybody on the team's roster at the end of the season, with or without a playoff game, as Basketball
+Reference and Wikipedia credit it. Without a playoff game: Kevon Looney (2017), Chris Boucher (2018), OG Anunoby (2019), James
+Wiseman (2022), Collin Gillespie (2023), JD Davison and Drew Peterson (2024), Branden Carlson and Nikola Topić (2025), Kevin McCullar
+Jr. and Trey Jemison (2026). Not champions, because they were traded or waived during the season: Jonas Valančiūnas (2019), Bones
+Hyland (2023), Dalano Banton (2024), Malevy Leons (2025), Guerschon Yabusele and Tosan Evbuomwan (2026). **NBA Cup champions** are
+everybody on the winner's roster the night of the final.
+
+Read on December 27, 2026 from:
+
+- Votes, season teams and All-Star picks through 2025: Basketball Reference, from the public GitHub project
+  sumitrodatta/bball-reference-datasets. The 2026 winners and teams: the
+  [NBA's results](https://www.nba.com/news/voting-results-2025-26-nba-regular-season-awards). The other 2026 places and votes:
+  [Basketball Reference](https://www.basketball-reference.com/awards/awards_2026.html), theScore
+  ([1](https://www.thescore.com/nba/news/3528513), [2](https://www.thescore.com/nba/news/3529677)), Hoops Rumors, NBC Sports and Heavy.
+  Rudy Gobert's points for Defensive Player of the Year and the shares for Clutch Player weren't published there, so they're left out.
+- Leaders: Basketball Reference's yearly lists ([points](https://www.basketball-reference.com/leaders/pts_per_g_yearly.html), and the
+  same for rebounds, assists, steals and blocks). Finals, conference finals and All-Star Game MVPs: its award pages.
+- NBA Cup: the [winners](https://www.nba.com/news/history-emirates-nba-cup-winners-index), and the box scores of the finals of
+  [2023](https://www.basketball-reference.com/boxscores/202312090LAL.html),
+  [2024](https://www.basketball-reference.com/boxscores/202412170OKC.html) and
+  [2025](https://www.basketball-reference.com/boxscores/202512160NYK.html).
+- NBA.com's lists of the [dunk contest](https://www.nba.com/news/history-slam-dunk-contest),
+  [three-point contest](https://www.nba.com/news/history-3-point-contest),
+  [Hustle Award](https://www.nba.com/news/history-hustle-award-winners),
+  [Teammate of the Year](https://www.nba.com/news/history-teammate-of-the-year-winners) and
+  [Sportsmanship Award](https://www.nba.com/news/history-sportsmanship-award-winners); Wikipedia's page on the
+  [75th Anniversary Team](https://en.wikipedia.org/wiki/NBA_75th_Anniversary_Team).
+
+Coaches' real titles and Coach of the Year awards come with the staff file (`docs/REAL_STAFF.md`).
+
 ## Photos
 
 A real player has **Add portrait** under his picture and no face editor. Generated players, future draft classes among them, have both: **Shuffle face**, **Edit face** and **Add portrait**. Each upload is cropped to 240 × 320 and saved with that player in the league. **Remove upload** restores the default. Coaches have **Add portrait** at the top of their page.

@@ -24,6 +24,7 @@ import {
 } from '../../engine/cba';
 import { decisionsFor, renounce } from '../../engine/cbaFlow';
 import { fmtMoney } from '../../engine/capModel';
+import { allLeague } from '../../engine/honors';
 import { Link, muted } from '../kit';
 import { CapBar } from '../CapBar';
 import './CapSheetScreen.css';
@@ -525,11 +526,15 @@ function CbaReference({ vm }: { vm: VM }) {
     ],
     [
       'Rose Rule',
-      'A rookie-scale extension can start at 30% of the cap if the player won MVP or made an All-League team (or DPOY) in the last season or two of the last three.',
+      'A rookie-scale extension can start at 30% of the cap if the player won MVP or made an ' +
+        allLeague(gm.db) +
+        ' team (or DPOY) in the last season or two of the last three.',
     ],
     [
       'Designated veteran (supermax)',
-      '35% for players with 7–9 years of service still with the team that drafted them (or traded for them on their rookie deal), after MVP, DPOY or All-League honors. Up to 5 years.',
+      '35% for players with 7–9 years of service still with the team that drafted them (or traded for them on their rookie deal), after MVP, DPOY or ' +
+        allLeague(gm.db) +
+        ' honors. Up to 5 years.',
     ],
     [
       'Minimum salary',

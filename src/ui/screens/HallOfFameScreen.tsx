@@ -2,7 +2,8 @@
 // Hall of Fame track, and exactly how the score works.
 import { useState } from 'react';
 import type { VM } from '../vm';
-import { CLASS_MAX, FIRST_BALLOT, HOF_BAR, hofScore, MIN_SEASONS, WAIT } from '../../engine/hof';
+import { CLASS_MAX, FIRST_BALLOT, HOF_BAR, hofScore, MIN_SEASONS, retiredPlayers, WAIT } from '../../engine/hof';
+import { allLeague } from '../../engine/honors';
 import { isOverseas } from '../../engine/overseas';
 import { Bar, Kicker, Link, muted, ruleH4, Seg, usePaged } from '../kit';
 
@@ -12,9 +13,7 @@ export function HallOfFameScreen({ vm }: { vm: VM }) {
   const [tab, setTab] = useState<'hall' | 'ballot' | 'track' | 'how'>('hall');
   const hof = (s.hof || []).slice().sort((a, b) => b.year - a.year || b.score - a.score);
   const years = [...new Set(hof.map(h => h.year))] as number[];
-  const inHof = new Set(hof.map(h => h.pid));
-  const retired = (Object.values(P) as any[]).filter(p => p.retired && !p.gone && !inHof.has(p.id));
-  const ballot = retired
+  const ballot = retiredPlayers(gm, s)
     .map(p => ({ p, ...hofScore(gm, s, p) }))
     .filter(x => x.score >= HOF_BAR * 0.6)
     .sort((a, b) => b.score - a.score)
@@ -186,7 +185,7 @@ export function HallOfFameScreen({ vm }: { vm: VM }) {
             ['MVP', '20 each'],
             ['Finals MVP', '10 each'],
             ['Defensive Player of the Year', '8 each'],
-            ['All-League team', '7 first, 4 second, 2.5 third'],
+            [allLeague(gm.db) + ' team', '7 first, 4 second, 2.5 third'],
             ['All-Defensive team', '2.5 first, 1.2 second'],
             ['Championship', '3 each'],
             ['ROY / Sixth Man / Most Improved', '2 / 2 / 1'],
@@ -204,7 +203,7 @@ export function HallOfFameScreen({ vm }: { vm: VM }) {
           ))}
           <p style={{ ...muted, fontSize: '12px' }}>
             A long, productive career gets a player most of the way; titles and top-level honors carry him in. Roughly: a 20,000-point star
-            with a few All-League nods is a lock; a steady 10,000-point starter falls short.
+            with a few {allLeague(gm.db)} nods is a lock; a steady 10,000-point starter falls short.
           </p>
         </section>
       )}
