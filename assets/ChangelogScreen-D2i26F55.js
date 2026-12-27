@@ -4,6 +4,9 @@ Every change to Basketball Manager, newest first. The game shows this page under
 
 ## 2026-12-27
 
+### Added
+- **A player card for Andrew Wiggins's rookie year (2014–15).** Each of his attributes was rated on its own: from where he stood among the NBA's wings that season, shot by shot, from his size and leap, and from what scouts saw. So he is one of the best athletes in the league (92 jumping, 86 dunks) with one of its worst mid-range shots (31), thin, and loose with the ball. Then he played 48 full seasons on teams the card wasn't set up on: 17.4 points on 14.0 shots, 4.9 rebounds and 2.2 assists a game, and from the same spots on the floor. In real life it was 16.9 on 13.9, 4.6 and 2.1. He is under **Player cards** as Wiggins, Andrew.
+
 ### Changed
 - **Old stars fade over years, not in one summer.** Stephen Curry could go from 65 to 57, 50 and 43 in three summers. Twenty seasons of NBA players say it goes slower: they slip a little from 28 on, about a point a year at 30 and two to two and a half after 35. Players in the game do the same now. Shooters still last longer than leapers, and when players retire hasn't changed. Leagues you already started age their players this way from now on.
 - **Stars take their real share of the shots.** In leagues with real players, a star on a deep team got too little of the ball: Stephen Curry took about 15 shots a game, and in real life he takes about 19. All 30 teams are measured the same way now, and every player gets his real part of the offense next to the teammates he has: Curry takes about 19 and scores 26, and Anthony Edwards gets two more shots a game. Ty Jerome keeps his 21, because he is Memphis's first scorer. Leagues you already started get this when you open them, and whatever you set yourself in God Mode stays.
