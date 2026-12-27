@@ -5,7 +5,10 @@
 import { headCoachOf } from './coachCareer';
 import type { Game } from './Game';
 import { DEFAULT_AWARDS, type AwardDef } from '../data/awardDefs';
+import { EARLIER_ALL_STARS, REAL_ALL_STARS } from '../data/realAllStars';
 import { seasonAdvanced, seriesLine, type StatLine } from './advanced';
+import { allStarsOf } from './allStar';
+import { yosOf } from './cba';
 import { compileFormula } from './formula';
 
 export interface AwardEntry {
@@ -117,6 +120,28 @@ function wonVars(s: any, season: number, pid: number, defs: AwardDef[]) {
   return v;
 }
 
+// Most Improved asks what a player was before this season: his best season a game (20+ games), and whether he has been a star (an
+// All-Star, or on an All-League team). Every real winner since 1986 had the best season of his career so far, and none had been an
+// All-Star; until 2026-12-27 a star back from an injury won it, his totals up from half a season.
+const production = (x: any) => x.pts + 0.7 * x.trb + 0.8 * x.ast + x.stl + x.blk;
+function bestBefore(p: any, Y: number): number {
+  const by: Record<number, { gp: number; v: number }> = {};
+  (p.stats || []).forEach((r: any) => {
+    if (r.po || r.season >= Y || !(r.gp > 0)) return;
+    const b = (by[r.season] = by[r.season] || { gp: 0, v: 0 });
+    b.gp += r.gp;
+    b.v += production({ ...r, trb: r.orb + r.drb });
+  });
+  return Math.max(0, ...Object.values(by).map(b => (b.gp >= 20 ? b.v / b.gp : 0)));
+}
+function starsBefore(s: any, Y: number): (p: any) => boolean {
+  const ids = new Set<number>(),
+    real = new Set([EARLIER_ALL_STARS, ...Object.values(REAL_ALL_STARS)].flat());
+  Object.keys(s.allStars || {}).forEach(y => +y < Y && allStarsOf(s, +y).forEach(id => ids.add(id)));
+  Object.values(s.awards || {}).forEach((a: any) => a.season < Y && (a.allLeague || []).flat().forEach((id: number) => ids.add(id)));
+  return p => ids.has(p.id) || (!!p.rl && real.has(p.name));
+}
+
 export function computeAwards(g: Game, s: any): SeasonAwards {
   const P = g.db.P,
     Y = g.Y,
@@ -129,7 +154,9 @@ export function computeAwards(g: Game, s: any): SeasonAwards {
   const rookie = (p: any) =>
     (p.rl || (p.yos0 ?? (p.cls ? 0 : Math.max(0, 2026 - (p.draft || 2026)))) === 0) && // a real player's earlier seasons are in his stats
     !(p.stats || []).some(r => r.season < Y && !r.po && r.gp > 0);
-  const cands = Object.keys(adv).map(Number);
+  const cands = Object.keys(adv).map(Number),
+    wasStar = starsBefore(s, Y),
+    known = Object.fromEntries(cands.map(pid => [pid, { age: P[pid].age, yos: yosOf(g, P[pid]) }]));
   const list: Record<string, AwardEntry[]> = {},
     teams: Record<string, number[][]> = {};
   const out: SeasonAwards = {
@@ -159,31 +186,35 @@ export function computeAwards(g: Game, s: any): SeasonAwards {
       } catch {
         return;
       }
-      const scored = cands
-        .map(pid => {
-          const p = P[pid],
-            x = adv[pid];
-          if (d.rookie && !rookie(p)) return null;
-          if (d.bench && x.gs * 2 > x.gp) return null;
-          let vars: Record<string, number> = { ...x };
-          if (d.mip) {
-            const pr = prevAdv[pid];
-            if (!pr || pr.gp < 20 || rookie(p)) return null;
-            // Most Improved: this season's stats minus last season's (games, minutes and team context stay current).
-            Object.keys(x).forEach(k => {
-              if (
-                !['gp', 'gs', 'min', 'minTot', 'seasonFraction', 'winp', 'teamWs', 'tid', 'age', 'won'].includes(k) &&
-                typeof pr[k] === 'number'
-              )
-                vars[k] = x[k] - pr[k];
-            });
-          }
-          vars = { ...vars, ...wonVars(s, Y, pid, defs) };
-          const v = fn.run(vars);
-          return v <= INELIGIBLE ? null : { pid, v, x, tid: x.tid };
-        })
-        .filter(Boolean)
-        .sort((a: any, b: any) => b.v - a.v) as any[];
+      const now = fn.vars.filter(k => k.startsWith('now.')), // this season's number, in a formula on changes
+        scored = cands
+          .map(pid => {
+            const p = P[pid],
+              x = adv[pid];
+            if (d.rookie && !rookie(p)) return null;
+            if (d.bench && x.gs * 2 > x.gp) return null;
+            let vars: Record<string, number> = { ...x, ...known[pid] };
+            if (d.mip) {
+              const pr = prevAdv[pid];
+              if (!pr || pr.gp < 20 || rookie(p)) return null;
+              // Most Improved: this season's stats minus last season's (games, minutes and team context stay current).
+              Object.keys(x).forEach(k => {
+                if (
+                  !['gp', 'gs', 'min', 'minTot', 'seasonFraction', 'winp', 'teamWs', 'tid', 'age', 'won'].includes(k) &&
+                  typeof pr[k] === 'number'
+                )
+                  vars[k] = x[k] - pr[k];
+              });
+              now.forEach(k => (vars[k] = x[k.slice(4)]));
+              vars.careerBest = production(x) - bestBefore(p, Y);
+              vars.starBefore = wasStar(p) ? 1 : 0;
+            }
+            vars = { ...vars, ...wonVars(s, Y, pid, defs) };
+            const v = fn.run(vars);
+            return v <= INELIGIBLE ? null : { pid, v, x, tid: x.tid };
+          })
+          .filter(Boolean)
+          .sort((a: any, b: any) => b.v - a.v) as any[];
       const lineOf = (e: any) =>
         d.mip && prevAdv[e.pid]
           ? statLine(e.x, d.showStats) +

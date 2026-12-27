@@ -544,7 +544,7 @@ function Invites({ vm }: { vm: VM }) {
     <div className="sl-invites">
       <p>
         Your invites: <b>{mine.length}</b> of {SL_INV}. Your young players (rookies, second-year players, two-ways and anyone 22 or under)
-        play automatically; the rest of your roster is filled for you, by position.
+        play automatically, except starters after their rookie year; the rest of your roster is filled for you, by position.
       </p>
       {msg && <p className="sl-msg">{msg}</p>}
       <div className="sl-pick">

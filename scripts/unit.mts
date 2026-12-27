@@ -6,7 +6,8 @@ import { curve, possessionKind, interiorD, glassSkill, USG_KNEE, USG_K } from '.
 import { finishCurve, finishingPct, finishMix, FINISH_TYPES, dunkAble, dunkOpening, naturalDunkShare } from '../src/engine/finishing';
 import { ovrWeights, sameOvrWeights, overallWith, ovrExact, OVR_W, FEEL_W } from '../src/engine/ratings';
 import { stayChance, pricedLevel } from '../src/engine/cbaFlow';
-import { CONTEND_PREM, CONTEND_PREM_BIRD, applySigning, validateSigning } from '../src/engine/contracts';
+import { CONTEND_PREM, CONTEND_PREM_BIRD, acceptance, aiTerms, applySigning, takesTwoWay, validateSigning } from '../src/engine/contracts';
+import { list, midSentence } from '../src/engine/words';
 import { Game } from '../src/engine/Game';
 import { taxBill, nums, signingMethods, extWindow, checkTrade, qoEligible, teamSalary } from '../src/engine/cba';
 import { newLeague } from './lib/headless.mts';
@@ -118,6 +119,57 @@ test('young players are priced toward their potential, veterans on what they are
     b = pricedLevel({ age: 24, ovr: 50, pot: 62 }),
     c = pricedLevel({ age: 21, ovr: 50, pot: 50 });
   assert.ok(a > b && b > 50 && c === 50 && a <= 50 + 3); // halfway to at most 6 points of growth
+});
+// Signings and texts (2026-12-27).
+test('a computer team pays a minimum player the minimum, and more only to reach the salary floor', () => {
+  const s = { ...g.state, phase: 'fa' },
+    p = { ...g.db.P[s.fa[0]], ovr: 48, pot: 48, age: 28, ask: 0 },
+    team = (ids: number[]) => ({ ...s, rosters: { ...s.rosters, 1: ids } }),
+    ids = s.rosters[1].slice().sort((a: number, b: number) => g.db.P[a].amt - g.db.P[b].amt);
+  const N = nums(g),
+    over = team(ids.slice(1)),
+    under = team(ids.slice(0, 8));
+  assert.ok(teamSalary(g, over, 1) > N.CAP && teamSalary(g, under, 1) < N.FLOOR - 10);
+  assert.ok(
+    signingMethods(g, over, 1, p).some(m => m.key === 'ntmle' && m.ok),
+    'it could spend its mid-level, which would hard-cap it',
+  );
+  assert.equal(aiTerms(g, over, 1, p)!.method, 'min');
+  const paid = aiTerms(g, under, 1, p)!;
+  assert.ok(paid.method !== 'min' && paid.amt > aiTerms(g, over, 1, p)!.amt, paid.method + ' ' + paid.amt);
+});
+test('a two-way deal is for a player nobody pays', () => {
+  assert.ok(takesTwoWay({ ovr: 46 }, 8, 1.5) && takesTwoWay({ ovr: 50 }, 1.5, 1.5) && !takesTwoWay({ ovr: 47 }, 7, 1.5));
+  const s = { ...g.state, phase: 'fa' },
+    p = { ...g.db.P[s.fa[0]], ovr: 49, pot: 58, age: 22, ask: 7 },
+    says = (q: any) => acceptance(g, s, 1, q, { method: 'twoWay', amt: 0.7, years: 1 } as any);
+  assert.equal(says(p).ok, false);
+  assert.match(says(p).why, /real NBA contract/);
+  assert.equal(says({ ...p, ovr: 43 }).ok, true);
+});
+test('injuries, lists and trades read like sentences', () => {
+  assert.deepEqual(['Torn ACL', 'ACL surgery recovery', 'Sprained ankle', 'Achilles soreness', 'Jones fracture'].map(midSentence), [
+    'torn ACL',
+    'ACL surgery recovery',
+    'sprained ankle',
+    'Achilles soreness',
+    'Jones fracture',
+  ]);
+  assert.deepEqual(
+    [[], ['A'], ['A', 'B'], ['A', 'B', 'C']].map(x => list(x)),
+    ['', 'A', 'A and B', 'A, B and C'],
+  );
+  const s = g.state,
+    [a, b] = s.rosters[1],
+    yr = g.Y + 1,
+    own = { id: 'own', yr, rd: 1, orig: 1, owner: 1 },
+    other = { id: 'other', yr, rd: 2, orig: 2, owner: 1 };
+  assert.equal(
+    g.tradeWords(s, [own, other], [a, b], ['own', 'other'], 1),
+    `${g.db.P[a].name}, ${g.db.P[b].name}, a ${yr} first-round pick and ${s.teams[2].region}’s ${yr} second-round pick`,
+  );
+  assert.equal(g.tradeWords(s, [], [], ['swap:' + yr], 1), yr + ' first-round swap rights');
+  assert.equal(g.tradeWords(s, [], [], [], 1), 'nothing');
 });
 // Finishing (2026-11-08): the skills, not size alone, decide close shots.
 test('touch decides layups and hooks: a 40 and an 80 are far apart', () => {

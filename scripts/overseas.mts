@@ -80,8 +80,10 @@ assert.deepEqual(texts(refuses), [WENT]);
     lost = all.filter((id: number) => !S().overseas.includes(id));
   assert(all.length >= 10 && !lost.length, lost.length + ' of ' + all.length + ' who refused are gone for good');
 }
-const undrafted = (Object.values(P) as any[]).filter(p => p.undrafted === 2027 && isOverseas(p));
-assert(undrafted.length >= 1, 'undrafted players go overseas (' + undrafted.length + ')'); // (6 or 7 in an ordinary summer: those who refused take most of the room here)
+// (counted on the draft class: those who refused take most of the places on the list, and who leaves for good without having played
+// here keeps no record of where he went undrafted)
+const undrafted = g.db.cls[2027].filter((id: number) => !P[id].dr && isOverseas(P[id]));
+assert(undrafted.length >= 5, 'undrafted players go overseas (' + undrafted.length + ')');
 const forGood = (Object.values(P) as any[]).filter(p => p.retired?.why === 'Overseas');
 assert(forGood.length > 20, 'so do free agents nobody signed (' + forGood.length + ' for good)');
 assert(

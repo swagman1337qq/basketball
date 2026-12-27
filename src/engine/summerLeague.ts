@@ -1,5 +1,5 @@
 // Summer League (2026-11-22; Las Vegas format, its own tab, no kept stats 2026-12-05). In July (free agency) every team
-// takes its young players (rookies, second-year players, two-ways, anyone 22 or under) and fills out to 8–12 with free
+// takes its young players (rookies, second-year players, two-ways, anyone 22 or under; no starters but rookies) and fills out to 8–12 with free
 // agents 25 and under it invites: you pick up to SL_INV (the rest are picked for you), AI teams invite by position need.
 // The games are on the CCP's light model (ccp.ts ccpQuickGame, about 0.4 ms a game), Las Vegas style: four group games
 // each (July 10, 11, 13, 14), then the top four play semifinals and everyone else a placement game (July 16), and the
@@ -35,8 +35,11 @@ export type SlLine = { y: number; tid: number; gp: number } & Record<(typeof SL_
 export type SlGame = { d: number; k: 'g' | 's' | 'c' | 'f'; h: number; a: number; seed: number; hs?: number; as?: number; ot?: number };
 export const SL_KIND = { g: 'Group game', s: 'Semifinal', c: 'Placement game', f: 'Final' } as const;
 
-// Who can be invited: a free agent 25 or under still on the market.
-export const slEligible = (g: Game, s: any, p: any) => !!p && !p.retired && (s.fa || []).includes(p.id) && p.age <= 25;
+// Who can be invited: a free agent 25 or under who's still trying to make the league. A rotation player (47+) or one with a
+// qualifying offer waits for his contract (2026-12-27: stars without a deal in July played here, and a two-way kept them at $0.7M
+// for two years; about one starter a summer).
+export const slEligible = (g: Game, s: any, p: any) =>
+  !!p && !p.retired && p.age <= 25 && p.ovr < 47 && !p.rfa && (s.fa || []).includes(p.id);
 export const slOpen = (g: Game, s: any) =>
   (s.phase === 'draft' && (s.picks || []).length > 0 && (s.picks || []).every((x: any) => x.pid)) ||
   s.phase === 'preFA' ||
@@ -45,7 +48,10 @@ export const slInvites = (g: Game, s: any): number[] => (s.slInv?.y === g.Y ? s.
 export function slInvite(g: Game, s: any, pid: number, on: boolean): string {
   const p = g.db.P[pid];
   if (!slOpen(g, s)) return 'Summer League invites close when it starts on July ' + SL_DAY + '.';
-  if (on && !slEligible(g, s, p)) return 'Only free agents 25 and under can be invited.';
+  if (on && !slEligible(g, s, p))
+    return p?.age <= 25 && (s.fa || []).includes(pid)
+      ? p.name + ' expects a real contract: he won’t play in the Summer League.'
+      : 'Only free agents 25 and under can be invited.';
   const cur = slInvites(g, s).filter(id => id !== pid);
   if (on && cur.length >= SL_INV) return 'You can invite ' + SL_INV + ' players.';
   g.setState({ slInv: { y: g.Y, ids: on ? [...cur, pid] : cur } });
@@ -85,7 +91,8 @@ export function slRosters(g: Game, s: any): Record<number, number[]> {
     const own = (s.rosters[tid] || [])
       .filter((id: number) => {
         const p = P[id];
-        return p && !p.inj && (p.ctype === 'twoWay' || yosOf(g, p) <= 1 || p.age <= 22);
+        // A starter (52+) is done with it after his rookie year, like the NBA's.
+        return p && !p.inj && (p.ctype === 'twoWay' || yosOf(g, p) <= 1 || p.age <= 22) && (p.ovr < 52 || yosOf(g, p) === 0);
       })
       .sort((a: number, b: number) => P[b].ovr - P[a].ovr)
       .slice(0, SL_MAX - 3);

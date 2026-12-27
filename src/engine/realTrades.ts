@@ -7,12 +7,13 @@ import type { Game } from './Game';
 import { fmtMoney as money } from './capModel';
 import { DAY, seasonMax, stdIds, teamSalary } from './cba';
 import { waivePlayer } from './contracts';
-import { poolOf, poolWith, shareText } from './pickPools';
+import { pickText, poolWith } from './pickPools';
 import { protLabel } from './pickRules';
 import type { Notice } from './preFA';
 import { newPicks, realPools } from './realPicks';
 import { pickCut } from './rosterAI';
 import { tradesOf } from './txlog';
+import { list } from './words';
 import { REAL_TRADES, type RealTrade } from '../data/realTrades';
 import { SEAT_TID } from '../data/realTeams';
 
@@ -25,7 +26,6 @@ const idOf = (g: Game, name: string): number => {
   if (!m) NAMES.set(P, (m = new Map((Object.values(P) as any[]).filter(p => p.rl).map(p => [p.name, p.id]))));
   return m.get(name) ?? -1;
 };
-const list = (a: string[], and = ' and ') => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + and + a[a.length - 1]);
 // The players of a trade who aren't with the team that sends them (any more).
 const gone = (g: Game, rosters: any, t: RealTrade): string[] =>
   [t.aP, t.bP].flatMap((names, i) => names.filter(n => !rosters[SEAT_TID[i ? t.b : t.a]]?.includes(idOf(g, n))));
@@ -84,13 +84,6 @@ function pay(g: Game, p: any): string {
   for (let y = SEASON + 1; y <= p.exp + (p.ext?.yrs || 0); y++)
     parts.push(money(g.salAt(p, y)) + ' in ' + years(y) + (option(y) ? ' (' + option(y) + ' option)' : ''));
   return parts.length > 1 ? list(parts) : parts[0] + ', the last one of his contract';
-}
-// "Cleveland’s 2031 first-round pick", "2029 first-round pick (worst of Houston, Dallas and Phoenix)"
-function pickText(s: any, a: any): string {
-  const nm = (t: number) => s.teams[t].region,
-    round = a.yr + ' ' + (a.rd === 1 ? 'first' : 'second') + '-round pick',
-    pool = poolOf(s, a);
-  return pool ? round + ' (' + shareText(pool, a.at, nm) + ')' : nm(a.orig) + '’s ' + round;
 }
 // The pick team `from` gave up in real life, whoever has it in this league.
 function realPick(s: any, key: string, from: number): string {

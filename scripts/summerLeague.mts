@@ -7,6 +7,7 @@ import { Game } from '../src/engine/Game';
 import * as SL from '../src/engine/summerLeague';
 import { ccpQuickGame, simSide } from '../src/engine/ccp';
 import { mulberry32 } from '../src/engine/rng';
+import { acceptance } from '../src/engine/contracts';
 
 // A league that has been saved and loaded once, like any real save (a fresh league's first load settles a few things).
 const g = Game.load(JSON.parse(JSON.stringify(Game.create(61, [0]).toSave()))),
@@ -25,6 +26,34 @@ const eligible = (s().fa as number[]).filter(id => SL.slEligible(g, s(), P[id]))
 assert.ok(eligible.length >= 7, 'free agents to invite: ' + eligible.length);
 const vet = (Object.values(s().rosters) as number[][]).flat().find(id => P[id].age >= 28)!;
 assert.match(SL.slInvite(g, s(), vet, true), /25 and under/);
+// Nobody good enough for a rotation (47+), or waiting for a new deal with a qualifying offer, plays there (2026-12-27: a starter
+// without a contract in July did, and took a two-way out of it for two years).
+{
+  const p = P[eligible[0]],
+    ovr = p.ovr;
+  Object.assign(p, { ovr: 55 });
+  assert.equal(SL.slEligible(g, s(), p), false, 'a starter stays out');
+  assert.match(SL.slInvite(g, s(), p.id, true), /expects a real contract/);
+  assert.ok(!Object.values(SL.slRosters(g, s())).flat().includes(p.id));
+  const two = (ask: number) => {
+    Object.assign(p, { ask });
+    return acceptance(g, s(), me === 0 ? 1 : 0, p, { method: 'twoWay', amt: 0.6, years: 2 } as any);
+  };
+  const was = p.ask;
+  assert.deepEqual(
+    [two(8).ok, two(8).why, two(1).ok],
+    [false, 'He expects a real NBA contract.', true],
+    'a two-way only if nobody pays him',
+  );
+  const young = P[s().rosters[me].find((id: number) => P[id].age <= 22 && !P[id].inj && P[id].ovr < 52)],
+    keep = [young.ovr, young.yos0, young.draft];
+  const plays = (o: any) => (Object.assign(young, o), Object.values(SL.slRosters(g, s())).flat().includes(young.id));
+  assert.deepEqual([plays({ ovr: 60 }), plays({ yos0: 0, draft: Y })], [false, true], 'your own starter plays only as a rookie');
+  Object.assign(young, { ovr: keep[0], yos0: keep[1], draft: keep[2] });
+  Object.assign(p, { ovr, ask: was, rfa: { tid: 1, qo: 5 } });
+  assert.equal(SL.slEligible(g, s(), p), false, 'a restricted free agent waits');
+  delete p.rfa;
+}
 for (const id of eligible.slice(0, SL.SL_INV)) assert.equal(SL.slInvite(g, s(), id, true), '');
 assert.match(SL.slInvite(g, s(), eligible[SL.SL_INV], true), /invite 6/);
 const mine = SL.slInvites(g, s());

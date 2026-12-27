@@ -86,6 +86,11 @@ export interface Room {
 }
 const cache = new WeakMap<object, Map<string, Room>>();
 
+// A team's players in the order they stand: yours as you list them (the first five start), a computer team's as its coach plays
+// them (2026-12-27: its list has no order, so the first five on it felt like starters and the real ones angry about the bench).
+export const roomOrder = (g: Game, s: any, tid: number, rosters = s.rosters): number[] =>
+  g.isUser(s, tid) ? rosters[tid] || [] : g.aiOrder({ ...s, rosters }, tid, true);
+
 export function lockerRoom(g: Game, s: any, tid: number, rosters = s.rosters): Room {
   const T = s.teams[tid],
     key = tid + ':' + (T.w + T.l) + ':' + s.day + ':' + (rosters[tid] || []).join(',');
@@ -97,7 +102,7 @@ export function lockerRoom(g: Game, s: any, tid: number, rosters = s.rosters): R
   const hit = (m as any).get(key);
   if (hit) return hit;
   const P = g.db.P,
-    ids: number[] = (rosters[tid] || []).filter((id: number) => P[id]);
+    ids = roomOrder(g, s, tid, rosters).filter(id => P[id]);
   const rot = ids.slice(0, 10),
     f: [string, number][] = [],
     leaders: number[] = [],

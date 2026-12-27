@@ -26,6 +26,7 @@ import { allPools, applyNativeMix, groupsOf, heritageLabel, NATIVE_MIX, randomNa
 import { addBrother, addSon, relateBlock, relOf, setFather, unrelate } from '../../engine/family';
 import { clonePlayer } from '../../engine/godPlayer';
 import { nowLabel } from '../../engine/godMove';
+import { roomOrder } from '../../engine/lockerRoom';
 import { PlayerPicker } from '../PlayerPicker';
 import type { Game } from '../../engine/Game';
 import { GodInjury } from '../GodInjury';
@@ -969,7 +970,7 @@ export function GodPlayerEditor({ vm }: { vm: VM }) {
         {(() => {
           const tid = Number(Object.keys(s.rosters).find(k => s.rosters[k].includes(p.id))),
             has = !isNaN(tid) && s.teams[tid];
-          const cur = has ? gm.moodOf(p, s.rosters[tid].indexOf(p.id), s, tid).hap : null;
+          const cur = has ? gm.moodOf(p, roomOrder(gm, s, tid).indexOf(p.id), s, tid).hap : null;
           return (
             <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: '13px' }}>
               <input

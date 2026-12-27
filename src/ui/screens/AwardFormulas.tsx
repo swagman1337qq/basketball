@@ -9,7 +9,7 @@ import { compileFormula } from '../../engine/formula';
 import { muted } from '../kit';
 
 const VARS =
-  'pts trb ast stl blk tov pf orb drb fga (per game) · gp gs min · per ewa ws ows dws ws48 bpm obpm dbpm vorp · epm oepm depm lebron olebron dlebron darko odarko ddarko · tsp efg usgp astp orbp drbp trbp stlp blkp tovp · ortg drtg pm100 onOff100 · winp teamWs seasonFraction · numWon.X numWonConsecutive.X · series awards: gmsc pm won';
+  'pts trb ast stl blk tov pf orb drb fga (per game) · gp gs min · per ewa ws ows dws ws48 bpm obpm dbpm vorp · epm oepm depm lebron olebron dlebron darko odarko ddarko · tsp efg usgp astp orbp drbp trbp stlp blkp tovp · ortg drtg pm100 onOff100 · winp teamWs seasonFraction · age yos (seasons before this one) · numWon.X numWonConsecutive.X · series awards: gmsc pm won · Most and Least Improved: each stat is the change from last season, now.pts now.trb … this season’s, careerBest (points + 0.7 rebounds + 0.8 assists + steals + blocks a game above his best season before), starBefore (1: he has been an All-Star or All-League)';
 const check = (f: string) => {
   try {
     compileFormula(f);

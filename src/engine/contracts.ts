@@ -57,6 +57,10 @@ export function prefYears(p: any) {
   return Math.max(1, Math.min(byAge, p.age <= 22 ? byRole + 1 : byRole));
 }
 
+// A two-way deal is for a player who can't get a real one: below a rotation player (47), or nobody pays him more than about the
+// minimum. Until 2026-12-27 anybody below a starter (52) took one, so a 22-year-old asking for $7M signed for $0.7M.
+export const takesTwoWay = (p: any, ask: number, minS: number) => p.ovr < 47 || ask <= minS * 1.3;
+
 // Does the player sign? He wants at least his asking price per year; options, kickers and
 // no-trade clauses sweeten a deal, years far from what he wants sour it.
 export function acceptance(g: Game, s: any, tid: number, p: any, t: Terms) {
@@ -67,6 +71,7 @@ export function acceptance(g: Game, s: any, tid: number, p: any, t: Terms) {
   if (p.noResign?.tid === tid && p.noResign.season === g.Y)
     return { ok: false, ask: p.ask || minS, why: 'He asked for a trade and you kept him: he won’t re-sign with you.' }; // tradeRequests.ts
   const askBase = s.me === tid ? g.askFor(p, s) : p.ask || minS;
+  if (t.method === 'twoWay' && !takesTwoWay(p, askBase, minS)) return { ok: false, ask: minS, why: 'He expects a real NBA contract.' };
   if (['twoWay', 'ex10', 'tenDay', 'hardship'].includes(t.method))
     return { ok: p.ovr < 52 || askBase <= minS * 1.3, ask: minS, why: p.ovr >= 52 ? 'He expects a real NBA contract.' : '' };
   const pref = prefYears(p),
@@ -282,7 +287,8 @@ export function aiTerms(g: Game, s: any, tid: number, p: any): Terms | null {
     yos = yosForSeason(g, p, firstSeason(g, s)),
     minS = N.min(yos),
     ask = Math.max(minS, p.ask || minS),
-    yrs = Math.min(prefYears(p), 4);
+    yrs = Math.min(prefYears(p), 4),
+    minYrs = p.age <= 23 || yrs > 2 ? Math.min(2, yrs) : 1; // minimum deals are almost always one year; who wants three or more takes two
   const ms = signingMethods(g, s, tid, p).filter(m => m.ok && !['twoWay', 'ex10', 'tenDay', 'hardship', 'offer'].includes(m.key));
   const room = capRoom(g, s, tid);
   const pick = (k: string) => ms.find(m => m.key === k);
@@ -303,17 +309,22 @@ export function aiTerms(g: Game, s: any, tid: number, p: any): Terms | null {
         amt = Math.max(fl, prem(m.maxFirst, own ? CONTEND_PREM_BIRD : CONTEND_PREM));
       return { method: 'std', amt, years: Math.min(amt > floorOverpay(ask) ? 1 : amt > ask * 1.5 ? 2 : own ? yrs + 1 : yrs, m.maxYears) };
     }
-    if (ask <= minS * 1.25 && pick('min')) return { method: 'min', amt: minS, years: p.age <= 23 ? Math.min(2, yrs) : 1 };
+    if (ask <= minS * 1.25 && pick('min')) return { method: 'min', amt: minS, years: minYrs };
     return null;
   }
+  const gap = N.FLOOR - teamSalary(g, s, tid),
+    min: Terms | null = ask <= minS * 1.25 && pick('min') ? { method: 'min', amt: minS, years: minYrs } : null;
+  // A minimum player gets the minimum: cap room or an exception spent on him is gone for somebody better, and the mid-level and the
+  // bi-annual exception hard-cap the team (2026-12-27: 2–6 teams a summer were hard-capped for a $2–3M player). A team under the
+  // salary floor still pays him more (below).
+  if (min && !(gap > ask && p.ovr >= 45)) return min;
   // A team under the salary floor pays over market value to get closer to it (shorter deals) instead of paying
   // the shortfall at season's end, within what the method allows. The rest of the gap is for trades
   // (tradeLogic.ts floorTradeIdea).
   // 2026-10-22: past floorOverpay only on a one-year deal, and then up to floorOverpay1 (real teams under the floor
   // overpay a vet for one season rather than hand the shortfall back).
-  const gap = N.FLOOR - teamSalary(g, s, tid),
-    floorPay = (lim: number) =>
-      gap > ask && p.ovr >= 45 ? +Math.max(ask, Math.min(lim, N.max(yos), gap, floorOverpay1(ask))).toFixed(2) : ask;
+  const floorPay = (lim: number) =>
+    gap > ask && p.ovr >= 45 ? +Math.max(ask, Math.min(lim, N.max(yos), gap, floorOverpay1(ask))).toFixed(2) : ask;
   const yrsFor = (amt: number, maxY: number) => Math.min(amt > floorOverpay(ask) ? 1 : amt > ask * 1.5 ? 2 : yrs, maxY);
   if (room >= ask && pick('cap')) {
     const amt = Math.max(floorPay(room), prem(room, CONTEND_PREM));
@@ -326,8 +337,7 @@ export function aiTerms(g: Game, s: any, tid: number, p: any): Terms | null {
       return { method: k, amt, years: yrsFor(amt, m.maxYears) };
     }
   }
-  if (ask <= minS * 1.25 && pick('min')) return { method: 'min', amt: minS, years: p.age <= 23 ? Math.min(2, yrs) : 1 }; // minimum deals are almost always one year
-  return null;
+  return min;
 }
 
 // Waive a player. 'waive': remaining guaranteed salary stays on the cap as dead money in the

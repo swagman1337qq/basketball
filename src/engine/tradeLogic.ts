@@ -101,6 +101,16 @@ const Z: [number, number][] = [
   [0.75, 0.24],
   [1.5, 0.1],
 ];
+// ── What a player's level is worth ───────────────────────────────────────────────────
+// Trade points: a starter (52) 15, a high-level starter (58) 30, an All-Star (63) 45, a superstar (68) 64.
+export const levelWorth = (level: number) => Math.pow(Math.max(0, level - 38), 1.9) / 10;
+// What a young player still adds. In 32 test seasons his best season to come was worth, on average, what a player 45% of the way from
+// his rating to his potential is worth, at every age and rating (4,563 players). So a 41 who could be a 58 is worth a little, a 52 who
+// could be a 72 as much as the first pick. Until 2026-12-27 every point of potential counted the same, and a 27 with a 51 ceiling
+// cost more than a good starter: teams gave stars away for him, and you could too.
+export const GROWTH = 0.45;
+export const growthWorth = (p: any, level: number, pot: number) =>
+  p.age <= 28 && pot > level ? levelWorth(level + GROWTH * (pot - level)) - levelWorth(level) : 0;
 // A first-round slot's worth (the same scale as player values).
 export const slotValue = (slot: number) => 4 + 34 * Math.pow(cl(31 - slot, 0, 30) / 30, 1.6);
 // The slot distribution of team orig's first, `yr`'s draft: [slot, weight][]. Exact once the order is set.
@@ -194,10 +204,15 @@ export function contractK(g: Game, s: any, tid: number, st: string) {
   return k;
 }
 // What a contract adds to or takes from a player's worth: years × (pay − worth), growing for an
-// aging player (his later years are worse).
-export function contractValue(g: Game, p: any, k: number) {
+// aging player (his later years are worse). A young player's pay is judged against the level he'll play at during the deal: for
+// each year on it, 4.5% of the way from his rating to his potential (32 test seasons). A rookie-scale deal only counts against him
+// if it's more than he'll be worth at his best: until 2026-12-27 a first pick lost nearly half his price the day he signed.
+export function contractValue(g: Game, p: any, k: number, pot = p.pot ?? 0) {
   const yrs = Math.max(1, p.exp - (g.Y - 1)),
-    over = p.amt - g.fair(decisionOverall(p));
+    now = decisionOverall(p),
+    room = p.age <= 28 ? Math.max(0, pot - now) : 0;
+  let over = p.amt - g.fair(now + 0.045 * yrs * room);
+  if (over > 0 && p.rookieScale) over = Math.max(0, p.amt - g.fair(now + GROWTH * room));
   return over > 0 ? -over * yrs * k * (1 + 0.08 * Math.max(0, p.age - 29) * (yrs - 1)) : -over * yrs * 0.3;
 }
 
@@ -303,6 +318,7 @@ export interface TradeIdea {
 }
 // The best package team `buyer` can send `seller` for `want` (players) that both accept: the buyer
 // keeps its best players (top `keep`), and gives as little as it can. Null if nothing works.
+// `wide` (a star's trade request nobody could answer): more players and picks to choose from, three of each per offer.
 function buildPackage(
   g: Game,
   s: any,
@@ -313,30 +329,29 @@ function buildPackage(
   keep: number,
   why: string,
   rnd: () => number,
-  wideRequest = false,
+  wide = false,
 ): TradeIdea | null {
   const P = g.db.P,
     gd = { ...s, god: false },
-    requestStrategy = wideRequest ? (g.strategies(s.teams, s) as Record<number, string>) : null,
-    requestValues = requestStrategy
-      ? (() => {
-          const players = new Map<string, number>(),
-            picks = new Map<string, number>(),
-            assets = new Map<string, any>((s.assets || []).map((a: any) => [a.id, a]));
-          return {
-            player(tid: number, id: number, giving: boolean) {
-              const key = tid + ':' + id + ':' + giving;
-              if (!players.has(key)) players.set(key, tradePlayerWorth(g, s, tid, requestStrategy[tid] || 'middle', id, giving));
-              return players.get(key)!;
-            },
-            pick(tid: number, id: string, giving: boolean) {
-              const key = tid + ':' + id + ':' + giving;
-              if (!picks.has(key)) picks.set(key, g.kVal(assets.get(id), requestStrategy[tid] || 'middle', giving, s.teams));
-              return picks.get(key)!;
-            },
-          };
-        })()
-      : null,
+    strat = g.strategies(s.teams, s) as Record<number, string>,
+    // What each player and pick is worth to each side: worked out once, the same numbers and margin as teamGain's.
+    known = new Map<string, number>(),
+    once = (key: string, worth: () => number) => {
+      let v = known.get(key);
+      if (v == null) known.set(key, (v = worth()));
+      return v;
+    },
+    pv = (tid: number, id: number, giving: boolean) =>
+      once(tid + ':' + id + ':' + giving, () => tradePlayerWorth(g, s, tid, strat[tid] || 'middle', id, giving)),
+    kv = (tid: number, id: string, giving: boolean) =>
+      once(tid + ':' + id + ':' + giving, () =>
+        g.kVal(
+          (s.assets || []).find((a: any) => a.id === id),
+          strat[tid] || 'middle',
+          giving,
+          s.teams,
+        ),
+      ),
     top = (s.rosters[buyer] || [])
       .slice()
       .sort((a: number, b: number) => P[b].ovr - P[a].ovr)
@@ -345,72 +360,48 @@ function buildPackage(
     .filter((id: number) => !top.includes(id) && !want.includes(id))
     .sort((a: number, b: number) => P[b].amt - P[a].amt)
     .slice(0, 6);
-  if (wideRequest) {
+  if (wide) {
     // Salary alone misses inexpensive young assets. Keep the same protected
     // core, adding at most two non-core players the seller actually values.
     const extra = movable(g, s, buyer)
       .filter((id: number) => !top.includes(id) && !want.includes(id) && !outP.includes(id))
-      .sort((a: number, b: number) => requestValues!.player(seller, b, false) - requestValues!.player(seller, a, false))
+      .sort((a: number, b: number) => pv(seller, b, false) - pv(seller, a, false))
       .slice(0, 2);
     outP.push(...extra);
   }
   const outK = spendable(g, s, buyer)
-    .sort(
-      wideRequest
-        ? (a: any, b: any) => requestValues!.pick(seller, b.id, false) - requestValues!.pick(seller, a.id, false)
-        : () => rnd() - 0.5,
-    )
+    .sort(wide ? (a: any, b: any) => kv(seller, b.id, false) - kv(seller, a.id, false) : () => rnd() - 0.5)
     .slice(0, 4)
     .map((a: any) => a.id);
   let best: TradeIdea | null = null,
     bestG = -Infinity;
-  const playerSets = subsets(outP, wideRequest ? 3 : 2),
-    pickSets = subsets(outK, wideRequest ? 3 : 2);
-  // During the request fallback no state changes between offers. Cache each
-  // side's exact value components; the ordinary teamGain formula/discount and
-  // required margin below are shared, not relaxed for a difficult request.
-  const playerScores = new Map<number[], { receive: number; give: number }>(),
-    pickScores = new Map<string[], { receive: number; give: number }>();
-  let sellerGive = 0,
-    buyerReceive = 0;
-  if (requestStrategy) {
-    const sell = requestStrategy[seller] || 'middle',
-      buy = requestStrategy[buyer] || 'middle',
-      pv = requestValues!.player,
-      kv = requestValues!.pick;
-    sellerGive = want.reduce((v, id) => v + pv(seller, id, true), 0) + wantK.reduce((v, id) => v + kv(seller, id, true), 0);
-    buyerReceive =
-      want.reduce((v, id) => v + pv(buyer, id, false), 0) +
-      fitBonus(g, s, buyer, buy, want) +
-      wantK.reduce((v, id) => v + kv(buyer, id, false), 0);
-    for (const ps of playerSets)
-      playerScores.set(ps, {
-        receive: ps.reduce((v, id) => v + pv(seller, id, false), 0) + fitBonus(g, s, seller, sell, ps),
-        give: ps.reduce((v, id) => v + pv(buyer, id, true), 0),
-      });
-    for (const ks of pickSets)
-      pickScores.set(ks, {
-        receive: ks.reduce((v, id) => v + kv(seller, id, false), 0),
-        give: ks.reduce((v, id) => v + kv(buyer, id, true), 0),
-      });
-  }
-  for (const ps of playerSets) {
+  const playerSets: number[][] = subsets(outP, wide ? 3 : 2),
+    pickSets: string[][] = subsets(outK, wide ? 3 : 2),
+    sum = <X>(xs: X[], worth: (x: X) => number) => xs.reduce((a, x) => a + worth(x), 0);
+  const sellerGive = sum(want, id => pv(seller, id, true)) + sum(wantK, id => kv(seller, id, true)),
+    buyerGets =
+      sum(want, id => pv(buyer, id, false)) +
+      fitBonus(g, s, buyer, strat[buyer] || 'middle', want) +
+      sum(wantK, id => kv(buyer, id, false));
+  const players = playerSets.map(ps => ({
+      ps,
+      gets: sum(ps, id => pv(seller, id, false)) + fitBonus(g, s, seller, strat[seller] || 'middle', ps),
+      gives: sum(ps, id => pv(buyer, id, true)),
+    })),
+    picks = pickSets.map(ks => ({ ks, gets: sum(ks, id => kv(seller, id, false)), gives: sum(ks, id => kv(buyer, id, true)) }));
+  for (const { ps, gets, gives } of players) {
     let playersLegal: boolean | undefined;
-    for (const ks of pickSets) {
+    for (const k of picks) {
+      const ks = k.ks;
       if (!ps.length && !ks.length) continue;
-      const sellerGain = requestStrategy
-        ? netTradeGain(playerScores.get(ps)!.receive + pickScores.get(ks)!.receive, sellerGive, AI_M)
-        : teamGain(g, s, seller, ps, want, ks, wantK, AI_M);
-      if (sellerGain < 0) continue;
-      const gb = requestStrategy
-        ? netTradeGain(buyerReceive, playerScores.get(ps)!.give + pickScores.get(ks)!.give, AI_M)
-        : teamGain(g, s, buyer, want, ps, wantK, ks, AI_M);
+      if (netTradeGain(gets + k.gets, sellerGive, AI_M) < 0) continue;
+      const gb = netTradeGain(buyerGets, gives + k.gives, AI_M);
       if (gb < 0 || gb <= bestG) continue;
       // Request fallback has no incoming picks: sending additional picks cannot
       // repair salary, roster, contract or existing Stepien violations. Check
       // those once per player package instead of repeating for every pick set.
-      if (wideRequest && !(playersLegal ??= checkTrade(g, gd, buyer, seller, ps, want, [], wantK).ok)) continue;
-      if ((!wideRequest || ks.length) && !checkTrade(g, gd, buyer, seller, ps, want, ks, wantK).ok) continue;
+      if (wide && !(playersLegal ??= checkTrade(g, gd, buyer, seller, ps, want, [], wantK).ok)) continue;
+      if ((!wide || ks.length) && !checkTrade(g, gd, buyer, seller, ps, want, ks, wantK).ok) continue;
       bestG = gb;
       best = { a: buyer, b: seller, aP: ps, bP: want, aK: ks, bK: wantK, why };
     }
@@ -533,14 +524,11 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
           [],
           4,
           T[buyer].abbr +
-            ' (' +
-            (strat[buyer] === 'contend' ? 'contending' : 'on the rise') +
-            (need ? ', needed a ' + GRP_WORD[need] : '') +
-            ') bought from ' +
+            (strat[buyer] === 'contend' ? ' is contending' : ' is on the rise') +
+            (need ? ' and needed a ' + GRP_WORD[need] : '') +
+            ', ' +
             T[seller].abbr +
-            ' (' +
-            (strat[seller] === 'rebuild' ? 'rebuilding' : 'selling') +
-            ')',
+            (strat[seller] === 'rebuild' ? ' is rebuilding' : ' is selling'),
           rnd,
         );
         if (idea) return idea;

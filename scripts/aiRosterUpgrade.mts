@@ -5,6 +5,7 @@ import { pickCut } from '../src/engine/rosterAI';
 function fixture(mode: string) {
   const g: any = newLeague(101);
   g.setState({ managed: Array.from({ length: 29 }, (_, i) => i + 1), me: 1, spectator: false });
+  if (mode === 'buyout') g.setState({ capRules: 'aprons' }); // the rule on bought-out players is an apron rule
   const s = g.state,
     tid = 0,
     N = nums(g);

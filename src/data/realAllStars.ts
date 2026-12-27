@@ -1,6 +1,8 @@
 // Everybody picked for the real All-Star Games of 2024, 2025 and 2026, with the injury replacements (2024: Barnes, Young; 2025:
 // Young, Irving; 2026: Şengün, Ingram, Fox) and Leonard, added late in 2026. From NBA.com's announcements, read 2026-12-26. The
 // names are the ones in nba-2026-27.json. engine/levels.ts asks for the last three games only, so older ones aren't here.
+// Picked before 2024 and not since, and 30 or younger in 2026-27: Most Improved (engine/awards.ts) asks whether he has been a star.
+export const EARLIER_ALL_STARS = ['LaMelo Ball', 'Zion Williamson', 'Ja Morant', 'Jarrett Allen', 'Lauri Markkanen', 'Domantas Sabonis', 'Dejounte Murray', "D'Angelo Russell", 'Ben Simmons'];
 export const REAL_ALL_STARS: Record<number, string[]> = {
   2024: ['Giannis Antetokounmpo', 'Damian Lillard', 'Tyrese Haliburton', 'Jayson Tatum', 'Joel Embiid', 'Bam Adebayo', 'Paolo Banchero', 'Jaylen Brown', 'Jalen Brunson', 'Tyrese Maxey', 'Donovan Mitchell', 'Julius Randle', 'Scottie Barnes', 'Trae Young', 'LeBron James', 'Luka Dončić', 'Kevin Durant', 'Shai Gilgeous-Alexander', 'Nikola Jokić', 'Devin Booker', 'Stephen Curry', 'Anthony Davis', 'Anthony Edwards', 'Paul George', 'Kawhi Leonard', 'Karl-Anthony Towns'],
   2025: ['Jalen Brunson', 'Donovan Mitchell', 'Karl-Anthony Towns', 'Jayson Tatum', 'Giannis Antetokounmpo', 'Darius Garland', 'Cade Cunningham', 'Jaylen Brown', 'Pascal Siakam', 'Evan Mobley', 'Damian Lillard', 'Tyler Herro', 'Trae Young', 'Shai Gilgeous-Alexander', 'Stephen Curry', 'Nikola Jokić', 'Kevin Durant', 'LeBron James', 'Anthony Edwards', 'James Harden', 'Anthony Davis', 'Jaren Jackson Jr.', 'Victor Wembanyama', 'Alperen Şengün', 'Jalen Williams', 'Kyrie Irving'],

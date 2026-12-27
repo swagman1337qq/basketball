@@ -11,6 +11,7 @@
 // can have a condition too. On a single pick or a share the condition is on the asset (a.prot / a.by for `top`, a.over /
 // a.overTo for `over`, a.alt; pickRules.ts settles those), on a pick that goes into a pool it's in pool.in.
 import type { Game } from './Game';
+import { list } from './words';
 
 export interface Alt {
   pick: string; // 'yr-rd-original team'
@@ -97,7 +98,6 @@ function nodeOf(p: PickPool, place: number | string): Node {
 }
 const rankWord = (i: number, n: number) =>
   n === 2 ? ['better', 'worse'][i] : i === 0 ? 'best' : i === n - 1 ? 'worst' : ['second', 'third', 'fourth', 'fifth'][i - 1] + ' best';
-const and = (a: string[]) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
 const say = (x: Node, nm: (t: number) => string): string => {
   if (typeof x === 'number') return nm(x);
   const teams = x.of.filter(y => typeof y === 'number') as number[],
@@ -105,7 +105,7 @@ const say = (x: Node, nm: (t: number) => string): string => {
   return (
     rankWord(x.i, x.n) +
     ' of ' +
-    and([
+    list([
       ...teams.map(nm),
       ...rest.map(y =>
         y.of.every(z => typeof z === 'number')
@@ -119,6 +119,16 @@ export const poolOf = (s: any, a: any): PickPool | null =>
   a?.pool ? (s.pools || []).find((p: PickPool) => p.id === a.pool) || null : null;
 // "better of BKN and HOU": what a share is.
 export const shareText = (p: PickPool, at: number, nm: (t: number) => string) => say(nodeOf(p, at), nm);
+// A pick in a sentence: "Cleveland’s 2031 first-round pick", "2029 first-round pick (worst of Houston, Dallas and Phoenix)". With
+// the team that gives it (`from`): "a 2030 first-round pick" for its own, and an article for a share. note: "top-4 protected".
+export function pickText(s: any, a: any, from?: number, note = ''): string {
+  const nm = (t: number) => s.teams[t].region,
+    round = a.yr + ' ' + (a.rd === 1 ? 'first' : 'second') + '-round pick',
+    pool = poolOf(s, a),
+    whose = pool ? (from == null ? '' : 'a ') : a.orig === from ? 'a ' : nm(a.orig) + '’s ',
+    notes = [pool ? shareText(pool, a.at, nm) : '', note].filter(Boolean);
+  return whose + round + (notes.length ? ' (' + notes.join(', ') + ')' : '');
+}
 // The teams whose picks a pool shares out.
 export const poolTeams = (p: PickPool): number[] => p.steps.flatMap(([a]) => a.filter(x => typeof x === 'number') as number[]);
 
@@ -183,7 +193,7 @@ export const pickWords = (T: any[], key: string, me?: number) => {
 const protWords = (n?: number) => (n ? ' (top-' + n + ' protected)' : '');
 // What a team gets in place of a pick that doesn't convey.
 const altWords = (T: any[], alt: Alt[] | undefined, me?: number) =>
-  and((alt || []).filter(x => !x.home && !x.from).map(x => pickWords(T, x.pick, me) + protWords(x.top)));
+  list((alt || []).filter(x => !x.home && !x.from).map(x => pickWords(T, x.pick, me) + protWords(x.top)));
 // "Charlotte gets it if Miami’s 2027 first lands in the top 14.": why a promised pick isn't sure ('' for any other).
 export const promiseNote = (s: any, a: any, me?: number): string => {
   const w = owedBy(s, a);
@@ -273,7 +283,7 @@ export function callIn(assets: any[], pools: PickPool[], holder: number, x: Alt)
 }
 // "Miami’s 2028 first and Boston’s 2028 second (…)": what a team got in place of a pick that didn't convey.
 export const calledIn = (T: any[], assets: any[], pools: PickPool[], holder: number, alt: Alt[] | undefined): string =>
-  and(
+  list(
     (alt || [])
       .map(x => ({ x, a: callIn(assets, pools, holder, x) }))
       .filter(y => y.a && !y.x.home && !y.x.from)
@@ -325,7 +335,7 @@ export function settlePools(
       poolTeams(p)
         .map(t => T[t].abbr)
         .join(' · '),
-      'First-round swap settled: ' + [...got].map(([t, n]) => T[t].region + ' gets ' + and(n.map(x => 'No. ' + x))).join(', '),
+      'First-round swap settled: ' + [...got].map(([t, n]) => T[t].region + ' gets ' + list(n.map(x => 'No. ' + x))).join(', '),
     );
   }
 }

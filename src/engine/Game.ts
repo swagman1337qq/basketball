@@ -30,7 +30,7 @@ import {
   seatRealStaff,
 } from './realStaff';
 import { expansionNotice, openRealEvents, realEventsTick, realExpansion } from './realEvents';
-import { pickKey, poolOf, seatPools, shareText } from './pickPools';
+import { pickKey, pickText, poolOf, seatPools, shareText } from './pickPools';
 import { lostPick, pickList, protLabel, settlePickRules } from './pickRules';
 import { newPicks, realPools } from './realPicks';
 import { LOUD_COLORS, LOUD_V2, LOUD_V4, LOUD_V6, LOUD_V7, PALETTE_V } from '../data/palette';
@@ -172,6 +172,7 @@ import {
   signDraftClass,
   signDraftee,
   tradeCap,
+  promoteTwoWays,
   trimRoster,
   repairAITwoWays,
   userRelease,
@@ -217,6 +218,7 @@ import {
   teamRead,
   TYPICAL,
 } from './potential';
+import { list, midSentence } from './words';
 import { runCombine, woPot, worked } from './workouts';
 import { slAdvance, slEnd } from './summerLeague';
 import { rampCap, rampRisk, rampTick, startRamp } from './injuryReturn';
@@ -227,6 +229,8 @@ import { scoringProfile } from './scoringProfile';
 import {
   aiTradeIdea,
   contractK,
+  growthWorth,
+  levelWorth,
   floorTradeIdea,
   contractValue,
   offerToUser,
@@ -3354,12 +3358,12 @@ export class Game {
   }
   // An AI team's rotation as its coach sets it before every game (rotation.ts: the best players the lineup has room for
   // first), then anyone who can't play. The Roster page shows AI teams in this order, so its starting five is the one that
-  // takes the floor.
-  aiOrder(s, tid) {
+  // takes the floor. healthy: as if nobody were hurt (who has which place in the team: lockerRoom.ts).
+  aiOrder(s, tid, healthy = false) {
     const P = this.db.P;
     const available = (s.rosters[tid] || []).filter((id: number) => P[id]),
       men = this.rotMen(s, tid, available),
-      fit = (m: RotMan) => this.canPlay1(s, P[m.id]);
+      fit = (m: RotMan) => healthy || this.canPlay1(s, P[m.id]);
     return [
       ...rotationPlan(men.filter(fit), Game.ROTATION).order,
       ...men
@@ -5952,7 +5956,10 @@ export class Game {
         box.rosters[t].forEach(id => {
           if (P[id].ctype === 'ex10') P[id].ctype = 'min';
         });
-        if (!this.isUser(s, t)) trimRoster(this, s, box, t, lgLog);
+        if (!this.isUser(s, t)) {
+          promoteTwoWays(this, s, box, t, lgLog);
+          trimRoster(this, s, box, t, lgLog);
+        }
         const signed = fillRoster(this, s, box, t, lgLog);
         if (signed.length && this.isUser(s, t))
           by[t] = ['League minimum of ' + rosterMin(s) + ' players: signed ' + signed.join(', ') + ' to minimum deals'];
@@ -6231,18 +6238,16 @@ export class Game {
     const v = teamRead(p, tid, scoutSd(teamBudget(this, s, tid).Scouting, !!s.easy?.scouting && this.isUser(s, tid)));
     return s.wo && worked(s, this.Y, tid, p.id) ? woPot(p, v) : v; // a pre-draft workout halves the miss (workouts.ts)
   }
-  // A player's worth to a team with strategy st; tid: whose eyes (its read of his potential).
+  // A player's worth to a team with strategy st; tid: whose eyes (its read of his potential): what he does now, plus what he'll add
+  // at his best (tradeLogic.ts levelWorth, growthWorth), plus or minus his contract.
   pVal(p, st, tid?: number) {
     const pot = tid == null ? p.pot : this.potRead(p, tid),
-      level = decisionOverall(p);
-    const base = Math.pow(Math.max(0, level - 38), 1.9) / 10;
-    const gap = Math.max(0, pot - level),
-      youth = p.age <= 22 ? gap * 1.2 : p.age <= 25 ? gap * 0.6 : 0;
+      level = decisionOverall(p),
+      base = levelWorth(level);
     const agePen = p.age >= 31 ? 0.65 : p.age >= 29 ? 0.85 : 1;
-    const M = { rebuild: [p.age >= 29 ? 0.55 : 0.9, 1.7, 0.35], middle: [0.9, 1.4, 1.0], contend: [1.35, 0.5, 0.75] }[st];
-    let v = base * agePen * agingEdge(this, p) * M[0] + youth * M[1]; // agingEdge: a veteran who'll hold up (a shooter) is worth more than one who'll fade (agingOutlook.ts)
-    if (st === 'middle' && p.age <= 24 && pot >= 60) v += 8;
-    return v + contractValue(this, p, tid == null ? 0.35 * M[2] : contractK(this, this.state, tid, st)); // tradeLogic: a bad contract costs more near the tax, less with room
+    const M = { rebuild: [p.age >= 29 ? 0.55 : 0.9, 1.4, 0.35], middle: [0.9, 1.1, 1.0], contend: [1.35, 0.6, 0.75] }[st];
+    const v = base * agePen * agingEdge(this, p) * M[0] + growthWorth(p, level, pot) * M[1]; // agingEdge: a veteran who'll hold up (a shooter) is worth more than one who'll fade (agingOutlook.ts)
+    return v + contractValue(this, p, tid == null ? 0.35 * M[2] : contractK(this, this.state, tid, st), pot); // tradeLogic: a bad contract costs more near the tax, less with room
   }
   // A player's worth in a trade, to team tid with strategy st. Its timeline tilts the price (a
   // contender pays a little more for help now, a rebuilding team for youth) but never far from what
@@ -6259,7 +6264,17 @@ export class Game {
     const r = this.draftRights(k);
     if (r) {
       const p = this.db.P[r.pid];
-      return Math.max(2, this.pVal({ ...p, amt: (r.rd || 1) === 1 ? this.rookieAmt(r.n) : nums(this).min(0), exp: this.Y + 4 }, st));
+      return Math.max(
+        2,
+        this.pVal(
+          {
+            ...p,
+            ...((r.rd || 1) === 1 ? { amt: this.rookieAmt(r.n), rookieScale: { pick: r.n } } : { amt: nums(this).min(0) }),
+            exp: this.Y + 4,
+          },
+          st,
+        ),
+      );
     }
     // Expected value over where it could land (tradeLogic.ts: the team outlook, uncertainty growing by year).
     void T;
@@ -6553,7 +6568,7 @@ export class Game {
           if (p.inj.games <= 0 && (!this.db.calendarV || p.inj.until == null || p.inj.until <= this.calNow({ ...s, day: day + 1 }))) {
             const lost = this.injuryRust(p),
               missed = p.inj.dtd ? 0 : p.inj.miss || 0;
-            if (this.isUser(s, +k)) out.push({ mine: true, tid: +k, text: p.name + ' returned from ' + p.inj.name.toLowerCase() + lost });
+            if (this.isUser(s, +k)) out.push({ mine: true, tid: +k, text: p.name + ' returned from ' + midSentence(p.inj.name) + lost });
             this.injDone(p, s);
             delete p.inj;
             startRamp(p, missed); // a minutes limit on the way back from a long one (injuryReturn.ts)
@@ -6628,7 +6643,7 @@ export class Game {
             ' (' +
             s.teams[k].abbr +
             '): ' +
-            inj.name.toLowerCase() +
+            midSentence(inj.name) +
             (inj.dtd ? ', day-to-day for about ' : ', out ') +
             inj.games +
             ' game' +
@@ -7080,22 +7095,22 @@ export class Game {
     recordTrade(this, st, x.a, x.b, x.aP, x.bP, x.aK, x.bK);
     box.rosters[x.a] = [...box.rosters[x.a].filter(id => !x.aP.includes(id)), ...x.bP];
     box.rosters[x.b] = [...box.rosters[x.b].filter(id => !x.bP.includes(id)), ...x.aP];
-    const nm = (ps, ks) =>
-      [
-        ...ps.map(id => P[id].name),
-        ...ks.map(
-          id =>
-            'a ' +
-            this.pickLabel(
-              box.assets.find(k => k.id === id),
-              T,
-            ) +
-            ' pick',
-        ),
-      ].join(' and ') || 'nothing';
-    const text = T[x.a].region + ' traded ' + nm(x.aP, x.aK) + ' to ' + T[x.b].region + ' for ' + nm(x.bP, x.bK) + ' (' + x.why + ')';
+    const nm = (ps, ks, from) => this.tradeWords(st, box.assets, ps, ks, from);
+    const text =
+      T[x.a].region + ' traded ' + nm(x.aP, x.aK, x.a) + ' to ' + T[x.b].region + ' for ' + nm(x.bP, x.bK, x.b) + ' (' + x.why + ')';
     box.assets = box.assets.map(k => (x.aK.includes(k.id) ? { ...k, owner: x.b } : x.bK.includes(k.id) ? { ...k, owner: x.a } : k));
     return { day, type: 'Trade', teams: T[x.a].abbr + ' · ' + T[x.b].abbr, pids: [...x.aP, ...x.bP], got: x.bP[0] ?? null, text }; // got: the main player the first team took in (press story)
+  }
+  // One side of a trade in a sentence: "A, B and a 2030 first-round pick" (from: the team that gives it).
+  tradeWords(s, assets: any[], ps: number[], ks: string[], from: number): string {
+    const pick = (id: string) => {
+      if (Game.isSwap(id)) return id.slice(5) + ' first-round swap rights';
+      const k = assets.find(a => a.id === id),
+        r = this.draftRights(k, s);
+      if (r) return 'the draft rights to ' + this.db.P[r.pid].name;
+      return k ? pickText(s, k, from, protLabel(k.prot)) : 'a pick';
+    };
+    return list([...ps.map(id => this.db.P[id]?.name || 'a player'), ...ks.map(pick)]) || 'nothing';
   }
   // The trade you're building without picks that are gone: the league took them, or their team traded them (realEvents.ts).
   dropPicks(s: any, assets: any[]) {
@@ -7651,17 +7666,7 @@ export class Game {
       if (x) offerPast = [...offerPast, okey(x)].slice(-80);
       if (x && !inOffers.some((o: any) => o.a === x.a)) {
         const T = s.teams,
-          nm = (ps, ks) =>
-            [
-              ...ps.map(id => this.db.P[id].name),
-              ...ks.map(
-                id =>
-                  this.pickLabel(
-                    box.assets.find(k => k.id === id),
-                    T,
-                  ) + ' pick',
-              ),
-            ].join(', ') || 'nothing';
+          nm = (ps, ks, from) => this.tradeWords(s, box.assets, ps, ks, from);
         const oid = 'o' + this.Y + '-' + day + '-' + x.a;
         const offered = { ...x, id: oid, day };
         const rejected = protectedOfferNotice(this, { ...s, assets: box.assets, rosters: box.rosters }, offered);
@@ -7675,7 +7680,7 @@ export class Game {
                 title: 'Trade offer from ' + T[x.a].region + ' ' + T[x.a].name,
                 lines: [
                   x.why,
-                  'They offer ' + nm(x.aP, x.aK) + ' for ' + nm(x.bP, x.bK) + '.',
+                  'They offer ' + nm(x.aP, x.aK, x.a) + ' for ' + nm(x.bP, x.bK, x.b) + '.',
                   'Accept, negotiate or decline it from the offer (also under Trade → Offers to you). It stands for about ten days.',
                 ],
                 pids: [...x.aP, ...x.bP],
@@ -8286,11 +8291,7 @@ export class Game {
         capNotes = tradeCap(this, s, cap, s.me, s.tTid, s.tMine, s.tTheirs);
       const tradeId = recordTrade(this, s, s.me, s.tTid, s.tMine, s.tTheirs, s.tkMine, s.tkTheirs);
       rightsIn.forEach(id => addTx(this, s, P[id], { k: 'trade', from: s.tTid, to: s.me, trade: tradeId, text: 'Draft rights traded' }));
-      const A = id => this.tradeItemLabel(s, id, T);
-      const names = (ps, ks) => {
-        const x = [...ps.map(id => P[id].name), ...ks.map(A)];
-        return x.length ? x.join(', ') : 'nothing';
-      };
+      const names = (ps, ks, from) => this.tradeWords(s, ks.map(k => this.tradeAsset(s, k)).filter(Boolean), ps, ks, from);
       return {
         ...(honor ? { inOffers: (s.inOffers || []).filter((o: any) => o.id !== honorId) } : {}),
         rosters,
@@ -8307,7 +8308,7 @@ export class Game {
           ': \u201cWe have a deal.\u201d ' +
           T[s.me].region +
           ' receives ' +
-          names(s.tTheirs, s.tkTheirs) +
+          names(s.tTheirs, s.tkTheirs, s.tTid) +
           '.' +
           (capNotes.length ? ' ' + capNotes.join(' ') : '') +
           (signed.length
@@ -8318,18 +8319,28 @@ export class Game {
               (signed.length === 1 ? ' signs his' : ' sign their') +
               ' rookie deal with you.'
             : ''),
-        news: [this.pressTrade(s, s.tTid, names(s.tMine, s.tkMine), s.tMine), ...(s.news || [])],
+        news: [this.pressTrade(s, s.tTid, names(s.tMine, s.tkMine, s.me), s.tMine), ...(s.news || [])],
         lgLog: [
           {
             day: s.day,
             type: 'Trade',
             teams: T[s.me].abbr + ' · ' + t.abbr,
             pids: [...s.tMine, ...s.tTheirs],
-            text: T[s.me].region + ' traded ' + names(s.tMine, s.tkMine) + ' to ' + t.region + ' for ' + names(s.tTheirs, s.tkTheirs),
+            text:
+              T[s.me].region +
+              ' traded ' +
+              names(s.tMine, s.tkMine, s.me) +
+              ' to ' +
+              t.region +
+              ' for ' +
+              names(s.tTheirs, s.tkTheirs, s.tTid),
           },
           ...s.lgLog,
         ],
-        log: this.logEntry(s, 'Traded ' + names(s.tMine, s.tkMine) + ' to ' + t.abbr + ' for ' + names(s.tTheirs, s.tkTheirs)),
+        log: this.logEntry(
+          s,
+          'Traded ' + names(s.tMine, s.tkMine, s.me) + ' to ' + t.abbr + ' for ' + names(s.tTheirs, s.tkTheirs, s.tTid),
+        ),
       };
     });
   }

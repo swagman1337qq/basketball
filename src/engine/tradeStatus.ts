@@ -19,14 +19,7 @@ export function protectedOfferNotice(g: Game, s: any, offer: any): Omit<Notice, 
     (id: number) => (s.rosters[tid] || []).includes(id) && playerTradeStatus(g.db.P[id], tid) === 'untouchable',
   );
   if (!rejectAll && !protectedIds.length) return null;
-  const names = (ids: number[], picks: string[]) =>
-    [
-      ...ids.map(id => g.db.P[id]?.name || 'a player'),
-      ...picks.map(id => {
-        const asset = (s.assets || []).find((k: any) => k.id === id);
-        return asset ? g.pickLabel(asset, s.teams) + ' pick' : 'a draft pick';
-      }),
-    ].join(', ') || 'nothing';
+  const names = (ids: number[], picks: string[], from: number) => g.tradeWords(s, s.assets || [], ids, picks, from);
   const team = s.teams[offer.a];
   return {
     tone: 'info',
@@ -34,9 +27,9 @@ export function protectedOfferNotice(g: Game, s: any, offer: any): Omit<Notice, 
     lines: [
       (team ? team.region + ' ' + team.name : 'Another team') +
         ' offered ' +
-        names(offer.aP || [], offer.aK || []) +
+        names(offer.aP || [], offer.aK || [], offer.a) +
         ' for ' +
-        names(offer.bP || [], offer.bK || []) +
+        names(offer.bP || [], offer.bK || [], tid) +
         '.',
       rejectAll
         ? 'Your assistant GM rejected this offer because Reject all trade offers is enabled.'

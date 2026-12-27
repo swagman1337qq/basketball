@@ -17,6 +17,7 @@ import { woOpen, worked } from '../../engine/workouts';
 import { slGmSc, slLine } from '../../engine/summerLeague';
 import { liftRamp, rampLine } from '../../engine/injuryReturn';
 import { CombineGrid, WorkoutBlock } from '../screens/DraftWorkout';
+import { midSentence } from '../../engine/words';
 
 const LB: Record<string, string> = {
   hgt: 'Height',
@@ -947,7 +948,7 @@ function InjuryHistory({ vm, p }: { vm: VM; p: any }) {
         <>
           <p style={{ fontSize: '12.5px', margin: '0 0 8px' }}>
             {nInj} injur{nInj === 1 ? 'y' : 'ies'} ({sat} that kept him out) · about {missed} game{missed === 1 ? '' : 's'} missed
-            {longest ? ' · longest: ' + longest.name.toLowerCase() + ' (' + longest.season + ')' : ''}
+            {longest ? ' · longest: ' + midSentence(longest.name) + ' (' + longest.season + ')' : ''}
             {p.pers?.prone && gm.state.god ? ' · injury-prone' : ''}
           </p>
           {S && H.length < nInj && (

@@ -9,6 +9,7 @@ import { rotationValue } from './rosterAI';
 import { rotationPlan } from './rotation';
 import { ROLE_LABEL, staffOf, type Coach, type CoachRole } from './staff';
 import { AN_ROLE_LABEL, contractValue, deptOf, deptView } from './analytics';
+import { takesTwoWay } from './contracts';
 
 export interface AdviceLine {
   pid: number;
@@ -398,7 +399,7 @@ export function faAdvice(g: Game, s: any, tid: number): FaAdvice {
     cands
       .filter(
         (p: any) =>
-          yosOf(g, p) <= 3 && p.age <= 24 && !picks.some(x => x.pid === p.id) && (p.ovr < 52 || g.askFor(p, s) <= N.min(yosOf(g, p)) * 1.3),
+          yosOf(g, p) <= 3 && p.age <= 24 && !picks.some(x => x.pid === p.id) && takesTwoWay(p, g.askFor(p, s), N.min(yosOf(g, p))),
       )
       .sort((a: any, b: any) => g.potRead(b, tid, s) * 0.7 + b.ovr * 0.3 - (g.potRead(a, tid, s) * 0.7 + a.ovr * 0.3))
       .slice(0, Math.min(twSpots, 2))

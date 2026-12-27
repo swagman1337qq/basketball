@@ -1,5 +1,6 @@
 // Opening night with every computer team far under the salary floor: a team lets a player go only for a better free agent and
-// never pays the one it has just let go (2026-12-25: Indiana cut a man and gave him $22.6M the same day).
+// never pays the one it has just let go (2026-12-25: Indiana cut a man and gave him $22.6M the same day). And who leaves his
+// two-way deal that night.
 import assert from 'node:assert/strict';
 import { nums } from '../src/engine/cba';
 import { shiftOvr } from '../src/engine/ratings';
@@ -31,6 +32,29 @@ const nobody = openingNight([]);
 assert.equal(nobody.signed.length, 0, 'nobody worth signing was left');
 const good = openingNight([60, 58, 56]);
 assert.equal(good.signed.filter((p: any) => p.ovr >= 56).length, 3, 'all three good ones were signed to reach the floor');
+// Two-way players who have grown into the rotation (47+) get a real contract on opening night; the others, and yours, stay
+// (2026-12-27: a computer team kept a starter at $0.7M, 50 games and no playoffs).
+{
+  const g: any = newLeague(83),
+    P = g.db.P,
+    s = g.state,
+    ai = s.teams.find((t: any) => !g.isUser(s, t.tid)).tid,
+    [grown, still] = s.rosters[ai].slice(-2),
+    mine = s.rosters[s.me].slice(-1)[0];
+  for (const [id, tid, ovr] of [
+    [grown, ai, 52],
+    [still, ai, 42],
+    [mine, s.me, 52],
+  ]) {
+    Object.assign(P[id], { ctype: 'twoWay', amt: nums(g).TWO_WAY, exp: g.Y + 1, twoWay: { tid, games: 0 }, rookieScale: false });
+    shiftOvr(P[id], ovr);
+  }
+  g.setState({ phase: 'preseason', lgLog: [] });
+  g.startSeason();
+  assert.deepEqual([P[grown].ctype, P[still].ctype, P[mine].ctype], ['min', 'twoWay', 'twoWay']);
+  assert.ok(P[grown].amt >= nums(g).min(0) && !P[grown].twoWay && g.state.rosters[ai].includes(grown));
+  assert.ok(g.state.lgLog.some((x: any) => x.pids?.[0] === grown && /two-way deal to a standard contract/.test(x.text)));
+}
 console.log(
   `floor signings: ok (nobody good left: ${nobody.gone.length} let go; three left: ${good.signed.length} signed, ${good.gone.length} let go)`,
 );

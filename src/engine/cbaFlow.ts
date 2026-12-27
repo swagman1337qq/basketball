@@ -623,7 +623,7 @@ export function agentCallNotice(g: Game, s: any, c: any) {
 function callMethod(g: Game, s: any, c: any, p: any): { t?: Terms; why?: string } {
   const st = { ...s, fa: s.fa.includes(p.id) ? s.fa : [...s.fa, p.id] };
   let why = '';
-  for (const method of easyK(g) ? ['std', 'min'] : ['bird', 'cap', 'room', 'ntmle', 'tpmle', 'bae', 'min']) {
+  for (const method of easyK(g) ? ['std', 'min'] : ['bird', 'cap', 'room', 'min', 'ntmle', 'tpmle', 'bae']) {
     const t: Terms = { method, amt: c.ask.amt, years: c.ask.years },
       v = validateSigning(g, st, c.to, p, t);
     if (v.ok) return { t };
@@ -765,6 +765,10 @@ export function convOptions(p: any): { to: ConvTo; label: string; short: string;
   return [];
 }
 
+function toStandard(p: any, amt: number) {
+  Object.assign(p, { ctype: 'min', amt, raise: 0 });
+  for (const k of ['capOverride', 'pay', 'twoWay', 'tenDay']) delete p[k];
+}
 export function convertContract(g: Game, pid: number, to: ConvTo) {
   g.setState(s => {
     const P = g.db.P,
@@ -798,11 +802,7 @@ export function convertContract(g: Game, pid: number, to: ConvTo) {
       const extra = newAmt - (from === 'twoWay' ? 0 : g.capHit(p));
       if (!s.god && extra > 0 && apronSalary(g, s, tid) + extra > (cap === 'AP1' ? N.AP1 : cap === 'AP2' ? N.AP2 : Infinity))
         return { convMsg: 'Converting would break your hard cap.' };
-      Object.assign(p, { ctype: 'min', amt: newAmt, raise: 0 });
-      delete p.capOverride;
-      delete p.pay;
-      delete p.twoWay;
-      delete p.tenDay;
+      toStandard(p, newAmt);
       if (from === 'tenDay' || from === 'hardship') p.exp = g.Y;
       if (p.exp < g.Y) p.exp = g.Y;
     }
@@ -1532,6 +1532,26 @@ export function fillRoster(g: Game, s: any, box: Box, tid: number, lgLog: any[],
     signed.push(p.name);
   }
   return signed;
+}
+// A computer team's two-way player who has grown into a rotation player (47+) gets a standard minimum deal and a roster spot on
+// opening night, as yours can (convertContract). Until 2026-12-27 he stayed at $0.7M, 50 games and no playoffs, starters too.
+export function promoteTwoWays(g: Game, s: any, box: Box, tid: number, lgLog: any[]) {
+  const N = nums(g),
+    hc = capState({ ...s, cap: box.cap }, tid).hardCap,
+    lim = easyK(g) ? Infinity : hc === 'AP1' ? N.AP1 : hc === 'AP2' ? N.AP2 : Infinity;
+  for (const id of twoWayIds(g, box.rosters[tid])) {
+    const p = g.db.P[id],
+      amt = Math.max(p.amt, N.min(yosForContract(g, p)));
+    if (p.ovr < 47 || apronSalary(g, { ...s, rosters: box.rosters, cap: box.cap, fa: box.fa }, tid) + amt > lim) continue;
+    toStandard(p, amt);
+    lgLog.unshift({
+      day: s.day,
+      type: 'Signing',
+      teams: s.teams[tid].abbr,
+      pids: [id],
+      text: s.teams[tid].region + ' ' + s.teams[tid].name + ' converted ' + p.name + '’s two-way deal to a standard contract',
+    });
+  }
 }
 export function trimRoster(g: Game, s: any, box: Box, tid: number, lgLog: any[], max = seasonMax(s)) {
   const P = g.db.P;

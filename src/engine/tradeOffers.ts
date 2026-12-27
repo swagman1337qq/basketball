@@ -142,10 +142,6 @@ export function shopOffers(g: Game, s: any, mine: number[], kMine: string[]): Of
     ...myPicks.slice(0, 8).map((k: string) => ({ p: [], k: [k] })),
     ...others.slice(0, 4).map((id: number) => ({ p: [id], k: [] })),
   ];
-  const label = (k: string) => {
-    const a = s.assets.find((x: any) => x.id === k);
-    return a ? g.pickLabel(a, s.teams) + ' pick' : 'a pick';
-  };
   s.teams.forEach((t: any) => {
     const tid = t.tid;
     if (tid === s.me || g.isUser(s, tid)) return;
@@ -179,7 +175,6 @@ export function shopOffers(g: Game, s: any, mine: number[], kMine: string[]): Of
       if (o && (!more || o.mv > more.mv)) more = o;
     }
     const push = (o: any, asked: boolean) => {
-      const extraNames = [...o.exP.map((id: number) => P[id].name), ...o.exK.map(label)];
       out.push({
         tid,
         mine: o.send,
@@ -189,7 +184,9 @@ export function shopOffers(g: Game, s: any, mine: number[], kMine: string[]): Of
         value: o.mv,
         note:
           (o.mv >= giveV * 0.95 ? 'Strong offer' : o.mv >= giveV * 0.75 ? 'Fair offer' : 'Lowball') +
-          (extraNames.length ? (asked ? ' · they ask you to add ' : ' · they need you to add ') + extraNames.join(' and ') : ''),
+          (o.exP.length || o.exK.length
+            ? (asked ? ' · they ask you to add ' : ' · they need you to add ') + g.tradeWords(s, s.assets, o.exP, o.exK, s.me)
+            : ''),
       });
     };
     if (base) push(base, false);
