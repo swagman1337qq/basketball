@@ -129,6 +129,7 @@ const SCRIPTS = [
   'playerCardRefinement',
   'cardCatalog',
   'kawhiCard',
+  'wigginsCard',
   'draftScouting',
   'ownerFavorite',
   'mailStops',
@@ -139,6 +140,7 @@ const SCRIPTS = [
   'playoffConditions',
 ];
 const SLOW = new Set([
+  'wigginsCard',
   'foulHabits',
   'playStyle',
   'rimShooting',

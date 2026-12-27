@@ -12,18 +12,26 @@ const originalPresetCount = 33,
   mkg = JSON.parse(readFileSync(new URL('../public/cards/michael-kidd-gilchrist-2012-13.json', import.meta.url), 'utf8')),
   kawhiId = 'preset34',
   kawhi = JSON.parse(readFileSync(new URL('../public/cards/kawhi-leonard-2016-17.json', import.meta.url), 'utf8')),
+  wigginsId = 'preset35',
+  wiggins = JSON.parse(readFileSync(new URL('../public/cards/andrew-wiggins-2014-15.json', import.meta.url), 'utf8')),
   clone = <T,>(value: T): T => structuredClone(value),
   presetRows: CardRow[] = PRESET_CARDS.map(({ label, card }, i) => ({ id: 'preset' + i, card: { ...clone(card), label } })),
   presetIds = presetRows.map(row => row.id),
   mkgRow = { id: mkgId, card: clone(mkg) },
-  kawhiRow = { id: kawhiId, card: clone(kawhi) };
+  kawhiRow = { id: kawhiId, card: clone(kawhi) },
+  wigginsRow = { id: wigginsId, card: clone(wiggins) };
 
-assert.equal(PRESET_CARDS.length, originalPresetCount + 2, 'MKG and prime Kawhi append to the original 33 presets');
+assert.equal(PRESET_CARDS.length, originalPresetCount + 3, 'MKG, prime Kawhi and rookie Wiggins append to the original 33 presets');
 assert.deepEqual(PRESET_CARDS[originalPresetCount], { label: mkg.label, card: mkg }, 'The library offers the exact reviewed MKG card');
 assert.deepEqual(
   PRESET_CARDS[originalPresetCount + 1],
   { label: kawhi.label, card: kawhi },
   'The library offers the exact prime Kawhi card',
+);
+assert.deepEqual(
+  PRESET_CARDS[originalPresetCount + 2],
+  { label: wiggins.label, card: wiggins },
+  'The library offers the exact rookie Wiggins card',
 );
 
 // The current catalogue stays selectable even when a saved preset was edited
@@ -165,7 +173,7 @@ try {
   });
   const originalRows = clone(oldRows),
     oldIds = presetIds.slice(0, originalPresetCount),
-    upgradedRows = [...originalRows, mkgRow, kawhiRow];
+    upgradedRows = [...originalRows, mkgRow, kawhiRow, wigginsRow];
   await db.meta.put({ key: 'cards', value: { cards: oldRows, presets: oldIds } });
 
   const saved = await reopenLibrary();
@@ -186,29 +194,42 @@ try {
   await savedAgain.setCardLib(savedAgain.cardLib().filter(row => row.id !== mkgId));
   assert.deepEqual(
     await storedLibrary(),
-    { cards: [...originalRows, kawhiRow], presets: presetIds },
+    { cards: [...originalRows, kawhiRow, wigginsRow], presets: presetIds },
     'Deleting MKG retains its offered marker',
   );
   const afterDeletion = await reopenLibrary();
   await afterDeletion.loadCards();
-  assert.deepEqual(afterDeletion.cardLib(), [...originalRows, kawhiRow], 'An intentionally deleted MKG stays deleted after reopening');
+  assert.deepEqual(
+    afterDeletion.cardLib(),
+    [...originalRows, kawhiRow, wigginsRow],
+    'An intentionally deleted MKG stays deleted after reopening',
+  );
   assert(!afterDeletion.cardLib().some(row => row.id === mkgId));
-  assert.deepEqual(await storedLibrary(), { cards: [...originalRows, kawhiRow], presets: presetIds });
+  assert.deepEqual(await storedLibrary(), { cards: [...originalRows, kawhiRow, wigginsRow], presets: presetIds });
   await unchangedLeagues();
 
-  // A library that already had MKG (the 34-card catalogue) gets only prime Kawhi, once.
+  // A library that already had MKG (the 34-card catalogue) gets only the two later cards, once.
   const withMkg = [...originalRows, mkgRow];
   await db.meta.put({ key: 'cards', value: { cards: clone(withMkg), presets: presetIds.slice(0, originalPresetCount + 1) } });
   const later = await reopenLibrary();
   await Promise.all([later.loadCards(), later.loadCards()]);
-  assert.deepEqual(later.cardLib(), [...withMkg, kawhiRow], 'A 34-card library appends only prime Kawhi');
+  assert.deepEqual(later.cardLib(), [...withMkg, kawhiRow, wigginsRow], 'A 34-card library appends only prime Kawhi and rookie Wiggins');
   assert.equal(later.cardLib().filter(row => row.id === kawhiId).length, 1, 'prime Kawhi is offered exactly once');
-  assert.deepEqual(await storedLibrary(), { cards: [...withMkg, kawhiRow], presets: presetIds });
+  assert.deepEqual(await storedLibrary(), { cards: [...withMkg, kawhiRow, wigginsRow], presets: presetIds });
+  await unchangedLeagues();
+
+  // The 35-card catalogue (everybody's until 2026-12-27) gets only rookie Wiggins, once.
+  const withKawhi = [...originalRows, mkgRow, kawhiRow];
+  await db.meta.put({ key: 'cards', value: { cards: clone(withKawhi), presets: presetIds.slice(0, originalPresetCount + 2) } });
+  const latest = await reopenLibrary();
+  await Promise.all([latest.loadCards(), latest.loadCards()]);
+  assert.deepEqual(latest.cardLib(), [...withKawhi, wigginsRow], 'A 35-card library appends only rookie Wiggins');
+  assert.deepEqual(await storedLibrary(), { cards: [...withKawhi, wigginsRow], presets: presetIds });
   await unchangedLeagues();
 } finally {
   await db.delete();
 }
 
 console.log(
-  'Card catalogue passed: fresh/saved MKG and prime Kawhi visibility, one-time persistence, intentional deletion, preserved edits/custom cards and unchanged leagues.',
+  'Card catalogue passed: fresh/saved MKG, prime Kawhi and rookie Wiggins visibility, one-time persistence, intentional deletion, preserved edits/custom cards and unchanged leagues.',
 );

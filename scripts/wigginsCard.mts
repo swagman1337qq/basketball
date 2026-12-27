@@ -1,0 +1,73 @@
+// The rookie Andrew Wiggins card (2014–15): the same build in the game and in the file, his real season adds up, applying it keeps
+// who the player is, and in games he puts up his real numbers from his real spots.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Game } from '../src/engine/Game';
+import { applyCard, PRESET_CARDS } from '../src/engine/playerCard';
+import { autoTen, CRE_TEN, ZONE_TEN } from '../src/engine/tendencies';
+import { mulberry32 } from '../src/engine/rng';
+import { evaluateCard } from './cardAccuracyHarness.mts';
+
+const card = JSON.parse(readFileSync(new URL('../public/cards/andrew-wiggins-2014-15.json', import.meta.url), 'utf8'));
+assert.deepEqual(PRESET_CARDS[35], { label: card.label, card }, 'Rookie Wiggins keeps its preset ID and exact downloadable build');
+assert.equal(card.card, 2);
+assert.equal(Object.keys(card.r).length, 20);
+assert.ok(Object.values(card.r).every(value => Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 99));
+for (const keys of [ZONE_TEN, CRE_TEN]) assert.ok(Math.abs(keys.reduce((sum, key) => sum + card.ten[key], 0) - 100) < 0.02);
+
+// His season, 497 of 1,137 in 82 games: the totals and the shot chart agree.
+const { totals: T, perGame: G, nbaShotZones: Z } = card.historical;
+assert.equal(T.pts, 2 * (T.fgm - T.tpm) + 3 * T.tpm + T.ftm);
+assert.equal(T.reb, T.orb + T.drb);
+assert.equal(
+  Object.values(Z).reduce((sum: number, z: any) => sum + z.fga, 0),
+  T.fga,
+);
+assert.equal(
+  Object.values(Z).reduce((sum: number, z: any) => sum + z.fgm, 0),
+  T.fgm,
+);
+
+// Applying him: a build, not a person.
+Math.random = mulberry32(2026122735);
+const game = Game.create(2026122735, [0]);
+const player: any = structuredClone(game.db.P[game.state.rosters[0][0]]);
+player.age = card.age;
+const before = structuredClone(player);
+assert.equal(applyCard(player, card, game.db.C), '');
+for (const key of ['id', 'name', 'first', 'last', 'age', 'dob', 'rep', 'born', 'race', 'face', 'hist', 'stats', 'amt', 'exp'])
+  assert.deepEqual(player[key], before[key], 'Applying the build preserves identity, history and contract: ' + key);
+assert.equal(player.ovr, card.ovr, 'Published overall comes from the normal rating calculation');
+assert.equal(player.tpot, card.pot);
+assert.ok(player.tenBase && !player.tenLock, 'Authored style is anchored, not frozen');
+assert.equal(autoTen(player, { rank: 1, mode: 'rebuild' }), true);
+for (const key of [...ZONE_TEN, ...CRE_TEN])
+  assert.equal(player.ten[key], card.ten[key], 'AI refresh preserves authored shot preference ' + key);
+
+// In games: eight teams he wasn't tuned on, 40 games each, 36.2 minutes.
+const r = evaluateCard(card, {
+  games: 40,
+  seeds: [31001, 31048, 31098, 31150, 31212, 31259, 31309, 31361],
+  rank: 1,
+  modes: ['authored'],
+}).authored!;
+const near = (what: string, got: number, real: number, by: number) =>
+  assert.ok(Math.abs(got - real) <= by, `${what} ${got.toFixed(3)}, really ${real.toFixed(3)} (at most ${by} apart)`);
+near('points', r.pts, G.pts, 2);
+near('shots', r.fga, G.fga, 1.8);
+near('threes', r.tpa, G.tpa, 0.5);
+near('free throws', r.fta, G.fta, 0.9);
+near('rebounds', r.orb + r.drb, G.reb, 0.8);
+near('assists', r.ast, G.ast, 0.5);
+near('steals', r.stl, G.stl, 0.25);
+near('blocks', r.blk, G.blk, 0.2);
+near('turnovers', r.tov, G.tov, 0.35);
+near('fouls', r.pf, G.pf, 0.35);
+near('field goals', r.fg, G.fg, 0.045);
+near('threes made', r.tp, G.tp, 0.06);
+near('free throws made', r.ft, G.ft, 0.035);
+for (const [zone, by] of Object.entries({ rim: 0.04, paint: 0.03, mid: 0.04, corner: 0.02, aboveBreak: 0.03 }))
+  near(zone + ' shots', (r.zones as any)[zone].share, Z[zone].share, by);
+console.log(
+  `Rookie Wiggins passed: ${r.pts.toFixed(1)} points on ${r.fga.toFixed(1)} shots (really ${G.pts.toFixed(1)} on ${G.fga.toFixed(1)}), ${(100 * r.fg).toFixed(1)}% from the field (${(100 * G.fg).toFixed(1)}%), ${(100 * (r.zones as any).rim.share).toFixed(0)}% of them at the rim (${(100 * Z.rim.share).toFixed(0)}%)`,
+);

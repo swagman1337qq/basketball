@@ -62,3 +62,10 @@ habits were fitted to their real fouls per 36 minutes again (all but the
 draft-night cards and those already within 4 points). Nothing else changed. The
 files here have the new habits; the zip pack keeps the November 27 builds. The
 list is in docs/PLAYER_CARD_FOULS_2026-12-25.json.
+
+Added December 27, 2026 (not in the zip pack): andrew-wiggins-2014-15.json, Andrew
+Wiggins's rookie year with the Timberwolves, also in the Player cards menu. Every
+rating comes from his place among the NBA's wings of 2014-15, his body and the
+scouting of the time. In 48 whole seasons on teams it wasn't set up on he scored
+17.4 points on 14.0 shots a game (really 16.9 on 13.9). The reason for each rating
+is in docs/ANDREW_WIGGINS_CARD.md.
