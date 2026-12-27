@@ -6,13 +6,13 @@
 //  • the team's timeline: a contender leans on today, a rebuilding team on tomorrow and away from age;
 //  • his role and the roster around him: a rotation player, the last of his position group, a skill
 //    nobody else on the team has;
-//  • his contract: guaranteed money is paid either way, so cutting a big guaranteed deal saves nothing
-//    (a camp deal or a non-guaranteed contract is cheap to cut);
+//  • his contract: a team hates to pay a man for nothing, so the more he's still owed the less likely he's the
+//    one who goes (a camp deal or a one-year minimum is cheap to cut);
 //  • the team's draft investment: a high pick gets years of patience from the team that drafted him
 //    (a #1 pick is almost never cut in his first seasons), fading as his rookie deal runs out. His
 //    potential isn't touched: if he doesn't develop, his ratings and play make the case over time.
 import type { Game } from './Game';
-import { remainingGuaranteed, stdIds } from './cba';
+import { nums, remainingGuaranteed, rosterMax, seasonMax, stdIds } from './cba';
 import { decisionOverall } from './ratings';
 import { agingLoss, typicalLoss } from './agingOutlook';
 import { heldForTrade } from './realTrades';
@@ -158,13 +158,12 @@ export function rosterValue(g: Game, s: any, tid: number, p: any, ids: number[],
   // Which way he's heading: this year's change, for players still growing.
   const ref = p.rh?.[Y]?.o?.ovrI ?? p.rh?.[Y - 1]?.o?.ovrI;
   if (ref != null && age <= 26) v += cl(p.ovr - ref, -4, 6) * 0.5;
-  // Age against the timeline.
-  if (age >= 33) v -= (age - 32) * 1.5 * (tl === 'rebuild' ? 1.5 : 1);
-  else if (tl === 'rebuild' && age >= 29) v -= (age - 28) * 0.8;
+  // Age against the timeline. His rating is what he gives this season, however old he is, so his age only counts a little (until
+  // 2026-12-27 a 58 of 42 years lost 15 points, and a 41 with a future stayed instead of him).
+  if (tl === 'rebuild' && age >= 29) v -= Math.min(6, (age - 28) * 0.7);
+  else if (age >= 33) v -= Math.min(5, (age - 32) * 0.5);
   if (age >= 29) v += (typicalLoss(g, age) - agingLoss(g, p)) * 0.6; // how he'll age against a typical player his age (agingOutlook.ts)
-  // His contract: guaranteed money is paid anyway; camp deals are cheap to cut.
-  const guar = Object.values(remainingGuaranteed(g, s, p)).reduce((a: number, x: any) => a + x, 0);
-  v += Math.min(7, Math.sqrt(guar) * 1.2) - (p.ctype === 'ex10' ? 4 : 0);
+  if (p.ctype === 'ex10') v -= 4; // a camp deal
   // The team's draft investment.
   v += draftInvestment(g, p, tid);
   // His role and the roster around him.
@@ -179,7 +178,59 @@ export function rosterValue(g: Game, s: any, tid: number, p: any, ids: number[],
   v += Math.min(4, mine.filter(r => !theirs.has(r)).length * 2); // a skill the rotation doesn't have
   return v;
 }
-// Who goes: the standard-contract player with the least worth to the team (two-ways aside), never one of `keep`.
+
+// ── Roster spots (2026-12-27) ─────────────────────────────────────────────────────────
+// What cutting him would still cost: every guaranteed dollar left on his deal (none on a camp deal, a two-way or a ten-day).
+export const owedTo = (g: Game, s: any, p: any): number =>
+  (Object.values(remainingGuaranteed(g, s, p)) as number[]).reduce((a, x) => a + x, 0);
+// Cheap to cut: he's owed no more than about one season at the veteran minimum.
+const cheapLine = (g: Game) => nums(g).min(10) * 1.1;
+export const cheapToCut = (g: Game, s: any, p: any) => owedTo(g, s, p) <= cheapLine(g);
+export const PLAYS = 47; // good enough to be in a rotation (levels.ts)
+// How much the money he's owed speaks against cutting him, in points of rosterValue: up to 2 for a minimum deal, 6 and more past
+// that, and 8 on top for a man good enough to play.
+export function owedWeight(g: Game, s: any, p: any): number {
+  const owed = owedTo(g, s, p),
+    line = cheapLine(g);
+  return owed <= line ? (2 * owed) / line : Math.min(40, 6 + (owed - line) * 0.9) + (decisionOverall(p) >= PLAYS ? 8 : 0);
+}
+// The end of the bench: the men a team lets go without a second thought to make room. Cheap to cut, not good enough to play, and
+// no real prospect (23 or younger with 8 points or more still to grow, by the team's own read).
+export function endOfBench(g: Game, s: any, tid: number, ids: number[]): number[] {
+  const held = heldForTrade(g, s);
+  return stdIds(g, ids).filter(id => {
+    const p = g.db.P[id];
+    if (!p || held.has(id) || decisionOverall(p) >= PLAYS || !cheapToCut(g, s, p)) return false;
+    return p.age > 23 || g.potRead(p, tid, s) - p.ovr < 8;
+  });
+}
+// How many more players a team could take and keep: its open spots and those of the men at the end of its bench. Below 0: it has
+// more players than it can keep.
+export const spotsFor = (g: Game, s: any, tid: number, ids: number[] = s.rosters[tid] || []): number =>
+  seasonMax(s) - stdIds(g, ids).length + endOfBench(g, s, tid, ids).length;
+// Would a team have a spot for everybody after sending `out` and taking `inn`? One that has too many already may stay level. In
+// the offseason it may still let go of men at the end of its bench later.
+export function hasRoom(g: Game, s: any, tid: number, out: number[], inn: number[]): boolean {
+  const ids: number[] = s.rosters[tid] || [],
+    next = [...ids.filter(id => !out.includes(id)), ...inn],
+    n = stdIds(g, next).length;
+  return n <= seasonMax(s) || n <= stdIds(g, ids).length || (rosterMax(s) > seasonMax(s) && spotsFor(g, s, tid, next) >= 0);
+}
+// A spot for free agent p: an open one, or that of a man who's cheap to cut and clearly worth less to the team.
+export function spotForSigning(g: Game, s: any, tid: number, p: any): boolean {
+  const ids: number[] = s.rosters[tid] || [],
+    std = stdIds(g, ids),
+    over = std.length + 1 - seasonMax(s);
+  if (over <= 0) return true;
+  const held = heldForTrade(g, s),
+    tl = timelineOf(g, s, tid),
+    worth = rosterValue(g, s, tid, p, [...ids, p.id], tl) - 4;
+  return (
+    std.filter(id => !held.has(id) && cheapToCut(g, s, g.db.P[id]) && rosterValue(g, s, tid, g.db.P[id], ids, tl) < worth).length >= over
+  );
+}
+// Who goes: the standard-contract player it costs the team least to lose (his worth to it and what he's still owed; two-ways
+// aside), never one of `keep`.
 export function pickCut(g: Game, s: any, tid: number, ids: number[], keep?: ReadonlySet<number>) {
   const P = g.db.P,
     std = stdIds(g, ids),
@@ -190,7 +241,7 @@ export function pickCut(g: Game, s: any, tid: number, ids: number[], keep?: Read
   std.forEach(id => {
     const p = P[id];
     if (!p || held.has(id) || keep?.has(id)) return;
-    const v = rosterValue(g, s, tid, p, std, tl);
+    const v = rosterValue(g, s, tid, p, std, tl) + owedWeight(g, s, p);
     if (v < low) {
       low = v;
       best = p;

@@ -70,6 +70,7 @@ const SCRIPTS = [
   'draftRecords',
   'ovrMigration',
   'aiRosterUpgrade',
+  'octoberCuts',
   'rotationEfficiency',
   'rotationPlan',
   'positions',

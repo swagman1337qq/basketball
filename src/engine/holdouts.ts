@@ -7,10 +7,11 @@
 // Until then a star without a deal never came down more than 5%, so he sat until training camp and signed for a mid-level exception
 // (a 66 aged 26 for $15.7M); a starter's price kept falling all the way to the minimum.
 import type { Game } from './Game';
-import { barredFrom, birdOf, campMax, easyK, nums, signingMethods, stdIds, teamSalary, yosForContract, type Method } from './cba';
+import { barredFrom, birdOf, easyK, nums, signingMethods, teamSalary, yosForContract, type Method } from './cba';
 import { prefYears, validateSigning, type Terms } from './contracts';
 import { askOf, keepStarLimit, STAR_B } from './cbaFlow';
 import { isLeader } from './lockerRoom';
+import { spotForSigning } from './rosterAI';
 import { needOf } from './tradeLogic';
 
 export const SETTLE_DAY = 21, // days into free agency (July 21)
@@ -102,7 +103,7 @@ export function settleDeal(g: Game, s: any, p: any, rnd: () => number = Math.ran
       own = p.birdTid === tid,
       restricted = p.rfa && p.rfa.tid !== tid;
     if (g.isUser(s, tid) || barredFrom(p, tid) || (p.noResign?.tid === tid && p.noResign.season === g.Y)) continue;
-    if (stdIds(g, s.rosters[tid] || []).length >= campMax(s)) continue; // a full bench is no reason to pass: somebody is cut by opening night
+    if (!spotForSigning(g, s, tid, p)) continue; // a roster spot: an open one, or a man at the end of the bench makes way (rosterAI.ts)
     const reasons = reasonsFor(g, s, tid, p);
     if (!reasons.length) continue;
     const ways = signingMethods(g, s, tid, p).filter((m: Method) => m.ok && m.maxFirst >= price - 0.005),

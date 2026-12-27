@@ -3,7 +3,7 @@
 // AI free agency, draftee contracts, the in-season tick (10-days, hardship, two-way games,
 // disabled player exceptions) and the cap side of trades (TPEs, trade kickers).
 import type { Game } from './Game';
-import { exerciseOption, pickCut } from './rosterAI';
+import { exerciseOption, pickCut, spotForSigning } from './rosterAI';
 import { addTx, recordPick } from './txlog';
 import {
   apronSalary,
@@ -1487,7 +1487,7 @@ export function lastCall(g: Game, s: any, box: Box, lgLog: any[]) {
     let best: { t: number; terms: Terms } | null = null;
     s.teams.forEach((T: any) => {
       const t = T.tid;
-      if (g.isUser(s, t) || stdIds(g, box.rosters[t]).length >= campMax(s)) return;
+      if (g.isUser(s, t) || !spotForSigning(g, st, t, p)) return;
       signingMethods(g, st, t, p).forEach((m: any) => {
         const own = m.key === 'bird';
         if (!m.ok || !['bird', 'cap', 'room', 'ntmle', 'tpmle', 'bae', 'std'].includes(m.key)) return;
@@ -1545,6 +1545,7 @@ export function fillRoster(g: Game, s: any, box: Box, tid: number, lgLog: any[],
 }
 // A computer team's two-way player who has grown into a rotation player (47+) gets a standard minimum deal and a roster spot on
 // opening night, as yours can (convertContract). Until 2026-12-27 he stayed at $0.7M, 50 games and no playoffs, starters too.
+// There has to be a spot for him, unless he's good enough to start (rosterRoom.ts cutDown then makes room).
 export function promoteTwoWays(g: Game, s: any, box: Box, tid: number, lgLog: any[]) {
   const N = nums(g),
     hc = capState({ ...s, cap: box.cap }, tid).hardCap,
@@ -1552,7 +1553,8 @@ export function promoteTwoWays(g: Game, s: any, box: Box, tid: number, lgLog: an
   for (const id of twoWayIds(g, box.rosters[tid])) {
     const p = g.db.P[id],
       amt = Math.max(p.amt, N.min(yosForContract(g, p)));
-    if (p.ovr < 47 || apronSalary(g, { ...s, rosters: box.rosters, cap: box.cap, fa: box.fa }, tid) + amt > lim) continue;
+    const st = { ...s, rosters: box.rosters, cap: box.cap, fa: box.fa };
+    if (p.ovr < 47 || apronSalary(g, st, tid) + amt > lim || (p.ovr < 52 && !spotForSigning(g, st, tid, p))) continue;
     toStandard(p, amt);
     lgLog.unshift({
       day: s.day,

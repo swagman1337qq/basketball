@@ -224,6 +224,7 @@ import { slAdvance, slEnd } from './summerLeague';
 import { rampCap, rampRisk, rampTick, startRamp } from './injuryReturn';
 import { envOf, envWhy, roleLead, ROLE_NOUN, roleReps, teamBudget } from './environment';
 import { devMinutes, draftValue, pickCut, roleTrust, rosterValue, rotationValue } from './rosterAI';
+import { cutDown, shopPlayer } from './rosterRoom';
 import { lineupMinutes, rotationPlan, type RotMan } from './rotation';
 import { scoringProfile } from './scoringProfile';
 import {
@@ -4940,10 +4941,10 @@ export class Game {
         done++;
         // The summer trade market (tradeLogic.ts): AI teams deal for a reason here too.
         // (2026-12-05: most days with six tries, up from 30% with four)
+        const bx: any = box,
+          market = () => ({ ...st, rosters: box.rosters, cap: box.cap, assets: (bx.assets = bx.assets || s.assets) });
         if (Math.random() < 0.7) {
-          const bx: any = box;
-          bx.assets = bx.assets || s.assets;
-          const st3 = { ...st, rosters: box.rosters, cap: box.cap, assets: bx.assets };
+          const st3 = market();
           for (let i = 0; i < 6; i++) {
             const x = aiTradeIdea(this, st3);
             if (x) {
@@ -4951,6 +4952,12 @@ export class Game {
               break;
             }
           }
+        }
+        // A computer team with more players than roster spots shops one (rosterRoom.ts).
+        if (fd > 0) {
+          const st3 = market(),
+            x = shopPlayer(this, st3, fd, Game.FA_END);
+          if (x) lgLog.unshift(this.execTrade(st3, bx, x, st.day));
         }
         if (fd === 10) lgLog.unshift(...aiExtensions(this, { ...st, rosters: box.rosters, cap: box.cap }, 0.45)); // July: the first extension window
         if ((offerSheets.length > sheets0 && !s.easy?.cap) || calls.length > calls0) break;
@@ -5645,10 +5652,13 @@ export class Game {
         sT = { ...s, teams };
       acceptQualifyingOffers(this, sT, box, lgA, byClub);
       lastCall(this, sT, box, lgA);
+      // Computer teams get down to 15: the end of the bench goes, a player they'd still have to pay is traded (rosterRoom.ts).
+      const bxT: any = { ...box, assets };
+      cutDown(this, sT, bxT, lgA);
+      box.fa = bxT.fa;
+      assets = bxT.assets;
       Object.keys(box.rosters).forEach(k => {
-        if (this.isUser(s, +k)) return;
-        fillRoster(this, sT, box, +k, lgA);
-        trimRoster(this, sT, box, +k, lgA);
+        if (!this.isUser(s, +k)) fillRoster(this, sT, box, +k, lgA);
       });
       // Free agents with no NBA future leave the league.
       // Unsigned free agents with no NBA future leave the league (or retire when they're old).
@@ -5969,11 +5979,14 @@ export class Game {
         box.rosters[t].forEach(id => {
           if (P[id].ctype === 'ex10') P[id].ctype = 'min';
         });
-        if (!this.isUser(s, t)) {
-          promoteTwoWays(this, s, box, t, lgLog);
-          trimRoster(this, s, box, t, lgLog);
-        }
-        const signed = fillRoster(this, s, box, t, lgLog);
+        if (!this.isUser(s, t)) promoteTwoWays(this, s, box, t, lgLog);
+      });
+      const bxC: any = box;
+      bxC.assets = s.assets;
+      cutDown(this, s, bxC, lgLog); // computer teams' last extra player (rosterRoom.ts)
+      Object.keys(box.rosters).forEach(k => {
+        const t = +k,
+          signed = fillRoster(this, s, box, t, lgLog);
         if (signed.length && this.isUser(s, t))
           by[t] = ['League minimum of ' + rosterMin(s) + ' players: signed ' + signed.join(', ') + ' to minimum deals'];
       });

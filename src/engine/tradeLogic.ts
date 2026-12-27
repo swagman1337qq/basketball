@@ -23,6 +23,7 @@ import { protFactor } from './pickRules';
 import { heldForTrade } from './realTrades';
 import { decisionOverall, teamRating } from './ratings';
 import { agingPath } from './agingOutlook';
+import { hasRoom } from './rosterAI';
 import { ovrExact } from './ratings';
 
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -296,13 +297,13 @@ function subsets(xs: any[], k: number): any[][] {
 // The players a team may trade now: the searches leave out anyone the league office would stop whoever the partner
 // (cba.ts tradeHolds: traded or signed too recently, a no-trade clause), and whoever is part of a real trade still to come
 // (realTrades.ts).
-const movable = (g: Game, s: any, tid: number): number[] => {
+export const movable = (g: Game, s: any, tid: number): number[] => {
   const gd = s.god ? { ...s, god: false } : s,
     held = heldForTrade(g, s);
   return (s.rosters[tid] || []).filter((id: number) => !held.has(id) && !tradeHolds(g, gd, tid, id).length);
 };
 // The picks a team can throw in: the same.
-const spendable = (g: Game, s: any, tid: number): any[] => {
+export const spendable = (g: Game, s: any, tid: number): any[] => {
   const held = heldForTrade(g, s);
   return tradablePicks(g, s, tid).filter((a: any) => !held.has(a.id));
 };
@@ -317,8 +318,10 @@ export interface TradeIdea {
   why: string;
 }
 // The best package team `buyer` can send `seller` for `want` (players) that both accept: the buyer
-// keeps its best players (top `keep`), and gives as little as it can. Null if nothing works.
+// keeps its best players (top `keep`), and gives as little as it can. Null if nothing works. A computer team only takes players it
+// has the roster spots for (rosterAI.ts hasRoom, 2026-12-27).
 // `wide` (a star's trade request nobody could answer): more players and picks to choose from, three of each per offer.
+let crowdedOut = false; // buildPackage: both teams wanted a package, but one of them had no roster spot for it
 function buildPackage(
   g: Game,
   s: any,
@@ -389,14 +392,19 @@ function buildPackage(
       gives: sum(ps, id => pv(buyer, id, true)),
     })),
     picks = pickSets.map(ks => ({ ks, gets: sum(ks, id => kv(seller, id, false)), gives: sum(ks, id => kv(buyer, id, true)) }));
+  const room = (tid: number, out: number[], inn: number[]) => g.isUser(s, tid) || hasRoom(g, s, tid, out, inn);
   for (const { ps, gets, gives } of players) {
-    let playersLegal: boolean | undefined;
+    let playersLegal: boolean | undefined, spots: boolean | undefined;
     for (const k of picks) {
       const ks = k.ks;
       if (!ps.length && !ks.length) continue;
       if (netTradeGain(gets + k.gets, sellerGive, AI_M) < 0) continue;
       const gb = netTradeGain(buyerGets, gives + k.gives, AI_M);
       if (gb < 0 || gb <= bestG) continue;
+      if (!(spots ??= room(buyer, ps, want) && room(seller, want, ps))) {
+        crowdedOut = true;
+        break;
+      }
       // Request fallback has no incoming picks: sending additional picks cannot
       // repair salary, roster, contract or existing Stepien violations. Check
       // those once per player package instead of repeating for every pick set.
@@ -407,6 +415,36 @@ function buildPackage(
     }
   }
   return best;
+}
+
+// Between computer teams: the best package for player `id`. If the packages both want bring the seller more players than it has
+// roster spots for, it sends one or two of its least valuable along (2026-12-27).
+function dealFor(
+  g: Game,
+  s: any,
+  buyer: number,
+  seller: number,
+  id: number,
+  keep: number,
+  why: string,
+  rnd: () => number,
+  wide = false,
+): TradeIdea | null {
+  crowdedOut = false;
+  const x = buildPackage(g, s, buyer, seller, [id], [], keep, why, rnd, wide);
+  if (x || !crowdedOut) return x;
+  const P = g.db.P,
+    st = (g.strategies(s.teams, s) as any)[seller] || 'middle',
+    worth = new Map<number, number>(movable(g, s, seller).map((y: number) => [y, g.pVal(P[y], st, seller)])),
+    extra = [...worth.keys()]
+      .filter(y => y !== id && P[y].ctype !== 'twoWay' && throwIn(P[y]) && worth.get(y)! <= SPARE)
+      .sort((a, b) => worth.get(a)! - worth.get(b)!)
+      .slice(0, 2);
+  for (let n = 1; n <= extra.length; n++) {
+    const y = buildPackage(g, s, buyer, seller, [id, ...extra.slice(0, n)], [], keep, why, rnd, wide);
+    if (y) return y;
+  }
+  return null;
 }
 
 // A contract worth dumping: paid well above what he's worth, judged on where a young player is
@@ -453,13 +491,12 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
     let best: TradeIdea | null = null,
       bestG = -Infinity;
     for (const buyer of buyers) {
-      const idea = buildPackage(
+      const idea = dealFor(
         g,
         s,
         buyer,
         seller,
-        [id],
-        [],
+        id,
         3,
         p.name + ' asked out of ' + T[seller].abbr + ': ' + T[buyer].abbr + ' traded for him',
         rnd,
@@ -477,13 +514,12 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
     // The 11,160 possible packages are bounded independently of league size;
     // both original valuations and every league-office check still apply.
     for (const buyer of candidates.slice(0, 8)) {
-      const idea = buildPackage(
+      const idea = dealFor(
         g,
         s,
         buyer,
         seller,
-        [id],
-        [],
+        id,
         3,
         p.name + ' asked out of ' + T[seller].abbr + ': ' + T[buyer].abbr + ' traded for him',
         rnd,
@@ -515,13 +551,12 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
         .sort((a: any, b: any) => b.ovr - a.ovr)
         .slice(0, 3);
       for (const t of targets) {
-        const idea = buildPackage(
+        const idea = dealFor(
           g,
           s,
           buyer,
           seller,
-          [t.id],
-          [],
+          t.id,
           4,
           T[buyer].abbr +
             (strat[buyer] === 'contend' ? ' is contending' : ' is on the rise') +
@@ -576,7 +611,7 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
         for (const back of backs) {
           const aP = [bad.id, ...ys];
           if (teamGain(g, s, recv, aP, back, ks, [], AI_M) < 0 || teamGain(g, s, dumper, back, aP, [], ks, AI_M) < 0) continue;
-          if (!checkTrade(g, gd, dumper, recv, aP, back, ks, []).ok) continue;
+          if (!hasRoom(g, s, recv, back, aP) || !checkTrade(g, gd, dumper, recv, aP, back, ks, []).ok) continue;
           return {
             a: dumper,
             b: recv,
