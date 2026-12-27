@@ -251,10 +251,17 @@ export const FINISH_SLOPE: Record<FinishType, [number, number]> = {
   floater: [0.004, 0.0035],
   paintJumper: [0.003, 0.0028],
 };
+// The very best shot-makers (2026-12-27): a rating past 85 is rare (ratings.ts softTop), and each point up there adds this much more
+// to the chance of a jumper, a three, a floater or a layup. The curves flatten at the top, while the defense's attention and heavy
+// minutes land on just these players, so in seasons with real players those rated 90+ made 47.5% from mid-range (NBA 51.3%) and
+// 39.4% of their threes (NBA 42.1%): Luka Dončić, Kevin Durant, Ty Jerome and Stephen Curry shot 2 to 5 points worse than they do.
+// About 20 real players have such a rating, and 4 in a generated league.
+export const TOP_TOUCH = { from: 85, per: 0.004, on: ['jumper', 'three', 'layup', 'floater', 'paintJumper'] };
+export const topTouch = (k: string, skill: number) => (TOP_TOUCH.on.includes(k) ? TOP_TOUCH.per * Math.max(0, skill - TOP_TOUCH.from) : 0);
 export function finishCurve(type: FinishType, skill: number): number {
   const d = skill - 55,
     [down, up] = FINISH_SLOPE[type];
-  return d < 0 ? d * down : (d * up) / (1 + d / 40);
+  return d < 0 ? d * down : (d * up) / (1 + d / 40) + topTouch(type, skill);
 }
 
 export function finishingPct(p: FinishPlayer, type: FinishType, norms?: FinishNorms): number {

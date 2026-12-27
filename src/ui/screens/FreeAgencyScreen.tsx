@@ -1243,6 +1243,11 @@ function FaDense(props: any) {
                     )}
                   </td>
                   <td style={td} title={'A year, through ' + pp.exp + (pp.rfa ? ' · restricted free agent' : '')}>
+                    {p.askWas > 0 && (
+                      <s title="What he opened at" style={{ ...muted, fontSize: '11px', marginRight: 5 }}>
+                        {fmtM(p.askWas)}
+                      </s>
+                    )}
                     {fmtM(p.ask)} <span style={{ fontSize: '11.5px' }}>· {pp.exp}</span>
                   </td>
                   {C.ana && (

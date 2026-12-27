@@ -56,10 +56,24 @@ for (const st of ['rebuild', 'middle', 'contend'])
         const growth = (at: number) => worth(man(at, o, pot), st) - worth(man(at, o, o), st);
         if (age < 28) assert.ok(Math.abs(growth(age + 1) - growth(age)) < 1, `${st}: ${o}/${pot} at ${age} and ${age + 1}`);
       }
+// Nor does a birthday past his prime make him worth more, in any new league (2026-12-27: about half of the generated ones took everybody
+// of 29 to 33 for somebody who falls off soon, for the whole first season).
+for (const seed of [6, 8]) {
+  const l: any = seed === 6 ? g : newLeague(seed),
+    old = (p: any, age: number) =>
+      l.pVal({ ...p, id: 9e6 + age * 1000 + p.id, age, amt: l.fair(p.ovr), exp: l.Y, inc: [] }, 'middle') as number;
+  for (const id of (Object.values(l.state.rosters).flat() as number[]).filter(x => l.db.P[x].ovr >= 58))
+    for (let age = 28; age < 37; age++) {
+      const [a, b] = [old(l.db.P[id], age), old(l.db.P[id], age + 1)];
+      assert.ok(b < a * 1.04, `seed ${seed}: ${l.db.P[id].name} is worth ${a.toFixed(1)} at ${age} and ${b.toFixed(1)} a year later`);
+    }
+}
 // A bust on a high pick's money is a bad contract like any other.
 assert.ok(worth(man(22, 42, 45, { amt: 10, exp: g.Y + 1, rookieScale: { pick: 3 } })) < worth(man(22, 42, 45)));
 
-// In two leagues: nobody gets a man in his prime rated 58 or better for a contract of a 52 or less and prospects who end up on a bench.
+// In two leagues: nobody gets a man in his prime rated 58 or better for a contract of a 52 or less and prospects who end up on a bench,
+// unless his contract is a burden: a bad one, or a fifth more than he's worth for three seasons or longer.
+const burden = (l: any, p: any) => badContract(l, p) || (p.exp >= l.Y + 2 && p.amt > l.fair(p.ovr) * 1.2);
 const leagues: [string, any][] = [
   ['generated', g],
   ['real', newLeague(5, await loadRealRoster())],
@@ -83,7 +97,7 @@ for (const [name, l] of leagues) {
       if (O.tid === me || l.isUser(s, O.tid)) continue; // (your own team doesn't answer for itself)
       const st = { ...s, me, managed: [me], tTid: O.tid };
       for (const star of of(O.tid)) {
-        if (star.ovr < 58 || star.age < 24 || star.age > 29 || badContract(l, star)) continue;
+        if (star.ovr < 58 || star.age < 24 || star.age > 29 || burden(l, star)) continue;
         stars++;
         for (const c of [null, ...salary])
           for (let k = 1; k <= prospects.length; k++) {

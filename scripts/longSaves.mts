@@ -77,7 +77,7 @@ assert.deepEqual(done(after), done(was), 'a retired player keeps his seasons, mo
 {
   const h: any = Game.create(910, [0]),
     Y2 = h.Y,
-    fa = h.state.fa.slice(0, 3);
+    fa = h.state.fa.filter((id: number) => h.db.P[id].heritage && !h.db.P[id].family?.length).slice(0, 3); // (records of relatives stay whole)
   fa.forEach((id: number, i: number) => {
     h.db.P[id].retired = { season: Y2 - GONE_KEEP + (i === 2 ? 1 : 0), age: 27, tid: -1, why: 'Overseas' };
     h.db.P[id].stats = [];

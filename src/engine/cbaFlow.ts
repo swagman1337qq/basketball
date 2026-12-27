@@ -63,6 +63,7 @@ import { affiliateOf } from './gleague';
 import { fmtMoney as money } from './capModel';
 import { addNotice } from './preFA';
 import { agingEdge, agingLoss } from './agingOutlook';
+import { askingFloor, holdsOut, payLimit, SETTLE_CHANCE, SETTLE_DAY, settleDeal, settledNote } from './holdouts';
 
 type Box = { rosters: any; fa: number[]; overseas: number[]; cap: any };
 const boxOf = (s: any): Box => ({
@@ -150,13 +151,6 @@ export function askOf(g: Game, p: any) {
   return +Math.max(minS, Math.min(mx, snapMax(raw * af * (p.mood === 'Eager' ? 0.9 : p.mood === 'Reluctant' ? 1.15 : 1), mx, b))).toFixed(
     2,
   );
-}
-// A star can discount his market, but not decay into an exception-level bargain.
-// Rechecking today's value also lets aging players' demands come down normally.
-export function askingFloor(g: Game, p: any) {
-  if (g.priceOvr(p.ovr) < STAR_B) return 0;
-  const current = askOf(g, p);
-  return Math.max(current * 0.85, Math.min(p.ask0 ?? current, current) * 0.95);
 }
 // 2026-10-22: a contender keeps its best players. Re-signing one of its top three (Bird rights), a contending
 // team goes past its owner's usual ceiling, up to the second apron (how most NBA teams end up in the tax).
@@ -1246,21 +1240,85 @@ export function aiFreeAgencyDay(g: Game, s: any, box: Box, lgLog: any[], offerSh
   const P = g.db.P,
     N = nums(g),
     T = s.teams;
+  const fd = g.faDayOf(s);
   // A star who left his team to test free agency (openFreeAgency) and has no deal after two weeks may go back to it.
-  if (g.faDayOf(s) >= 14)
+  if (fd >= 14)
     box.fa.forEach(id => {
       const p = P[id];
       if (p.noResign?.test) delete p.noResign;
     });
   // Unsigned players lower their asks as the market dries up.
-  // Asks come down as free agency goes on, but a top-30 player's (STAR_B) stays within 5% of where he opened (p.ask0):
-  // stars don't wait out the market and sign for an exception (2026-10-22: a 75 overall signed for the mid-level).
+  // Asks come down as free agency goes on, but a top-30 player's (STAR_B) stays within 5% of where he opened (p.ask0) for three
+  // weeks, and no star or starter lets his fall to the minimum (holdouts.ts).
   box.fa.forEach(id => {
     const p = P[id],
       minS = N.min(yosForContract(g, p)),
-      floor = askingFloor(g, p);
+      floor = askingFloor(g, p, fd);
     p.ask = +Math.max(p.rfa ? Math.min(p.ask, p.rfa.qo) : minS, floor, (p.ask || minS) * decay).toFixed(2);
   });
+  // A team and a player agree. A restricted free agent signs an offer sheet, which his team may match; yours calls you first.
+  const agree = (id: number, t: number, terms: Terms, st: any, key: string | number, note = '') => {
+    const p = P[id];
+    if (p.rfa && p.rfa.tid !== t) {
+      // offer sheet
+      const orig = p.rfa.tid,
+        sheet = { ...terms, method: terms.method };
+      if (g.isUser(s, orig)) {
+        offerSheets.push({ id: 'os' + id + '-' + s.day + '-' + key, pid: id, from: t, to: orig, terms: sheet, day: s.day });
+        box.fa.splice(box.fa.indexOf(id), 1);
+        lgLog.unshift({
+          day: s.day,
+          type: 'Signing',
+          teams: T[t].abbr + ' · ' + T[orig].abbr,
+          pids: [id],
+          text:
+            T[t].region +
+            ' ' +
+            T[t].name +
+            ' signed restricted free agent ' +
+            p.name +
+            ' to an offer sheet ($' +
+            terms.amt.toFixed(2) +
+            'M × ' +
+            terms.years +
+            '). ' +
+            T[orig].abbr +
+            ' can match.',
+        });
+        return;
+      }
+      if (aiMatches(g, st, orig, p, sheet)) {
+        lgLog.unshift({
+          day: s.day,
+          type: 'Signing',
+          teams: T[orig].abbr,
+          pids: [id],
+          text: applySigning(g, st, box, orig, p, { ...sheet, method: 'bird' }) + ' (matched ' + T[t].abbr + '’s offer sheet)',
+        });
+        return;
+      }
+    }
+    // Your own unrestricted free agent: before he signs elsewhere his agent gives you a last call (agentCall).
+    if (calls && !p.rfa && p.birdTid != null && p.birdTid !== t && g.isUser(s, p.birdTid) && !s.easy?.fa && p.called !== g.Y) {
+      p.called = g.Y;
+      const c = agentCall(g, st, p.birdTid, t, p, terms);
+      if (c) {
+        calls.push(c);
+        box.fa.splice(box.fa.indexOf(id), 1);
+        return;
+      } // he waits for your answer
+    }
+    lgLog.unshift({ day: s.day, type: 'Signing', teams: T[t].abbr, pids: [id], text: applySigning(g, st, box, t, p, terms) + note });
+  };
+  // Three weeks in, stars and starters still waiting for their price settle for less, one by one.
+  if (fd >= SETTLE_DAY)
+    box.fa.slice().forEach(id => {
+      const p = P[id];
+      if (!box.fa.includes(id) || !holdsOut(g, p) || Math.random() > SETTLE_CHANCE) return;
+      const st = { ...s, rosters: box.rosters, cap: box.cap, fa: box.fa, offerSheets },
+        d = settleDeal(g, st, p);
+      if (d) agree(id, d.tid, d.terms, st, 'settle', settledNote(p, fd, d.why));
+    });
   const tried = new Set<number>(); // stars testing free agency go first, once a day: the teams that kept room for them get first call
   for (let k = 0; k < moves; k++) {
     const pool = box.fa
@@ -1303,56 +1361,7 @@ export function aiFreeAgencyDay(g: Game, s: any, box: Box, lgLog: any[], offerSh
           Math.max(g.teamCeiling(T[t]) + (ownB && p.ovr >= 62 ? 8 : 0), N.CAP, ownB ? keepStarLimit(g, s, box.rosters, t, p, stratOf()) : 0)
       )
         continue;
-      if (p.rfa && p.rfa.tid !== t) {
-        // offer sheet
-        const orig = p.rfa.tid,
-          sheet = { ...terms, method: terms.method };
-        if (g.isUser(s, orig)) {
-          offerSheets.push({ id: 'os' + id + '-' + s.day + '-' + k, pid: id, from: t, to: orig, terms: sheet, day: s.day });
-          box.fa.splice(box.fa.indexOf(id), 1);
-          lgLog.unshift({
-            day: s.day,
-            type: 'Signing',
-            teams: T[t].abbr + ' · ' + T[orig].abbr,
-            pids: [id],
-            text:
-              T[t].region +
-              ' ' +
-              T[t].name +
-              ' signed restricted free agent ' +
-              p.name +
-              ' to an offer sheet ($' +
-              terms.amt.toFixed(2) +
-              'M × ' +
-              terms.years +
-              '). ' +
-              T[orig].abbr +
-              ' can match.',
-          });
-          break;
-        }
-        if (aiMatches(g, st, orig, p, sheet)) {
-          lgLog.unshift({
-            day: s.day,
-            type: 'Signing',
-            teams: T[orig].abbr,
-            pids: [id],
-            text: applySigning(g, st, box, orig, p, { ...sheet, method: 'bird' }) + ' (matched ' + T[t].abbr + '’s offer sheet)',
-          });
-          break;
-        }
-      }
-      // Your own unrestricted free agent: before he signs elsewhere his agent gives you a last call (agentCall).
-      if (calls && !p.rfa && p.birdTid != null && p.birdTid !== t && g.isUser(s, p.birdTid) && !s.easy?.fa && p.called !== g.Y) {
-        p.called = g.Y;
-        const c = agentCall(g, st, p.birdTid, t, p, terms);
-        if (c) {
-          calls.push(c);
-          box.fa.splice(box.fa.indexOf(id), 1);
-          break;
-        } // he waits for your answer
-      }
-      lgLog.unshift({ day: s.day, type: 'Signing', teams: T[t].abbr, pids: [id], text: applySigning(g, st, box, t, p, terms) });
+      agree(id, t, terms, st, k);
       break;
     }
   }
@@ -1468,7 +1477,7 @@ export function lastCall(g: Game, s: any, box: Box, lgLog: any[]) {
   const left = box.fa
     .filter(id => {
       const p = P[id];
-      return p && !p.retired && !p.rfa && !p.abroad && p.ovr >= 55 && (p.ask || 0) > N.min(yosForContract(g, p)) * 1.25;
+      return p && !p.retired && !p.rfa && !p.abroad && p.ovr >= 52 && (p.ask || 0) > N.min(yosForContract(g, p)) * 1.25;
     })
     .sort((a, b) => P[b].ovr - P[a].ovr);
   left.forEach(id => {
@@ -1480,11 +1489,12 @@ export function lastCall(g: Game, s: any, box: Box, lgLog: any[]) {
       const t = T.tid;
       if (g.isUser(s, t) || stdIds(g, box.rosters[t]).length >= campMax(s)) return;
       signingMethods(g, st, t, p).forEach((m: any) => {
-        if (!m.ok || !['cap', 'room', 'ntmle', 'tpmle', 'bae', 'std'].includes(m.key)) return;
+        const own = m.key === 'bird';
+        if (!m.ok || !['bird', 'cap', 'room', 'ntmle', 'tpmle', 'bae', 'std'].includes(m.key)) return;
         const terms: Terms = { method: m.key, amt: +Math.min(p.ask, m.maxFirst).toFixed(2), years: Math.max(1, Math.min(2, m.maxYears)) };
         if (
           terms.amt <= (best?.terms.amt ?? floor) ||
-          teamSalary(g, st, t) + terms.amt > Math.max(g.teamCeiling(T), N.CAP) ||
+          teamSalary(g, st, t) + terms.amt > payLimit(g, st, t, p, own) ||
           !validateSigning(g, st, t, p, terms).ok
         )
           return;
@@ -1615,7 +1625,7 @@ export function seasonTick(
     box.fa.forEach(id => {
       const p = P[id],
         minS = N.min(yosForContract(g, p));
-      if ((p.ask || 0) > minS) p.ask = +Math.max(minS, askingFloor(g, p), p.ask * 0.97).toFixed(2);
+      if ((p.ask || 0) > minS) p.ask = +Math.max(minS, isStar(g, p) ? askingFloor(g, p) : 0, p.ask * 0.97).toFixed(2);
     });
   Object.keys(box.rosters).forEach(k => {
     const t = +k;

@@ -2144,8 +2144,10 @@ export class Game {
                   : 0.2) * (star && kind !== 'rebuild' ? 0.3 : 1);
       const pOld = kind === 'contender' || kind === 'capped' || kind === 'hopeless' ? (k < 6 ? 0.3 : 0.35) : 0.15;
       if (x < pYoung) return 20 + Math.floor(rnd() * 3);
-      if (x < pYoung + pOld) return 31 + Math.floor(rnd() * 5);
-      return star ? 25 + Math.floor(rnd() * 6) : 23 + Math.floor(rnd() * 8);
+      // 2026-12-27: stars 24–30 (was 25–30) and the older men more often 31 or 32 than 34 or 35, as in a league that has run for
+      // years; before, a third of a new league's All-Stars were gone by its sixth season and nobody had taken their place yet.
+      if (x < pYoung + pOld) return 31 + Math.floor(rnd() ** 1.6 * 5);
+      return star ? 24 + Math.floor(rnd() * 7) : 23 + Math.floor(rnd() * 8);
     };
     const buildRoster = (t: any, ti: number, str?: number) => {
       const kind = kinds[ti % kinds.length],
@@ -2186,6 +2188,10 @@ export class Game {
           );
           initCeil(p, p.pot);
           refreshPot(p);
+        } else if (age <= 26) {
+          p.pot = Math.round(Math.max(p.ovr, base + (27 - age) * Game.ROOM_LEFT * rnd()));
+          initCeil(p, p.pot);
+          refreshPot(p);
         }
         // Capped-out teams overpaid their starters on long deals; hopeless teams carry a couple of bad contracts.
         if ((kind === 'capped' && k < 6 && age >= 25) || (kind === 'hopeless' && age >= 28 && rnd() < 0.35)) {
@@ -2222,7 +2228,10 @@ export class Game {
     if (real) for (let k = fa.length; k < 90; k++) fa.push(mk(34 + rnd() * 6, 22 + Math.floor(rnd() * 8), W_NBA, 0).id);
     else
       for (let k = 0; k < 90; k++)
-        fa.push(mk(k < 5 ? 54 + rnd() * 6 : k < 25 ? 47 + rnd() * 8 : 38 + rnd() * 12, 22 + Math.floor(rnd() * 13), W_NBA, 0).id);
+        fa.push(mk(k < 5 ? 47 + rnd() * 4 : k < 25 ? 43 + rnd() * 6 : 36 + rnd() * 10, 22 + Math.floor(rnd() * 13), W_NBA, 0).id);
+    // 2026-12-27: 51 at most, like the best real player unsigned in the fall; until then 8–12 starters (52+), a 63 among them once,
+    // had no team on a new league's opening night.
+    fa.forEach(id => !P[id].rl && P[id].ovr > 51 && shiftOvr(P[id], 51));
     // Players overseas (2026-10-28): a mix, like the real pool. [how many, ages, overall, NBA years, share drafted]
     //   flamed out after a season or two · never made an NBA team · had a few chances in their mid-to-late 20s ·
     //   a year or two in the league, then years overseas · veterans finishing their careers there
@@ -4865,6 +4874,10 @@ export class Game {
   // factor, a breakout year, his environment) can stack to: outliers exist, but not 4–8× a normal pace.
   // 2026-10-28: 0.96 → 0.86 with the later growth curve (potential.ts W_AGE): growth at 23–26 lands more fully than at 19–20, so the same plan would make about 25% more 60+ players
   static REALIZE = 0.86;
+  // A new league's 23–26-year-olds can still grow by up to this much for each year they are under 27, about as much as a draft class at
+  // that age (2026-12-27; it was 5 at any of these ages, so few good players were on the way and by its sixth season a new league had
+  // a sixth fewer of 60 and up).
+  static ROOM_LEFT = 2.9;
   static GROW_CAP = 1.8; // 2026-10-16: breakout years narrowed (form roll −0.5…2.2, at most 1.8× the plan; was −1…3 and 2.5×), REALIZE up 2% to keep careers the same on average
   // The chance, each summer, that any rating in the league sitting at 98 breaks through to 99 (age 31 or
   // younger): about once in 150 seasons, however many 98s there are.
@@ -4885,7 +4898,7 @@ export class Game {
           : fd <= 20
             ? 'Summer League in Las Vegas'
             : fd <= 60
-              ? 'The quiet stretch: the market thins out'
+              ? 'The quiet stretch: good players still waiting for their price come down'
               : fd < Game.FA_END
                 ? 'Camp invites and last-minute deals'
                 : 'Training camps open';
@@ -8045,6 +8058,13 @@ export class Game {
     const N = numsForSeason(this, contractSeason(this, s)),
       yos = yosForSeason(this, p, contractSeason(this, s));
     return +Math.max(N.min(yos), Math.min(N.max(yos), x || 0)).toFixed(2); // never above his max
+  }
+  // What a star or starter opened at (for your team), once he has come down clearly from it; 0 otherwise (holdouts.ts).
+  askWas(p, s) {
+    if (!(p.ask0 > 0) || !(p.ask > 0) || p.ovr < 52 || p.ask > p.ask0 * 0.92) return 0;
+    const now = this.askFor(p, s),
+      was = this.askFor({ ...p, ask: p.ask0 }, s);
+    return was > now * 1.05 ? was : 0;
   }
   moodOf(p, idx, s, tid = s.me, noRoom = false) {
     const me = s.teams[tid],

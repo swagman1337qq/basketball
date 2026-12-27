@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { Game } from '../src/engine/Game';
 import { nums, numsForSeason, yosOf, yosForSeason, maxFor, newExtension, extensionFirst } from '../src/engine/cba';
 import { acceptance, applySigning, validateSigning, aiTerms } from '../src/engine/contracts';
-import { askOf, askingFloor, aiExtensions, openFreeAgency } from '../src/engine/cbaFlow';
+import { askOf, aiExtensions, openFreeAgency } from '../src/engine/cbaFlow';
+import { askingFloor } from '../src/engine/holdouts';
 import { mulberry32 } from '../src/engine/rng';
 
 Math.random = mulberry32(20261127);
@@ -90,9 +91,10 @@ assert.equal(yosForSeason(g, p, 2030, true), 10, 'extension projects final guara
 g.db.P[p.id] = p;
 p.ask = 0.5;
 delete p.ask0;
-assert.ok(askingFloor(g, p) >= askOf(g, p) * 0.85, 'old and initial free agents protected without ask0');
+assert.ok(askingFloor(g, p, 5) >= askOf(g, p) * 0.85, 'old and initial free agents protected without ask0');
+assert.ok(askingFloor(g, p, 60) >= askOf(g, p) * 0.6, 'and not down to the minimum later either');
 p.ask0 = askOf(g, p) * 2;
-assert.ok(askingFloor(g, p) <= askOf(g, p), 'old ask does not trap aging players above market');
+assert.ok(askingFloor(g, p, 5) <= askOf(g, p), 'old ask does not trap aging players above market');
 // An AI veteran extension cap cannot force a breakout player to accept a bargain.
 g.state.managed = [];
 g.state.me = -1;

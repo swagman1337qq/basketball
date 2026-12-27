@@ -41,6 +41,7 @@ import {
   finishMean,
   finishMix,
   finishSkill,
+  topTouch,
   finishingPct,
   dunkOpening,
   dunkContextBonus,
@@ -263,7 +264,7 @@ export const CURVE: Record<string, { mid: number; up: number; down: number; soft
   ft: { mid: 60, up: 0.005, down: 0.005, soft: 80 }, // the best shooters are 90–93% (Curry, Nash): a 90 is about 90%, a 100 about 92.5%
 };
 // Above average, each extra point is worth a little less (an elite finisher makes ~75–80% at the rim,
-// not 90%), so superstars' efficiency stays in the range of the NBA's best.
+// not 90%), so superstars' efficiency stays in the range of the NBA's best. Past 85 a little is added back (finishing.ts TOP_TOUCH).
 // Free throws fall off faster at the bottom: below 40 each point costs half again as much, so a 20
 // shoots like Shaq (about 53–55%) and a 1 like Ben Wallace (about 41%), not a passable 51%.
 const FT_KNEE = 40,
@@ -278,7 +279,8 @@ export const curve = (k: string, r: number) => {
   const c = CURVE[k],
     d = r - c.mid;
   return (
-    (d >= 0 ? (d * c.up) / (1 + d / (c.soft ?? 40)) : d * c.down) -
+    (d >= 0 ? (d * c.up) / (1 + d / (c.soft ?? 40)) : d * c.down) +
+    topTouch(k, r) -
     (k === 'ft' ? FT_LOW * Math.max(0, FT_KNEE - r) : k === 'three' ? TP_LOW * Math.max(0, TP_KNEE - r) : 0)
   );
 };

@@ -38,15 +38,16 @@ assert(
 }
 
 // A summer. Last year one draftee refused to sign with the team that took him; this year the first pick does, and so do twenty of
-// the last ones, so there are more overseas than the league follows, and those twenty are the worst of all. A free agent nobody
-// wants is on your shortlist.
+// the last ones, so there are more overseas than the league follows, and those twenty are the worst of all. Five free agents nobody
+// wants are on your shortlist (some of them wait here for another year).
 const refusedBefore = S().overseas[3],
   board = g.db.cls[2027].slice().sort((a: number, b: number) => g.db.rank[a] - g.db.rank[b]),
   [refuses, ...refuseToo] = [board[0], ...board.slice(30, 50)],
   listed = S()
     .fa.slice()
     .sort((a: number, b: number) => P[a].ovr - P[b].ovr)
-    .find((id: number) => P[id].ovr >= 33 && P[id].age <= 28 && !(P[id].stats || []).length);
+    .filter((id: number) => P[id].ovr >= 33 && P[id].age <= 28 && !(P[id].stats || []).length)
+    .slice(0, 5);
 Object.assign(P[refusedBefore], { boycott: true, age: 22, ovr: 40 });
 [refuses, ...refuseToo].forEach(id => (P[id].boycott = true));
 {
@@ -58,7 +59,7 @@ Object.assign(P[refusedBefore], { boycott: true, age: 22, ovr: 40 });
 }
 g.setState((s: any) => ({
   day: 170,
-  lists: [{ id: 'mine', name: 'Mine', ids: [listed] }],
+  lists: [{ id: 'mine', name: 'Mine', ids: listed }],
   // (your team wins 62, so it doesn't draft the first pick itself: he would sign)
   teams: s.teams.map((t: any, i: number) =>
     i === s.me ? { ...t, w: 62, l: 20 } : { ...t, w: 20 + ((i * 7) % 43), l: 62 - ((i * 7) % 43) },
@@ -98,11 +99,15 @@ for (const id of S().overseas) {
     texts(id).join(),
   );
 }
-if (isOverseas(P[listed])) {
-  const n = S().mail.find((m: any) => m.title === P[listed].name + ' went overseas');
-  assert(S().overseas.includes(listed) && n, 'a player on your shortlist is followed there, and you get a mail');
+const left = listed.filter((id: number) => isOverseas(P[id]));
+assert(left.length > 0, 'none of the shortlisted free agents went');
+{
+  const who = (left.length === 1 ? P[left[0]].name : left.length + ' players on your shortlists') + ' went overseas',
+    n = S().mail.find((m: any) => m.title === who);
+  assert(n && left.every((id: number) => S().overseas.includes(id)), 'players on your shortlist are followed there, and you get a mail');
+  assert(left.length === 1 || left.every((id: number) => n.lines.join(' ').includes(P[id].name)), 'it names them');
   assert.equal(n.lines.at(-1), MAY_RETURN);
-} else assert.fail('the shortlisted free agent stayed: choose another one for this test');
+}
 const lines = S().lgLog.filter((e: any) => /overseas/i.test(e.teams + e.text));
 assert(
   lines.length &&

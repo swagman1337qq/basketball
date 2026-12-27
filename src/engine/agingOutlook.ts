@@ -2,12 +2,15 @@
 // value, the outlook that prices draft picks, asking prices, roster spots, re-signing, how long a deal he wants) runs his
 // coming seasons through the same code that ages him (development.ts skillAging and bodyChange), so the two can't drift
 // apart. The league sees his skills and age, not his hidden athletic peak or how long his shot holds: it uses the typical
-// ones (29 and 32). So an old shooter is worth more than an old athlete of the same overall, as in real basketball.
+// ones (28 and 32). So an old shooter is worth more than an old athlete of the same overall, as in real basketball.
+//
+// A forecast takes a year at a time, at the age he'll be after it. He plays most of that year a year younger, so both ages are .7 later
+// here (2026-12-27: without that a 32-year-old's three-year loss came out a point too big).
 import type { Game } from './Game';
 import { applyChange, BODY, bodyChange, skillAging } from './development';
 import { ovrExact } from './ratings';
 
-const SEEN = { pk: 29, hold: 32 };
+const SEEN = { pk: 28.7, hold: 32.7 };
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 // His exact overall each season ahead from aging alone (growth isn't in it), for `years` seasons (up to 7 from his age
@@ -74,9 +77,12 @@ export function typicalLoss(g: Game, age: number, n = 3): number {
   const key = age * 10 + n,
     t0 = c.t[key];
   if (t0 != null) return t0;
-  const ids = (Object.values(g.state?.rosters || {}).flat() as number[]).slice(0, 600),
+  // A new league's first moves come before it has a state: its rosters are in the db then. (2026-12-27: nobody was found there, and the 0
+  // stayed for the whole first season in about half of all generated leagues, so everybody of 29 and up looked like a bad deal.)
+  const ids = (Object.values(g.state?.rosters || (g.db as any).rosters || {}).flat() as number[]).slice(0, 600),
     ps = ids.map(id => g.db.P[id]).filter((p: any) => p?.r);
-  const v = ps.length ? ps.reduce((a: number, p: any) => a + agingLoss(g, p, n, age), 0) / ps.length : 0;
+  if (!ps.length) return 0;
+  const v = ps.reduce((a: number, p: any) => a + agingLoss(g, p, n, age), 0) / ps.length;
   c.t[key] = v;
   return v;
 }

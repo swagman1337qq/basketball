@@ -772,6 +772,7 @@ export function seasonReview(g: Game) {
 // next season (+.039 on average), so a new owner spends a little more his first year.
 // Sales close when free agency opens (the new league year).
 export const SALE_RATES: Record<string, number> = { off: 0, real: 0.05, often: 0.15 };
+const SALES_MAX = 3;
 // A new owner starts with a clean slate: no hand-set bio, fortune or type left over from the last one.
 const NEW_OWNER = {
   ownerKey: undefined,
@@ -923,10 +924,19 @@ export function teamSales(g: Game) {
       top: any = {},
       jobs = s.jobs,
       notices = s.notices;
+    // Who sells this summer: losing clubs more often, a new owner rarely, and at most SALES_MAX clubs at the real rate (2026-12-27:
+    // five or six changed hands in one summer now and then).
+    const selling = teams
+      .map((t: any, i: number) => ({
+        i,
+        p: rate * Math.max(0.3, 1 + 1.5 * (0.5 - g.pct(t))) * (t.ownerSince != null && t.ownerSince > Y - 4 ? 0.2 : 1),
+      }))
+      .filter(x => Math.random() < x.p)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, rate <= SALE_RATES.real ? SALES_MAX : undefined)
+      .map(x => x.i);
     teams.forEach((t: any, i: number) => {
-      let p = rate * Math.max(0.3, 1 + 1.5 * (0.5 - g.pct(t)));
-      if (t.ownerSince != null && t.ownerSince > Y - 4) p *= 0.2; // a new owner rarely flips the team right away
-      if (Math.random() >= p) return;
+      if (!selling.includes(i)) return;
       const sur = pick(OWNER_SURNAMES.filter(x => !used.has(x))) || pick(OWNER_SURNAMES);
       used.add(sur);
       const owner = pick(NP.us.f) + ' ' + sur,

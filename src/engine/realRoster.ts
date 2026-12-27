@@ -56,7 +56,8 @@ export interface RealPlayer {
   abroad?: 1; // no NBA team, but under contract overseas
   past?: (number | string)[][]; // his NBA seasons so far: one row per season and team, playoffs apart (PAST_FIELDS)
   wing: number; // wingspan in inches
-  // His real playing style (last season's, older ones for few minutes; none: his skills decide): usage rate, his shots by zone
+  // His real playing style (last season's, older ones for few minutes; none: his skills decide): his pull on the ball (20 is typical, on
+  // one scale for all teams: tendencies.ts usageScoreFor), his shots by zone
   // (restricted area, paint, mid-range, corner and other threes, %), free throws per shot, dunks per rim shot, catch-and-shoot jumpers (%),
   // and his pull on the passing (1: as often as the average player on the floor he, and not a teammate, sets up a basket).
   style?: [number, number, number, number, number, number, number, number, number, number?];
@@ -161,6 +162,37 @@ function realStyle(p: any, st: NonNullable<RealPlayer['style']>, roles: string[]
   p.ten.usage = usageScoreFor(p, roles, usg);
   p.ten.dom = cardDom(p.ten.dom, p.ten.usage);
   anchorCardStyle(p, p.ten);
+}
+
+// His pull on the ball in a league already under way (2026-12-27). `style[0]` used to be tuned team by team, so 20 meant something
+// else on every team and a star on a deep one didn't get his real part (Stephen Curry took 14 shots a game, 19 in real life). Now
+// all 30 teams are on one scale. Once per league, before syncHabits: the style he started with moves to the new pull, his own of today
+// by as much, and whatever changed since opening night stays. Returns true if anything changed.
+export function syncPulls(g: Game, R: RealRoster): boolean {
+  const db: any = g.db,
+    of = new Map((Object.values(db.P) as any[]).filter(p => p.rl && p.r).map(p => [p.name, p])),
+    lim = (v: number) => +cl(v, 2, 98).toFixed(1);
+  if (db.pullV) return false;
+  db.pullV = 1;
+  let changed = false;
+  for (const h of R.players) {
+    const p = of.get(h.first + ' ' + h.last),
+      base = p?.tenBase?.ten;
+    if (!h.style || !base || p.tenLock) continue;
+    const { r } = realRatings(h),
+      natural = p.tenBase.natural?.dom ?? base.dom,
+      then = { ...p, r, ten: { ...base, dom: natural }, tenBase: undefined },
+      usage = usageScoreFor(then, g.rolesOf(then), h.style[0]),
+      dom = cardDom(natural, usage);
+    if (Math.abs(usage - base.usage) < 0.5) continue;
+    p.ten.usage = lim(p.ten.usage + usage - base.usage);
+    p.ten.dom = lim(p.ten.dom + dom - base.dom);
+    if (p.ten.turnovers === base.turnovers && p.ten.fouls === base.fouls)
+      [p.ten, base].forEach(t => Object.assign(t, { fouls: 50, turnovers: 50 })); // more of the ball, more turnovers: syncHabits works them out again
+    Object.assign(base, { usage, dom });
+    changed = true;
+  }
+  return changed;
 }
 
 // The two habits his shots don't show: how often he fouls and turns the ball over, beyond what his position, age, ratings and
@@ -368,6 +400,7 @@ export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<n
   });
   syncPassing(g, R, true);
   syncHabits(db, R);
+  db.pullV = 1;
   teams.forEach(t => rosters[t.tid].sort((a, b) => db.P[b].ovr - db.P[a].ovr));
   const avg = teams.reduce((a, t) => a + teamRating(db.P, rosters[t.tid]), 0) / teams.length;
   teams.forEach(t => (t.str = 50 + (teamRating(db.P, rosters[t.tid]) - avg)));

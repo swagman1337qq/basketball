@@ -1094,7 +1094,14 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
             ' season, at ' +
             pp.retired.age
           : status === 'fa'
-            ? 'Asking ' + money(gm.askFor(pp, s)) + ' per year through ' + pp.exp + ' · ' + pp.mood.toLowerCase() + ' to sign'
+            ? 'Asking ' +
+              money(gm.askFor(pp, s)) +
+              ' per year through ' +
+              pp.exp +
+              (gm.askWas(pp, s) ? ' (he opened at ' + money(gm.askWas(pp, s)) + ')' : '') +
+              ' · ' +
+              pp.mood.toLowerCase() +
+              ' to sign'
             : status === 'pro'
               ? 'Projected #' + d.rank[pp.id] + ' on the ' + pp.cls + ' big board'
               : money(pp.amt) + ' per year through ' + pp.exp,
@@ -1501,6 +1508,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
             glT: glLabel(s, p),
             glLine: p.gl?.tid != null ? 'CCP: ' + p.gl.pts + ' pts · ' + p.gl.reb + ' reb · ' + p.gl.ast + ' ast' : '',
             ask: gm.askFor(p, s),
+            askWas: gm.askWas(p, s),
             askS: money(gm.askFor(p, s)) + (p.rfa ? ' · RFA' : ''),
             ...(() => {
               // Your analysts' view (analytics.ts): what he's worth a year to them against what he asks.

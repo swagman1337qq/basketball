@@ -782,14 +782,15 @@ export function senseLine(p: any): string {
   return s >= 0.6 ? ' Picks his spots: he takes the shots his game gives him.' : '';
 }
 
-// The usage setting behind the usage weight in a real player's file (realRoster.ts `style`; 20 is typical, and past 36 it's as high
-// as it goes): his skills earn him part of it. What it comes to in games depends on his teammates (playStyle.ts).
+// The usage setting behind the pull on the ball in a real player's file (realRoster.ts `style`; 20 is typical on every team): his
+// skills earn him part of it. What it comes to in games depends on his teammates (playStyle.ts). Until 2026-12-27 a pull of 36 or
+// more meant the highest setting there is: Ty Jerome (36.2) had twice the pull of Stephen Curry (34.7).
 export function usageScoreFor(p: any, roles: string[], weight: number) {
   const dom = ensureTen(p)?.dom ?? 50,
     tend = effTend(p) || {},
     at = (usage: number) => {
       tend.usg = usgMult(usage, dom);
-      return Math.min(36, 20 * usageRaw({ ovr: p.ovr, r: p.r, alpha: p.pers?.alpha, touches: p.pers?.touches, roles, tend }));
+      return 20 * usageRaw({ ovr: p.ovr, r: p.r, alpha: p.pers?.alpha, touches: p.pers?.touches, roles, tend });
     };
   let lo = 2,
     hi = 98;

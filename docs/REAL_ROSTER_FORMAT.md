@@ -86,7 +86,7 @@ Loading a save never reapplies the list.
 | `wing` | Wingspan in inches. |
 | `photo` | His photo's file name in `public/faces/` (240×320 WebP), without the ending; left out if there's none. |
 | `r` | Twenty ratings, 1–98, in the order of `REAL_RATINGS` (`realRoster.ts`): strength, speed, burst, leaping, stamina, inside, dunk, layup, free throw, mid-range, three, offensive IQ, defensive IQ, block, steal, dribble, pass, rebound, box out, feel. Height comes from `hgt`. |
-| `style` | His habits, left out if unknown: his pull on the ball (20 is typical; tuned so that he gets his real usage next to his real teammates, so it is **not** his usage rate: Giannis Antetokounmpo has 22.4 and uses 35% of the plays), then the share of his shots from the restricted area, paint, mid-range, corner three and other threes (adding up to 100), free throws per shot, dunks as % of shots at the rim, % of jumpers that are catch-and-shoot, and since 2026-12-26 his pull on the passing (1: he sets up a teammate's basket as often as the average player on the floor; Cade Cunningham 3.3, Paolo Banchero 1.9, Rudy Gobert .5; the top ones are before the game's soft ceiling on one passer's share; left out if his NBA minutes say too little). |
+| `style` | His habits, left out if unknown: his pull on the ball (tuned so that he gets his real part of the offense next to the teammates he has, on one scale for all 30 teams since 2026-12-27: most are between 10 and 25, the top ones 45 to 65. It is **not** his usage rate: Giannis Antetokounmpo has 23.5 and uses 35% of the plays, because his skills earn him most of it), then the share of his shots from the restricted area, paint, mid-range, corner three and other threes (adding up to 100), free throws per shot, dunks as % of shots at the rim, % of jumpers that are catch-and-shoot, and since 2026-12-26 his pull on the passing (1: he sets up a teammate's basket as often as the average player on the floor; Cade Cunningham 3.3, Paolo Banchero 1.9, Rudy Gobert .5; the top ones are before the game's soft ceiling on one passer's share; left out if his NBA minutes say too little). |
 | `past` | His NBA career before this league: one row per season and team, playoffs apart. Season (the year it ended), team code, playoffs 0/1, position, then the totals in `PAST_FIELDS`: games to points; for regular seasons also PER × minutes and, when known, makes and attempts by zone (mid-range includes the paint outside the restricted area, as in the game's own lines). Left out if he has never played. |
 
 `caps` has each team's cap sheet on opening night (`RealCaps`, `realCaps`): `hard` (hard-capped at `AP1` or `AP2`), `used` (cap room
@@ -195,6 +195,11 @@ website has its bias).
      them). `syncPassing` turns it into his own share, `p.tenBase.pass`: what his real games say divided by what his ratings say.
    In simulated seasons: typical miss from this season's real assists per 36 minutes .66 → .51 (186 regulars), players with 8 or more a
    game 12 → 6, centers 2.5 → 3.1 per 36 (3.15 in the NBA). Banchero gets 4.6 a game in Orlando and 7.0 where nobody else passes.
+   Since 2026-12-27 his share of the ball is fitted for all teams at once, not team by team: with the teammates he has on opening
+   night, each player's part of the plays (`playStyle.ts` `partOf`) is matched with his real one (this season's weeks and the three
+   seasons before, on the scale of the teammates he has now), and four played seasons correct what the forecast misses. Typical miss
+   1.5 → .7 points of usage for 359 players. Before, a pull had its own scale on each team and stopped at 36, so Stephen Curry
+   took 14 shots a game (19 in real life).
 5. **Ages.** Worked out from birth dates for opening night (567 of the first 585 have one); 49 were a year off.
 6. **The 39 added on December 24** got their ratings from how the other players' ratings go with their numbers: 472 players, their last
    seasons' box scores, shot zones, age, size and draft slot. Left out one by one, those 472 came out 3.1 overall points from their own

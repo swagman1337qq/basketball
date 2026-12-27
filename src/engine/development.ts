@@ -5,7 +5,7 @@
 // module decides where that change lands, so players grow in their own way instead of every rating
 // rising together:
 //  • His body follows its own track. Speed, burst and leaping barely grow after 20–21 and start to go
-//    at his own athletic peak (28–30); strength and stamina fill out into the mid-20s. Each has a
+//    at his own athletic peak (27–29); strength and stamina fill out into the mid-20s. Each has a
 //    yearly cap and a lifetime cap set by his frame, and none of it comes from skill work: a player
 //    who learns to shoot doesn't get faster.
 //  • His skills grow by his development profile, fixed for each player: where his growth tends to go
@@ -107,7 +107,7 @@ export function devProfile(p: any): DevProfile {
     stre: 4 + r() * 12,
     endu: 3 + r() * 9,
   };
-  d = { aff, path, lead, low: gs.slice().sort((a, b) => aff[a] - aff[b])[0], athPeak: +(28 + r() * 2).toFixed(1), cap };
+  d = { aff, path, lead, low: gs.slice().sort((a, b) => aff[a] - aff[b])[0], athPeak: +(27 + r() * 2).toFixed(1), cap };
   PROFILES.set(key, d);
   return d;
 }
@@ -300,9 +300,9 @@ export function bodyChange(p: any, frac: number, o: BodyOpts): Record<string, nu
       x = limitGrowth(p, k, ratingGrowthGain(p.r[k] + (p.rx?.[k] || 0), x, p.gen === k));
       if (!o.dry) ph.g[k] = +((ph.g[k] || 0) + x).toFixed(3);
     }
-    const t = k === 'stre' ? a - 31 : k === 'endu' ? a - 29 : a - (o.pk ?? d.athPeak);
+    const t = k === 'stre' ? a - 31 : k === 'endu' ? a - 28 : a - (o.pk ?? d.athPeak);
     // (2026-10-28: speed, burst and leap fall in proportion to how much he has: an explosive athlete loses more than a shooter who never had much)
-    if (t >= 0) x -= (k === 'stre' ? 0.3 + 0.35 * t : k === 'endu' ? 0.5 + 0.6 * t : (1 + 0.9 * t) * athF(p, k)) * o.slow * frac;
+    if (t >= 0) x -= (k === 'stre' ? pace('stre', t) : k === 'endu' ? pace('endu', t) : pace('body', t) * athF(p, k)) * o.slow * frac;
     out[k] = x;
   });
   return out;
@@ -353,37 +353,46 @@ export function applyChange(p: any, dl: Record<string, number>) {
 // One stretch of development: the body on its own track, then the rest of the overall change (target)
 // spread across his skills. Body growth never pulls his skills down; body decline is part of the target.
 // Aging, skill by skill (2026-10-28), per year (frac: part of one). Like the body, each kind of skill has its own clock:
-//  • dunks and blocks ride on his legs: they start to fall at his athletic peak (28–30);
+//  • dunks and blocks ride on his legs: they start to fall at his athletic peak (27–29);
 //  • finishing inside, rebounding and steals half a year after it;
-//  • the shot (threes, mid-range, free throws), passing, the handle and boxing out hold until 31–33 (his own age, `hold`),
-//    then fall gently;
-//  • feel for the game (offensive and defensive IQ) keeps inching up (a fraction of a point a year) from 28 until then, never past his
-//    true potential, and goes last.
+//  • passing, the handle, the mid-range game and boxing out slip a little from then on, because he gets by his man less;
+//  • the shot (threes and free throws) holds until 31–33 (his own age, `hold`), and then all of these fall gently;
+//  • feel for the game (offensive and defensive IQ) inches up from 28 until then, never past his true potential, and goes last.
 // So an old shooter stays useful and an old athlete falls off. `slow`: work ethic, professionalism and coaching.
+//
+// AGING is the pace, points a year: [at the start, more each year after]. 2026-12-27: fitted to how NBA players' value changes with age
+// (BPM of everybody since 1985, those who lost their place included): his overall falls about .6 at 28, 1 at 30, 1.5 at 33, 2 at 36 and
+// 2.5 at 38. Until then he held on too long and then fell off a cliff: hardly a point before 31, 3 to 4 a year from 35, stars 4 to 6.
+export const AGING: Record<'body' | 'endu' | 'stre' | 'air' | 'legs' | 'craft' | 'touch' | 'iq' | 'iqUp', [number, number]> = {
+  body: [2.6, 0.35], // speed, burst and leaping, in proportion to how much of them he has
+  endu: [1.4, 0.4], // from 28
+  stre: [0.4, 0.35], // from 31
+  air: [2, 0.3],
+  legs: [1.7, 0.25],
+  craft: [1.2, 0], // until `hold`
+  touch: [1.7, 0.32], // from `hold`, craft too
+  iq: [1.4, 0.44],
+  iqUp: [0.2, 0],
+};
+const pace = (k: keyof typeof AGING, t: number) => (t >= 0 ? AGING[k][0] + AGING[k][1] * t : 0);
 export const holdAge = (p: any) => +(31 + 2 * mulberry32(((p.id * 3266489917) ^ 0x401d) >>> 0)()).toFixed(1);
-export const AGE_P = { k: 2, iq: 1.0, kIq: 5 }; // the pace of aging and of feel-for-the-game growth (tuned so the league ages about as fast as before, 2026-10-28)
-const fall = (t: number, a0: number, a1: number, a2: number) => (t >= 0 ? -(a0 + a1 * t + a2 * t * t) * AGE_P.k : 0);
 export function skillAging(p: any, frac: number, slow = 1, seen?: { pk: number; hold: number }): Record<string, number> {
   const out: Record<string, number> = {};
   if (p.godPot != null && p.dv0?.n) return out; // God Mode's plan for a veteran: no aging while it runs
   const a = p.age,
-    pk = seen?.pk ?? devProfile(p).athPeak,
+    peak = seen?.pk ?? devProfile(p).athPeak, // seen: the ages a projection uses instead of his hidden ones
     hold = seen?.hold ?? holdAge(p),
-    sl = slow * frac; // seen: the ages a projection uses instead of his hidden ones
-  const t1 = a - pk,
-    t2 = a - pk - 0.5,
-    t3 = a - hold,
-    t4 = a - hold;
-  ['dnk', 'blk'].forEach(k => (out[k] = (fall(t1, 0.6, 0.6, 0) / AGE_P.k) * athF(p) * sl)); // the more of an athlete he is, the more he has to lose
-  ['ins', 'lay', 'stl', 'reb'].forEach(k => (out[k] = (fall(t2, 0.3, 0.4, 0) / AGE_P.k) * Math.sqrt(athF(p)) * sl)); // what rides on his legs
-  ['tp', 'fg', 'ft', 'pss', 'drb', 'box'].forEach(k => (out[k] = fall(t3, 0.2, 0.25, 0) * sl)); // gently
-  ['oiq', 'diq'].forEach(
-    k =>
-      (out[k] =
-        a >= 28 && a < hold
-          ? AGE_P.iq * (0.6 + (p.pers?.work ?? 50) / 125) * frac
-          : (fall(t4, 0.4, 0.5, 0.03) / AGE_P.k) * AGE_P.kIq * (k === 'diq' ? athF(p) : 1) * sl),
-  ); // defense rides on his legs too
+    ath = athF(p), // the more of an athlete he is, the more he has to lose
+    lose = (keys: string[], x: number) => keys.forEach(k => (out[k] = -x * slow * frac));
+  lose(['dnk', 'blk'], pace('air', a - peak) * ath);
+  lose(['ins', 'lay', 'stl', 'reb'], pace('legs', a - peak - 0.5) * Math.sqrt(ath));
+  lose(['tp', 'ft'], pace('touch', a - hold));
+  lose(['fg', 'pss', 'drb', 'box'], a >= hold ? pace('touch', a - hold) : pace('craft', a - peak));
+  if (a >= 28 && a < hold) out.oiq = out.diq = AGING.iqUp[0] * (0.6 + (p.pers?.work ?? 50) / 125) * frac;
+  else {
+    lose(['oiq'], pace('iq', a - hold));
+    lose(['diq'], pace('iq', a - hold) * Math.sqrt(ath)); // defense rides on his legs too
+  }
   ['oiq', 'diq'].forEach(k => {
     if (out[k] > 0) out[k] = ratingGrowthGain(p.r[k] + (p.rx?.[k] || 0), out[k], p.gen === k);
   });
@@ -470,7 +479,7 @@ export function devOutlook(p: any, exact: boolean): [string, string][] {
         .join(' · ') +
         ' · athletic peak ' +
         d.athPeak +
-        ' (dunks and blocks fall from then) · shot and passing hold to ' +
+        ' (dunks and blocks fall from then) · shot holds to ' +
         holdAge(p) +
         ' · frame left: ' +
         BODY.map(k => k + ' +' + Math.max(0, left(k)).toFixed(1)).join(', ') +

@@ -1,5 +1,6 @@
 // Contracts in practice: signing (every method in cba.ts), whether a player accepts,
 // how AI teams sign, and waiving (dead money, the stretch provision, buyouts, claims).
+import { SETTLE_DAY } from './holdouts';
 import type { Game } from './Game';
 import { addTx } from './txlog';
 import { worstFirst } from './standings';
@@ -75,7 +76,8 @@ export function acceptance(g: Game, s: any, tid: number, p: any, t: Terms) {
   if (['twoWay', 'ex10', 'tenDay', 'hardship'].includes(t.method))
     return { ok: p.ovr < 52 || askBase <= minS * 1.3, ask: minS, why: p.ovr >= 52 ? 'He expects a real NBA contract.' : '' };
   const pref = prefYears(p),
-    yrGap = Math.abs(t.years - pref);
+    short = t.years < pref && s.phase === 'fa' && g.faDayOf(s) >= SETTLE_DAY && p.ovr >= 52, // three weeks in he'll take a short deal
+    yrGap = short ? 0 : Math.abs(t.years - pref);
   const value =
     t.amt *
     (1 + (t.opt === 'player' ? 0.06 : t.opt === 'team' ? -0.06 : 0) + (t.kicker || 0) * 0.25 + (t.ntc ? 0.04 : 0)) *

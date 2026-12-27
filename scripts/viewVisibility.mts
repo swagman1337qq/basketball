@@ -448,8 +448,8 @@ try {
   // A resumed long save can retain a shortlisted or last-viewed prospect after his full profile is trimmed.
   {
     const h: any = m.Game.create(910, [0]),
-      archivedId = h.state.fa[0],
-      retiredId = h.state.fa[1],
+      // (nobody with a relative in the league: his record is kept whole)
+      [archivedId, retiredId] = h.state.fa.filter((id: number) => !h.db.P[id].family?.length),
       activeId = h.state.rosters[0][0],
       p = h.db.P[archivedId],
       veteran = h.db.P[retiredId];
