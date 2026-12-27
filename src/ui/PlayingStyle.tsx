@@ -1,23 +1,12 @@
-// A player's playing style (tendencies.ts), the way the NBA reports it: his usage rate; where his shots
-// come from (shooting by zone, adding up to 100% of his shots); how he creates his jump shots (catch &
-// shoot, pull-up, stepback, fadeaway, adding up to 100% of his jumpers); and his free throw rate. With
-// the change since last summer and, where the box score keeps it, this season's actual number.
-// Behavior, not ability.
+// A player's playing style (tendencies.ts), the way the NBA reports it: his usage rate and how many of his teammates' baskets he
+// sets up, both as they come out in games next to the teammates he has (playStyle.ts); where his shots come from (shooting by
+// zone, adding up to 100% of his shots); how he creates his jump shots (catch & shoot, pull-up, stepback, fadeaway, adding up to
+// 100% of his jumpers); and his free throw rate. With the change since last summer and, where the box score keeps it, this
+// season's actual number. Behavior, not ability.
 import type { Game } from '../engine/Game';
+import { HIGH, LOW, partOf, partPlayed, styleLine } from '../engine/playStyle';
 import { confidenceRead } from '../engine/shotConfidence';
-import {
-  CRE_TEN,
-  ensureTen,
-  expUsg,
-  HABIT_TEN,
-  styleLine,
-  TEN_DESC,
-  TEN_LABEL,
-  tenUnit,
-  typShare,
-  ZONE_TEN,
-  type TenKey,
-} from '../engine/tendencies';
+import { CRE_TEN, ensureTen, HABIT_TEN, TEN_DESC, TEN_LABEL, tenUnit, typShare, ZONE_TEN, type TenKey } from '../engine/tendencies';
 import { muted, ruleH4 } from './kit';
 
 const GROUP: Partial<Record<TenKey, string>> = {
@@ -28,23 +17,25 @@ const GROUP: Partial<Record<TenKey, string>> = {
   ftr: 'Getting to the line',
   turnovers: 'Other habits (50 = neutral)',
 };
+// Usage and ball dominance as a share of his team's plays and of his teammates' baskets: the typical share, and where the bar ends.
+const PART = { usage: { k: 'usg', typ: 20, max: 40, of: 'of plays' }, dom: { k: 'ast', typ: 15, max: 45, of: 'of baskets' } } as const;
 const ORDER: TenKey[] = ['usage', 'dom', ...ZONE_TEN, 'dunk', ...CRE_TEN, 'ftr', ...HABIT_TEN];
 
 export function PlayingStyle({ p, gm }: { p: any; gm: Game }) {
   const t = ensureTen(p);
   if (!t) return null;
   const prev = p.tenPrev && p.tenPrev.step != null ? p.tenPrev : null,
-    roles = gm.rolesOf(p),
-    norms = gm.db.norms,
+    part = partOf(gm, p),
     conf = confidenceRead(gm, p);
   const tot = gm.seasonTotals(p, gm.Y),
     live = tot && tot.gp >= 5 && tot.fga >= 20,
+    played = partPlayed(gm, p),
     share = (x: number, of: number) => (of > 0 ? Math.round((100 * x) / of) + '%' : '—');
   const jumpers = live ? (tot.qa || 0) + (tot.ua || 0) + (tot.sa || 0) + (tot.da || 0) : 0;
   // This season's real numbers, where the box score keeps them (paint split from 2026-10, creation from 2026-10-08).
   const actual: Partial<Record<TenKey, string>> = live
     ? {
-        usage: gm.usgOf(tot).toFixed(1) + '%',
+        ...(played ? { usage: Math.round(played.usg) + '%', dom: Math.round(played.ast) + '%' } : {}),
         ra: share(tot.ra || 0, tot.fga),
         ...(tot.ka != null ? { paint: share(tot.ka, tot.fga), mid: share((tot.ma || 0) - tot.ka, tot.fga) } : {}),
         c3: share(tot.ca || 0, tot.fga),
@@ -77,7 +68,7 @@ export function PlayingStyle({ p, gm }: { p: any; gm: Game }) {
     <div>
       <h4 style={{ ...ruleH4, marginTop: '14px' }}>Playing style</h4>
       <p style={{ ...muted, fontSize: '12px', margin: '0 0 6px' }}>
-        {styleLine(p)}{' '}
+        {styleLine(p, part)}{' '}
         {p.tenLock
           ? 'Frozen in God Mode: the AI leaves it alone.'
           : (p.tenBase
@@ -89,21 +80,20 @@ export function PlayingStyle({ p, gm }: { p: any; gm: Game }) {
         const v = t[k] ?? 0,
           typ = isScore(k) ? 50 : k === 'dunk' ? null : typShare(k as any),
           d = prev && prev[k] != null ? v - prev[k] : 0;
-        const hi = isScore(k) ? v >= 65 : typ != null && v >= typ * 1.5 && v >= 8,
-          lo = isScore(k) ? v <= 35 : typ != null && v <= typ * 0.5,
+        const as = k === 'usage' || k === 'dom' ? PART[k] : null,
+          real = as ? part[as.k] : 0;
+        const hi = as ? real >= HIGH[as.k] : isScore(k) ? v >= 65 : typ != null && v >= typ * 1.5 && v >= 8,
+          lo = as ? real < LOW[as.k] : isScore(k) ? v <= 35 : typ != null && v <= typ * 0.5,
           c = hi ? 'var(--color-accent-700)' : lo ? 'var(--color-neutral-600)' : 'var(--color-text)';
-        const text =
-          k === 'usage'
-            ? expUsg(p, norms, roles).toFixed(1) + '% of plays'
-            : k === 'dom'
+        const text = as
+          ? Math.round(real) + '% ' + as.of
+          : k === 'ftr'
+            ? tenUnit('ftr', v).toFixed(3).replace(/^0/, '') + ' FTA per FGA'
+            : HABIT_TEN.includes(k as any)
               ? Math.round(v) + ' / 100'
-              : k === 'ftr'
-                ? tenUnit('ftr', v).toFixed(3).replace(/^0/, '') + ' FTA per FGA'
-                : HABIT_TEN.includes(k as any)
-                  ? Math.round(v) + ' / 100'
-                  : Math.round(v * 10) / 10 + '%';
-        const width = isScore(k) ? v : Math.min(100, v),
-          mark = isScore(k) ? 50 : typ == null ? null : Math.min(100, typ);
+              : Math.round(v * 10) / 10 + '%';
+        const width = as ? Math.min(100, (100 * real) / as.max) : isScore(k) ? v : Math.min(100, v),
+          mark = as ? (100 * as.typ) / as.max : isScore(k) ? 50 : typ == null ? null : Math.min(100, typ);
         return (
           <div key={k}>
             {GROUP[k] && (
@@ -142,7 +132,7 @@ export function PlayingStyle({ p, gm }: { p: any; gm: Game }) {
                 <div style={{ height: 7, width: Math.round(width) + '%', background: c, borderRadius: 4, opacity: 0.8 }} />
                 {mark != null && (
                   <div
-                    title={'League typical' + (isScore(k) ? '' : ': ' + typ + '%')}
+                    title={'League typical' + (as ? ': ' + as.typ + '%' : isScore(k) ? '' : ': ' + typ + '%')}
                     style={{
                       position: 'absolute',
                       left: mark + '%',

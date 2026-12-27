@@ -11,7 +11,7 @@
 //     step    Stepback (a pull-up off a step back: harder to make, almost never blocked)
 //     fade    Fadeaway (fading or turning away, often from the post: hard to make, almost never blocked)
 //   Separate, as a 0–100 score (50 = league typical):
-//     usage   Usage rate (USG%): how much of the offense he takes on (shown as USG% through the engine)
+//     usage   How much of the offense he takes on (a weight against his teammates'; as USG% on his profile: playStyle.ts)
 //     ftr     Free throw rate: free throw attempts per field goal attempt
 // What you set is what he takes; his ratings decide how many go in (sim.ts), and each creation type
 // plays differently there (make rate, assisted, blocked).
@@ -81,8 +81,9 @@ export const TEN_DESC: Record<TenKey, string> = {
   crash:
     'How often he pursues offensive rebounds instead of getting back. 50 is neutral; higher means a larger share of offensive boards. His rebounding skills and opportunities still matter.',
   dunk: 'Dunks as a percentage of his restricted-area shots, separate from how well he dunks. In an average game this is about the share he dunks: more on open looks and in transition, fewer through contact. Zero means he never dunks, and a player who can’t get up there dunks less than he wants to',
-  usage: 'Usage rate (USG%): the share of his team’s plays he uses (shots, free-throw trips, turnovers) while he’s on the floor',
-  dom: 'Ball dominance (0–100, 50 = typical): how much the offense runs through his hands. A ball-dominant player makes more of his team’s passes into baskets (assists) and more of its turnovers; whether he shoots or passes is his usage rate. Luka: high on both; Chris Paul: high dominance, moderate usage; Klay Thompson: low dominance, high usage',
+  usage:
+    'Usage rate (USG%): the share of his team’s plays he uses (shots, free-throw trips, turnovers) while he’s on the floor, with the teammates he has now',
+  dom: 'Ball dominance: how much the offense runs through his hands. His profile shows it as the share of his teammates’ baskets he sets up (AST%). A ball-dominant player makes more of his team’s passes into baskets (assists) and more of its turnovers; whether he shoots or passes is his usage rate. Luka: high on both; Chris Paul: high dominance, moderate usage; Klay Thompson: low dominance, high usage',
   ra: 'Restricted Area (shooting by zone): shots inside the restricted-area arc, four feet from the basket, as a share of his shots',
   paint:
     'In the Paint (Non-RA) (shooting by zone): shots in the paint outside the restricted area (floaters, hooks, short turnarounds), as a share of his shots',
@@ -106,7 +107,7 @@ const ZB: Record<ZoneTen, number> = {
 };
 // NBA units: league-typical value at 50, spread `k` (`kLo` below 50, where a zone falls off faster:
 // a non-shooter takes almost no threes, a great shooter only somewhat more than most), cap. Usage is
-// shown through the engine (expUsg), the zones through his whole shot mix (zoneShares, adding up to
+// shown as USG% (playStyle.ts), the zones through his whole shot mix (zoneShares, adding up to
 // 100%), catch & shoot and pull-ups through his jump shots. Version 3 only (fromLegacy), and free throw rate.
 type UnitKey = ZoneTen | 'cns' | 'pullup' | 'ftr'; // the version 3 scales (free throw rate still uses its own)
 const UNIT: Record<UnitKey, { typ: number; k: number; kLo?: number; max: number; dp: number; suf: string }> = {
@@ -770,33 +771,6 @@ export function optionRanks(P: Record<number, any>, rosters: Record<string, numb
   return m;
 }
 
-// A short read of his style for the profile: his two or three strongest leanings.
-const STYLE: Record<ZoneTen | CreTen | 'ftr', string> = {
-  ra: 'shots at the rim',
-  paint: 'floaters and hooks',
-  mid: 'mid-range shots',
-  c3: 'corner threes',
-  atb: 'threes above the break',
-  cns: 'catch-and-shoot jumpers',
-  pullup: 'pull-up jumpers',
-  step: 'stepbacks',
-  fade: 'fadeaways',
-  ftr: 'trips to the line',
-};
-// His role in one phrase (2026-11-01), from the two settings: usage (how often he shoots) and ball dominance (how
-// much the offense runs through him). Three bands each, 50 typical: low ≤ 37, high ≥ 63 (usage 60 for "high").
-export function roleOf(t: { usage?: number; dom?: number }): string {
-  const u = t.usage ?? 50,
-    d = t.dom ?? 50,
-    U = u >= 60 ? 2 : u <= 38 ? 0 : 1,
-    D = d >= 63 ? 2 : d <= 37 ? 0 : 1;
-  return [
-    ['A spot-up role player', 'A low-usage role player', 'A pass-first floor general who rarely shoots'],
-    ['Scores off the ball', 'A balanced option', 'A pass-first creator'],
-    ['A volume scorer who rarely sets others up', 'A volume scorer who also makes plays', 'A ball-dominant scorer and creator'],
-  ][U][D];
-}
-
 // His shot selection in a phrase, from his offensive IQ (shotSense), only where it stands out and the AI sets his style.
 export function senseLine(p: any): string {
   if (!p?.r || p.tenLock) return '';
@@ -807,45 +781,21 @@ export function senseLine(p: any): string {
       : ' Poor shot selection: he settles for tough jumpers he rarely makes.';
   return s >= 0.6 ? ' Picks his spots: he takes the shots his game gives him.' : '';
 }
-export function styleLine(p: any): string {
-  const t = ensureTen(p);
-  if (!t) return '';
-  const lean: [keyof typeof STYLE, number][] = [
-    ...ZONE_TEN.filter(k => t[k] >= 8).map(k => [k, t[k] / (ZB[k] * 100)] as [ZoneTen, number]),
-    ...CRE_TEN.filter(k => t[k] >= 12).map(k => [k, t[k] / (CRE_BASE[k] * 100)] as [CreTen, number]),
-  ];
-  if (t.ftr >= 62) lean.push(['ftr', 1.4 + (t.ftr - 62) / 30]);
-  const top = lean
-    .filter(([, v]) => v >= 1.4)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 3)
-    .map(([k]) => STYLE[k]);
-  return (
-    roleOf(t) +
-    (top.length ? ', heavy on ' + (top.length > 1 ? top.slice(0, -1).join(', ') + ' and ' + top[top.length - 1] : top[0]) : '') +
-    '.' +
-    senseLine(p)
-  );
-}
 
-// Usage rate in NBA terms (USG%, league mean 20): what the engine expects from his usage tendency
-// together with the usage his offensive game earns him. `score` overrides the tendency (editing).
-export function expUsg(p: any, norms: Norms | null | undefined, roles: string[] = [], score?: number) {
-  const t = ensureTen(p),
-    e = effTend(p) || {};
-  if (t && score != null) e.usg = usgMult(score, t.dom ?? 50);
-  return Math.min(
-    36,
-    (20 * usageRaw({ ovr: p.ovr, r: p.r, alpha: p.pers?.alpha, touches: p.pers?.touches, roles, tend: e })) / (norms?.usage || 1),
-  ); // the engine holds a star near 34–36% (sim.ts USG_CAP)
-}
-// The usage tendency that gives a USG% (God Mode editing).
-export function usageScoreFor(p: any, norms: Norms | null | undefined, roles: string[], usg: number) {
+// The usage setting behind the usage weight in a real player's file (realRoster.ts `style`; 20 is typical, and past 36 it's as high
+// as it goes): his skills earn him part of it. What it comes to in games depends on his teammates (playStyle.ts).
+export function usageScoreFor(p: any, roles: string[], weight: number) {
+  const dom = ensureTen(p)?.dom ?? 50,
+    tend = effTend(p) || {},
+    at = (usage: number) => {
+      tend.usg = usgMult(usage, dom);
+      return Math.min(36, 20 * usageRaw({ ovr: p.ovr, r: p.r, alpha: p.pers?.alpha, touches: p.pers?.touches, roles, tend }));
+    };
   let lo = 2,
     hi = 98;
   for (let i = 0; i < 24; i++) {
     const mid = (lo + hi) / 2;
-    if (expUsg(p, norms, roles, mid) < usg) lo = mid;
+    if (at(mid) < weight) lo = mid;
     else hi = mid;
   }
   return Math.round(((lo + hi) / 2) * 10) / 10;

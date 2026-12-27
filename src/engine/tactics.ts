@@ -273,6 +273,9 @@ const lineupPlayed = (l: string | undefined, bigs: number) =>
 // the shots, before the five on the floor are weighed against each other). From 2026-11-30 to 2026-12-24 these sat inside a
 // comment, so the play gave them nothing (scripts/pickAndRoll.mts watches it).
 export const PNR_USE = { handler: 1.2, roller: 1.15 };
+// Ball movement evens out who ends the trips (everybody's share to this power); Inside gives its big men more of them.
+export const MOVE_USE = 0.75,
+  INSIDE_USE = 1.35;
 
 // On every shot of a game between teams with a plan, so that a league scores as much as with the nine settings of the old
 // Tactics page (2026-12-26: without it .4 points a game less, 45.9% from the field instead of 46.3%). A league's own correction
@@ -322,7 +325,7 @@ export function tacticEffects(
   switch (tO.off) {
     case 'Ball movement':
       fx.ast *= 1.1;
-      fx.useExp = 0.75;
+      fx.useExp = MOVE_USE;
       fx.tov -= 0.003;
       fx.dt *= 1.03;
       break;
@@ -339,7 +342,7 @@ export function tacticEffects(
       break;
     case 'Inside':
       mul(fx.prof, { rim: 1.2, mid: 1.15, atb: 0.8, c3: 0.85 });
-      bigsO.forEach(p => um(p, 1.35));
+      bigsO.forEach(p => um(p, INSIDE_USE));
       fx.trip *= 1.15;
       fx.ast *= 0.92;
       fx.dt *= 1.06;

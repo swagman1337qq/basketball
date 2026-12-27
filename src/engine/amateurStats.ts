@@ -126,6 +126,17 @@ const NOTE: Record<string, string> = {
   sitout: 'Sat out after transferring',
   short: 'Injury-shortened season',
 };
+// His part in the offense against a level C, before the season's luck: the share of the plays he uses (with his usage setting) and of
+// his teammates' baskets he sets up.
+const amUsage = (r: any, C: number) => 0.2 * Math.exp(0.025 * (offAbility(r) - C - 4)),
+  amHabit = (usage?: number) => Math.exp(((usage ?? 40) - 40) / 100),
+  amAssists = (r: any, C: number) => 0.2 * Math.exp((r.pss * 0.6 + r.oiq * 0.2 + r.drb * 0.2 - C - 18) / 22),
+  amC = (level: number, ovr: number) => Math.max(level, ovr - 22); // far above his competition, the edge levels off (a high-school star's numbers stay believable)
+// A prospect's part for his college or club as things stand, in percent (playStyle.ts).
+export function amateurPart(p: any, usage: number | undefined = p.ten?.usage) {
+  const C = amC(compLevel(p.from).c, ovrExact(p));
+  return { usg: 100 * cl(amUsage(p.r, C) * amHabit(usage), 0.08, 0.38), ast: 100 * cl(amAssists(p.r, C), 0.03, 0.48) };
+}
 // One season: per-possession rates from his game against the level, then a season's luck on the attempts.
 export function seasonLine(p: any, season: number, yearsBack: number, st?: Stint): AmLine {
   const rnd = mulberry32(((p.id * 2654435761) ^ (season * 40503) ^ 0xa11) >>> 0),
@@ -136,14 +147,13 @@ export function seasonLine(p: any, season: number, yearsBack: number, st?: Stint
     lv = compLevel(from),
     o = ovrExact(p.am ? { ...p, r, grp: p.am.grp, intg: { ...p.intg, feel: p.am.feel }, rx: p.am.rx } : { ...p, r }),
     dom = o - lv.c,
-    zs = zoneSkill(r),
-    off = offAbility(r);
+    zs = zoneSkill(r);
   const sit = situation(p.id, season);
   // Freeze these with the amateur skill snapshot after the draft. Older frozen
   // snapshots have neutral habits, never the player's later NBA playing style.
   const habits = p.am ? p.am.habits : p.ten;
   const habit = (key: string, spread = 35) => Math.exp(((habits?.[key] ?? 50) - 50) / spread);
-  const C = Math.max(lv.c, o - 22); // far above his competition, the edge levels off (a high-school star's numbers stay believable)
+  const C = amC(lv.c, o);
   const gp0 = lv.college ? 29 + Math.floor(rnd() * 7) : 22 + Math.floor(rnd() * 13),
     gp =
       kind === 'redshirt' || kind === 'sitout'
@@ -159,7 +169,7 @@ export function seasonLine(p: any, season: number, yearsBack: number, st?: Stint
     (lv.college ? cl(24 + 0.5 * dom, 8, 35) : cl(16 + 0.6 * dom, 5, 32)) * cl(nz(0.06) * sit.min, 0.55, 1.3),
   ).toFixed(1);
   // Rates per possession on the floor.
-  const usg = cl(0.2 * Math.exp(0.025 * (off - C - 4)) * nz(0.05) * sit.usg * Math.exp(((habits?.usage ?? 40) - 40) / 100), 0.08, 0.38);
+  const usg = cl(amUsage(r, C) * nz(0.05) * sit.usg * amHabit(habits?.usage), 0.08, 0.38);
   const tovR = cl(
     0.14 * Math.exp(-(r.drb * 0.5 + r.pss * 0.3 + r.oiq * 0.2 - C - 8) / 70) * (1 + (usg - 0.2)) * nz(0.08) * habit('turnovers'),
     0.04,
@@ -195,7 +205,7 @@ export function seasonLine(p: any, season: number, yearsBack: number, st?: Stint
     three: cl(0.355 + 0.003 * (zs.atb - C - 12) + sit.eff, 0.18, 0.47),
     ft: cl(0.7 + 0.005 * (r.ft - 45), 0.4, 0.93),
   };
-  const astR = cl(0.2 * Math.exp((r.pss * 0.6 + r.oiq * 0.2 + r.drb * 0.2 - C - 18) / 22) * nz(0.08) * sit.ast, 0.03, 0.48);
+  const astR = cl(amAssists(r, C) * nz(0.08) * sit.ast, 0.03, 0.48);
   const rb = rebSkill(r),
     orbR = cl(0.05 * Math.exp((rb - C - 16) / 18) * nz(0.08) * sit.reb * habit('crash'), 0.01, 0.2),
     drbR = cl(0.14 * Math.exp((rb - C - 16) / 22) * nz(0.06) * sit.reb, 0.05, 0.35);

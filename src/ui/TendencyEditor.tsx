@@ -1,25 +1,23 @@
-// God Mode: edit a playing style the way the NBA reports it (tendencies.ts). Usage rate as USG%; where his
+// God Mode: edit a playing style the way the NBA reports it (tendencies.ts). Usage rate as the USG% he'll have in games; where his
 // shots come from as % of his shots and how he creates his jump shots as % of his jumpers, each group
 // adding up to 100% (change one and the others make room in proportion); free throw rate as free throw
 // attempts per 100 shots. Used by the player editor and the card editor.
 import type { Game } from '../engine/Game';
 import {
   CRE_TEN,
-  expUsg,
   HABIT_TEN,
-  roleOf,
   setShare,
   TEN_DESC,
   TEN_LABEL,
   tenScore,
   tenUnit,
   typShare,
-  usageScoreFor,
   ZONE_TEN,
   type CreTen,
   type ZoneTen,
 } from '../engine/tendencies';
 import { naturalDunkShare, withBody } from '../engine/finishing';
+import { partAt, roleOf, usageFor } from '../engine/playStyle';
 import { GOD_PINK, muted, NumInput } from './kit';
 
 // `auto`: what the game's AI would set for him (tendencies.ts targetTen: his ratings, personality, age and role),
@@ -42,8 +40,8 @@ export function TendencyEditor({
   onFreeze?: () => void;
 }) {
   const t = p.ten || {},
-    roles = gm.rolesOf(p),
-    norms = gm.db.norms;
+    at = partAt(gm, p), // his part in games next to the teammates he has, by his usage setting
+    part = at();
   const head = (txt: string) => (
     <div style={{ ...muted, fontSize: '10.5px', letterSpacing: '.08em', textTransform: 'uppercase', margin: '8px 0 2px' }}>{txt}</div>
   );
@@ -82,8 +80,8 @@ export function TendencyEditor({
       Total {Math.round(keys.reduce((a, k) => a + (t[k] ?? 0), 0))}% · change one and the others make room
     </div>
   );
-  const uLo = Math.ceil(expUsg(p, norms, roles, 2)),
-    uHi = Math.floor(expUsg(p, norms, roles, 98));
+  const uLo = Math.ceil(at(2).usg),
+    uHi = Math.floor(at(98).usg);
   const fLo = Math.ceil(tenUnit('ftr', 2) * 100),
     fHi = Math.floor(tenUnit('ftr', 98) * 100);
   return (
@@ -140,12 +138,12 @@ export function TendencyEditor({
       {row(
         'usage',
         'Usage rate',
-        Math.round(expUsg(p, norms, roles)),
+        Math.round(part.usg),
         uLo,
         uHi,
-        v => onTen({ ...t, usage: usageScoreFor(p, norms, roles, v) }),
+        v => onTen({ ...t, usage: usageFor(at, v) }),
         '% USG',
-        'typical 20% (his game sets his range: ' + uLo + '–' + uHi + ')',
+        'typical 20% (his game and his teammates set his range: ' + uLo + '–' + uHi + ')',
         TEN_DESC.usage,
       )}
       {row(
@@ -156,11 +154,13 @@ export function TendencyEditor({
         98,
         v => onTen({ ...t, dom: v }),
         '/100',
-        'typical 50 · how much the offense runs through him (assists, turnovers); usage is how often he shoots',
+        'typical 50 · how much the offense runs through him: he sets up ' +
+          Math.round(part.ast) +
+          '% of his teammates’ baskets (typical 15%)',
         TEN_DESC.dom,
       )}
       <div style={{ ...muted, fontSize: '11.5px', paddingLeft: 158 }}>
-        Together: <b style={{ color: 'var(--color-text)' }}>{roleOf(t).replace(/^A /, 'a ')}</b>
+        Together: <b style={{ color: 'var(--color-text)' }}>{roleOf(part, t).replace(/^A /, 'a ')}</b>
       </div>
       {head('Where his shots come from (% of his shots)')}
       {ZONE_TEN.map(share)}

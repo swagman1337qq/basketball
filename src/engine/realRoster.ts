@@ -158,7 +158,7 @@ function realStyle(p: any, st: NonNullable<RealPlayer['style']>, roles: string[]
   Object.assign(p.ten, round100({ ra, paint, mid, c3, atb }));
   Object.assign(p.ten, round100({ cns, pullup: p.ten.pullup * k, step: p.ten.step * k, fade: p.ten.fade * k }));
   Object.assign(p.ten, { ftr: +tenScore('ftr', ftr).toFixed(1), dunk });
-  p.ten.usage = usageScoreFor(p, null, roles, usg);
+  p.ten.usage = usageScoreFor(p, roles, usg);
   p.ten.dom = cardDom(p.ten.dom, p.ten.usage);
   anchorCardStyle(p, p.ten);
 }

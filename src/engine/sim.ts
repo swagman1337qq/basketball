@@ -552,6 +552,15 @@ export const STOPPER = { near: 0.9, own: 0.85, share: 0.08 };
 export const stopperAst = (share: number) => (1 - (1 - STOPPER.near) * (1 - (1 - share) ** 4)) * (1 - (1 - STOPPER.own) * share);
 const REB_FLOOR = 36,
   BLOCK_FLOOR = 30; // the steal floor is STEAL_CREDIT.floor
+// His pull on a rebound when he isn't tired, on offense or defense: his rebounding, his position's job at that end, how much he
+// crashes the offensive glass. Boxing out wins the glass for his team (glassSkill) and adds only a little to his own rebounds
+// (2026-11-28: +8% at 99; a Brook Lopez boxes out well and still grabs few). It used to cost every point past 55, so 99 boxing out
+// cut a 99 rebounder's boards by a quarter.
+export const rebPull = (p: any, off: boolean) =>
+  Math.pow(Math.max(REB_FLOOR, rebSkill(p.r)), REB_EXP) *
+  (off ? (REB_OFF[p.grp] ?? 1) * (p.tend?.orb ?? 1) : (REB_DEF[p.grp] ?? 1)) *
+  roleK(p, 'Rebounder', 1.3) *
+  (1 + ((p.r.box ?? 50) - 50) / BOX_OWN);
 
 export interface Norms {
   finish?: FinishNorms; // type-specific execution; absent in legacy saves until refresh
@@ -2781,18 +2790,7 @@ export class GameSim {
         S = off ? O : D;
       // Guards get back on defense instead of crashing the offensive glass and pick up long defensive rebounds;
       // bigs live on the offensive glass (NBA: about 17% of a guard's rebounds are offensive, 29% of a big's).
-      const rb = wpick(
-        pool,
-        p =>
-          Math.pow(Math.max(REB_FLOOR, rebSkill(p.r)), REB_EXP) *
-          (off ? (REB_OFF[p.grp] ?? 1) * (p.tend?.orb ?? 1) : (REB_DEF[p.grp] ?? 1)) *
-          roleK(p, 'Rebounder', 1.3) *
-          // Boxing out wins the glass for his team (glassSkill); his own rebounds come from his rebounding, and boxing
-          // out adds only a little (2026-11-28: +8% at 99; a Brook Lopez boxes out well and still grabs few). It used to
-          // cost every point past 55, so 99 boxing out cut a 99 rebounder's boards by a quarter.
-          (1 + ((p.r.box ?? 50) - 50) / BOX_OWN) *
-          (1 - 0.35 * this.tired(p)),
-      );
+      const rb = wpick(pool, p => rebPull(p, off) * (1 - 0.35 * this.tired(p)));
       if (off) {
         S.box[rb.id].orb++;
         this.orbOwner = rb;

@@ -3384,7 +3384,7 @@ export class Game {
   rotationNow(s, tid): { top: any[]; bigs48: number } {
     const P = this.db.P,
       ids = (s.rosters[tid] || []).filter(id => this.canPlay1(s, P[id])),
-      m = this.isUser(s, tid) ? this.userMinutes(s, tid) : rotationPlan(this.rotMen(s, tid, ids), Game.ROTATION).minutes;
+      m = this.minutesNow(s, tid);
     return {
       top: ids
         .slice()
@@ -3396,6 +3396,11 @@ export class Game {
   }
   topEight(s, tid): any[] {
     return this.rotationNow(s, tid).top;
+  }
+  // The minutes a team's players are down for right now, by id: whoever can play (yours as you or your coach set them).
+  minutesNow(s, tid): Record<number, number> {
+    const ids = (s.rosters[tid] || []).filter(id => this.canPlay1(s, this.db.P[id]));
+    return this.isUser(s, tid) ? this.userMinutes(s, tid) : rotationPlan(this.rotMen(s, tid, ids), Game.ROTATION).minutes;
   }
   // An AI team's head coach's way (staff.ts coachWay), cached until the staffs change (staffRev).
   private wayCache: { rev: number; m: Map<number, Way | null> } = { rev: -1, m: new Map() };
