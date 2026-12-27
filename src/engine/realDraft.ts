@@ -23,7 +23,7 @@ export interface RealProspect {
   num: number | null;
   from: [team: string, league: string, country: string]; // his college, or his club abroad
   s: number; // my score: the level he should reach, counting the chance that he never plays in the NBA
-  r: number[]; // the shape of his game, in the order of REAL_RATINGS, as if his overall were about 45
+  r: number[]; // the shape of his game as a first-year NBA player, in the order of REAL_RATINGS, as if his overall were about 45
   past?: (number | string)[][]; // his college seasons before this one, per game (SEASON_FIELDS)
   now?: number[]; // his season through December 24, 2026: games, his team's games, then per game from `gs` on (SEASON_FIELDS)
   espn?: number; // his number at ESPN, for his college headshot (PlainPortrait.tsx)

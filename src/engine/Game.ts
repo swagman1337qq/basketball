@@ -2782,10 +2782,12 @@ export class Game {
     const hidden = lift ? 0 : (p.gem && p.gem.left) || 0,
       o = ovrExact(p),
       peak = o + Math.max(0, T + hidden - o) * TYPICAL;
-    if (!lift) {
+    // His body arrives ahead of his game (development.ts). A real prospect's file already has the body of a first-year player
+    // (2026-12-27: it used to be raised a second time, so the best of them came in with 90 for speed, burst and leap).
+    if (!lift && !p.rl) {
       bodyAhead(p, peak - p.ovr);
       syncOvr(p);
-    } // his body arrives ahead of his game (development.ts)
+    }
     initCeil(p, peak); // his true potential: T, compressed above 70 (potential.ts compressT)
     return true;
   }
