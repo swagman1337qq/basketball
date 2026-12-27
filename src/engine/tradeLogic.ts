@@ -632,6 +632,7 @@ function aiTradeIdea0(g: Game, s: any, rnd: () => number): TradeIdea | null {
   return null;
 }
 
+const SPARE = levelWorth(47); // the most a team under the floor sends back (below)
 // A team under the salary floor takes on a contract: a team over the cap (the most expensive first) sends it a
 // well-paid player it values least per dollar, on a deal ending within three seasons, for nothing or a cheap
 // expiring player back. Money the floor team would pay as a shortfall buys a real player, and the other team
@@ -647,9 +648,11 @@ export function floorTradeIdea(g: Game, s: any, recv: number): TradeIdea | null 
     kR = (id: number) => g.pVal(P[id], strat[recv] || 'middle', recv);
   const full = (s.rosters[recv] || []).filter((id: number) => P[id].ctype !== 'twoWay').length >= seasonMax(s);
   // What it can send back: nothing (if it has a roster spot) or one of its three least valuable players on a
-  // standard deal (never a recent top-14 pick), so the salary coming in is more than going out.
+  // standard deal (never a recent top-14 pick), so the salary coming in is more than going out. Only a spare one, worth
+  // no more than a man at the end of the rotation: on opening night most of a team can't be traded yet, and the least
+  // valuable of the others can be its star (2026-12-27: a 65 went for a 54 of 34 years with a $34M contract).
   const spare = movable(g, s, recv)
-    .filter((id: number) => P[id].ctype !== 'twoWay' && throwIn(P[id]))
+    .filter((id: number) => P[id].ctype !== 'twoWay' && throwIn(P[id]) && kR(id) <= SPARE)
     .sort((x: number, y: number) => kR(x) - kR(y))
     .slice(0, 3);
   const backs: number[][] = [...(full ? [] : [[]]), ...spare.map((id: number) => [id])];

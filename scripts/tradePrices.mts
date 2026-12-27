@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { checkTrade, nums } from '../src/engine/cba';
 import { loadRealRoster } from '../src/engine/realRoster';
-import { badContract, slotValue } from '../src/engine/tradeLogic';
+import { badContract, floorTradeIdea, slotValue } from '../src/engine/tradeLogic';
 import { newLeague } from './lib/headless.mts';
 
 const g: any = newLeague(6),
@@ -99,5 +99,26 @@ for (const [name, l] of leagues) {
   }
   assert.ok(stars > 100 && tried > 500, `${name}: ${tried} offers for ${stars} stars`);
   console.log(`${name}: ${tried} offers of prospects and a contract for ${stars} stars, none accepted`);
+}
+
+// A team under the salary floor takes on a contract, but never sends its star back for it, even if he's one of the few on the team
+// who can be traded that day (2026-12-27: on opening night everybody else had just signed, and a 65 went for a 54 of 34 years).
+{
+  let deals = 0;
+  for (let tid = 1; tid < 30; tid++) {
+    const l: any = newLeague(6),
+      s = l.state,
+      P = l.db.P,
+      ids: number[] = s.rosters[tid],
+      by = ids.slice().sort((a, b) => P[b].ovr - P[a].ovr);
+    if (l.isUser(s, tid)) continue;
+    // everybody earns little, and only the best three can be traded
+    by.forEach((id, i) => Object.assign(P[id], { amt: i < 3 ? 14 : 3, exp: l.Y, inc: [], rookieScale: null, ntc: i >= 3, dr: null }));
+    const x = floorTradeIdea(l, s, tid);
+    if (!x) continue;
+    deals++;
+    for (const id of x.bP) assert.fail(`${s.teams[tid].abbr} sent ${P[id].name} (${P[id].ovr}) for ${P[x.aP[0]].name} (${P[x.aP[0]].ovr})`);
+  }
+  console.log(`29 teams under the floor: ${deals} took on a contract, nobody sent a good player back`);
 }
 console.log('PASS: players, prospects and picks are priced on one scale.');
