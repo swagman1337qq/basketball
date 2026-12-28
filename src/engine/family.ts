@@ -3,7 +3,7 @@
 // Thompson, Bronny James) and about 3% have a brother who also made it (the Currys,
 // Holidays, Antetokounmpos). A son takes his father's surname, heritage and often his
 // frame; brothers share a surname, country and background.
-import { syncOvr } from './ratings';
+import { keepRoom } from './potential';
 import type { Game } from './Game';
 import { randomName } from '../data/heritage';
 
@@ -171,10 +171,12 @@ export function maybeSon(g: Game, p: any, rnd: () => number, force = false) {
     p.first = dad.first ?? String(dad.name).split(' ')[0];
     p.name = p.first + ' ' + p.last + ' Jr.';
   }
-  // Genes: height and frame drift toward the father's.
-  p.r.hgt = Math.round((p.r.hgt + dad.r.hgt) / 2);
-  if (dad.hgt) p.hgt = rnd() < 0.5 ? dad.hgt : p.hgt;
-  syncOvr(p);
+  // Genes: height and frame drift toward the father's. What it does to his overall it does to his potential (2026-12-28; until
+  // then a few players a league began with a potential under their overall).
+  keepRoom(p, () => {
+    p.r.hgt = Math.round((p.r.hgt + dad.r.hgt) / 2);
+    if (dad.hgt) p.hgt = rnd() < 0.5 ? dad.hgt : p.hgt;
+  });
   relate(dad, 'father', p);
   return dad;
 }

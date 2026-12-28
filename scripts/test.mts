@@ -25,6 +25,7 @@ const SCRIPTS = [
   'offensiveWorkload',
   'defensiveWorkload',
   'defenseRatings',
+  'newLeagueOveralls',
   'watchedGame',
   'playinWatch',
   'playerPersistence',

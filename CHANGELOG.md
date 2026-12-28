@@ -11,10 +11,11 @@ Every change to Basketball Manager, newest first. The game shows this page under
 ### Changed
 - **Defense counts a little more in the overall.** 542 different players took the same spot on the same teams, for 867,200 games. By what they were worth there, the three ratings together are now 14% of a guard’s or wing’s overall and 21% of a big man’s. Defensive IQ alone was 11% and 19%.
 - **Switching takes the right big men.** When a team switches everything, its big men end up on guards. Bam Adebayo can do that, Donovan Clingan gets beaten, and then nobody is at the rim. Coaches choose their defense by that now.
-- **Old players keep their head.** Perimeter Defense goes with a player’s legs. Defensive IQ lasts longest.
+- **Old players keep their head.** Perimeter Defense goes with a player’s legs, fastest from about 32 on. Defensive IQ lasts longest.
 - **Leagues you already started** get the two ratings too. That changes nobody’s overall or potential, and nothing you’ve edited. Only leagues with real players in their first or second season also get the ratings made by hand, once, and a mail lists whose overall changed on your team.
 
 ### Fixed
+- **In a new league, overalls are right from the first day.** With generated players, about four in ten were a point off on opening night, a few by two, and jumped in the second week. The game had left out Feel, how well a player sees the game. A new league now shows about 30 All-Stars from the start instead of 25. Nobody’s potential starts below his overall any more either. Real players’ numbers were right, and leagues you already started don’t change.
 - **Scouting reports know who’s an All-Star.** Joel Embiid’s report said “Currently a starter” while his profile said All-Star.
 
 ## 2026-12-27

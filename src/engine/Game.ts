@@ -2651,7 +2651,14 @@ export class Game {
       bodyAhead(p, squeezeTop(p.pot) - p.ovr);
       syncOvr(p);
     } // a young body is ahead of his game (development.ts); prospects: prospectPot
+    // Feel comes last and is part of his overall (about 6%): the number shown counts it from day one, and what he can become moves
+    // with it, so his room to grow stays what it was (2026-12-28). Until then four in ten overalls in a new league were a point
+    // off, and jumped the first time his ratings changed.
+    const bare = ovrExact(p),
+      peak = squeezeTop(p.pot);
     ensureIntg(p, rnd);
+    syncOvr(p);
+    p.pot = unsqueezeTop(peak + ovrExact(p) - bare);
     initCeil(p, p.pot);
     rollPerr(p, age <= 22 ? 2.5 : age <= 26 ? 1.2 : 0);
     refreshPot(p); // potential is a ceiling (potential.ts); p.pot is the league's read
