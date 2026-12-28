@@ -1,14 +1,16 @@
 # Individual rating ceilings
 
-Updated 2026-11-15. Implemented in `ratingCeilings.ts`, `potential.ts`, `development.ts`, `translation.ts` and `Game.ts`.
+Updated 2026-12-28 (Perimeter and Interior Defense). Implemented in `ratingCeilings.ts`, `potential.ts`, `development.ts`, `translation.ts` and `Game.ts`.
 
-Every generated player has a separate hidden `p.ceil` value for each of these 21 trainable ratings:
+Every generated player has a separate hidden `p.ceil` value for each of these 23 trainable ratings (21 until 2026-12-28):
 
 | Group | Ratings |
 | --- | --- |
-| Basketball skills | Inside, Layups, Dunks, Free throws, Mid-range, Three-pointers, Passing, Dribbling, Offensive IQ, Defensive IQ, Blocks, Steals, Rebounding, Boxing out |
+| Basketball skills | Inside, Layups, Dunks, Free throws, Mid-range, Three-pointers, Passing, Dribbling, Offensive IQ, Perimeter Defense, Interior Defense, Defensive IQ, Blocks, Steals, Rebounding, Boxing out |
 | Physical | Speed, Acceleration, Jumping, Strength, Endurance |
 | Intangibles | Feel, Poise |
+
+How much room Perimeter and Interior Defense have follows the body (`defense.ts` `bodyFit`): quick, long players can become stoppers outside, big and strong ones inside. A slow 7-footer doesn't become a stopper on the ball and a small guard no rim protector. A player in a save from before the two gets as much room in both as his Defensive IQ has, as far as his body allows.
 
 Height and wingspan remain measurements. Individual ceilings vary with the player's starting ability, development profile and frame. Training, coaching, good seasons and available overall potential do not raise these limits. Once a rating reaches its limit, normal positive growth stops. Growth that cannot fit can go to another skill below its own limit, or is lost. Filling every skill no longer unlocks higher ceilings. Decline and injury losses can still occur.
 

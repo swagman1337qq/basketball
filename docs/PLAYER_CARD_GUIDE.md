@@ -14,7 +14,7 @@ A card is a **build**, not a person. When you load one onto a player in God Mode
 |---|---|
 | Position (`pos`) | Name, age, birthday |
 | Height (`hgt`), weight (`wt`), wingspan (`wing`) | Hometown, country, heritage, look |
-| All 20 ratings (`r`) | Team, contract, stats, history, ID |
+| All 22 ratings (`r`) | Team, contract, stats, history, ID |
 | Potential (`pot`): becomes his exact true potential | |
 | Personality (`pers`) | |
 | Intangibles (`intg`: Feel, Poise) | |
@@ -46,7 +46,7 @@ A card can still carry the real player's name and bio. The card library shows th
     "hgt": 50, "stre": 50, "spd": 50, "acc": 50, "jmp": 50, "endu": 50,
     "ins": 50, "dnk": 50, "lay": 50, "ft": 50, "fg": 50, "tp": 50,
     "oiq": 50, "diq": 50, "blk": 50, "stl": 50, "drb": 50, "pss": 50,
-    "reb": 50, "box": 50
+    "reb": 50, "box": 50, "pdef": 50, "idef": 50
   },
   "pot": 60,
   "intg": { "feel": 50, "poise": 50 },
@@ -73,7 +73,7 @@ A card can still carry the real player's name and bio. The card library shows th
 | `hgt` | e.g. `"6′7″"` | Listed height. His height rating should match it (section 4). |
 | `wt` | pounds | Display only. |
 | `wing` | inches | Wingspan. NBA average is height + 4″ (range −6″ to +12″). It counts toward the overall and toward defense, rebounds and rim finishing. |
-| `r` | 1–99 each | The 20 ratings (section 3). A missing rating keeps the player's current value. |
+| `r` | 1–99 each | The 22 ratings (section 3). A missing rating keeps the player's current value. Only Perimeter and Interior Defense (`pdef`, `idef`, new on 2026-12-28) are different: a card from before them gets the two that usually go with its other ratings, so it plays and rates about as it did (`playerCard.ts` `cardDefense`). |
 | `pot` | at least his overall, up to 100 | Becomes his **exact** true potential (his ceiling). |
 | `intg.feel`, `intg.poise` | 1–99 | Intangibles (section 8). |
 | `pers` | see section 8 | Any trait you leave out keeps the player's current value. |
@@ -84,7 +84,7 @@ A card can still carry the real player's name and bio. The card library shows th
 
 ---
 
-## 3. The 20 ratings: what each one does
+## 3. The 22 ratings: what each one does
 
 **Overall weight** is that rating's share of the overall, first as a perimeter player, then as a big. Larger numbers move the overall more.
 
@@ -98,8 +98,8 @@ The weights are measured from the game engine itself: every rating of every rota
 |---|---|---|---|
 | `hgt` | Height | Finishing at the rim (13% of rim skill), getting jumpers off over contests, rebounding, rim protection, perimeter contests. Rim finishing also gets a straight bonus for size. | **7.5% / 16%** |
 | `stre` | Strength | Post game (hooks, fadeaways), drawing fouls (bigs), injury resistance, rebounding floor. | 2% / 3% |
-| `spd` | Speed | Perimeter defense, steals, slashing, fatigue-free pace. | 5.5% / 2% |
-| `acc` | Acceleration | Creating separation (stepbacks), perimeter defense, steals, scoring/usage. | 5.5% / 5% |
+| `spd` | Speed | Staying with his man (an eighth of his defense outside, next to Perimeter Defense), steals, slashing, fatigue-free pace. | 5.5% / 2% |
+| `acc` | Acceleration | Creating separation (stepbacks), staying with his man (as Speed), steals, scoring/usage. | 5.5% / 5% |
 | `jmp` | Jumping | Rim finishing, rebounding, blocks. | 1% / 4.5% |
 | `endu` | Endurance | How fast his energy drains on the floor (section 7.9), how quickly fatigue from heavy minutes clears between games, injury risk. | 5.5% / 4% |
 
@@ -119,9 +119,11 @@ The weights are measured from the game engine itself: every rating of every rota
 | Key | Rating | What it does | Overall weight (perimeter / big) |
 |---|---|---|---|
 | `oiq` | Offensive IQ | Decision-making: fewer turnovers, shot selection (the AI's shot mix: which of the shots his game allows he takes, section K), a better shot when the defense keys on him, assists for teammates, avoiding late-game mental mistakes. | 9% / 4.5% |
-| `diq` | Defensive IQ | Positioning and rotations: makes every shot the opponent takes harder, fewer fouls, no defensive three seconds. | **10.5% / 18.5%** |
-| `blk` | Blocks | Who gets the block (timing). Above his Defensive IQ he gambles: more blocks, easier shots for everyone else. | 2.5% / 6% |
-| `stl` | Steals | Who gets the steal (hands). Gambling works the same way as Blocks. | 4% / 2.5% |
+| `pdef` | Perimeter Defense | Guarding the man with the ball: staying in front, fighting over screens, ball pressure, closing out. His man gets to the rim less, the other team turns it over more, and jumpers are a little harder. Threes hardly change, as in the NBA. | — |
+| `idef` | Interior Defense | Guarding the basket and the post: protecting the rim, holding position. The two tallest on the floor do this job. Shots at the rim are harder and there are fewer of them; a post scorer gets less against him. | — |
+| `diq` | Defensive IQ | The help behind them, by all five: rotating on time, reading the play, recovering, not gambling. Shots near the basket are harder and a few never happen. No defensive three seconds. It isn't fouling less: good NBA defenders foul as often as others. | **10.5% / 18.5%** |
+| `blk` | Blocks | Who gets the block (timing). Guarding the rim is Interior Defense. More than 8 above his Defensive IQ he gambles: more blocks, easier shots for everyone else. | 2.5% / 6% |
+| `stl` | Steals | Who gets the steal (hands). Quick hands also force a few more turnovers. | 4% / 2.5% |
 | `drb` | Ball handling | Shot creation (30% of creation skill: easier shots for his whole lineup), fewer turnovers; part of how assists are shared out (the ball handler makes most plays); pull-ups and stepbacks. | 5.5% / 1.5% |
 | `pss` | Passing | Who gets the assist on a teammate's make, and how often his lineup's baskets are assisted. | 7.5% / 4.5% |
 | `reb` | Rebounding | Who grabs the rebound. | 6% / 7.5% |
@@ -135,7 +137,7 @@ Across all rotation players, most ratings average about 54–57. As a rough guid
 
 ## 4. The overall, height and wingspan
 
-**Overall** = the better of two weighted averages of all 20 ratings and Feel (weights in section 3; Feel, from the intangibles, is 6.5% of the perimeter one and 6% of the big one), each + a wingspan bonus − an adjustment (perimeter 1.24, big 3.78). The adjustment keeps a typical guard, wing and big on the same scale. Hidden decimal progress counts too, so a player can sit at 57.4.
+**Overall** = the better of two weighted averages of all 22 ratings and Feel (weights in section 3; Feel, from the intangibles, is 6.5% of the perimeter one and 6% of the big one), each + a wingspan bonus − an adjustment (perimeter 1.24, big 3.78). The adjustment keeps a typical guard, wing and big on the same scale. Hidden decimal progress counts too, so a player can sit at 57.4.
 
 **The height rating should match the listed height:**
 
@@ -271,7 +273,7 @@ Each point above average is worth a little less (diminishing returns). Below ave
 
 The league's best three-point shooters (about 85–95 on 3PT) land at .38–.43 over a season once shot selection and luck are in.
 
-**Defense:** the lineup's Defensive IQ makes every shot harder. Rim protectors (height, Defensive IQ, blocks, wingspan) hit rim shots, especially from small finishers. Perimeter defense (Defensive IQ, speed, acceleration, height, wingspan) hits jump shots.
+**Defense (2026-12-28):** three jobs. The man guarding the shooter (Perimeter Defense, speed, acceleration, height, wingspan) decides how often he gets to the rim, and makes jumpers a little harder, threes hardly at all. The two tallest defenders (Interior Defense, height, strength, wingspan, blocks) make shots at the rim harder, above all for small finishers, and take a few away. All five's Defensive IQ makes shots near the basket harder. What a defense takes away at the rim becomes the shooter's other shots.
 
 **At the rim, a guard or wing who can't shoot** (his best of 3PT and mid-range under 55) faces a packed paint. That costs up to 6% at the very worst. Shooters around him open the lane a little.
 
@@ -315,10 +317,10 @@ Typical results:
 
 ### 7.8 Steals, blocks, turnovers, fouls
 
-- **Turnovers:** the lineup's ball handling and passing, Offensive IQ, Feel and fatigue against the defense's pressure, hands and Feel. The ball handler (high usage, passing) commits most. `flashy` adds a few.
+- **Turnovers:** the lineup's ball handling and passing, Offensive IQ, Feel and fatigue against the defense's pressure (Perimeter Defense first), hands and Feel. The ball handler (high usage, passing) commits most. `flashy` adds a few.
 - **Steals:** credited by Steals rating + acceleration, speed and wingspan (the Point-of-attack defender role ×1.5).
 - **Blocks:** credited by a combination of Blocks, height, wingspan, jumping, quickness and Defensive IQ. A weakness anywhere drags it down. The Rim protector role ×1.6.
-- **Fouls committed:** lower Defensive IQ, interior contact, gambling for blocks and the foul-frequency habit increase foul risk.
+- **Fouls committed:** big men, young players and tired ones foul more, and so does the foul-frequency habit. How well he defends doesn't matter (`sim.ts` `foulWeight`).
 
 ### 7.9 Energy and fatigue (Endurance)
 
@@ -376,10 +378,10 @@ Roles show on the profile and change how the engine uses him.
 |---|---|---|
 | Primary creator | Ball handling 62+, Passing 60+ | More usage and assists. |
 | Floor spacer | 3PT 60+ | Takes more threes. |
-| 3-and-D wing | Wing (or guard with Height 45+), 3PT 54+, Defensive IQ 54+ | More corner threes. |
-| Point-of-attack defender | Not a big, Defensive IQ 58+, Speed 60+ | More steals, more turnovers forced. |
+| 3-and-D wing | Wing (or guard with Height 45+), 3PT 54+, Perimeter Defense 50+ | More corner threes. |
+| Point-of-attack defender | Not a big, Perimeter Defense 56+, Speed 60+ | More steals, more turnovers forced. |
 | Slasher | avg(Speed, Jumping, Dunks) 60+ | More drives, more fouls drawn. |
-| Rim protector | Big, Height 62+, Defensive IQ 52+ | More blocks, harder rim shots for opponents. |
+| Rim protector | Big, Height 62+, Interior Defense 58+ | More blocks, harder rim shots for opponents. |
 | Stretch big | Big, 3PT 48+ | Takes threes. |
 | Rebounder | Rebounding 62+ | More rebounds. |
 | Connector | Passing 52+, Offensive IQ 55+, Defensive IQ 50+ | Fewer turnovers, more assists. |
@@ -393,7 +395,7 @@ Roles show on the profile and change how the engine uses him.
 3. **Volume from usage.** Points come from minutes × usage × efficiency. If he scores too little, raise his offensive ability (best scoring skill, ball handling, Offensive IQ, acceleration) or `ten.usage`. If he scores too much, lower them.
 4. **Shot mix.** Fill in `ten` from the real shot chart (NBA.com shooting by zone gives exactly these five shares), then **Freeze tendencies** after loading.
 5. **Playmaking.** Assists come from Passing and Ball handling relative to his teammates. A real 8-assist point guard needs about 80+ Passing and 75+ Ball handling.
-6. **Defense and rebounding.** Set Defensive IQ for overall defense, Steals and Blocks for the counting stats (don't push them far above Defensive IQ unless he's a gambler), and Rebounding plus Box out to match his rebound numbers.
+6. **Defense and rebounding.** Set the three defense ratings apart from each other: Perimeter Defense from who he guarded and how it went, Interior Defense from what he did at the rim and in the post, Defensive IQ from how well he read the play and helped. A great stopper can have an ordinary Defensive IQ, and an old star with slow feet a good one. His height, quickness and arms count by themselves, so don't lower or raise the two for them a second time. Steals and Blocks are for the counting stats (don't push Blocks far above Defensive IQ unless he's a gambler), Rebounding plus Box out for his rebound numbers.
 7. **Potential.** For a rookie card, use his prime overall. He'll grow toward it at about 77% typical progress, faster with high `work`.
 8. **Test against independently checked season records.** Use the exact named season, league, minutes and role. Test authored tendencies and AI-refreshed tendencies across several rosters, with repeated seeded games and a separate holdout sample. Compare shooting volume and efficiency, free throws, both rebound types, assists, steals, blocks, turnovers and fouls—not points alone. Low-volume shooting needs attempt counts and uncertainty. College/draft-night cards must also be checked through `amateurStats.seasonLine`, rather than compared with college numbers in an NBA game. See `docs/PLAYER_CARD_AUDIT_2026-10-29.md` for all 25 presets and the limits of the current tests.
 
@@ -441,8 +443,9 @@ This appendix is for testing cards in detail. It lists every formula the engine 
 | mid skill | fg + 0.12·(hgt − 50) |
 | three skill | tp + 0.08·(hgt − 50) |
 | offensive ability | 0.55·scoring + 0.17·drb + 0.15·oiq + 0.13·acc, where scoring = 0.5·best + 0.3·second + 0.1·third of {rim finishing, fg, tp} + 0.1·ft, and rim finishing = 0.25·dnk + 0.25·lay + 0.3·ins + 0.1·hgt + 0.1·jmp |
-| perimeter D | 0.5·diq + 0.125·spd + 0.125·acc + 0.25·hgt + 0.8·ape |
-| interior D | 0.4·hgt + 0.3·diq + 0.15·blk + 0.15·jmp + 1.5·ape |
+| perimeter D | 0.5·pdef + 0.125·spd + 0.125·acc + 0.25·hgt + 0.8·ape (`defense.ts` `perimD`) |
+| interior D | 0.7·idef + 0.15·hgt + 0.05·blk + 0.1·stre + 1.5·ape (`interiorD`) |
+| what a defender is worth, all told (awards, bonuses, scouts) | 0.45·the better of pdef and idef + 0.4·diq + 0.15·the other (`defender`) |
 | rebound skill | 0.55·reb + 0.33·hgt + 0.12·jmp + 0.9·ape |
 | glass skill (team rebounding) | 0.75·rebound skill + 0.25·box |
 | steal skill | 0.7·stl + 0.15·acc + 0.15·spd + 1.0·ape |
@@ -492,9 +495,10 @@ usage  = e^(0.019 × (offensive ability − 57)) × e^((ten.usage − 50) / 60)
 | Spacing at the rim | +.0006 × (teammates' average tp − 50) |
 | Lineup regression | −.35 × (lineup's usage-weighted shooting edge) + .005; hot lineups give part of their edge back (2026-11-29: was −.66, so a better shooter mostly made his teammates' shots worse) |
 | Shot creation | +.0015 × (lineup creation − league's typical lineup creation). Creation skill = .3·drb + .2·acc + .1·spd + .2·avg(ins, dnk, lay) + .1·fg + .1·oiq; a lineup's creation is .5 × its best creator + .3 × the second + .2 × the third (2026-10-23) |
-| Rim defense | −(size factor) × [.0021 × (interior D of his two tallest defenders − norm) + .007 if a Rim protector is on the floor] + .0005 × block gambling. Size factor = cl(1 + (55 − hgt)/100, .75, 1.3), so small finishers are hit harder. |
-| Jump-shot defense | −.001 (mid) / −.0008 (three) × (lineup perimeter D − norm) + .0003/.0004 × steal gambling |
-| Team defense | −.0008 × (defenders' average diq − norm) |
+| Rim defense | −(size factor) × [.0021 × (interior D of his two tallest defenders − norm) + .007 if a Rim protector is on the floor + the two best shot-blockers] − a little for a guard or wing whose man stays in front + block gambling. Size factor = cl(1 + (55 − hgt)/100, .75, 1.3), so small finishers are hit harder. |
+| Shots at the rim taken away (2026-12-28) | his rim share × e^(−.015 × (his man's perimeter D − usual) − .005 × (interior D of the two tallest − usual) − .004 × (all five's diq − usual)), between × .65 and × 1.35; the rest become his other shots in proportion. A big man's own defender counts here only when he drives (`finishing.ts` `RIM_GUARD`) |
+| Jump-shot defense | −.0006 (mid) / −.0002 (three) × (perimeter D of his man and the lineup − norm) (`sim.ts` `DEF_OUT`) |
+| Team defense | −.0015 (near the basket) / −.0003 (mid-range) / 0 (three) × (defenders' average diq − norm) (`DEF_IQ`) |
 | Fatigue | −.055 × (his tiredness − .13) × (.8 rim, 1.15 jumpers) + .025 × (defenders' average tiredness − .13) |
 | Feel | +.00012 × (offense's average Feel − 54) − .0001 × (defense's average Feel − 54) |
 | Clutch (last 5:00, within 6) | +.0005 × (Poise − 55) (fearless counts Poise as at least 80); +.03 if `clutch`; Four Factors edge ×.012 |
@@ -663,7 +667,7 @@ Otherwise, in this order:
 - **shooting:** tp, fg, ft
 - **finishing:** ins, lay, dnk
 - **playmaking:** pss, drb, oiq
-- **defense:** diq, stl, blk
+- **defense:** pdef, idef, diq, stl, blk
 - **rebounding:** reb, box
 
 **Each skill's share of a month's growth** is:
@@ -672,7 +676,7 @@ Otherwise, in this order:
 group affinity (from his profile, scaled by how well the group fits his position)
  × this year's emphasis (e^(0.25·N) per group, fixed for the season)
  × his game role (roleReps: what he does on the court, from 0.75 to 1.5 by group)
- × age: Offensive IQ, Defensive IQ and Box out grow more with age (×0.65 at 19 up to ×1.4);
+ × age: Offensive IQ, Defensive IQ, Interior Defense and Box out grow more with age (×0.65 at 19 up to ×1.4);
          Dunks and Blocks grow more young (×1.25 at 21, falling to ×0.5)
  × training focus: ×2.2 for the focus's ratings, ×0.45 for everything else
  × practice reps in your system's skills
@@ -685,7 +689,7 @@ group affinity (from his profile, scaled by how well the group fits his position
 - **Spill.** No skill grows more than about 1.6× faster than an even spread would need.
 - **Diminishing returns.** Above 70, only e^(−(skill − 70)/12) of the growth aimed at a skill lands there: about two thirds at 75, half at 78, 30% at 85, 12% at 95. A generational skill (`p.gen`) only starts slowing past 80. What doesn't land goes to his other skills.
 - **Caps.** Skills stop at 98.4, or 99.4 for a generational skill or a breakthrough. The overall can never pass true potential; anything over comes off all skills evenly.
-- **Decline order** (relative slip): Dunks 1.8, Blocks 1.5, Steals 1.2, Layups/Rebounding 1.0, Ball handling 0.9, Inside 0.9, 3PT 0.65, Box out/Mid-range 0.6, FT 0.55, Defensive IQ 0.5, Passing 0.45, Offensive IQ 0.35. Athleticism goes first; feel for the game lasts longest.
+- **Aging** (`skillAging`, points a year; the body is section O). Dunks and Blocks start to fall at his athletic peak (27–29); Inside, Layups, Steals and Rebounding half a year later; Perimeter Defense with them at three quarters of that pace. Passing, Ball handling, Mid-range and Box out slip a little from then on. The shot (3PT, Free throws) holds until he's 31 to 33, his own age for it, and Interior Defense as long, then both fade gently. Offensive IQ inches up from 28 until that age and Defensive IQ twice as fast; after it they go slowest, reading the play on defense slowest of all. So an old star with slow feet can still be a smart defender.
 
 **Training focus options** (your team only):
 
@@ -695,7 +699,7 @@ group affinity (from his profile, scaled by how well the group fits his position
 | Shooting | tp, fg, ft |
 | Finishing | ins, dnk, lay |
 | Playmaking | drb, pss, oiq |
-| Defense | diq, blk, stl |
+| Defense | pdef, idef, diq, blk, stl |
 | Rebounding | reb, box, plus strength ×1.2 on body growth |
 | Athleticism | speed, acceleration, jumping and strength grow ×1.5 (never past his frame) |
 | Conditioning | endurance grows ×1.5 |
@@ -785,7 +789,7 @@ L and rel(x) are defined in section K. ramp(a → b) is a up to a 3PT of 40, b f
 - **Playing hurt** (day-to-day): −3% per shot, usage ×0.9, starts with 5 less energy.
 - **Selfish teammates** (`padder`): −1.5% on everyone else's shots; selfish defenders give the offense +1.2%.
 - **Defensive three seconds:** bigs with low Defensive IQ get called about 0.4 times a game. Each call is one technical free throw.
-- **Fouls:** credit weight = (110 − diq) × position (B 1.6, G .85, W 1) × (1 + max(0, blk − diq)/140) × exp((fouls − 50)/35).
+- **Fouls** (since 2026-12-25): credit weight = e^(−.022 × (age − 27) − .0088 × (endurance − 50)) × (big men 1.25) × his foul habit (`sim.ts` `foulWeight`).
 - **Garbage time:** up 20+ with 5:00 left (or 24+ with 8:00, 15+ with 3:00), the deep bench plays.
 - **Tactics:** how your team plays (pace, offense, lineup, focus) and its coaches' defense shift shot mixes and make rates, and add practice reps that steer growth toward the skills it needs (sections D and N).
 - **Ratings shown in the game are rounded.** Hidden decimals (`rx`) keep counting, so a 74 can be 74.9.

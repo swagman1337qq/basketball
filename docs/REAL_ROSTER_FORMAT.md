@@ -85,7 +85,7 @@ Loading a save never reapplies the list.
 | `abroad` | `1` for a player under contract overseas (the clubs were taken out on 2026-12-26: the game doesn't name them). Left out for everyone else. |
 | `wing` | Wingspan in inches. |
 | `photo` | His photo's file name in `public/faces/` (240×320 WebP), without the ending; left out if there's none. |
-| `r` | Twenty ratings, 1–98, in the order of `REAL_RATINGS` (`realRoster.ts`): strength, speed, burst, leaping, stamina, inside, dunk, layup, free throw, mid-range, three, offensive IQ, defensive IQ, block, steal, dribble, pass, rebound, box out, feel. Height comes from `hgt`. |
+| `r` | Twenty-two ratings, 1–98, in the order of `REAL_RATINGS` (`realRoster.ts`): strength, speed, burst, leaping, stamina, inside, dunk, layup, free throw, mid-range, three, offensive IQ, defensive IQ, block, steal, dribble, pass, rebound, box out, feel, perimeter defense, interior defense. Height comes from `hgt`. The last two (2026-12-28) can be left out: the game then gives him the two that usually go with his other ratings (`defense.ts` `giveDefense`). |
 | `style` | His habits, left out if unknown: his pull on the ball (tuned so that he gets his real part of the offense next to the teammates he has, on one scale for all 30 teams since 2026-12-27: most are between 10 and 25, the top ones 45 to 65. It is **not** his usage rate: Giannis Antetokounmpo has 23.5 and uses 35% of the plays, because his skills earn him most of it), then the share of his shots from the restricted area, paint, mid-range, corner three and other threes (adding up to 100), free throws per shot, dunks as % of shots at the rim, % of jumpers that are catch-and-shoot, and since 2026-12-26 his pull on the passing (1: he sets up a teammate's basket as often as the average player on the floor; Cade Cunningham 3.3, Paolo Banchero 1.9, Rudy Gobert .5; the top ones are before the game's soft ceiling on one passer's share; left out if his NBA minutes say too little). |
 | `past` | His NBA career before this league: one row per season and team, playoffs apart. Season (the year it ended), team code, playoffs 0/1, position, then the totals in `PAST_FIELDS`: games to points; for regular seasons also PER × minutes and, when known, makes and attempts by zone (mid-range includes the paint outside the restricted area, as in the game's own lines). Left out if he has never played. |
 
@@ -260,6 +260,17 @@ website has its bias).
    seasons' box scores, shot zones, age, size and draft slot. Left out one by one, those 472 came out 3.1 overall points from their own
    ratings on average, with no lean. Two were changed by hand: Nigel Hayes-Davis, who has played only 195 NBA minutes since 2018, from his
    EuroLeague seasons, and Jonas Valančiūnas, slightly up.
+7. **Perimeter Defense, Interior Defense and Defensive IQ (2026-12-28).** Until then Defensive IQ stood for a player's whole defense.
+   First numbers from what he did in four seasons of play-by-play: turnovers his teams forced with him on the floor, how often
+   opponents got to the rim and how many went in, whom he guards, and how many points they scored (his teammates' part taken out).
+   What his size, quickness and arm length give in games by themselves was taken out, and the fewer his possessions, the closer he is
+   to what's usual for players like him (`defense.ts` `usualDefense`). Then every player and prospect was looked at by hand: 292 of
+   624 were changed, always for a reason that fits in a sentence (All-Defensive teams, who is sent to guard the best scorers, a
+   recent injury, too small or too slow for a job). Defensive IQ changed for 143: stoppers whose number had to stand for their work
+   on the ball too gave some back, and older players who still read the game got theirs. No rating was changed to keep an overall.
+   Judged on games the first numbers weren't made from, against what NBA teams allowed with him on the floor (correlation, luck taken
+   out; in brackets with Defensive IQ alone, as before): turnovers .74 (.77), tries at the rim .41 (.20), makes at the rim .74 (.69),
+   all of defense .79 (.79).
 
 Checked on seasons left out: full-time centers come out about right as a group (−.3 ±.3 per 100); high-scoring guards and wings of
 middling value are still rated a bit kindly (−1.1 ±.3). Over simulated seasons a team's

@@ -38,7 +38,7 @@ whole season. The numbers in the file are 44 + 1.7 × (score − the class's ave
 
 ## How they are rated
 
-- **The shape of his game** (`r`, 20 ratings as if his overall were 45) is **that of a first-year NBA player**: how far each rating of 392
+- **The shape of his game** (`r`, 22 ratings as if his overall were 45) is **that of a first-year NBA player**: how far each rating of 392
   NBA players in the game sits above or below their overall, given what they did in college, how old they are and how good, with the
   players under 24 counting double. Free throws come half from his free-throw percentage itself, jumping a third from his dunks, and no
   rating goes much further out than those of NBA players of 22 or younger. Checked on young players it hadn't seen, passing, handling,
