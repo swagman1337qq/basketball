@@ -120,6 +120,8 @@ try {
   assert.ok(html.includes('>All-Star<') && html.includes('>All-Star ceiling<'), 'his profile: All-Star, with an All-Star’s ceiling');
   assert.ok(html.includes('Picked for the All-Star Game in 2024, 2025, 2026. By rating alone: '), 'and why');
   assert.equal(report.projection, 'Currently an All-Star');
+  for (const n of ['Tyrese Maxey', 'Joel Embiid', 'Tyrese Haliburton', 'Pascal Siakam', 'LeBron James', 'James Harden'])
+    assert.equal(m.scoutReport(g, g.state, who(n).id).projection, 'Currently an All-Star', n + '’s report says what his profile says');
   assert.ok(report.ceiling.startsWith('Ceiling: All-Star'), report.ceiling);
   assert.ok(html.includes('★ All-Star 2024, 2025, 2026<'), 'with the games he was picked for');
   const nembhard = profile(who('Andrew Nembhard'));

@@ -9,10 +9,10 @@ import { regions } from '../data/world';
 import { isOverseas } from './overseas';
 import { intelF } from './scoutIntel';
 import { mulberry32 } from './rng';
-import { defender } from './defense';
+import { DEFENSE_KEYS, defender } from './defense';
 import { badgesOf, type Badge } from './ratings';
 import { yosOf } from './cba';
-import { ALL_STAR, BENCH, levelAt, levelOf, ROTATION, STARTER, HIGH_STARTER } from './levels';
+import { ALL_STAR, allStarYears, BENCH, levelAt, levelOf, ROTATION, STARTER, HIGH_STARTER } from './levels';
 
 export type ReportKind = 'prospect' | 'overseas' | 'mine' | 'league' | 'fa';
 export interface Report {
@@ -87,16 +87,17 @@ export function scoutRead(g: Game, s: any, p: any) {
 // Observed ratings: consistent per player (seeded), scaled by the margin.
 function observed(p: any, margin: number) {
   const r = mulberry32(p.id * 9973 + 7),
-    out: Record<string, number> = {};
-  Object.keys(p.r).forEach(k => (out[k] = cl(Math.round(p.r[k] + (r() * 2 - 1) * margin * 1.3), 1, 99)));
-  return {
-    r: out,
-    ovr: cl(Math.round(p.ovr + (r() * 2 - 1) * margin), 1, 100),
-    pot:
+    out: Record<string, number> = {},
+    see = (ks: string[]) => ks.forEach(k => (out[k] = cl(Math.round(p.r[k] + (r() * 2 - 1) * margin * 1.3), 1, 99))),
+    late = (k: string) => (DEFENSE_KEYS as readonly string[]).includes(k); // (the two newest ratings last: what the scouts saw before they existed stays)
+  see(Object.keys(p.r).filter(k => !late(k)));
+  const ovr = cl(Math.round(p.ovr + (r() * 2 - 1) * margin), 1, 100),
+    pot =
       margin === 0
         ? (p.tpot ?? p.pot)
-        : cl(Math.round(p.pot + (p.nz?.[1] ?? r() * 2 - 1) * margin * 1.4), Math.min(p.ovr, p.tpot ?? 99), p.tpot ?? 99),
-  }; // a scout's guess never sees past his true potential // God Mode (no margin): his true potential
+        : cl(Math.round(p.pot + (p.nz?.[1] ?? r() * 2 - 1) * margin * 1.4), Math.min(p.ovr, p.tpot ?? 99), p.tpot ?? 99);
+  see(Object.keys(p.r).filter(late));
+  return { r: out, ovr, pot }; // a scout's guess never sees past his true potential // God Mode (no margin): his true potential
 }
 
 const pickOf = (seed: number) => {
@@ -323,7 +324,8 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
   const board = g.db.rank?.[pid],
     yo = Math.max(0, (p.cls || g.Y) - g.Y);
   // His level now and the one he can reach, never below where he is (engine/levels.ts), and what each is called.
-  const now = levelOf(s, p, o.ovr),
+  // Everybody knows who was picked for the All-Star Game: a guess a point too low doesn't make him less than his profile says.
+  const now = Math.min(levelOf(s, p, o.ovr), allStarYears(s, p).length && levelOf(s, p) <= ALL_STAR ? ALL_STAR : BENCH + 1),
     top = Math.min(now, levelAt(o.pot)),
     word = (level: number) =>
       ['superstar', 'All-Star', 'high-level starter', 'starter', 'rotation player', 'end-of-bench / two-way player', 'G League player'][
