@@ -7,7 +7,7 @@
 //   BLEND=G:0.5,W:1,B:1 npx tsx scripts/ovrRefit/apply.mts /tmp/refit/fit.json /tmp/refit/specs.json /tmp/refit/out{0,1,2,3}.json
 //                                                                                 the tables to paste, re-centred, and who moves
 // Spec list for the overall re-fit: every rotation-level player (overall 48+) in two donor leagues, plus extreme builds
-// of five types per position group at overall 58, 62 and 66. Arg: out.json
+// of five or six types per position group at overall 58, 62 and 66. Arg: out.json
 import { writeFileSync } from 'node:fs';
 import { Game } from '../../src/engine/Game';
 import { mulberry32 } from '../../src/engine/rng';
@@ -26,6 +26,13 @@ const asCard = (p: any) => ({
   intg: { ...p.intg },
   pers: { ...p.pers },
 });
+// The three ratings of defense go together in most players (2026-12-28). Here each is moved by up to 12 on its own, so the
+// test can tell what each of them is worth.
+const luck = mulberry32(28);
+const apart = (card: any) => {
+  for (const k of ['pdef', 'idef', 'diq']) card.r[k] = Math.max(5, Math.min(95, Math.round(card.r[k] + (luck() * 2 - 1) * 12)));
+  return card;
+};
 let probe: any;
 for (const seed of [601, 602, 603]) {
   Math.random = mulberry32(seed);
@@ -34,7 +41,8 @@ for (const seed of [601, 602, 603]) {
   for (const t of g.state.teams)
     for (const id of g.state.rosters[t.tid]) {
       const p = g.db.P[id];
-      if (p.ovr >= 48 && (seed < 603 || p.grp === 'W')) specs.push({ id: `L${seed}-${id}`, kind: 'league', grp: p.grp, card: asCard(p) });
+      if (p.ovr >= 48 && (seed < 603 || p.grp === 'W'))
+        specs.push({ id: `L${seed}-${id}`, kind: 'league', grp: p.grp, card: apart(asCard(p)) });
     }
 }
 const ovrOf = (card: any) => {
@@ -65,6 +73,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 88,
       oiq: 72,
       diq: 44,
+      pdef: 42,
+      idef: 28,
       blk: 25,
       stl: 45,
       drb: 62,
@@ -93,6 +103,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 36,
       oiq: 80,
       diq: 62,
+      pdef: 60,
+      idef: 36,
       blk: 25,
       stl: 70,
       drb: 82,
@@ -121,6 +133,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 40,
       oiq: 60,
       diq: 55,
+      pdef: 62,
+      idef: 38,
       blk: 35,
       stl: 58,
       drb: 74,
@@ -149,6 +163,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 46,
       oiq: 50,
       diq: 85,
+      pdef: 90,
+      idef: 50,
       blk: 45,
       stl: 82,
       drb: 48,
@@ -177,6 +193,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 64,
       oiq: 64,
       diq: 60,
+      pdef: 60,
+      idef: 38,
       blk: 30,
       stl: 58,
       drb: 66,
@@ -205,6 +223,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 80,
       oiq: 58,
       diq: 80,
+      pdef: 80,
+      idef: 56,
       blk: 45,
       stl: 64,
       drb: 44,
@@ -233,6 +253,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 40,
       oiq: 74,
       diq: 52,
+      pdef: 50,
+      idef: 44,
       blk: 35,
       stl: 52,
       drb: 74,
@@ -261,6 +283,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 44,
       oiq: 82,
       diq: 62,
+      pdef: 58,
+      idef: 54,
       blk: 42,
       stl: 60,
       drb: 76,
@@ -289,6 +313,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 30,
       oiq: 52,
       diq: 80,
+      pdef: 82,
+      idef: 64,
       blk: 66,
       stl: 64,
       drb: 48,
@@ -317,6 +343,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 62,
       oiq: 62,
       diq: 64,
+      pdef: 62,
+      idef: 54,
       blk: 45,
       stl: 56,
       drb: 58,
@@ -345,6 +373,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 8,
       oiq: 60,
       diq: 90,
+      pdef: 36,
+      idef: 92,
       blk: 84,
       stl: 34,
       drb: 25,
@@ -373,6 +403,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 66,
       oiq: 84,
       diq: 54,
+      pdef: 40,
+      idef: 52,
       blk: 50,
       stl: 52,
       drb: 66,
@@ -401,6 +433,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 80,
       oiq: 66,
       diq: 60,
+      pdef: 48,
+      idef: 58,
       blk: 58,
       stl: 46,
       drb: 54,
@@ -429,6 +463,8 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 20,
       oiq: 70,
       diq: 56,
+      pdef: 34,
+      idef: 68,
       blk: 56,
       stl: 40,
       drb: 50,
@@ -457,12 +493,44 @@ const SHAPES: Record<string, [string, string, number, number, any]> = {
       tp: 44,
       oiq: 62,
       diq: 66,
+      pdef: 46,
+      idef: 68,
       blk: 66,
       stl: 46,
       drb: 46,
       pss: 52,
       reb: 74,
       box: 70,
+    }),
+  ],
+  'B-switch': [
+    'C',
+    '6′9″',
+    250,
+    88,
+    R({
+      hgt: 60,
+      stre: 72,
+      spd: 66,
+      acc: 66,
+      jmp: 66,
+      endu: 70,
+      ins: 62,
+      dnk: 70,
+      lay: 66,
+      ft: 70,
+      fg: 62,
+      tp: 30,
+      oiq: 64,
+      diq: 84,
+      pdef: 74,
+      idef: 66,
+      blk: 56,
+      stl: 58,
+      drb: 54,
+      pss: 58,
+      reb: 70,
+      box: 64,
     }),
   ],
 };

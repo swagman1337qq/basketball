@@ -40,6 +40,8 @@ const KEYS = [
   'tp',
   'oiq',
   'diq',
+  'pdef',
+  'idef',
   'blk',
   'stl',
   'drb',

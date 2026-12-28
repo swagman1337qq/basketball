@@ -1,6 +1,7 @@
 // Player cards: a player's whole build (bio, ratings, potential, intangibles, personality, shot
 // tendencies in the NBA's categories) as JSON, to copy from one player and load onto another in God Mode. Loading keeps
 // who he is in this league: his ID, team, contract, stats and history.
+import { DEFENSE_KEYS, giveDefense } from './defense';
 import { homePos, naturalPos, outOfPosition, syncOvr } from './ratings';
 import { setTruePot } from './potential';
 import {
@@ -134,6 +135,7 @@ export function applyCard(p: any, card: any, C: Record<string, any>): string {
     if (card[k] !== undefined && card[k] !== '') p[k] = JSON.parse(JSON.stringify(card[k]));
   });
   p.r = { ...p.r };
+  DEFENSE_KEYS.forEach(k => delete p.r[k]); // the card's own, or worked out below
   Object.entries(card.r).forEach(([k, v]) => (p.r[k] = cl(v as number, 1, 99)));
   if (card.pers) p.pers = { ...p.pers, ...card.pers };
   if (card.intg)
@@ -153,6 +155,14 @@ export function applyCard(p: any, card: any, C: Record<string, any>): string {
   p.px = card._px ?? 0;
   if (card._gem !== undefined) p.gem = card._gem;
   else delete p.gem; // a fresh build: no leftover hidden growth (undo restores it)
+  // A card from before Perimeter and Interior Defense (2026-12-28) gets what's usual with his other ratings, and his overall
+  // stays what it was.
+  if (DEFENSE_KEYS.some(k => p.r[k] == null)) {
+    const own = Object.fromEntries(DEFENSE_KEYS.filter(k => p.r[k] != null).map(k => [k, p.r[k]]));
+    DEFENSE_KEYS.forEach(k => delete p.r[k]);
+    giveDefense(p, undefined, false);
+    Object.assign(p.r, own);
+  }
   syncOvr(p);
   delete p.ceil;
   delete p.ph;

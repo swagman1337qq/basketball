@@ -49,29 +49,31 @@ export const defender = (r: any) => {
 // older save, an exported card, a real player whose file leaves them out. First what players with his other ratings usually
 // have (usualDefense, fitted to the real players rated by hand), then a lean of his own that never changes (from his id), then
 // both a little up or down until his overall is what it was: nothing else about him moves.
-// Ratings count from 50, `h` is Height in 20s, quick the average of Speed and Quickness. Quick, long, heady players with fast
-// hands guard the perimeter; for a big man quickness counts more and Defensive IQ less. Inside it's size, blocks and strength.
+// Ratings count from 50, `h` is Height in 20s, quick the average of Speed and Quickness. Quick, heady players with fast hands
+// guard the perimeter, wings best of all; for a big man quickness counts more and Defensive IQ less. Inside it's size, blocks,
+// Defensive IQ and strength. Fitted to the 624 real players' numbers made by hand (2026-12-28; R² .74 and .88).
 export function usualDefense(r: any): { pdef: number; idef: number } {
   const z = (k: string) => (r[k] ?? 50) - 50,
     h = z('hgt') / 20,
     q = (z('spd') + (r.acc ?? r.spd ?? 50) - 50) / 2;
   return {
-    pdef: 45.5 + (0.458 - 0.266 * h) * z('diq') + 0.32 * z('stl') + (0.156 + 0.156 * h) * q - 0.021 * z('stre') - 3.6 * h - 0.16 * h * h,
-    idef: 44.7 + 0.357 * z('diq') + (0.269 + 0.24 * h) * z('blk') + 0.116 * z('stre') + 8.95 * h - 1.16 * h * h + 0.06 * h * q,
+    pdef: 48.4 + (0.618 - 0.3 * h) * z('diq') + 0.192 * z('stl') + (0.188 + 0.16 * h) * q - 5.9 * h - 3.8 * Math.abs(h),
+    idef: 44.7 + 0.374 * z('diq') + (0.169 + 0.186 * h) * z('blk') + 0.122 * z('stre') + 12 * h - 2.7 * Math.abs(h),
   };
 }
-// How far he sits from what's usual, always the same for him: about 5 points outside, 4½ inside for a big man, 2½ for others.
-const LEAN = { pdef: 5, big: 4.5, small: 2.5 };
+// How far he sits from what's usual, always the same for him: about 6 points outside, 5 inside for a big man, 3 for others.
+const LEAN = { pdef: 6, big: 5, small: 3 };
 function ownLean(p: any): [number, number] {
   const rnd = mulberry32((p.id * 2654435761 + 0xdef) >>> 0),
     n = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.73;
   return [n() * LEAN.pdef, n() * (p.grp === 'B' ? LEAN.big : LEAN.small)];
 }
 // `keep`: the overall he has to come out at (left out: what his other ratings say in the formula from before the two).
+// `lean` false: exactly what's usual (a card is a build, the same on everybody who carries it).
 export const DEFENSE_SPAN = 9; // no more than this from his first numbers
-export function giveDefense(p: any, keep: number = overallBeforeDefense(p)) {
+export function giveDefense(p: any, keep: number = overallBeforeDefense(p), lean = true) {
   const u = usualDefense(p.r),
-    [a, b] = ownLean(p),
+    [a, b] = lean ? ownLean(p) : [0, 0],
     first = { pdef: cl(u.pdef + a, 4, 97), idef: cl(u.idef + b, 4, 97) },
     room = { pdef: 36, idef: p.grp === 'B' ? 36 : 16 };
   Object.assign(p.r, first);
