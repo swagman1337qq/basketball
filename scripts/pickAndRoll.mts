@@ -44,7 +44,7 @@ for (const bigs of [2, 1]) {
 }
 
 // In games: the same teams and opponents, running the pick and roll with and without the extra shots.
-const N = 40,
+const N = 90, // (over 40, chance alone moves either man's extra shots by a point and a half)
   real = { ...PNR_USE },
   sum = { on: [0, 0, 0], off: [0, 0, 0] };
 for (const [k, use] of [

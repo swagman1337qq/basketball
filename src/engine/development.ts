@@ -138,7 +138,7 @@ export interface Weights {
   lazy: Record<string, number>;
 }
 const LATE: Record<string, 1> = { oiq: 1, diq: 1, idef: 1, box: 1 }; // feel for the game and for the paint comes with years
-const EARLY: Record<string, 1> = { dnk: 1, blk: 1, pdef: 1 }; // the skills that ride on young legs
+const EARLY: Record<string, 1> = { dnk: 1, blk: 1 }; // the skills that ride on young legs
 // How a year's growth is shared among his skills. A skill grows toward its own ceiling (p.ceil,
 // potential.ts) and stops there.
 export function skillWeights(p: any, o: WeightOpts): Weights {
@@ -361,11 +361,13 @@ export function applyChange(p: any, dl: Record<string, number>) {
 // spread across his skills. Body growth never pulls his skills down; body decline is part of the target.
 // Aging, skill by skill (2026-10-28), per year (frac: part of one). Like the body, each kind of skill has its own clock:
 //  • dunks and blocks ride on his legs: they start to fall at his athletic peak (27–29);
-//  • finishing inside, rebounding, steals and defending the perimeter half a year after it;
+//  • finishing inside, rebounding and steals half a year after it, and defending the perimeter, at three quarters of that pace (what
+//    he loses in speed counts in games by itself);
 //  • passing, the handle, the mid-range game and boxing out slip a little from then on, because he gets by his man less;
-//  • defending the paint holds until a year before the shot goes: size and strength stay;
+//  • defending the paint holds as long as the shot, then fades a little slower: size and strength stay;
 //  • the shot (threes and free throws) holds until 31–33 (his own age, `hold`), and then all of these fall gently;
-//  • feel for the game (offensive and defensive IQ) inches up from 28 until then, never past his true potential, and goes last.
+//  • feel for the game (offensive IQ, and Defensive IQ twice as fast) inches up from 28 until then, never past his true potential,
+//    and goes last, reading the play on defense slowest of all: that's how old defenders get by.
 // So an old shooter stays useful and an old athlete falls off. `slow`: work ethic, professionalism and coaching.
 //
 // AGING is the pace, points a year: [at the start, more each year after]. 2026-12-27: fitted to how NBA players' value changes with age
@@ -393,14 +395,17 @@ export function skillAging(p: any, frac: number, slow = 1, seen?: { pk: number; 
     ath = athF(p), // the more of an athlete he is, the more he has to lose
     lose = (keys: string[], x: number) => keys.forEach(k => (out[k] = -x * slow * frac));
   lose(['dnk', 'blk'], pace('air', a - peak) * ath);
-  lose(['ins', 'lay', 'stl', 'pdef', 'reb'], pace('legs', a - peak - 0.5) * Math.sqrt(ath));
-  lose(['idef'], pace('touch', a - hold + 1));
+  lose(['ins', 'lay', 'stl', 'reb'], pace('legs', a - peak - 0.5) * Math.sqrt(ath));
+  lose(['pdef'], 0.75 * pace('legs', a - peak - 0.5) * Math.sqrt(ath));
+  lose(['idef'], 0.85 * pace('touch', a - hold));
   lose(['tp', 'ft'], pace('touch', a - hold));
   lose(['fg', 'pss', 'drb', 'box'], a >= hold ? pace('touch', a - hold) : pace('craft', a - peak));
-  if (a >= 28 && a < hold) out.oiq = out.diq = AGING.iqUp[0] * (0.6 + (p.pers?.work ?? 50) / 125) * frac;
-  else {
+  if (a >= 28 && a < hold) {
+    out.oiq = AGING.iqUp[0] * (0.6 + (p.pers?.work ?? 50) / 125) * frac;
+    out.diq = 2 * out.oiq;
+  } else {
     lose(['oiq'], pace('iq', a - hold));
-    lose(['diq'], pace('iq', a - hold) * Math.sqrt(ath)); // defense rides on his legs too
+    lose(['diq'], 0.5 * pace('iq', a - hold)); // what age takes from his defense shows in Perimeter and Interior Defense, blocks and steals
   }
   ['oiq', 'diq'].forEach(k => {
     if (out[k] > 0) out[k] = ratingGrowthGain(p.r[k] + (p.rx?.[k] || 0), out[k], p.gen === k);

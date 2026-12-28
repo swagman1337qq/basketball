@@ -24,6 +24,7 @@ const SCRIPTS = [
   'gameReplay',
   'offensiveWorkload',
   'defensiveWorkload',
+  'defenseRatings',
   'watchedGame',
   'playinWatch',
   'playerPersistence',
@@ -141,6 +142,9 @@ const SCRIPTS = [
   'playoffConditions',
 ];
 const SLOW = new Set([
+  'defenseRatings',
+  'pickAndRoll',
+  'positions',
   'wigginsCard',
   'foulHabits',
   'playStyle',

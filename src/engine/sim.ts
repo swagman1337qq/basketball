@@ -377,11 +377,11 @@ export function foulDrawWeight(p: { r: any; tend?: Tend }, use: number): number 
   const r = p.r;
   return Math.max(0, use) * (60 + 0.55 * r.stre + 0.25 * (r.acc ?? r.spd) + 0.2 * r.drb + 0.2 * r.ins) * (p.tend?.draw ?? 1);
 }
+// How the look at the rim depends on his own creation against his man, and on the help inside (finishing.ts rimOpening).
+const CREATE = { own: 0.6, help: 0.65 };
 // How much a lineup's defense changes the make chance of a shot, per point over the league: the shooter's man and the rest on a
 // jumper (out), and all five's Defensive IQ (iq). Little of it on threes: NBA defenders hardly differ in the three-point
 // percentage against them (it doesn't repeat from season to season), and much more near the basket.
-// How the look at the rim depends on his own creation against his man, and on the help inside (finishing.ts rimOpening).
-const CREATE = { own: 0.6, help: 0.65 };
 export const DEF_OUT = { mid: 0.0006, three: 0.0002 },
   DEF_IQ = { close: 0.0015, mid: 0.0003 };
 // Piling up blocks takes everything at once: timing and leap (Blocks), height and length, the lift

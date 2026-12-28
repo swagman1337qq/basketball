@@ -342,7 +342,7 @@ try {
     old = all.findLast(p => p.age >= 34);
   assert.match(preview(young), /Expected \+0\.\d*[1-9]\d* overall per month/);
   assert.match(preview(old), /Expected −0\.\d*[1-9]\d* overall per month/);
-  assert.equal(preview(young).match(/ per month"/g)!.length, 19, 'a bar for each skill');
+  assert.equal(preview(young).match(/ per month"/g)!.length, 21, 'a bar for each skill');
   assert.match(preview(young), /<option value="Shooting" selected="">Shooting \(now\)<\/option>/);
 } finally {
   await rm(dir, { recursive: true, force: true });

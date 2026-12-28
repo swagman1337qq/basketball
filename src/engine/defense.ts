@@ -98,17 +98,18 @@ export function giveDefense(p: any, keep: number = overallBeforeDefense(p), { le
 }
 
 // ── Growing ──
-// Within defense, his body says where his work pays off (2026-12-28): outside for the quick and the long, inside for the big and
-// the strong. It shapes how fast Perimeter and Interior Defense grow and how high they can go (potential.ts), so a slow 7-footer
-// doesn't become a stopper and a small guard no rim protector. 1 for a wing with an average body; other skills: 1.
+// How fast each of the two grows next to his other skills, and how high it can go (potential.ts), by his body: outside for the
+// quick and the long, inside for the big and the strong, so a slow 7-footer doesn't become a stopper and a small guard no rim
+// protector. Measured over the whole careers of 48 draft classes (2026-12-28), so that in the long run the players of each
+// position have both as they're usual with their other ratings (usualDefense). Inside, size does much of the job by itself, so
+// that rating moves least. Other skills: 1.
 export function bodyFit(p: any, k: string): number {
   if (k !== 'pdef' && k !== 'idef') return 1;
   const r = p.r,
-    h = (r.hgt - 50) / 20,
     arms = p.wing ? (p.wing - inchesOf(p.hgt) - 4) / 10 : 0;
   return k === 'pdef'
-    ? cl(1 + ((r.spd + (r.acc ?? r.spd)) / 2 - 55) / 60 - 0.25 * Math.max(0, h) + 0.5 * arms, 0.35, 1.5)
-    : cl(0.9 + 0.35 * h + (r.stre - 50) / 100 + 0.5 * arms, 0.35, 1.5);
+    ? cl(0.86 + ((r.spd + (r.acc ?? r.spd)) / 2 - 55) / 90 + 0.5 * arms, 0.35, 1.5)
+    : cl(0.43 + (r.hgt - 50) / 250 + (r.stre - 50) / 150 + 0.3 * arms, 0.2, 1);
 }
 
 // ── Older saves ──

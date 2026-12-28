@@ -129,6 +129,7 @@ try {
   m.NIGHT.touch = 0;
   const sims = s.teams.map((t: any) => g.simTeam(s, t.tid)),
     sum = (b: any, f: string) => Object.values(b).reduce((a: number, l: any) => a + (l[f] ?? 0), 0) as number;
+  const GAMES = 180; // (over 90, Kessler's cost, about 9 per 100 possessions, was anywhere from 5 to 13)
   const moves = [
     ['Walker Kessler', 'PG', -6, 0.75],
     ['Luka Dončić', 'C', -1, 0.95],
@@ -147,7 +148,7 @@ try {
     delete p.home;
     const B = { ...A, players: A.players.map((x: any) => (x.id === p.id ? { ...q, target: x.target } : x)) },
       tot = [A, B].map(() => ({ diff: 0, pts: 0, poss: 0 }));
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < GAMES; i++) {
       const opp = sims[(ti + 1 + (i % (sims.length - 1))) % sims.length];
       [A, B].forEach((me, k) => {
         Math.random = m.mulberry32((9000 + i * 7919) >>> 0);
@@ -159,7 +160,7 @@ try {
     }
     const change = (100 * tot[1].diff) / tot[1].poss - (100 * tot[0].diff) / tot[0].poss;
     assert.ok(change < net, name + ' at ' + pos + ' costs his team: ' + change.toFixed(1) + ' per 100');
-    assert.ok(tot[1].pts < tot[0].pts * share, name + ' scores less there: ' + tot[0].pts / 90 + ' → ' + tot[1].pts / 90);
+    assert.ok(tot[1].pts < tot[0].pts * share, name + ' scores less there: ' + tot[0].pts / GAMES + ' → ' + tot[1].pts / GAMES);
   }
 
   // ── Ordinary fives: natural ones pay nothing, odd ones do, and the coach avoids them ──
