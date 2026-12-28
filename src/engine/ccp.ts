@@ -358,8 +358,9 @@ export function ccpQuickGame(g: Game, hT: any, aT: any, qs?: number[][], norms?:
       stlW: w(p => Math.pow(Math.max(32, stealSkill(p.r)) - 24, 1.6)),
       blkW: w(p => Math.pow(Math.max(30, blockSkill(p.r)) - 22, 1.8)),
       pfW: w(p => 1 + (60 - p.r.diq) / 80),
+      // (All five count inside here, against the NBA's big men: 4.5 for what guards lack since Interior Defense is a rating of its own.)
       perim: avg(p => perimD(p.r)),
-      inner: avg(p => interiorD(p.r)),
+      inner: avg(p => interiorD(p.r)) + 4.5,
       glass: avg(p => glassSkill(p.r)),
     };
   };
@@ -414,7 +415,7 @@ export function ccpQuickGame(g: Game, hT: any, aT: any, qs?: number[][], norms?:
         shooter = O.ps[i];
       const usage = O.use[i] / O.uT;
       const spacing = O.ps.reduce((sum: number, p: any, j: number) => sum + (j === i ? 0 : O.on[j] * (p.r.tp - 55)), 0) / 4;
-      const creation = 0.6 * (0.45 * shooter.r.drb + 0.35 * (shooter.r.acc ?? shooter.r.spd) + 0.2 * shooter.r.oiq - D.perim);
+      const creation = 0.6 * (0.45 * shooter.r.drb + 0.35 * (shooter.r.acc ?? shooter.r.spd) + 0.2 * shooter.r.oiq - D.perim - 2.5); // 2.5: players have that much less Perimeter Defense than Defensive IQ
       const opening = rimOpening(creation, D.inner - n.interiorD, spacing, usage, preferred.rim, false, putback);
       const denied = putback ? 0 : preferred.rim * rimDenial(opening, usage, preferred.rim);
       const pr = { ...preferred, rim: preferred.rim - denied, mid: preferred.mid + denied };
