@@ -90,18 +90,18 @@ A card can still carry the real player's name and bio. The card library shows th
 
 Since 2026-12-24 the listed position doesn't matter. Everybody is rated twice, once with the perimeter weights and once with the big ones, and his overall is the better of the two (blended when they're within a point or two). A center who passes and shoots like a guard is rated for it, and a strong rebounding forward is rated as the big he plays like.
 
-The weights are measured from the game engine itself: every rating of every rotation player was nudged up or down at random in about 300,000 simulated games, and each weight is how much +10 in that rating changes his team's net points per 100 possessions, as a share of the total (minimum 1%). They were then checked and adjusted against whole players: 659 real and made-up players each took a starter's place on the same teams, and the weights are the ones that best explain how much each one helped. So the overall tracks how much a player helps his team win in this engine. Each finishing rating is small on its own (each is a quarter of rim skill), and strength, jumping, inside scoring and mid-range are close to the minimum for perimeter players. Very specialised builds still play a point or two off their overall, because a weighted average can't see how a player's strengths fit together.
+The weights are measured from the game engine itself: every rating of every rotation player was nudged up or down at random in about 300,000 simulated games, and each weight is how much +10 in that rating changes his team's net points per 100 possessions, as a share of the total (minimum 1%). They were then checked and adjusted against whole players: 659 real and made-up players each took a starter's place on the same teams, and the weights are the ones that best explain how much each one helped. So the overall tracks how much a player helps his team win in this engine. Each finishing rating is small on its own (each is a quarter of rim skill), and strength, jumping, inside scoring and mid-range are close to the minimum for perimeter players. Very specialised builds still play a point or two off their overall, because a weighted average can't see how a player's strengths fit together. On 2026-12-28 Perimeter Defense and Interior Defense took their share of what Defensive IQ stood for alone, measured the same way (542 whole players, 867,200 games): the three together are 14% of a perimeter player's overall and 21% of a big's. The other ratings kept their proportions to each other.
 
 ### Body
 
 | Key | Rating | What it does in games | Overall weight (perimeter / big) |
 |---|---|---|---|
-| `hgt` | Height | Finishing at the rim (13% of rim skill), getting jumpers off over contests, rebounding, rim protection, perimeter contests. Rim finishing also gets a straight bonus for size. | **7.5% / 16%** |
+| `hgt` | Height | Finishing at the rim (13% of rim skill), getting jumpers off over contests, rebounding, rim protection, perimeter contests. Rim finishing also gets a straight bonus for size. | **7% / 16%** |
 | `stre` | Strength | Post game (hooks, fadeaways), drawing fouls (bigs), injury resistance, rebounding floor. | 2% / 3% |
-| `spd` | Speed | Staying with his man (an eighth of his defense outside, next to Perimeter Defense), steals, slashing, fatigue-free pace. | 5.5% / 2% |
-| `acc` | Acceleration | Creating separation (stepbacks), staying with his man (as Speed), steals, scoring/usage. | 5.5% / 5% |
+| `spd` | Speed | Staying with his man (an eighth of his defense outside, next to Perimeter Defense), steals, slashing, fatigue-free pace. | 5% / 2% |
+| `acc` | Acceleration | Creating separation (stepbacks), staying with his man (as Speed), steals, scoring/usage. | 5% / 5% |
 | `jmp` | Jumping | Rim finishing, rebounding, blocks. | 1% / 4.5% |
-| `endu` | Endurance | How fast his energy drains on the floor (section 7.9), how quickly fatigue from heavy minutes clears between games, injury risk. | 5.5% / 4% |
+| `endu` | Endurance | How fast his energy drains on the floor (section 7.9), how quickly fatigue from heavy minutes clears between games, injury risk. | 5% / 4% |
 
 ### Scoring
 
@@ -109,24 +109,24 @@ The weights are measured from the game engine itself: every rating of every rota
 |---|---|---|---|
 | `ins` | Inside | Post scoring and rim finishing (20% of rim skill), drawing fouls. | 1% / 1% |
 | `dnk` | Dunks | The skill of dunking once he's up there (2026-11-29): wanting it and pulling it off, dunk accuracy, going up through contact, not getting blocked, and-ones. Whether he can get up there at all is his body: standing reach (listed height and wingspan) plus lift (Jumping). Past 69 each point adds less than the one before (70 plays like 69.5, 80 like 73, 90 like 75.5, 99 like 77), in the game and in the overall. | 1% / 3% |
-| `lay` | Layups | Rim finishing (25% of rim skill), floaters. | 5.5% / 2% |
+| `lay` | Layups | Rim finishing (25% of rim skill), floaters. | 5% / 2% |
 | `ft` | Free throws | Free-throw %, directly (section 7.5). | 4% / 3% |
 | `fg` | Mid-range | Mid-range and paint jump shots, fadeaways. | 1% / 1% |
-| `tp` | Three-pointers | Every three (corner and above the break). | 8.5% / 4.5% |
+| `tp` | Three-pointers | Every three (corner and above the break). | 8% / 4.5% |
 
 ### Skill and smarts
 
 | Key | Rating | What it does | Overall weight (perimeter / big) |
 |---|---|---|---|
-| `oiq` | Offensive IQ | Decision-making: fewer turnovers, shot selection (the AI's shot mix: which of the shots his game allows he takes, section K), a better shot when the defense keys on him, assists for teammates, avoiding late-game mental mistakes. | 9% / 4.5% |
-| `pdef` | Perimeter Defense | Guarding the man with the ball: staying in front, fighting over screens, ball pressure, closing out. His man gets to the rim less, the other team turns it over more, and jumpers are a little harder. Threes hardly change, as in the NBA. | — |
-| `idef` | Interior Defense | Guarding the basket and the post: protecting the rim, holding position. The two tallest on the floor do this job. Shots at the rim are harder and there are fewer of them; a post scorer gets less against him. | — |
-| `diq` | Defensive IQ | The help behind them, by all five: rotating on time, reading the play, recovering, not gambling. Shots near the basket are harder and a few never happen. No defensive three seconds. It isn't fouling less: good NBA defenders foul as often as others. | **10.5% / 18.5%** |
-| `blk` | Blocks | Who gets the block (timing). Guarding the rim is Interior Defense. More than 8 above his Defensive IQ he gambles: more blocks, easier shots for everyone else. | 2.5% / 6% |
+| `oiq` | Offensive IQ | Decision-making: fewer turnovers, shot selection (the AI's shot mix: which of the shots his game allows he takes, section K), a better shot when the defense keys on him, assists for teammates, avoiding late-game mental mistakes. | 8.5% / 4.5% |
+| `pdef` | Perimeter Defense | Guarding the man with the ball: staying in front, fighting over screens, ball pressure, closing out. His man gets to the rim less, the other team turns it over more, and jumpers are a little harder. Threes hardly change, as in the NBA. | **6.5% / 6.5%** |
+| `idef` | Interior Defense | Guarding the basket and the post: protecting the rim, holding position. The two tallest on the floor do this job. Shots at the rim are harder and there are fewer of them; a post scorer gets less against him. | **1.5% / 6.5%** |
+| `diq` | Defensive IQ | The help behind them, by all five: rotating on time, reading the play, recovering, not gambling. Shots near the basket are harder and a few never happen. No defensive three seconds. It isn't fouling less: good NBA defenders foul as often as others. | **6.5% / 8%** |
+| `blk` | Blocks | Who gets the block (timing). Guarding the rim is Interior Defense. More than 8 above his Defensive IQ he gambles: more blocks, easier shots for everyone else. | 2.5% / 5.5% |
 | `stl` | Steals | Who gets the steal (hands). Quick hands also force a few more turnovers. | 4% / 2.5% |
-| `drb` | Ball handling | Shot creation (30% of creation skill: easier shots for his whole lineup), fewer turnovers; part of how assists are shared out (the ball handler makes most plays); pull-ups and stepbacks. | 5.5% / 1.5% |
-| `pss` | Passing | Who gets the assist on a teammate's make, and how often his lineup's baskets are assisted. | 7.5% / 4.5% |
-| `reb` | Rebounding | Who grabs the rebound. | 6% / 7.5% |
+| `drb` | Ball handling | Shot creation (30% of creation skill: easier shots for his whole lineup), fewer turnovers; part of how assists are shared out (the ball handler makes most plays); pull-ups and stepbacks. | 5% / 1.5% |
+| `pss` | Passing | Who gets the assist on a teammate's make, and how often his lineup's baskets are assisted. | 7% / 4.5% |
+| `reb` | Rebounding | Who grabs the rebound. | 5.5% / 7% |
 | `box` | Box out | Team rebounding (keeps the opponent off the glass) without grabbing as many himself. | 2% / 1% |
 
 ### How ratings translate to quality
@@ -137,7 +137,7 @@ Across all rotation players, most ratings average about 54–57. As a rough guid
 
 ## 4. The overall, height and wingspan
 
-**Overall** = the better of two weighted averages of all 22 ratings and Feel (weights in section 3; Feel, from the intangibles, is 6.5% of the perimeter one and 6% of the big one), each + a wingspan bonus − an adjustment (perimeter 1.24, big 3.78). The adjustment keeps a typical guard, wing and big on the same scale. Hidden decimal progress counts too, so a player can sit at 57.4.
+**Overall** = the better of two weighted averages of all 22 ratings and Feel (weights in section 3; Feel, from the intangibles, is 6% of each), each stretched a little from 50 (perimeter × 1.02, big × 1.09) + a wingspan bonus − an adjustment (perimeter .98, big 3.6). The stretch is there because three defense ratings that aren't always high together spread players less than one did: with it a point of overall is worth as much in games as before. The adjustment keeps a typical guard, wing and big on the same scale. Hidden decimal progress counts too, so a player can sit at 57.4.
 
 **The height rating should match the listed height:**
 

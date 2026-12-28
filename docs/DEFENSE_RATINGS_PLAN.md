@@ -157,6 +157,7 @@ The 10 are Clingan, Diabaté, Mitchell Robinson, Coulibaly, Wiseman and Kleber (
 | Together | 11% | 22% |
 | *Defensive IQ today* | *11%* | *19%* |
 
+- **Decided (2026-12-28, 542 whole players, 867,200 games): 14% for guards and wings (Defensive IQ 6.3, Perimeter 6.3, Interior 1.5) and 21% for big men (8.0, 6.4, 6.4).** Big men came out at 20.1% (±1.7), and 20 to 21% predicted players the fit hadn't seen best, so the 22% below was a little too high. Guards and wings came out at 14.4% (±1.1), more than the 11% I'd start with. Every reading is also stretched a little from 50 (1.02 and 1.09), so that a point of overall is worth as much in games as before. With these numbers 354 of 624 real players keep their overall, 241 move by one point, 28 by two and one by three; 68 or better stay 5, 63 or better go from 31 to 28. What follows is how the plan put it before that test.
 - **22% isn't decided yet.** What decides it is a test that puts 534 whole players into the same teams and counts how much better the teams get, over about 850,000 games. It compares 19, 20, 21, 22 and 24%.
 - **So far it points to 22% or a little more, not less.** For big men, 10 points more in all three ratings are worth .47 points per 100 possessions, against .34 for 10 points of today's Defensive IQ (104,000 games).
 - **It has a price:** big men's other ratings count about 4% less than today.
