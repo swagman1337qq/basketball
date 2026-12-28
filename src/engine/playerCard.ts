@@ -5446,7 +5446,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 6.9,
       },
       label: 'John Wall – Rookie year (2010–11)',
-      ovr: 57,
+      ovr: 56,
       historical: {
         season: '2010–11',
         league: 'NBA',
@@ -6050,7 +6050,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 30.3,
       },
       label: 'Yi Jianlian – Rookie year (2007–08)',
-      ovr: 47,
+      ovr: 48,
       historical: {
         season: '2007–08',
         league: 'NBA',
@@ -6571,7 +6571,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 41,
       },
       label: 'Andrei Kirilenko – Rookie year (2001–02)',
-      ovr: 60,
+      ovr: 61,
       historical: {
         season: '2001–02',
         league: 'NBA',
@@ -8486,7 +8486,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 27.6,
       },
       label: 'Bismack Biyombo – Rookie year (2011–12)',
-      ovr: 51,
+      ovr: 50,
       historical: {
         season: '2011–12',
         league: 'NBA',
@@ -10209,7 +10209,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 36.1,
       },
       label: 'Jarred Vanderbilt – 2022–23',
-      ovr: 56,
+      ovr: 57,
       historical: {
         season: '2022–23',
         league: 'NBA',
@@ -10839,7 +10839,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         crash: 42.18,
       },
       label: 'Maxi Kleber – Prime (2019–20)',
-      ovr: 55,
+      ovr: 54,
       historical: {
         season: '2019–20',
         league: 'NBA',
@@ -13127,7 +13127,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         crash: 64.69,
       },
       label: 'Tyler Hansbrough – Draft night (2009, North Carolina)',
-      ovr: 49,
+      ovr: 48,
       historical: {
         season: '2008–09 NCAA',
         league: 'NCAA',
@@ -14117,7 +14117,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         'https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/4299/stats',
         'https://github.com/DomSamangy/NBA_Shots_04_25/blob/main/NBA_2012_Shots.csv.zip',
       ],
-      ovr: 57,
+      ovr: 56,
       historical: {
         season: '2011–12',
         league: 'NBA',
@@ -15781,7 +15781,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         'https://github.com/DomSamangy/NBA_Shots_04_25/blob/main/NBA_2019_Shots.csv.zip',
       ],
       label: 'Monte Morris – 2018–19',
-      ovr: 58,
+      ovr: 57,
       historical: {
         season: '2018–19',
         league: 'NBA',
@@ -16460,7 +16460,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         'https://github.com/DomSamangy/NBA_Shots_04_25/blob/main/NBA_2022_Shots.csv.zip',
       ],
       label: 'Jalen Green – Rookie year (2021–22)',
-      ovr: 51,
+      ovr: 50,
       historical: {
         season: '2021–22',
         league: 'NBA',
@@ -18200,7 +18200,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         'https://github.com/DomSamangy/NBA_Shots_04_25/blob/main/NBA_2017_Shots.csv.zip',
       ],
       label: 'Henry Ellenson – Worst season (2016–17 rookie)',
-      ovr: 41,
+      ovr: 40,
       historical: {
         season: '2016–17',
         league: 'NBA',
@@ -19427,7 +19427,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         crash: 40,
       },
       label: 'Kawhi Leonard – Prime (2016–17)',
-      ovr: 70,
+      ovr: 71,
       historical: {
         season: '2016–17',
         league: 'NBA',

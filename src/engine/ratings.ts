@@ -387,12 +387,60 @@ const BIG_V10: Record<string, number> = {
   box: 1,
 };
 // 2026-12-28: Perimeter Defense and Interior Defense take their share of what Defensive IQ stood for alone (defense.ts).
-const PERIMETER: Record<string, number> = { ...PERIMETER_V10, diq: 5.9, pdef: 4.3, idef: 1.2 };
-export const OVR_W: Record<string, Record<string, number>> = {
-  G: PERIMETER,
-  W: PERIMETER,
-  B: { ...BIG_V10, diq: 11.1, pdef: 5.5, idef: 7.9 },
+// Measured with whole players again (542, each in a starter's place on the same teams, 867,200 games): the three together are 14%
+// of a guard's or a wing's overall and 21% of a big's (Defensive IQ alone was 11% and 19%). For a guard or a wing Perimeter
+// Defense counts as much as Defensive IQ and Interior Defense next to nothing; for a big both new ones count the same and
+// Defensive IQ a little more. The other ratings and Feel keep their proportions to each other. It says better what a player is
+// worth in games: off by .36, .47 and .56 points per 100 for guards, wings and bigs (.39, .52 and .63 before).
+const PERIMETER: Record<string, number> = {
+  hgt: 7.58,
+  stre: 2.01,
+  spd: 5.56,
+  acc: 5.56,
+  jmp: 0.96,
+  endu: 5.56,
+  ins: 0.96,
+  dnk: 0.96,
+  lay: 5.56,
+  ft: 4.03,
+  fg: 0.96,
+  tp: 8.54,
+  oiq: 9.02,
+  diq: 6.72,
+  pdef: 6.71,
+  idef: 1.6,
+  blk: 2.49,
+  stl: 4.03,
+  drb: 5.56,
+  pss: 7.58,
+  reb: 6.04,
+  box: 2.01,
 };
+const BIG: Record<string, number> = {
+  hgt: 16.74,
+  stre: 3.02,
+  spd: 2.04,
+  acc: 5.06,
+  jmp: 4.57,
+  endu: 4.09,
+  ins: 0.97,
+  dnk: 3.02,
+  lay: 2.04,
+  ft: 3.02,
+  fg: 0.97,
+  tp: 4.57,
+  oiq: 4.57,
+  diq: 8.49,
+  pdef: 6.79,
+  idef: 6.79,
+  blk: 6.03,
+  stl: 2.53,
+  drb: 1.56,
+  pss: 4.57,
+  reb: 7.59,
+  box: 0.97,
+};
+export const OVR_W: Record<string, Record<string, number>> = { G: PERIMETER, W: PERIMETER, B: BIG };
 // Before the 2026-11-01 measurement (with FEEL_W_V6 and OVR_ADJ_V7), for the save migration (Game.load iqV 7):
 export const OVR_W_V6: Record<string, Record<string, number>> = {
   G: {
@@ -820,7 +868,7 @@ export const OVR_ADJ_V4: Record<string, number> = { G: 1.6, W: 1.64, B: 4.38 };
 export const OVR_ADJ_V5: Record<string, number> = { G: -2.2, W: 1.58, B: 3.49 }; // before Feel joined the overall (2026-10-17)
 export const OVR_ADJ_V6: Record<string, number> = { G: -1.49, W: 1.92, B: 3.5 }; // before shot creation (2026-10-23)
 const OVR_ADJ_V8: Record<string, number> = { G: 1.38, W: 1.92, B: 2.7 };
-export const OVR_ADJ: Record<string, number> = { G: 1.0, W: 1.0, B: 3.5 }; // 2026-12-28: re-centred so each group's average overall stays
+export const OVR_ADJ: Record<string, number> = { G: 0.98, W: 0.98, B: 3.6 }; // 2026-12-28: each group of real players keeps its average overall
 export const OVR_ADJ_V7: Record<string, number> = { G: 1.03, W: 1.87, B: 2.18 }; // before 2026-11-01
 // Feel (intangibles: vision and anticipation) counts too (2026-10-17): it improves shots, turnovers, assists and
 // steals in games. Measured like OVR_W (the same 120,000-game regression with Feel added: +10 Feel is worth about
@@ -828,11 +876,12 @@ export const OVR_ADJ_V7: Record<string, number> = { G: 1.03, W: 1.87, B: 2.18 };
 // (each group's OVR_W adds up to 100): 7.4% of a guard's overall, 9.0% of a wing's, 7.3% of a big's. A player
 // without intangibles yet reads as 50.
 const FEEL_W_V7: Record<string, number> = { G: 6, W: 6, B: 6 };
-export const FEEL_W: Record<string, number> = { G: 6.8, W: 6.8, B: 6.2 };
+export const FEEL_W: Record<string, number> = { G: 6.52, W: 6.52, B: 6.03 };
 export const FEEL_W_V6: Record<string, number> = { G: 6.5, W: 7, B: 8 }; // before 2026-11-01
 // How far each reading is stretched from 50 (2026-12-28). Three defense ratings that aren't always high or low together spread
-// players less than one that stood for all of it: with the stretch there are as many stars and as many reserves as before.
-export const OVR_K: Record<string, number> = { G: 1.012, W: 1.012, B: 1.041 };
+// players less than one that stood for all of it, most of all bigs. With the stretch a point of overall is worth the same in games
+// as before (whole players: 1.00 to 1.01 on the perimeter, 1.06 to 1.09 for bigs), and there are as many superstars.
+export const OVR_K: Record<string, number> = { G: 1.02, W: 1.02, B: 1.09 };
 export const FEEL_W_V5: Record<string, number> = { G: 8, W: 9.8, B: 7.8 };
 // AI uses the calibrated level between displayed whole-number ratings.
 export function decisionOverall(p: any): number {
