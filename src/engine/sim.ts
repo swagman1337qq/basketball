@@ -20,6 +20,8 @@ import {
   OFFENSIVE_WORKLOAD,
   type OffensiveWorkload,
 } from './offensiveWorkload';
+import { ape, interiorD, interiorEdge, perimD, perimEdge } from './defense';
+export { interiorD, perimD };
 import {
   DEFENSIVE_WORKLOAD,
   defensiveCredit,
@@ -32,7 +34,9 @@ import {
   closeContestExposure,
   closeDefenseAdjustment,
   rimDenial,
+  rimKept,
   rimOpening,
+  usualOpening,
   RIM_FOCUS,
   rimFocus,
   DUNK_CONTACT,
@@ -197,7 +201,8 @@ const ZONE_AST: Record<Zone, number> = { rim: 0.94, mid: 0.68, c3: 2.2, atb: 2.1
 // the turnover rate: a 1/k change in the exponent per rating point (2025-26 team TOV% spread).
 // 2026-10-17: handle 200 → 240, press 85 → 110: team TOV% spread was wider than the NBA's (sd 0.011–0.014 vs about
 // 0.010) and turnovers drove too much of the gap between good and bad teams.
-const TOV_K = { handle: 240, press: 110, feelO: 400, feelD: 210, oiq: 350, hands: 90 }; // hands 90 (2026-11-06, was 130): quick hands force enough turnovers that steals help win
+// 2026-12-28: press 110 → 75. NBA perimeter defenders force turnovers, and that now shows in Perimeter Defense.
+const TOV_K = { handle: 240, press: 75, feelO: 400, feelD: 210, oiq: 350, hands: 90 }; // hands 90 (2026-11-06, was 130): quick hands force enough turnovers that steals help win
 const RATE = {
   tov: 0.118,
   stealShare: 0.573,
@@ -372,20 +377,13 @@ export function foulDrawWeight(p: { r: any; tend?: Tend }, use: number): number 
   const r = p.r;
   return Math.max(0, use) * (60 + 0.55 * r.stre + 0.25 * (r.acc ?? r.spd) + 0.2 * r.drb + 0.2 * r.ins) * (p.tend?.draw ?? 1);
 }
-// `ape` is wingspan minus height in inches (the league averages about +4): long arms help
-// contests, blocks, rebounds and steals; short arms hurt them.
-const ape = (r: any) => (r.ape ?? 4) - 4;
-// Defensive IQ is positioning: staying in front, rotating on time, helping and recovering, reading
-// the play. It drives team defense (how hard every shot is) and defensive three seconds. It doesn't make him foul less: NBA
-// players who defend well foul as often as the others (foulWeight).
-// Blocks and Steals are separate skills: they decide who gets the blocks and steals. A defender whose
-// shot-blocking or steals run well ahead of his Defensive IQ gambles: he racks up the numbers but
-// leaves his spot, so the shots he doesn't get to are easier (the Hassan Whiteside effect).
-export const perimD = (r: any) => (r.pdef ?? r.diq) * 0.5 + r.spd * 0.125 + (r.acc ?? r.spd) * 0.125 + r.hgt * 0.25 + ape(r) * 0.8; // size and length contest shots on the perimeter too
-// Strength (2026-11-08): holding position in the post and on a drive's contact. Before this it counted for nothing in
-// games anywhere (+10 for a group's rotation: −0.06 to +0.02 net per 100).
-export const interiorD = (r: any) =>
-  r.hgt * 0.35 + (r.idef ?? r.diq) * 0.3 + (r.blk ?? r.hgt) * 0.15 + r.jmp * 0.1 + (r.stre ?? 50) * 0.1 + ape(r) * 1.5;
+// How much a lineup's defense changes the make chance of a shot, per point over the league: the shooter's man and the rest on a
+// jumper (out), and all five's Defensive IQ (iq). Little of it on threes: NBA defenders hardly differ in the three-point
+// percentage against them (it doesn't repeat from season to season), and much more near the basket.
+// How the look at the rim depends on his own creation against his man, and on the help inside (finishing.ts rimOpening).
+const CREATE = { own: 0.6, help: 0.65 };
+export const DEF_OUT = { mid: 0.0006, three: 0.0002 },
+  DEF_IQ = { close: 0.0015, mid: 0.0003 };
 // Piling up blocks takes everything at once: timing and leap (Blocks), height and length, the lift
 // to get up, the lateral quickness to rotate over in time, and the positioning (Defensive IQ) to be
 // there. A weighted geometric mean, so a weakness anywhere drags it down: a long, bouncy shot-blocker
@@ -575,6 +573,14 @@ export interface Norms {
   draw?: number; // usage-weighted contact/foul-drawing intensity, for team shooting-foul frequency
   perimD: number;
   interiorD: number;
+  // 2026-12-28: minutes-weighted league means of the two ratings, and what a shooter usually meets on the floor: by his
+  // position, his man's outside defense (out) and how much Perimeter Defense moves it from what Defensive IQ would have said
+  // (off); the inside defense of the two tallest; the Defensive IQ of the five (over diq).
+  pdef?: number;
+  idef?: number;
+  guard?: Record<string, { out: number; off: number }>;
+  inside?: number;
+  help?: number;
   reb: number;
   pss: number;
   handle: number;
@@ -1072,6 +1078,9 @@ interface DefensiveExecution extends DefensiveWorkload {
   interior0: number;
   interiorEdge: number;
   interior: number;
+  post0: number;
+  postEdge: number;
+  post: number;
   position0: number;
   positionEdge: number;
   position: number;
@@ -1186,6 +1195,7 @@ export class GameSim {
   private defensiveExecution(p: SimPlayer): DefensiveExecution {
     const r = p.r,
       n = this.norms,
+      idef = r.idef ?? r.diq,
       perimeter = perimD(r),
       interior = interiorD(r),
       contest = blockSkill(r),
@@ -1198,11 +1208,14 @@ export class GameSim {
       capacity: cl(1 - (r.endu - 60) / 100, 0.65, 1.15),
       loss: 0,
       perim0: perimeter,
-      perimEdge: 4 + Math.max(0, r.diq * 0.5 + r.spd * 0.125 + (r.acc ?? r.spd) * 0.125 - ((n.diq ?? 52) * 0.5 + (n.quick ?? 55) * 0.25)),
+      perimEdge: perimEdge(r, n),
       perim: perimeter,
       interior0: interior,
-      interiorEdge: 4 + Math.max(0, (r.diq - (n.diq ?? 52)) * 0.3 + ((r.blk ?? r.hgt) - (n.blk ?? 58)) * 0.15),
+      interiorEdge: interiorEdge(r, n),
       interior,
+      post0: idef,
+      postEdge: 4 + Math.max(0, idef - (n.idef ?? n.diq ?? 52)),
+      post: idef,
       position0: r.diq,
       positionEdge: 4 + Math.max(0, r.diq - (n.diq ?? 52)),
       position: r.diq,
@@ -1225,6 +1238,7 @@ export class GameSim {
     d.loss = loss;
     d.perim = d.perim0 - loss * d.perimEdge;
     d.interior = d.interior0 - loss * d.interiorEdge;
+    d.post = d.post0 - loss * d.postEdge;
     d.position = d.position0 - loss * d.positionEdge;
     d.contest = d.contest0 - loss * d.contestEdge;
     d.poa = d.poa0 * (1 - loss);
@@ -1983,7 +1997,7 @@ export class GameSim {
               onO,
               p =>
                 (shootingFoul ? foulDrawWeight(p, use(p)) : use(p)) *
-                Math.exp((pressD - C(manOf(p)).defense.perim) / HUNT_K) *
+                Math.exp((pressD - C(manOf(p)).defense.perim + (n.guard?.[p.grp ?? 'W']?.off ?? 0)) / HUNT_K) *
                 (eg.need3 ? Math.exp((p.r.tp - 50) / 14) : 1),
             ); // needing a three, it goes to a shooter
       const prof0 = this.profile(sh, tO, fx, fb),
@@ -2039,7 +2053,11 @@ export class GameSim {
       // expected scoring: a dangerous finisher cannot keep getting role-player space.
       const rimAttention = Math.max(shS, (shUse * C(sh).scoringThreat) / totalThreat);
       const ownCreation = 0.45 * sh.r.drb + 0.35 * (sh.r.acc ?? sh.r.spd) + 0.2 * sh.r.oiq;
-      const marker = manOf(sh);
+      const marker = manOf(sh),
+        usualMan = n.guard?.[sh.grp ?? 'W'],
+        // His man on the ball. Big men's Perimeter Defense is usually lower than their Defensive IQ and guards' about the same:
+        // what's usual at the position is taken out, so each position creates against its own defenders as it did before.
+        onBall = C(marker).defense.perim - (usualMan?.off ?? 0);
       const spacing = avg(teammates, p => p.r.tp) - 55;
       const action: ShotAction = putback
         ? 'putback'
@@ -2062,10 +2080,10 @@ export class GameSim {
       const creation = assistedAction
         ? 0.75 * vision + 0.25 * (sh.r.acc - 55)
         : action === 'post'
-          ? 0.45 * (sh.r.ins - C(marker).defense.position) + 0.35 * (sh.r.stre - marker.r.stre) + 0.2 * vision
-          : 0.6 * (ownCreation - C(marker).defense.perim) + 0.4 * vision;
+          ? 0.45 * (sh.r.ins - C(marker).defense.post) + 0.35 * (sh.r.stre - marker.r.stre) + 0.2 * vision
+          : CREATE.own * (ownCreation - onBall) + 0.4 * vision;
       const helper = bigs.find(p => p !== marker);
-      const helpPressure = 0.65 * (intD - n.interiorD) - 150 * (fx?.pct.rim ?? 0);
+      const helpPressure = CREATE.help * (intD - n.interiorD) - 150 * (fx?.pct.rim ?? 0);
       const rotation = helper
         ? cl(0.53 + 0.011 * helpPressure - 0.012 * spacing + 0.42 * Math.max(0, rimShare - 0.32) - (fb ? 0.3 : 0), 0.07, 0.93)
         : 0;
@@ -2081,11 +2099,26 @@ export class GameSim {
         putback,
       );
       if (!putback && !fb && egZ !== 'three') {
-        const denied = zw.rim * rimDenial(opening, rimAttention, rimShare) * (assistedAction ? RIM_RUN.deny : 1); // a denied roll or cut: the pass mostly doesn't come
+        // How this defense compares with what he usually meets: his man on the outside, the two tallest inside.
+        const front = C(marker).defense.perim - (usualMan?.out ?? n.perimD),
+          inside = intD - (n.inside ?? n.interiorD),
+          creates = action === 'drive' || action === 'perimeter',
+          look = usualOpening(opening, creates ? CREATE.own * front : 0, CREATE.help * inside);
+        const denied = zw.rim * rimDenial(look, rimAttention, rimShare) * (assistedAction ? RIM_RUN.deny : 1); // a denied roll or cut: the pass mostly doesn't come
         zw.rim -= denied;
         const kickOut = (0.35 * (zw.atb + zw.c3)) / Math.max(1e-6, zw.atb + zw.c3 + zw.mid);
         zw.mid += denied * (1 - kickOut);
         zw.atb += denied * kickOut;
+        // What this defense takes away at the rim (finishing.ts RIM_GUARD).
+        const others = zw.mid + zw.c3 + zw.atb;
+        if (others > 1e-6) {
+          const away = zw.rim * (1 - rimKept(sh.grp !== 'B' || action === 'drive' ? front : 0, inside, diqD - (n.help ?? 0))),
+            more = 1 + away / others;
+          zw.rim -= away;
+          zw.mid *= more;
+          zw.c3 *= more;
+          zw.atb *= more;
+        }
       }
       if (!putback) {
         // Reserve transition/contact exposure and each player's share of team putbacks, rather than
@@ -2128,9 +2161,9 @@ export class GameSim {
           : help === 'at-rim' || closeRead > opening + 0.24
             ? 'contested'
             : 'pressured'
-        : rush > 0 || C(marker).defense.perim - ownCreation > 12
+        : rush > 0 || onBall - ownCreation > 12
           ? 'contested'
-          : C(marker).defense.perim < ownCreation - 8
+          : onBall < ownCreation - 8
             ? 'open'
             : 'pressured';
       const mix = close
@@ -2164,7 +2197,7 @@ export class GameSim {
             ? CRE_LABEL[cre] + (z === 'mid' ? (cre === 'fade' ? '' : ' jumper') : z === 'c3' ? ' corner three' : ' three')
             : LABEL[z];
       const rimPro = onD.reduce((a, p) => Math.max(a, C(p).defense.rim), 0);
-      // Rotations (the whole lineup's Defensive IQ) make every shot harder; gamblers leave easier ones.
+      // Rotations (the whole lineup's Defensive IQ) make shots harder, above all near the basket; gamblers leave easier ones.
       const small = z === 'rim' ? cl(1 + (55 - sh.r.hgt) / 100, 0.75, 1.3) : 1; // good rim protection bothers a small finisher more than a big one, who shoots over it
       const blkTop = close
         ? (() => {
@@ -2188,10 +2221,11 @@ export class GameSim {
             : 0;
       const interiorContest =
         small * (0.0021 * (intM - n.interiorD) + 0.007 * rimPro + BLK_RIM * (blkTop - (n.blkL ?? n.blk ?? 58))) + stay - GAMBLE.rim * gamB;
-      const perimeterContest = z === 'mid' ? 0.001 * (pD - n.perimD) - GAMBLE.mid * gamS : 0.0008 * (pD - n.perimD) - GAMBLE.three * gamS;
+      const perimeterContest =
+        z === 'mid' ? DEF_OUT.mid * (pD - n.perimD) - GAMBLE.mid * gamS : DEF_OUT.three * (pD - n.perimD) - GAMBLE.three * gamS;
       const contestExposure = close ? closeContestExposure(contest, paint) : 1;
       const closeDef = close ? closeDefenseAdjustment(interiorWeight * interiorContest, contest, paint) : 0;
-      const defAdj = closeDef + (1 - interiorWeight) * perimeterContest + 0.0008 * diqD;
+      const defAdj = closeDef + (1 - interiorWeight) * perimeterContest + (close ? DEF_IQ.close : z === 'mid' ? DEF_IQ.mid : 0) * diqD;
       // Tactics: the scheme's effect on this shot, the player's own adjustment (a box-and-one chaser,
       // an isolation star), and a cost for shots forced beyond his natural mix; a run-out is easier.
       const natural = C(sh).prof[z],

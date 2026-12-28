@@ -4,6 +4,8 @@
 import { effTend } from './tendencies';
 import { computeFinishNorms } from './finishing';
 import { leanNorms } from './tactics';
+import { inchesOf } from './ratings';
+import { interiorD, interiorEdge, perimD, perimEdge, USUAL_LOSS } from './defense';
 import {
   BASE,
   blockSkill,
@@ -22,8 +24,6 @@ import {
   foulDrawWeight,
   gambleB,
   gambleS,
-  interiorD,
-  perimD,
   stealSkill,
   rebSkill,
   shotProfile,
@@ -51,6 +51,51 @@ const wmean = (xs: { v: number; w: number }[]) => {
   });
   return b ? a / b : 0;
 };
+
+// What a shooter usually meets on the floor (2026-12-28), for the rule that takes shots at the rim away (finishing.ts
+// RIM_GUARD): the same fives as below (about two thirds of a game with the five who play most, a third with the 4th–8th), both
+// sides lined up by height as the engine matches them, arm length counted, a usual night's work on offense taken off. On the
+// floor a league defends a little worse than its rotations on paper, because foul trouble, rest and decided games give the
+// bench more minutes (`BENCH`, measured in three leagues): with it the average shooter loses and gains nothing.
+const BENCH = { out: 1.2, inside: 0.2, help: 2.2 };
+function whatShootersMeet(E: { p: any; min: number; tid: number; use: number }[], n: Norms): Pick<Norms, 'guard' | 'inside' | 'help'> {
+  const fives: { L: typeof E; w: number }[] = [],
+    byTeam = new Map<number, typeof E>();
+  E.forEach(e => byTeam.set(e.tid, [...(byTeam.get(e.tid) || []), e]));
+  byTeam.forEach(list => {
+    const rot = list.slice().sort((a, b) => b.min - a.min);
+    if (rot.length < 5) return;
+    fives.push({ L: rot.slice(0, 5), w: 0.65 });
+    if (rot.length >= 8) fives.push({ L: rot.slice(3, 8), w: 0.35 });
+  });
+  if (!fives.length) return {};
+  const arms = (p: any) => (p.wing ? { ...p.r, ape: p.wing - inchesOf(p.hgt) } : p.r);
+  const at = [0, 1, 2, 3, 4].map(() => ({ out: 0, off: 0, w: 0 })),
+    who: Record<string, number[]> = {};
+  let inside = 0,
+    help = 0,
+    W = 0;
+  fives.forEach(({ L, w }) => {
+    const five = L.slice().sort((a, b) => a.p.r.hgt - b.p.r.hgt);
+    five.forEach((e, i) => {
+      const r = arms(e.p);
+      at[i].out += w * (perimD(r) - USUAL_LOSS * perimEdge(r, n));
+      at[i].off += w * (perimD(r) - perimD({ ...r, pdef: r.diq }));
+      at[i].w += w;
+      (who[e.p.grp] ||= [0, 0, 0, 0, 0])[i] += w * e.use;
+      help += (w * (r.diq - USUAL_LOSS * (4 + Math.max(0, r.diq - n.diq!)))) / 5;
+      if (i > 2) inside += (w * (interiorD(r) - USUAL_LOSS * interiorEdge(r, n))) / 2;
+    });
+    W += w;
+  });
+  const guard: NonNullable<Norms['guard']> = {};
+  for (const g of Object.keys(who)) {
+    const t = who[g].reduce((a, x) => a + x, 0) || 1,
+      mean = (k: 'out' | 'off') => who[g].reduce((a, x, i) => a + (x * at[i][k]) / at[i].w, 0) / t;
+    guard[g] = { out: mean('out') - BENCH.out, off: mean('off') };
+  }
+  return { guard, inside: inside / W - BENCH.inside, help: help / W - n.diq! - BENCH.help };
+}
 
 export function computeNorms(entries: NormEntry[], season: number): Norms {
   const E = entries
@@ -81,6 +126,8 @@ export function computeNorms(entries: NormEntry[], season: number): Norms {
   );
   n.interiorD = wmean(bigs) || DEFAULT_NORMS.interiorD;
   n.diq = wmean(E.map(e => ({ v: e.p.r.diq, w: e.min })));
+  n.pdef = wmean(E.map(e => ({ v: e.p.r.pdef ?? e.p.r.diq, w: e.min })));
+  n.idef = wmean(E.map(e => ({ v: e.p.r.idef ?? e.p.r.diq, w: e.min })));
   n.oiq = wmean(E.map(e => ({ v: e.p.r.oiq, w: e.min })));
   n.stop = stopperAst(STOPPER.share) / stopperAst(wmean(E.map(e => ({ v: e.p.pers?.padder ? 1 : 0, w: e.min }))));
   n.stl = wmean(E.map(e => ({ v: stealSkill(e.p.r), w: e.min })));
@@ -153,6 +200,7 @@ export function computeNorms(entries: NormEntry[], season: number): Norms {
   });
   n.passQ = wmean(setters) || undefined;
   n.blkL = wmean(blkL) || undefined;
+  Object.assign(n, whatShootersMeet(E, n));
 
   // Shot volume = minutes × usage; iterate so the skill means and the share correction agree.
   const vol = (e: (typeof E)[number]) => e.min * e.use;

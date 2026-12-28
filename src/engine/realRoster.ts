@@ -10,6 +10,7 @@ import { apronSalary, capRules, freshExceptions, nums } from './cba';
 import { initCeil, keepRoom, refreshPot, setTruePot, unsqueezeTop } from './potential';
 import { addNotice } from './preFA';
 import { hgtFromInches, ovrExact, syncOvr, teamRating } from './ratings';
+import { giveDefense } from './defense';
 import { foulWeight, passPull, turnoverWeight, usageRaw } from './sim';
 import { anchorCardStyle, cardDom, effTend, ensureTen, initTendencies, round100, tenScore, usageScoreFor } from './tendencies';
 import { SEAT } from '../data/realTeams';
@@ -78,7 +79,8 @@ export interface RealRoster {
 
 // Every player's ratings come from play-by-play, box scores (this season's first weeks included), age and injuries, never from
 // anyone's ranking or projection, on the scale of a league the game makes itself (2026-12-24: docs/REAL_ROSTER_FORMAT.md, Ratings).
-export const REAL_RATINGS = 'stre spd acc jmp endu ins dnk lay ft fg tp oiq diq blk stl drb pss reb box feel'.split(' ');
+// The last two, Perimeter and Interior Defense, may be left out: the game then works them out (defense.ts).
+export const REAL_RATINGS = 'stre spd acc jmp endu ins dnk lay ft fg tp oiq diq blk stl drb pss reb box feel pdef idef'.split(' ');
 const GRP: Record<string, string> = { PG: 'G', SG: 'G', G: 'G', GF: 'W', SF: 'W', F: 'W', PF: 'B', FC: 'B', C: 'B' };
 // A row of his career: season (the year it ended), team code, playoffs (0/1), position, then these totals. The last ten, his
 // made and attempted shots by zone (restricted area, paint, mid-range, corner and other threes), are there for regular seasons.
@@ -91,9 +93,7 @@ const pastRow = (a: (number | string)[], tidOf: Record<string, number>) => {
 };
 const realRatings = (h: RealPlayer) => {
   const r: Record<string, number> = { hgt: cl(hgtFromInches(h.hgt[0] * 12 + h.hgt[1]), 4, 99) };
-  REAL_RATINGS.forEach((k, i) => k !== 'feel' && (r[k] = h.r[i]));
-  r.pdef ??= r.diq;
-  r.idef ??= r.diq;
+  REAL_RATINGS.forEach((k, i) => k !== 'feel' && h.r[i] != null && (r[k] = h.r[i]));
   return { r, feel: h.r[REAL_RATINGS.indexOf('feel')] };
 };
 // The motive of a real player: nothing counts double for him (Game.moodOf), and no motive is made up for him.
@@ -376,6 +376,7 @@ export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<n
     const { r, feel } = realRatings(h);
     p.r = r;
     p.intg = { feel, poise: Math.round(cl(44 + 1.6 * (h.yos ?? 0), 44, 66)) }; // composure: only what experience gives him
+    if (r.pdef == null || r.idef == null) giveDefense(p);
     delete p.rx;
     p.stats = (h.past || []).map(a => pastRow(a, tidOf));
     if (h.photo) p.photo = h.photo;

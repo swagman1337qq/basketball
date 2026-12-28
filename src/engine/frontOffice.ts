@@ -10,6 +10,7 @@ import { runCombine } from './workouts';
 import { hasStaff, notify, staffBudget, staffCost } from './staff';
 import type { Game } from './Game';
 import { fmtMoney } from './capModel';
+import { defender } from './defense';
 import { apronRules, capState, nums, paySeason, rosterMin, seasonMax, stdIds, taxBill as cbaTax, teamSalary } from './cba';
 import { contractDecision, gmSalary } from './gmCareer';
 import { allLeague } from './honors';
@@ -1194,7 +1195,7 @@ export function incentiveOptions(g: Game, s: any, p: any, tid: number, salary: n
   out.push({ k: 'playoffs', label: 'Team makes the playoffs', amt: amt(0.05), likely: !!lastFin && !/Missed|play-in/.test(lastFin) });
   out.push({ k: 'wins', label: 'Team wins 50 games', target: 50, amt: amt(0.05), likely: s.teams[tid].w >= 50 && s.phase !== 'regular' });
   if (p.ovr >= 62) out.push({ k: 'allLeague', label: 'Named to an ' + allLeague(g.db) + ' team', amt: amt(0.1), likely: false });
-  if (p.r.diq >= 66) out.push({ k: 'allDef', label: 'Named to an All-Defensive team', amt: amt(0.07), likely: false });
+  if (defender(p.r) >= 64) out.push({ k: 'allDef', label: 'Named to an All-Defensive team', amt: amt(0.07), likely: false });
   const previousTeams = s.teams.map(t => ({ ...t, w: previous?.teams?.[t.tid]?.w ?? (previousYear === g.Y ? t.w : 0) }));
   out.forEach(x => {
     if (last || ['playoffs', 'wins', 'allLeague', 'allDef'].includes(x.k))

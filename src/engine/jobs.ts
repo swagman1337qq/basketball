@@ -58,14 +58,15 @@ export function playSize(r: any, hIn: number, wing: number): number {
 }
 // Bringing the ball up: the dribble first.
 export const ballSkill = (r: any) => (r.drb ?? 50) * 0.65 + (r.pss ?? 50) * 0.2 + (r.acc ?? r.spd ?? 50) * 0.075 + (r.spd ?? 50) * 0.075;
-// Holding the middle: size, the glass, blocks, strength and position.
+// Holding the middle: size, the glass, blocks, strength and position. Interior Defense is counted against what's usual at his
+// height (a 50 in height has about 4 less of it than of Defensive IQ, every point of height .76 more), so size counts once.
 export const insideSkill = (r: any, hIn: number, wing: number) =>
   (r.hgt ?? 50) * 0.3 +
   (r.reb ?? 50) * 0.13 +
   (r.box ?? r.reb ?? 50) * 0.07 +
   (r.blk ?? 50) * 0.2 +
   (r.stre ?? 50) * 0.15 +
-  (r.diq ?? 50) * 0.15 +
+  (r.idef != null ? r.idef + 4 - ((r.hgt ?? 50) - 50) * 0.76 : (r.diq ?? 50)) * 0.15 +
   (wing - hIn - 4);
 
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));

@@ -58,13 +58,19 @@ const DEFS: Def[] = [
   ['firststep', 'Blow-By', 'An explosive first step that beats defenders off the dribble', p => p.r.acc ?? null, 70],
   ['finisher', 'Crafty Finisher', 'Scoops, floaters and reverses: finishes around the rim without dunking', p => p.r.lay ?? null, 68],
   ['general', 'Floor General', 'Runs the offense and finds the open man', p => (p.r.pss + p.r.oiq) / 2, 64],
-  ['lockdown', 'Perimeter Lockdown', 'Smothers ball handlers and wings', p => (p.grp !== 'B' ? p.r.diq * 0.6 + p.r.spd * 0.4 : null), 62],
+  [
+    'lockdown',
+    'Perimeter Lockdown',
+    'Smothers ball handlers and wings',
+    p => (p.grp !== 'B' ? (p.r.pdef ?? p.r.diq) * 0.7 + (p.r.spd + (p.r.acc ?? p.r.spd)) * 0.15 : null),
+    60,
+  ],
   [
     'rim',
     'Rim Protector',
     'Walls off the paint and blocks shots',
-    p => (p.grp !== 'G' ? (p.r.blk ?? p.r.hgt) * 0.5 + p.r.diq * 0.3 + p.r.hgt * 0.2 : null),
-    62,
+    p => (p.grp !== 'G' ? ((p.r.blk ?? p.r.hgt) + (p.r.idef ?? p.r.diq)) * 0.4 + p.r.hgt * 0.2 : null),
+    63,
   ],
   ['swat', 'Shot Swatter', 'Sends shots into the stands', p => p.r.blk ?? null, 72],
   ['pickpocket', 'Pickpocket', 'Jumps passing lanes and strips ball handlers', p => p.r.stl ?? null, 68],
@@ -385,7 +391,7 @@ const PERIMETER: Record<string, number> = { ...PERIMETER_V10, diq: 5.9, pdef: 4.
 export const OVR_W: Record<string, Record<string, number>> = {
   G: PERIMETER,
   W: PERIMETER,
-  B: { ...BIG_V10, diq: 8, pdef: 5.5, idef: 6.4 },
+  B: { ...BIG_V10, diq: 11.1, pdef: 5.5, idef: 7.9 },
 };
 // Before the 2026-11-01 measurement (with FEEL_W_V6 and OVR_ADJ_V7), for the save migration (Game.load iqV 7):
 export const OVR_W_V6: Record<string, Record<string, number>> = {
@@ -814,7 +820,7 @@ export const OVR_ADJ_V4: Record<string, number> = { G: 1.6, W: 1.64, B: 4.38 };
 export const OVR_ADJ_V5: Record<string, number> = { G: -2.2, W: 1.58, B: 3.49 }; // before Feel joined the overall (2026-10-17)
 export const OVR_ADJ_V6: Record<string, number> = { G: -1.49, W: 1.92, B: 3.5 }; // before shot creation (2026-10-23)
 const OVR_ADJ_V8: Record<string, number> = { G: 1.38, W: 1.92, B: 2.7 };
-export const OVR_ADJ: Record<string, number> = { G: 1.24, W: 1.24, B: 3.78 }; // 2026-12-03: re-centred so each group's average overall stays
+export const OVR_ADJ: Record<string, number> = { G: 1.0, W: 1.0, B: 3.5 }; // 2026-12-28: re-centred so each group's average overall stays
 export const OVR_ADJ_V7: Record<string, number> = { G: 1.03, W: 1.87, B: 2.18 }; // before 2026-11-01
 // Feel (intangibles: vision and anticipation) counts too (2026-10-17): it improves shots, turnovers, assists and
 // steals in games. Measured like OVR_W (the same 120,000-game regression with Feel added: +10 Feel is worth about
@@ -826,7 +832,7 @@ export const FEEL_W: Record<string, number> = { G: 6.8, W: 6.8, B: 6.2 };
 export const FEEL_W_V6: Record<string, number> = { G: 6.5, W: 7, B: 8 }; // before 2026-11-01
 // How far each reading is stretched from 50 (2026-12-28). Three defense ratings that aren't always high or low together spread
 // players less than one that stood for all of it: with the stretch there are as many stars and as many reserves as before.
-export const OVR_K: Record<string, number> = { G: 1, W: 1, B: 1 };
+export const OVR_K: Record<string, number> = { G: 1.012, W: 1.012, B: 1.041 };
 export const FEEL_W_V5: Record<string, number> = { G: 8, W: 9.8, B: 7.8 };
 // AI uses the calibrated level between displayed whole-number ratings.
 export function decisionOverall(p: any): number {
@@ -884,7 +890,7 @@ function lostHere(p: any, L: number, side: number, over?: Record<string, number>
 }
 // His skills alone, before what a wrong position costs him.
 export function skillOverall(p: any): { L: number; side: number } {
-  const w = (now ??= NOW()),
+  const w = weightsFor(p),
     side = groupReading(p, 'W', w);
   return { L: blended(side, groupReading(p, 'B', w), OVR_BLEND), side };
 }
@@ -948,10 +954,12 @@ export type OvrWeights = {
 };
 const NOW = (): OvrWeights => ({ W: OVR_W, F: FEEL_W, A: OVR_ADJ, D: 1, L: WNG_W, S: OVR_BLEND, J: 1, K: OVR_K });
 let now: OvrWeights | null = null;
-export const ovrExact = (p: any) => weightedOverall(p, (now ??= NOW()));
+// Without Perimeter and Interior Defense he is read by the formula they weren't in (BEFORE_DEFENSE).
+const weightsFor = (p: any): OvrWeights => (p.r && p.r.pdef == null ? BEFORE_DEFENSE : (now ??= NOW()));
+export const ovrExact = (p: any) => weightedOverall(p, weightsFor(p));
 export const ovrExactV7 = (p: any) => weightedOverall(p, { W: OVR_W_V7, F: FEEL_W_V7, A: OVR_ADJ_V8 });
 // His overall with some ratings replaced (his ceilings: potential.ts).
-export const overallAt = (p: any, over: Record<string, number>) => weightedOverall(p, (now ??= NOW()), over);
+export const overallAt = (p: any, over: Record<string, number>) => weightedOverall(p, weightsFor(p), over);
 export const ovrWeights = (): OvrWeights => JSON.parse(JSON.stringify(NOW()));
 // The formula before Perimeter and Interior Defense (2026-12-24 to 2026-12-28), when Defensive IQ stood for all of a player's
 // defense. Whoever comes without the two ratings (an older save, an exported card, the twenty ratings a new player is made of)
@@ -973,13 +981,15 @@ export const overallWith = (p: any, w: OvrWeights) => weightedOverall(p, w);
 // What a point of each rating adds to his overall: the perimeter and the big weights mixed the way his own overall mixes
 // them, the stretch (OVR_K) included. They add up to about 1 with Feel (`feel`).
 export function ownWeights(p: any): { W: Record<string, number>; feel: number; big: number } {
-  const w = (now ??= NOW()),
+  const w = weightsFor(p),
+    S = w.W.W,
+    B = w.W.B,
     big = 1 / (1 + Math.exp((groupReading(p, 'W', w) - groupReading(p, 'B', w)) / OVR_BLEND)),
-    sum = (g: string) => (Object.values(OVR_W[g]).reduce((a, x) => a + x, 0) + FEEL_W[g]) / OVR_K[g],
+    sum = (g: string) => (Object.values(w.W[g]).reduce((a, x) => a + x, 0) + w.F[g]) / (w.K?.[g] ?? 1),
     ts = sum('W'),
     tb = sum('B'),
     mix = (side: number, b: number) => ((1 - big) * side) / ts + (big * b) / tb;
-  return { W: Object.fromEntries(Object.keys(OVR_W.W).map(k => [k, mix(OVR_W.W[k], OVR_W.B[k])])), feel: mix(FEEL_W.W, FEEL_W.B), big };
+  return { W: Object.fromEntries(Object.keys(S).map(k => [k, mix(S[k], B[k])])), feel: mix(w.F.W, w.F.B), big };
 }
 export const ownShare = (p: any, k: string) => ownWeights(p).W[k] ?? 0;
 // Recompute the overall from the ratings (after any rating change). movePot: the ceiling moves by the

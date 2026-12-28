@@ -191,10 +191,10 @@ export function roleDefs(): any[] {
   return [
     ['Primary creator', 'Runs the offense off the dribble', 2, 3, v => v('drb') >= 62 && v('pss') >= 60],
     ['Floor spacer', 'A real threat from three', 4, 6, v => v('tp') >= 60],
-    ['3-and-D wing', 'Hits open threes and guards wings', 3, 4, (v, p) => (p.grp === 'W' || (p.grp === 'G' && v('hgt') >= 45)) && v('tp') >= 54 && v('diq') >= 54],
-    ['Point-of-attack defender', 'Pressures the ball handler', 2, 3, (v, p) => p.grp !== 'B' && v('diq') >= 58 && v('spd') >= 60],
+    ['3-and-D wing', 'Hits open threes and guards wings', 3, 4, (v, p) => (p.grp === 'W' || (p.grp === 'G' && v('hgt') >= 45)) && v('tp') >= 54 && v('pdef') >= 50],
+    ['Point-of-attack defender', 'Pressures the ball handler', 2, 3, (v, p) => p.grp !== 'B' && v('pdef') >= 56 && v('spd') >= 60],
     ['Slasher', 'Gets downhill and finishes', 2, 3, v => (v('spd') + v('jmp') + v('dnk')) / 3 >= 60],
-    ['Rim protector', 'Anchors the paint on defense', 2, 3, (v, p) => p.grp === 'B' && v('hgt') >= 62 && v('diq') >= 52],
+    ['Rim protector', 'Anchors the paint on defense', 2, 3, (v, p) => p.grp === 'B' && v('hgt') >= 62 && v('idef') >= 58],
     ['Stretch big', 'A big who pulls centers out of the paint', 1, 2, (v, p) => p.grp === 'B' && v('tp') >= 48],
     ['Rebounder', 'Controls the glass', 2, 4, v => v('reb') >= 62],
     ['Connector', 'Makes the simple play at both ends', 2, 4, v => v('pss') >= 52 && v('oiq') >= 55 && v('diq') >= 50]
@@ -204,13 +204,15 @@ export function roleDefs(): any[] {
 // How strongly each role's game effect applies (2026-10-17): 0 five points below its threshold, 0.5 at it, 1 five
 // above, so one rating point never switches a 30–60% effect on or off. The margin is the weakest requirement's
 // distance from its threshold; group and size requirements stay strict. The role labels (roleDefs) are unchanged.
+// 2026-12-28: wings and stoppers by Perimeter Defense, rim protectors by Interior Defense (until then all three by Defensive
+// IQ: 54, 58, 52); the bars let as many players in as before.
 const ROLE_MARGIN: Record<string, (v: (k: string) => number, p: any) => number> = {
   'Primary creator': v => Math.min(v('drb') - 62, v('pss') - 60),
   'Floor spacer': v => v('tp') - 60,
-  '3-and-D wing': (v, p) => (p.grp === 'W' || (p.grp === 'G' && v('hgt') >= 45)) ? Math.min(v('tp') - 54, v('diq') - 54) : -99,
-  'Point-of-attack defender': (v, p) => p.grp !== 'B' ? Math.min(v('diq') - 58, v('spd') - 60) : -99,
+  '3-and-D wing': (v, p) => (p.grp === 'W' || (p.grp === 'G' && v('hgt') >= 45)) ? Math.min(v('tp') - 54, v('pdef') - 50) : -99,
+  'Point-of-attack defender': (v, p) => p.grp !== 'B' ? Math.min(v('pdef') - 56, v('spd') - 60) : -99,
   'Slasher': v => (v('spd') + v('jmp') + v('dnk')) / 3 - 60,
-  'Rim protector': (v, p) => p.grp === 'B' ? Math.min(v('hgt') - 62, v('diq') - 52) : -99,
+  'Rim protector': (v, p) => p.grp === 'B' ? Math.min(v('hgt') - 62, v('idef') - 58) : -99,
   'Stretch big': (v, p) => p.grp === 'B' ? v('tp') - 48 : -99,
   'Rebounder': v => v('reb') - 62,
   'Connector': v => Math.min(v('pss') - 52, v('oiq') - 55, v('diq') - 50),

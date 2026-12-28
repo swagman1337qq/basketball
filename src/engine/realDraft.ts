@@ -4,6 +4,7 @@
 // numbers, nobody's ranking) and a little luck: every league has its own board, steals and busts. 2028 on are made up.
 import type { Game } from './Game';
 import { hgtFromInches, syncOvr } from './ratings';
+import { giveDefense } from './defense';
 import { refreshPot } from './potential';
 import { draftValue } from './rosterAI';
 import { ensureTen, initTendencies } from './tendencies';
@@ -76,10 +77,9 @@ function become(g: Game, p: any, h: RealProspect) {
   p.pth = { k: lg === 'NCAA' ? 'col' : 'club', youth: from, to: { ...from } }; // an 18-year-old freshman plays for his college too
   p.from = { ...from };
   p.r = { hgt: g.cl(hgtFromInches(h.hgt[0] * 12 + h.hgt[1]), 4, 99) };
-  REAL_RATINGS.forEach((k, i) => k !== 'feel' && (p.r[k] = h.r[i]));
-  p.r.pdef ??= p.r.diq;
-  p.r.idef ??= p.r.diq;
+  REAL_RATINGS.forEach((k, i) => k !== 'feel' && h.r[i] != null && (p.r[k] = h.r[i]));
   p.intg = { feel: h.r[REAL_RATINGS.indexOf('feel')], poise: g.cl(25 + h.age, 44, 48) }; // composure: only what his age gives him
+  if (p.r.pdef == null || p.r.idef == null) giveDefense(p);
   // His college seasons as they were. This one is his averages so far, kept up over a full season (as many games as he has
   // been playing of his team's); a prospect abroad gets the game's own numbers for it (amateurStats.ts classStats).
   const rows = [...(h.past || [])];

@@ -6,7 +6,7 @@ import { Game } from '../src/engine/Game';
 import { rotationPlan, type RotMan } from '../src/engine/rotation';
 import { roleTrust } from '../src/engine/rosterAI';
 import { lineupAdvice } from '../src/engine/assistants';
-import { POS_GROUP, ovrExact, ownWeights, setOverall } from '../src/engine/ratings';
+import { OVR_K, POS_GROUP, ovrExact, ownWeights, setOverall } from '../src/engine/ratings';
 import { newLeague } from './lib/headless.mts';
 
 const ROT = Game.ROTATION;
@@ -143,6 +143,7 @@ for (const p of Object.values(P).slice(0, 300) as any[]) {
   const o = ovrExact(p),
     w = ownWeights(p);
   for (const pos of ['PG', 'SF', 'PF', 'C']) assert.equal(ovrExact({ ...p, pos, grp: POS_GROUP[pos] }), o, p.name + ' as ' + pos);
-  assert.ok(Math.abs(Object.values(w.W).reduce((a, b) => a + b, 0) + w.feel - 1) < 1e-9 && Object.values(w.W).every(x => x > 0));
+  const all = (1 - w.big) * OVR_K.W + w.big * OVR_K.B; // the stretch of the overall (ratings.ts OVR_K)
+  assert.ok(Math.abs(Object.values(w.W).reduce((a, b) => a + b, 0) + w.feel - all) < 1e-9 && Object.values(w.W).every(x => x > 0));
 }
 console.log('Rotation plan: gaps, positions, last season’s role, Easy lineup and a label-free overall passed.');

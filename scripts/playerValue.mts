@@ -5,7 +5,7 @@ import { draftValue, rotationValue } from '../src/engine/rosterAI';
 import { newLeague } from './lib/headless.mts';
 
 for (const weights of Object.values(OVR_W)) {
-  assert.equal(Object.keys(weights).length, 20);
+  assert.equal(Object.keys(weights).length, 22);
   assert.ok(Math.abs(Object.values(weights).reduce((sum, w) => sum + w, 0) - 100) < 1e-8);
 }
 

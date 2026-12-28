@@ -9,6 +9,7 @@ import { regions } from '../data/world';
 import { isOverseas } from './overseas';
 import { intelF } from './scoutIntel';
 import { mulberry32 } from './rng';
+import { defender } from './defense';
 import { badgesOf, type Badge } from './ratings';
 import { yosOf } from './cba';
 import { ALL_STAR, BENCH, levelAt, levelOf, ROTATION, STARTER, HIGH_STARTER } from './levels';
@@ -238,7 +239,7 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
   const eye: [string, number][] = [
     ['Athleticism', g10((R.spd + R.jmp + R.endu) / 3 + 4)],
     ['Size', sizeG],
-    ['Defense', g10(R.diq * 0.6 + (grp === 'B' ? R.hgt : R.spd) * 0.4)],
+    ['Defense', g10(defender(R) * 0.6 + (grp === 'B' ? R.hgt : R.spd) * 0.4)],
     ['Strength', g10(R.stre)],
     ['Quickness', g10((R.spd + (R.acc ?? R.spd)) / 2)],
     ['Leadership', g10(R.oiq * 0.6 + (p.age - 18) * 2 + (p.pers?.alpha ? 8 : 0) + (p.pers?.pro ? 8 : 0))],

@@ -44,6 +44,7 @@ import {
   type Norms,
   type Tend,
 } from './sim';
+import { defender } from './defense';
 import { clearDunks, clearWant, dunkOpenness, naturalDunkShare, withBody } from './finishing';
 export { offAbility };
 
@@ -163,7 +164,7 @@ export const quirkOf = (p: any, k: TenKey) =>
 
 // Defense and rebounding, on the same scale as offAbility: the gap says scorer or specialist.
 export const defAbility = (r: any) =>
-  r.diq * 0.3 + ((r.blk ?? r.diq) + (r.stl ?? r.diq)) * 0.1 + r.reb * 0.2 + (r.box ?? r.reb) * 0.1 + r.stre * 0.1 + r.hgt * 0.1;
+  defender(r) * 0.3 + ((r.blk ?? r.diq) + (r.stl ?? r.diq)) * 0.1 + r.reb * 0.2 + (r.box ?? r.reb) * 0.1 + r.stre * 0.1 + r.hgt * 0.1;
 
 // His team context, when known: his place among its rotation as an offensive option (0 = first
 // option), and where the team is headed (Game.strategies). A bare number is the rank.

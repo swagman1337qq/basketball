@@ -1997,7 +1997,7 @@ export class Game {
       }
     });
     deriveDefense(p, () => Math.random() - 0.5);
-    giveDefense(p, true);
+    giveDefense(p);
     syncOvr(p);
   }
   // Jersey in the team's colors; free agents and prospects wear grey.

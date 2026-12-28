@@ -154,6 +154,7 @@ export function rimFocus(usage: number, rimShare: number): number {
   return limit * Math.tanh((steep * Math.max(0, usage - knee) * rimShare) / limit);
 }
 // A clear gather depends on creation, help defense and how predictable the attack is.
+const OPEN = { creation: 0.055, help: 0.045 };
 export function rimOpening(
   creation: number,
   help: number,
@@ -164,7 +165,24 @@ export function rimOpening(
   putback: boolean,
 ): number {
   const attention = Math.max(0, usage - 0.19) * 4 + Math.max(0, rimShare - 0.38) * 1.8 + RIM_FOCUS.open * rimFocus(usage, rimShare);
-  return sigmoid(0.1 + 0.055 * creation - 0.045 * help + 0.024 * spacing - attention + (transition ? 2 : putback ? 0.65 : 0));
+  return sigmoid(0.1 + OPEN.creation * creation - OPEN.help * help + 0.024 * spacing - attention + (transition ? 2 : putback ? 0.65 : 0));
+}
+
+// ── One rule for what a defense takes away at the rim (2026-12-28) ──
+// NBA defenders differ far more in how many shots at the rim they allow than in how often those go in (guards and wings
+// above all: the man who stays in front). A shot at the rim is taken away by the shooter's own man on the outside (a big man
+// shooting: only when he drives), the two tallest defenders inside and the Defensive IQ of all five, each measured against what
+// a shooter at his position usually meets (norms.ts guard, inside, help), and becomes one of the other shots he takes, in
+// proportion. A predictable attacker is still turned away more often (rimDenial), by the look he'd have against a usual
+// defense (usualOpening): this defense counts once. Before this only that look moved his shots: a guard's defense changed
+// other teams' rim tries .3 times as much as in the NBA.
+export const RIM_GUARD = { front: 0.015, inside: 0.005, help: 0.004, lo: 0.65, hi: 1.35 };
+export const rimKept = (front: number, inside: number, help: number) =>
+  clamp(Math.exp(-RIM_GUARD.front * front - RIM_GUARD.inside * inside - RIM_GUARD.help * help), RIM_GUARD.lo, RIM_GUARD.hi);
+// The opening with the creation this defender took away given back and the extra help removed.
+export function usualOpening(opening: number, creationLost: number, extraHelp: number): number {
+  const odds = opening * Math.exp(OPEN.creation * creationLost + OPEN.help * extraHelp);
+  return odds / (1 - opening + odds);
 }
 
 export function rimDenial(opening: number, usage: number, rimShare: number): number {

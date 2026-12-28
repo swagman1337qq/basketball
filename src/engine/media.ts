@@ -6,6 +6,7 @@
 // so after the season you can see who got it right). Every outlet's noise is seeded by season,
 // outlet and team/player, so the same inputs always give the same picks.
 import type { Game } from './Game';
+import { defender } from './defense';
 import { honorYears } from './honors';
 import { teamRating, wngRating } from './ratings';
 
@@ -143,7 +144,7 @@ export interface SeasonPreds {
 
 const scoring = (p: any) => (p.r.ins + p.r.dnk + (p.r.lay ?? p.r.dnk) + p.r.fg + p.r.tp + p.r.drb) / 6;
 const athletic = (p: any) => (p.r.spd + (p.r.acc ?? p.r.spd) + p.r.jmp) / 3;
-const defense = (p: any) => p.r.diq * 0.5 + ((p.r.hgt + p.r.jmp + p.r.spd) / 3) * 0.3 + wngRating(p) * 0.2;
+const defense = (p: any) => defender(p.r) * 0.5 + ((p.r.hgt + p.r.jmp + p.r.spd) / 3) * 0.3 + wngRating(p) * 0.2;
 const american = (pr: number) => {
   const p = Math.min(0.95, Math.max(0.002, pr));
   const v = p >= 0.5 ? (-100 * p) / (1 - p) : (100 * (1 - p)) / p;
@@ -262,13 +263,13 @@ function build(g: Game, s: any): SeasonPreds {
     const mvp = top(act, p => p.ovr + projW(p) * 0.12 + pscore(p, mvpB(p), o.k === 'fox' ? 2.5 : 1.3, 'mvp'));
     const dpB = (p: any) =>
       o.k === 'peen'
-        ? (p.r.diq - 50) * 0.03
+        ? (defender(p.r) - 50) * 0.03
         : o.k === 'donger'
           ? (athletic(p) - 50) * 0.06
           : o.k === 'bleacher'
             ? ((p.r.hgt + p.r.jmp) / 2 - 50) * 0.07
             : o.k === 'athleisure'
-              ? (p.r.diq - 50) * 0.1
+              ? (defender(p.r) - 50) * 0.1
               : o.k === 'illiterated'
                 ? p.age >= 28
                   ? 1.5

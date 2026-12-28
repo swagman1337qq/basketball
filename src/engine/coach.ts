@@ -13,6 +13,8 @@
 //     the star plays), the staff looks at the box score every six minutes (a team hot from three gets
 //     run off the line, one living at the rim meets a drop big), and the score late in the game decides
 //     the pace, the press and the glass.
+// Switching takes big men who can guard out on the floor and aren't missed at the rim (2026-12-28, SWITCH_BAR): without them
+// the staff runs shooters off the line with a 3-2 zone, or stays in its own defense.
 // The head coach's quality (the Coaching budget) decides how often the staff makes those reads: a great
 // staff makes nearly all of them, a poor one misses about half.
 import { mulberry32 } from './rng';
@@ -21,6 +23,8 @@ import {
   fitsOf,
   LEANS,
   offenseWorth,
+  outsideOf,
+  switchCost,
   TAC_DEFAULT,
   type LeanNorms,
   type LineupStyle,
@@ -36,9 +40,9 @@ const PACES = ['Very slow', 'Slow', 'Normal', 'Fast', 'Very fast'];
 const TYPICAL: Record<'def' | 'reb' | 'focus', Record<string, number>> = {
   def: {
     Man: 0,
-    Switch: 0.14,
+    Switch: 0.12,
     Drop: 0.19,
-    Hedge: -0.03,
+    Hedge: 0.02,
     Ice: 0.01,
     Aggressive: -0.04,
     'Pack line': 0.12,
@@ -55,6 +59,9 @@ const TYPICAL: Record<'def' | 'reb' | 'focus', Record<string, number>> = {
 // ball left a 65-rated center at 23 minutes).
 const LINEUP_MARGIN = { worth: 0.5, seen: -0.3 };
 const avg = (ps: any[], f: (p: any) => number) => (ps.length ? ps.reduce((a, p) => a + f(p), 0) / ps.length : 50);
+// Switching: what his big men must be able to do out on the floor, the most it may cost at the rim (tactics.ts outsideOf,
+// switchCost), and the shooting that asks for it. About a third of real teams can, three quarters of made-up ones.
+export const SWITCH_BAR = { out: 47, cost: 0.0125, tp: 64 };
 const shooter = (p: any) => (p.r.tp ?? 0) >= 55;
 const offScore = (p: any) =>
   Math.max(p.r.tp ?? 0, p.r.fg ?? 0, ((p.r.dnk ?? 0) + (p.r.lay ?? p.r.dnk ?? 0) + (p.r.ins ?? 0)) / 3) * 0.6 + (p.ovr ?? 50) * 0.4;
@@ -189,6 +196,7 @@ export interface CoachPlan {
   junk: string | null;
   junkOn: number[]; // a junk defense and whose being on the floor triggers it
   zoneOk: boolean; // the staff will zone a lineup that can't shoot
+  switchOk: boolean; // its big men can guard out on the floor
   notes: string[];
 }
 
@@ -220,7 +228,9 @@ export function gamePlan(
     lineups = fitsOf(U, bigs48).lineup,
     base = { ...withWay(coachBase(U, o.norms?.quick, o.norms?.lean, by == null ? null : { id: by, q }, bigs48), way), ...own },
     notes: string[] = [];
-  const plan: CoachPlan = { base, junk: null, junkOn: [], zoneOk: rnd() < q, notes };
+  const bigsU = U.filter(p => p.grp === 'B'),
+    switchOk = outsideOf(bigsU) >= SWITCH_BAR.out && switchCost(bigsU) <= SWITCH_BAR.cost;
+  const plan: CoachPlan = { base, junk: null, junkOn: [], zoneOk: rnd() < q, switchOk, notes };
   const sees = () => rnd() < q; // does the staff make this read?
   const wavg = (ps: any[], f: (p: any) => number) => {
     const w = ps.reduce((a, p) => a + (p.target || 1), 0) || 1;
@@ -239,12 +249,11 @@ export function gamePlan(
     notes.push('Pushed the pace as the better team');
   }
   // Their shooting decides the everyday defense.
-  const tpT = wavg(T, p => p.r.tp ?? 40),
-    bigsU = U.filter(p => p.grp === 'B');
+  const tpT = wavg(T, p => p.r.tp ?? 40);
   if (tpT < 44 && sees()) {
     base.def = 'Pack line';
     notes.push('Packed the paint and dared them to shoot');
-  } else if (tpT >= 66 && sees()) {
+  } else if (switchOk && tpT >= SWITCH_BAR.tp && sees()) {
     base.def = 'Switch';
     notes.push('Switched everything to take away their threes');
   }
@@ -317,8 +326,8 @@ export function liveTactics(plan: CoachPlan, st: LiveState, mem: LiveMemory, q: 
     const b = st.oppBox();
     if (rnd() < q) {
       if (b.tpa >= 10 && b.tpm / b.tpa >= 0.42) {
-        mem.def = plan.base.def === 'Switch' ? '3-2 zone' : 'Switch';
-        mem.note = 'Ran them off the three-point line';
+        mem.def = plan.switchOk && plan.base.def !== 'Switch' ? 'Switch' : plan.zoneOk ? '3-2 zone' : null;
+        if (mem.def) mem.note = 'Ran them off the three-point line';
       } else if (b.ra >= 12 && b.rm / b.ra >= 0.7) {
         mem.def = 'Drop';
         mem.note = 'Dropped a big into the paint to stop the layups';
@@ -331,7 +340,7 @@ export function liveTactics(plan: CoachPlan, st: LiveState, mem: LiveMemory, q: 
     shooters = on.filter(shooter).length;
   if (plan.junk && plan.junkOn.every(id => on.some(p => p.id === id))) t.def = plan.junk;
   else if (shooters <= 1 && plan.zoneOk) t.def = '2-3 zone';
-  else if (shooters >= 5 && t.def !== 'Switch' && plan.zoneOk) t.def = 'Switch';
+  else if (shooters >= 5 && plan.switchOk && t.def !== 'Switch' && plan.zoneOk) t.def = 'Switch';
   // The score late in the game.
   const late = st.q >= 4 && st.t <= 360;
   if (late && st.lead <= -10) {

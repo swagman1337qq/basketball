@@ -47,10 +47,10 @@ const LB: Record<string, string> = {
 const ROLE_REQ: [string, Record<string, number>, string?][] = [
   ['Primary creator', { drb: 62, pss: 60 }],
   ['Floor spacer', { tp: 60 }],
-  ['3-and-D wing', { tp: 54, diq: 54 }, 'Guards and wings'],
-  ['Point-of-attack defender', { diq: 58, spd: 60 }, 'Guards and wings'],
+  ['3-and-D wing', { tp: 54, pdef: 50 }, 'Guards and wings'],
+  ['Point-of-attack defender', { pdef: 56, spd: 60 }, 'Guards and wings'],
   ['Slasher', { 'spd+jmp+dnk': 60 }],
-  ['Rim protector', { hgt: 62, diq: 52 }, 'Bigs'],
+  ['Rim protector', { hgt: 62, idef: 58 }, 'Bigs'],
   ['Stretch big', { tp: 48 }, 'Bigs'],
   ['Rebounder', { reb: 62 }],
   ['Connector', { pss: 52, oiq: 55, diq: 50 }],

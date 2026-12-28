@@ -23,8 +23,9 @@ const fresh = () => {
 };
 const clr = (g: any) => g.setState({ mailRead: g.state.mailSeq || 0, letterUnread: null, letterOpen: null, notices: [], dialog: null });
 const games = (g: any) => g.state.teams[0].w + g.state.teams[0].l;
-// Put the favorite at a roster spot and sim nine days, keeping him there and as healthy as asked.
-async function run(at: number, hurt: boolean) {
+// Put the favorite at a roster spot and sim nine days, keeping him there and as healthy as asked (played again with other luck
+// if he gets hurt on the way).
+async function run(at: number, hurt: boolean, luck = 0): Promise<any> {
   const g = fresh(),
     s = g.state,
     fav = ownerFavorite(g, s, 0),
@@ -33,9 +34,11 @@ async function run(at: number, hurt: boolean) {
   g.setState({ rosters: { ...s.rosters, 0: r } });
   if (hurt) g.db.P[fav].inj = { name: 'Sprained ankle', games: 40 };
   const g0 = games(g);
+  Math.random = mulberry32(5150 + luck);
   for (let d = 0; d < 9; d++) {
     clr(g);
     await g.sim(1);
+    if (!hurt && g.db.P[fav].inj && luck < 9) return run(at, hurt, luck + 1);
   }
   return { g, fav, played: games(g) - g0, bench: (g.state.favBench || {})[0] || 0 };
 }

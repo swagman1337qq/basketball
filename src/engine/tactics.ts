@@ -16,6 +16,8 @@
 // trade-off, and the NBA's 2016 rule that an intentional foul away from the ball in the last
 // two minutes of any quarter gives a free throw and the ball.
 
+import { interiorD, perimD } from './defense';
+
 type Z = 'rim' | 'mid' | 'c3' | 'atb';
 const ZS: Z[] = ['rim', 'mid', 'c3', 'atb'];
 export type Pace = 'Very slow' | 'Slow' | 'Normal' | 'Fast' | 'Very fast'; // the two extremes only late in a game (coach.ts)
@@ -24,7 +26,7 @@ export type LineupStyle = 'Normal' | 'Small ball' | 'Two big men';
 export type Focus = 'Balanced' | 'Offense first' | 'Defense first';
 export type Defense =
   | 'Man' // everyone guards his man, nothing given up on purpose
-  | 'Switch' // takes away threes; slow bigs get attacked
+  | 'Switch' // takes away threes; big men who can't guard outside get attacked, and rim protectors leave the rim
   | 'Drop' // the big protects the rim and concedes the pull-up
   | 'Hedge' // the big jumps out and races back
   | 'Blitz' // two defenders on the ball handler
@@ -152,6 +154,13 @@ export function ownStyle(club: any, staffPicks = false) {
 export type Lean = Exclude<Offense, 'Balanced'>;
 export const LEANS: Lean[] = ['Ball movement', 'Pick and roll', 'Threes', 'Inside'];
 const avgOf = (ps: any[], f: (p: any) => number) => (ps.length ? ps.reduce((a, p) => a + f(p), 0) / ps.length : 50);
+// What big men can do out on the floor (50 is usual).
+export const outsideOf = (bigs: any[]) => avgOf(bigs, p => perimD(p.r));
+// What switching everything gives up at the rim, in make chance (2026-12-28): the big men end up on the ball, so what they lack
+// out there, and the best of them isn't at the rim (67 is usual). Before this only their speed counted.
+export const SWITCH = { rim: 0.01, out: 0.0008, in: 0.0004 };
+export const switchCost = (bigs: any[]) =>
+  SWITCH.rim + SWITCH.out * (50 - outsideOf(bigs)) + SWITCH.in * (bigs.length ? Math.max(...bigs.map(p => interiorD(p.r))) - 67 : 0);
 // The pick and roll's two men: the best ball handler, and the best finisher among the other bigs (among the other four when
 // the ball handler is the only big).
 export function pickAndRollMen(five: any[]) {
@@ -364,20 +373,20 @@ export function tacticEffects(
       add(fx.pct, l);
       if (l.dt) fx.dt *= l.dt;
     }
-  // Slow bigs can't stay with five players who drive and shoot.
+  // Big men who can't guard out on the floor can't stay with five players who drive and shoot.
+  const out = outsideOf(bigsD);
   if (tO.lineup === 'Small ball' && bigsD.length) {
-    const slow = Math.max(-1, Math.min(1.5, (50 - avgOf(bigsD, p => p.r.spd)) / 10));
-    add(fx.pct, { rim: 0.004 * slow, atb: 0.002 * slow });
+    const beaten = Math.max(-1, Math.min(1.5, (50.5 - out) / 7));
+    add(fx.pct, { rim: 0.004 * beaten, atb: 0.002 * beaten });
   }
 
   // Defensive scheme (effects are on the offense's shots: minus helps the defense).
-  const spdBigD = avgOf(bigsD, p => p.r.spd),
-    hgtD = avgOf(onD, p => p.r.hgt),
+  const hgtD = avgOf(onD, p => p.r.hgt),
     diqD = avgOf(onD, p => p.r.diq);
   const zoneOrb = (x: number) => (fx.orb += x);
   switch (tD.def) {
     case 'Switch':
-      add(fx.pct, { c3: -0.012, atb: -0.012, rim: 0.008 + 0.0004 * (55 - spdBigD), mid: 0.004 });
+      add(fx.pct, { c3: -0.012, atb: -0.012, rim: switchCost(bigsD), mid: 0.004 });
       break;
     case 'Drop':
       add(fx.pct, { mid: 0.022, atb: 0.006, rim: -0.02 - 0.0003 * (avgOf(bigsD, p => p.r.hgt) - 60) });
@@ -385,7 +394,7 @@ export function tacticEffects(
       break;
     case 'Hedge':
       fx.tov += 0.006;
-      add(fx.pct, { atb: 0.006, c3: 0.004, mid: -0.006, rim: -0.004 - 0.0003 * (spdBigD - 50) });
+      add(fx.pct, { atb: 0.006, c3: 0.004, mid: -0.006, rim: -0.004 - 0.0005 * (out - 50) });
       fx.nsf *= 1.05;
       break;
     case 'Blitz':
@@ -520,7 +529,8 @@ export function fitsOf(top: any[], bigs48 = bigMinutes(top)): Fits {
     diq = av('diq'),
     hgt = av('hgt'),
     ape = avgOf(top, p => p.r.ape ?? 4),
-    perim = (diq + spd0) / 2;
+    pdef = avgOf(top, p => p.r.pdef ?? p.r.diq - 6.5), // (a rotation has about 6.5 less of it than of Defensive IQ)
+    perim = (pdef + 6.5 + spd0) / 2;
   const c = (x: number, m = 1.5) => Math.max(-m, Math.min(m, x));
   // A lineup style moves minutes between the big men and the rest (rotation.ts), so what decides is how many the big men have
   // in the coach's plan, which already says how good they are next to the guards and wings (2026-12-26, 35,000 games: how
@@ -529,12 +539,12 @@ export function fitsOf(top: any[], bigs48 = bigMinutes(top)): Fits {
   return {
     def: {
       Man: 0,
-      Switch: c(((spd0 - 55) / 10) * 0.3 + ((bigAv('spd') - 50) / 10) * 0.2),
-      Drop: c(((bigAv('hgt') - 62) / 10) * 0.3 + ((bigAv('diq') - 55) / 10) * 0.2),
-      Hedge: c(((bigAv('spd') - 52) / 10) * 0.3 + ((diq - 55) / 10) * 0.1),
+      Switch: c(((spd0 - 55) / 10) * 0.2 + (SWITCH.rim - switchCost(bigs)) * 70), // big men who can guard outside first
+      Drop: c(((bigAv('hgt') - 62) / 10) * 0.3 + (((bigs.length ? avgOf(bigs, p => p.r.idef ?? p.r.diq + 5.5) : 50.5) - 60.5) / 10) * 0.2), // a rim protector
+      Hedge: c(((outsideOf(bigs) - 51) / 10) * 0.5 + ((diq - 55) / 10) * 0.1),
       Ice: c(((diq - 55) / 10) * 0.3),
       'Pack line': c(((bigAv('hgt') - 60) / 10) * 0.2 + ((55 - perim) / 10) * 0.2),
-      Aggressive: c(((diq - 57) / 10) * 0.3 + ((av('stl') - 55) / 10) * 0.3 + ((ape - 4) / 4) * 0.2), // gambling for steals: quick hands first
+      Aggressive: c(((pdef - 50.5) / 10) * 0.15 + ((diq - 57) / 10) * 0.15 + ((av('stl') - 55) / 10) * 0.3 + ((ape - 4) / 4) * 0.2), // gambling for steals: quick hands first
       Blitz: c(((diq - 57) / 10) * 0.3 + ((spd0 - 57) / 10) * 0.2),
       '2-3 zone': c(((hgt - 60) / 10) * 0.3 + ((55 - perim) / 10) * 0.3 - 0.1),
       '3-2 zone': c(((perim - 57) / 10) * 0.3 - 0.1),
@@ -576,15 +586,15 @@ const REPS: Record<string, Record<string, Record<string, number>>> = {
   },
   lineup: { 'Small ball': { spd: 0.1, tp: 0.1 }, 'Two big men': { reb: 0.15, ins: 0.1 } },
   def: {
-    Switch: { spd: 0.1, diq: 0.1 },
-    Drop: { diq: 0.15 },
-    Hedge: { spd: 0.1, diq: 0.1 },
-    Blitz: { diq: 0.15, acc: 0.15 },
-    Ice: { diq: 0.15 },
-    Aggressive: { stl: 0.2, diq: 0.1, acc: 0.15 },
-    'Pack line': { diq: 0.2 },
-    '2-3 zone': { diq: 0.1, reb: 0.1 },
-    '3-2 zone': { diq: 0.1, spd: 0.05 },
+    Switch: { spd: 0.1, pdef: 0.15 },
+    Drop: { idef: 0.15 },
+    Hedge: { spd: 0.1, pdef: 0.1 },
+    Blitz: { pdef: 0.1, diq: 0.05, acc: 0.15 },
+    Ice: { pdef: 0.1, diq: 0.05 },
+    Aggressive: { stl: 0.2, pdef: 0.1, acc: 0.15 },
+    'Pack line': { idef: 0.1, diq: 0.1 },
+    '2-3 zone': { idef: 0.05, diq: 0.05, reb: 0.1 },
+    '3-2 zone': { pdef: 0.05, diq: 0.05, spd: 0.05 },
     'Matchup zone': { diq: 0.2 },
   },
   reb: { 'Crash the glass': { reb: 0.25, box: 0.2 }, 'Get back': { spd: 0.1 } },
@@ -605,6 +615,10 @@ export function repAffinity(p: any, k: string) {
   const cur = p.r?.[k] ?? 50,
     base = Math.max(0.1, Math.min(1, (cur - 30) / 35));
   const bodyCap =
-    (k === 'tp' || k === 'drb') && p.grp === 'B' ? 0.5 : (k === 'ins' || k === 'reb' || k === 'box') && p.grp === 'G' ? 0.6 : 1;
+    (k === 'tp' || k === 'drb' || k === 'pdef') && p.grp === 'B'
+      ? 0.5
+      : (k === 'ins' || k === 'reb' || k === 'box' || k === 'idef') && p.grp === 'G'
+        ? 0.6
+        : 1;
   return base * bodyCap;
 }
