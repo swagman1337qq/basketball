@@ -1,6 +1,13 @@
 # Plan: Perimeter Defense and Interior Defense
 
-*Written 2026-12-27, corrected 2026-12-28 after your review. This is only a plan: nothing in the game has changed. The numbers come from four seasons of real NBA possessions and from trying the plan on a throwaway copy of the game.*
+*Written 2026-12-27, corrected 2026-12-28 after your review, then built. The plan is kept as it was. Where the finished version came out differently, "What was built" right below says so; how it works in the code is in `FEATURE_MAP.md`.*
+
+## What was built (2026-12-28)
+
+- **How much defense counts:** 542 whole players took the same place on the same teams, for 867,200 games. Guards and wings: 14% of the overall (the test said 14.4, give or take 1.1). Big men: 21% (20.1, give or take 1.7). **The review's 19 to 21% for big men was right; my 22% or more was too high.**
+- **Real players:** 354 of 624 show the same overall, 241 differ by one point, 29 by two or three. No other rating was touched to save an overall.
+- **How real the defenders are,** against four seasons of NBA possessions (1 is a perfect match): guards .89, wings .95, big men .96. Before: .79, .79 and .78.
+- **Growing and aging:** real players keep their Perimeter Defense until about 33. From 34 on it's about 6 points under what's usual with the rest of their game. So it slips slowly at first and fast from the age the shot goes (31 to 33), and not evenly from 29 on, as section 9 has it. Interior Defense fades later and slower, Defensive IQ slowest.
 
 ## In short
 
