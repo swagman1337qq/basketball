@@ -92,6 +92,8 @@ const pastRow = (a: (number | string)[], tidOf: Record<string, number>) => {
 const realRatings = (h: RealPlayer) => {
   const r: Record<string, number> = { hgt: cl(hgtFromInches(h.hgt[0] * 12 + h.hgt[1]), 4, 99) };
   REAL_RATINGS.forEach((k, i) => k !== 'feel' && (r[k] = h.r[i]));
+  r.pdef ??= r.diq;
+  r.idef ??= r.diq;
   return { r, feel: h.r[REAL_RATINGS.indexOf('feel')] };
 };
 // The motive of a real player: nothing counts double for him (Game.moodOf), and no motive is made up for him.

@@ -381,11 +381,11 @@ const ape = (r: any) => (r.ape ?? 4) - 4;
 // Blocks and Steals are separate skills: they decide who gets the blocks and steals. A defender whose
 // shot-blocking or steals run well ahead of his Defensive IQ gambles: he racks up the numbers but
 // leaves his spot, so the shots he doesn't get to are easier (the Hassan Whiteside effect).
-export const perimD = (r: any) => r.diq * 0.5 + r.spd * 0.125 + (r.acc ?? r.spd) * 0.125 + r.hgt * 0.25 + ape(r) * 0.8; // size and length contest shots on the perimeter too
+export const perimD = (r: any) => (r.pdef ?? r.diq) * 0.5 + r.spd * 0.125 + (r.acc ?? r.spd) * 0.125 + r.hgt * 0.25 + ape(r) * 0.8; // size and length contest shots on the perimeter too
 // Strength (2026-11-08): holding position in the post and on a drive's contact. Before this it counted for nothing in
 // games anywhere (+10 for a group's rotation: −0.06 to +0.02 net per 100).
 export const interiorD = (r: any) =>
-  r.hgt * 0.35 + r.diq * 0.3 + (r.blk ?? r.hgt) * 0.15 + r.jmp * 0.1 + (r.stre ?? 50) * 0.1 + ape(r) * 1.5;
+  r.hgt * 0.35 + (r.idef ?? r.diq) * 0.3 + (r.blk ?? r.hgt) * 0.15 + r.jmp * 0.1 + (r.stre ?? 50) * 0.1 + ape(r) * 1.5;
 // Piling up blocks takes everything at once: timing and leap (Blocks), height and length, the lift
 // to get up, the lateral quickness to rotate over in time, and the positioning (Defensive IQ) to be
 // there. A weighted geometric mean, so a weakness anywhere drags it down: a long, bouncy shot-blocker

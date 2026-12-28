@@ -77,6 +77,8 @@ function become(g: Game, p: any, h: RealProspect) {
   p.from = { ...from };
   p.r = { hgt: g.cl(hgtFromInches(h.hgt[0] * 12 + h.hgt[1]), 4, 99) };
   REAL_RATINGS.forEach((k, i) => k !== 'feel' && (p.r[k] = h.r[i]));
+  p.r.pdef ??= p.r.diq;
+  p.r.idef ??= p.r.diq;
   p.intg = { feel: h.r[REAL_RATINGS.indexOf('feel')], poise: g.cl(25 + h.age, 44, 48) }; // composure: only what his age gives him
   // His college seasons as they were. This one is his averages so far, kept up over a full season (as many games as he has
   // been playing of his team's); a prospect abroad gets the game's own numbers for it (amateurStats.ts classStats).

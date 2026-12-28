@@ -130,6 +130,7 @@ import {
   WNG_W_V1,
   wngRating,
 } from './ratings';
+import { giveDefense } from './defense';
 import { confidenceTick, ensureIntg, gemTick, rollGem } from './intangibles';
 import { runBriefs } from './scoutBrief';
 import { mulberry32 as seeded } from './rng';
@@ -258,6 +259,7 @@ import {
   OWNER_ARCHETYPES,
   OWNER_SURNAMES,
   OLD_NICKNAMES,
+  DRAWN_KEYS,
   RATING_KEYS,
   regions,
   roleDefs,
@@ -1988,13 +1990,14 @@ export class Game {
   // God Mode: a fresh set of ratings around his overall, shaped by his position (height stays).
   randomRatings(p) {
     const o = p.ovr;
-    RATING_KEYS.forEach(k => {
+    DRAWN_KEYS.forEach(k => {
       if (k !== 'hgt') {
         const v = this.cl(o + (BIAS[p.grp]?.[k] || 0) + (Math.random() - 0.5) * 22, 4, 99);
         p.r[k] = Math.round(softTop(v));
       }
     });
     deriveDefense(p, () => Math.random() - 0.5);
+    giveDefense(p, true);
     syncOvr(p);
   }
   // Jersey in the team's colors; free agents and prospects wear grey.
@@ -2566,7 +2569,7 @@ export class Game {
     const pot = Math.round(age < 23 ? raw + 4 + (23 - age) * 3 * (0.5 + rnd()) : age < 27 ? raw + rnd() * 5 : raw);
     const r: any = {},
       scoringShape = scoringProfile(grp, rnd);
-    RATING_KEYS.forEach(k => {
+    DRAWN_KEYS.forEach(k => {
       const v = cl(ovr + (BIAS[grp][k] || 0) + (scoringShape[k] || 0) + (rnd() - 0.5) * 22, 4, 99);
       r[k] = Math.round(softTop(v));
     }); // every rating thins out past 85 (ratings.ts softTop)
@@ -2636,6 +2639,7 @@ export class Game {
     setHgtKeepOvr(p, blendHeight(p, p.r.hgt)); // his height rating mostly follows his listed height (ratings.ts)
     liftRebounding(p); // at least what his body gives him on the glass (ratings.ts rebFloor)
     deriveDefense(p, () => rnd() - 0.5); // blocks and steals come from his body and quickness, only partly from Defensive IQ
+    giveDefense(p); // and what he does on the perimeter and at the rim from all of it (defense.ts)
     syncOvr(p, true);
     p.wOvr = 1; // the overall is his ratings (position-weighted, wingspan included); the ceiling moves with it
     this.autoPos(p, true); // listed where his game puts him, at the level he was made at

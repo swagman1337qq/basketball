@@ -336,7 +336,7 @@ export const FEEL_W_V8: Record<string, number> = { G: 6.3, W: 5.9, B: 6.6 };
 // Changed most: Dunks (6.6% of a wing's overall and 5.9% of a big's → 1% and 3%: the shots a player gets follow his body
 // and style, not this rating), a big's blocks (3.5% → 6%) and passing (7% → 4.5%), a guard's handle and passing (−1.5
 // each), threes, rebounding and free throws on the perimeter (+.5 to +2).
-const PERIMETER: Record<string, number> = {
+const PERIMETER_V10: Record<string, number> = {
   hgt: 7.9,
   stre: 2.1,
   spd: 5.8,
@@ -358,31 +358,34 @@ const PERIMETER: Record<string, number> = {
   reb: 6.3,
   box: 2.1,
 };
+const BIG_V10: Record<string, number> = {
+  hgt: 17.2,
+  stre: 3.1,
+  spd: 2.1,
+  acc: 5.2,
+  jmp: 4.7,
+  endu: 4.2,
+  ins: 1,
+  dnk: 3.1,
+  lay: 2.1,
+  ft: 3.1,
+  fg: 1,
+  tp: 4.7,
+  oiq: 4.7,
+  diq: 19.9,
+  blk: 6.2,
+  stl: 2.6,
+  drb: 1.6,
+  pss: 4.7,
+  reb: 7.8,
+  box: 1,
+};
+// 2026-12-28: Perimeter Defense and Interior Defense take their share of what Defensive IQ stood for alone (defense.ts).
+const PERIMETER: Record<string, number> = { ...PERIMETER_V10, diq: 5.9, pdef: 4.3, idef: 1.2 };
 export const OVR_W: Record<string, Record<string, number>> = {
   G: PERIMETER,
   W: PERIMETER,
-  B: {
-    hgt: 17.2,
-    stre: 3.1,
-    spd: 2.1,
-    acc: 5.2,
-    jmp: 4.7,
-    endu: 4.2,
-    ins: 1,
-    dnk: 3.1,
-    lay: 2.1,
-    ft: 3.1,
-    fg: 1,
-    tp: 4.7,
-    oiq: 4.7,
-    diq: 19.9,
-    blk: 6.2,
-    stl: 2.6,
-    drb: 1.6,
-    pss: 4.7,
-    reb: 7.8,
-    box: 1,
-  },
+  B: { ...BIG_V10, diq: 8, pdef: 5.5, idef: 6.4 },
 };
 // Before the 2026-11-01 measurement (with FEEL_W_V6 and OVR_ADJ_V7), for the save migration (Game.load iqV 7):
 export const OVR_W_V6: Record<string, Record<string, number>> = {
@@ -821,6 +824,9 @@ export const OVR_ADJ_V7: Record<string, number> = { G: 1.03, W: 1.87, B: 2.18 };
 const FEEL_W_V7: Record<string, number> = { G: 6, W: 6, B: 6 };
 export const FEEL_W: Record<string, number> = { G: 6.8, W: 6.8, B: 6.2 };
 export const FEEL_W_V6: Record<string, number> = { G: 6.5, W: 7, B: 8 }; // before 2026-11-01
+// How far each reading is stretched from 50 (2026-12-28). Three defense ratings that aren't always high or low together spread
+// players less than one that stood for all of it: with the stretch there are as many stars and as many reserves as before.
+export const OVR_K: Record<string, number> = { G: 1, W: 1, B: 1 };
 export const FEEL_W_V5: Record<string, number> = { G: 8, W: 9.8, B: 7.8 };
 // AI uses the calibrated level between displayed whole-number ratings.
 export function decisionOverall(p: any): number {
@@ -845,7 +851,7 @@ function groupReading(p: any, grp: string, w: OvrWeights, over?: Record<string, 
     a += W[k] * (w.D && k === 'dnk' ? dunkEff(v) : v);
     t += W[k];
   }
-  return (t ? a / t : 50) + (wngRating(p) - 50) * ((w.L ?? WNG_W_V1)[grp] ?? 0.06) - (w.A[grp] ?? 2.5);
+  return 50 + ((t ? a / t : 50) - 50) * (w.K?.[grp] ?? 1) + (wngRating(p) - 50) * ((w.L ?? WNG_W_V1)[grp] ?? 0.06) - (w.A[grp] ?? 2.5);
 }
 const blended = (side: number, big: number, S: number) => Math.max(side, big) + S * Math.log1p(Math.exp(-Math.abs(side - big) / S));
 function weightedOverall(p: any, w: OvrWeights, over?: Record<string, number>): number {
@@ -929,23 +935,47 @@ export function asListed(p: any): { p: any; ball: number } {
 // without it were made with the formula of the listed position.
 // J (2026-12-25): a position he was moved to by hand and can't play costs him (lostHere); saves without it were made when a
 // listed position cost nothing.
-export type OvrWeights = { W: typeof OVR_W; F: typeof FEEL_W; A: typeof OVR_ADJ; D?: number; L?: typeof WNG_W; S?: number; J?: number };
-const NOW = (): OvrWeights => ({ W: OVR_W, F: FEEL_W, A: OVR_ADJ, D: 1, L: WNG_W, S: OVR_BLEND, J: 1 });
+// K (2026-12-28): how far each reading is stretched from 50 (OVR_K); saves without it were made with 1.
+export type OvrWeights = {
+  W: typeof OVR_W;
+  F: typeof FEEL_W;
+  A: typeof OVR_ADJ;
+  D?: number;
+  L?: typeof WNG_W;
+  S?: number;
+  J?: number;
+  K?: typeof OVR_K;
+};
+const NOW = (): OvrWeights => ({ W: OVR_W, F: FEEL_W, A: OVR_ADJ, D: 1, L: WNG_W, S: OVR_BLEND, J: 1, K: OVR_K });
 let now: OvrWeights | null = null;
 export const ovrExact = (p: any) => weightedOverall(p, (now ??= NOW()));
 export const ovrExactV7 = (p: any) => weightedOverall(p, { W: OVR_W_V7, F: FEEL_W_V7, A: OVR_ADJ_V8 });
 // His overall with some ratings replaced (his ceilings: potential.ts).
 export const overallAt = (p: any, over: Record<string, number>) => weightedOverall(p, (now ??= NOW()), over);
 export const ovrWeights = (): OvrWeights => JSON.parse(JSON.stringify(NOW()));
+// The formula before Perimeter and Interior Defense (2026-12-24 to 2026-12-28), when Defensive IQ stood for all of a player's
+// defense. Whoever comes without the two ratings (an older save, an exported card, the twenty ratings a new player is made of)
+// is worth what this says, and defense.ts works the two out so that he stays worth it.
+const BEFORE_DEFENSE: OvrWeights = {
+  W: { G: PERIMETER_V10, W: PERIMETER_V10, B: BIG_V10 },
+  F: { G: 6.8, W: 6.8, B: 6.2 },
+  A: { G: 1.24, W: 1.24, B: 3.78 },
+  D: 1,
+  L: { G: 0.03, W: 0.03, B: 0.095 },
+  S: 1,
+  J: 1,
+};
+export const overallBeforeDefense = (p: any) => weightedOverall(p, BEFORE_DEFENSE);
+export const ovrWeightsV10 = (): OvrWeights => JSON.parse(JSON.stringify(BEFORE_DEFENSE));
 export const ovrWeightsV8 = (): OvrWeights => JSON.parse(JSON.stringify({ W: OVR_W_V8, F: FEEL_W_V8, A: OVR_ADJ_V9 }));
 export const sameOvrWeights = (a: OvrWeights, b: OvrWeights) => JSON.stringify(a) === JSON.stringify(b);
 export const overallWith = (p: any, w: OvrWeights) => weightedOverall(p, w);
 // What a point of each rating adds to his overall: the perimeter and the big weights mixed the way his own overall mixes
-// them. They add up to 1 with Feel (`feel`).
+// them, the stretch (OVR_K) included. They add up to about 1 with Feel (`feel`).
 export function ownWeights(p: any): { W: Record<string, number>; feel: number; big: number } {
   const w = (now ??= NOW()),
     big = 1 / (1 + Math.exp((groupReading(p, 'W', w) - groupReading(p, 'B', w)) / OVR_BLEND)),
-    sum = (g: string) => Object.values(OVR_W[g]).reduce((a, x) => a + x, 0) + FEEL_W[g],
+    sum = (g: string) => (Object.values(OVR_W[g]).reduce((a, x) => a + x, 0) + FEEL_W[g]) / OVR_K[g],
     ts = sum('W'),
     tb = sum('B'),
     mix = (side: number, b: number) => ((1 - big) * side) / ts + (big * b) / tb;
