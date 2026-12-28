@@ -38,7 +38,9 @@
     "drb": 30,
     "pss": 50,
     "reb": 42,
-    "box": 52
+    "box": 52,
+    "pdef": 68,
+    "idef": 70
   },
   "pot": 75,
   "intg": {
@@ -84,7 +86,7 @@
     "dunk": 41
   },
   "label": "Andrei Kirilenko – Rookie year (2001–02)",
-  "ovr": 58,
+  "ovr": 60,
   "historical": {
     "season": "2001–02",
     "league": "NBA",

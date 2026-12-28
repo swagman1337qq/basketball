@@ -327,6 +327,91 @@ export function syncPassing(g: Game, R: RealRoster, opening = false): boolean {
   return true;
 }
 
+// Perimeter and Interior Defense, and Defensive IQ without the work those two do now (2026-12-28), as made by hand for every real
+// player. A league under way gets them once, on top of what each has gained or lost since its opening night: his Defensive IQ
+// says how much, and his potential, his room to grow and his ▲▼ move along, so only the correction itself shows in his overall.
+// Whoever was changed in God Mode (a card, or a Defensive IQ further from the opening night's than a player can get by himself)
+// keeps what he has and the two numbers the game worked out for him (defense.ts fillDefense). So does everybody in a league past
+// its second season: it no longer knows what they started with. A mail lists your players whose overall moved.
+export function syncDefense(g: Game, R: RealRoster): boolean {
+  const db: any = g.db,
+    first = db.firstSeason ?? 2027;
+  if (db.defV) return false;
+  db.defV = 1;
+  if (g.Y > first + 1) return false;
+  const byName = (list: { first: string; last: string; r: number[] }[] = []) =>
+      new Map(list.map(h => [h.first + ' ' + h.last, Object.fromEntries(REAL_RATINGS.map((k, i) => [k, h.r[i]]))])),
+    file = byName(R.players),
+    draft = byName(R.prospects),
+    SK = REAL_RATINGS.filter(k => k !== 'feel' && k !== 'pdef' && k !== 'idef' && k !== 'diq'),
+    far = g.Y > first ? 12 : 5,
+    now = (p: any, k: string) => p.r[k] + (p.rx?.[k] || 0),
+    mine: string[] = [],
+    s = g.state;
+  let changed = false;
+  for (const p of Object.values(db.P) as any[]) {
+    if (!p.rl || !p.r || p.retired || p.gone || p.cardName || p.cardPreset) continue;
+    const f = file.get(p.name) ?? draft.get(p.name);
+    if (f?.pdef == null || f.idef == null) continue;
+    let was: number; // his Defensive IQ in the beginning
+    if (file.has(p.name)) {
+      const o = p.rh?.[first]?.o?.r?.diq;
+      if (o == null || Math.abs(now(p, 'diq') - o) > far) continue;
+      was = o;
+    } else {
+      // A prospect came in at his class's level: all his skills moved from the file's by about as much.
+      const moved = SK.reduce((a, k) => a + now(p, k) - f[k], 0) / SK.length;
+      if (Math.abs(now(p, 'diq') - f.diq - moved) > far) continue;
+      was = now(p, 'diq');
+      f.pdef += moved;
+      f.idef += moved;
+      f.diq = was;
+    }
+    const to: Record<string, number> = {},
+      by: Record<string, number> = {},
+      o0 = ovrExact(p),
+      v0 = p.ovr;
+    for (const k of ['pdef', 'idef', 'diq']) {
+      to[k] = cl(f[k] + now(p, 'diq') - was, 4, 97);
+      by[k] = to[k] - now(p, k);
+    }
+    const iq = by.diq;
+    keepRoom(p, () => {
+      p.rx = { ...p.rx };
+      for (const k in to) {
+        p.r[k] = Math.round(to[k]);
+        p.rx[k] = +(to[k] - p.r[k]).toFixed(4);
+        if (p.ceil?.[k] != null) p.ceil[k] = +cl(p.ceil[k] + by[k], to[k], 97.5).toFixed(1);
+      }
+    });
+    const d = ovrExact(p) - o0;
+    for (const y of Object.values(p.rh || {}) as any[])
+      for (const x of [y.o, y.e]) {
+        if (x?.r?.diq == null) continue;
+        const then = x.r.diq - was;
+        Object.assign(x.r, { diq: +(x.r.diq + iq).toFixed(2), pdef: +(f.pdef + then).toFixed(2), idef: +(f.idef + then).toFixed(2) });
+        x.ovr = +(x.ovr + d).toFixed(2);
+        x.ovrI = Math.round(x.ovr);
+        for (const k of ['pot', 'tp', 'sv']) if (x[k] != null) x[k] += p.ovr - v0;
+      }
+    changed = true;
+    if (p.ovr !== v0 && g.isUser(s, g.tidOf(s.rosters, p.id))) mine.push(p.name + ' ' + p.ovr + ' (was ' + v0 + ')');
+  }
+  if (!changed) return false;
+  g.refreshNorms(s);
+  g.setState((st: any) => ({
+    notices: addNotice(st, {
+      tone: 'info',
+      title: 'Two new ratings: Perimeter Defense and Interior Defense',
+      lines: [
+        'Perimeter Defense is guarding the man with the ball, Interior Defense is guarding the basket and the post. Defensive IQ is now the help behind them, so some stoppers have less of it than before.',
+        mine.length ? 'Overalls that changed on your team: ' + mine.join(', ') + '.' : 'No overall on your team changed.',
+      ],
+    }),
+  }));
+  return true;
+}
+
 // A made-up player becomes a real one: his name, size and number, and only what the file says about him. No hometown, college
 // or ethnic background is made up, and he has a neutral personality.
 export function takeIdentity(g: Game, p: any, h: Pick<RealPlayer, 'first' | 'last' | 'pos' | 'hgt' | 'wt' | 'num' | 'country' | 'wing'>) {
@@ -406,7 +491,7 @@ export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<n
   syncHonors(db, R);
   syncPassing(g, R, true);
   syncHabits(db, R);
-  db.pullV = 1;
+  db.pullV = db.defV = 1;
   teams.forEach(t => rosters[t.tid].sort((a, b) => db.P[b].ovr - db.P[a].ovr));
   const avg = teams.reduce((a, t) => a + teamRating(db.P, rosters[t.tid]), 0) / teams.length;
   teams.forEach(t => (t.str = 50 + (teamRating(db.P, rosters[t.tid]) - avg)));

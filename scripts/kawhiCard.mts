@@ -15,7 +15,7 @@ assert.ok(
   '2017 DPOY finish is third',
 );
 assert.ok(!card.historical.dataNotes.some((line: string) => /second.*Defensive Player/.test(line)));
-assert.equal(Object.keys(card.r).length, 20);
+assert.equal(Object.keys(card.r).length, 22);
 assert.ok(Object.values(card.r).every(value => Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 99));
 for (const keys of [ZONE_TEN, CRE_TEN]) assert.ok(Math.abs(keys.reduce((sum, key) => sum + card.ten[key], 0) - 100) < 0.02);
 

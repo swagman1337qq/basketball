@@ -5,7 +5,16 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { cardLib, cardsVersion, loadCards, setCardLib, subscribeCards } from '../../db/cards';
 import type { VM } from '../vm';
 import { Combo, CountryPicker, FtInInput, muted, NumInput, ruleH4 } from '../kit';
-import { applyCard, BLANK_CARD, CARD_FORMAT, cardUndoSnapshot, exportCard, modernCard, restoreCardUndo } from '../../engine/playerCard';
+import {
+  applyCard,
+  BLANK_CARD,
+  CARD_FORMAT,
+  cardUndoSnapshot,
+  exportCard,
+  modernCard,
+  restoreCardUndo,
+  withDefense,
+} from '../../engine/playerCard';
 import { badgesOf, ovrExact } from '../../engine/ratings';
 import { TRAITS } from '../../engine/traits';
 import { TendencyEditor } from '../TendencyEditor';
@@ -38,6 +47,8 @@ const BLOCKS: [string, [string, string][]][] = [
       ['pss', 'Passing'],
       ['reb', 'Rebounding'],
       ['box', 'Boxing out'],
+      ['pdef', 'Perimeter defense'],
+      ['idef', 'Interior defense'],
       ['blk', 'Blocks'],
       ['stl', 'Steals'],
     ],
@@ -120,7 +131,7 @@ export function CardLibrary({ vm, p }: { vm: VM; p: any | null }) {
   const open = (id: string, card: any, key = 'saved:' + id) => {
     setSel(id);
     setChoice(key);
-    setDraft(clone(card));
+    setDraft(withDefense(clone(card)));
     setMsg('');
   };
   const saveDraft = () => {

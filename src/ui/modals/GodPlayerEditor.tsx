@@ -7,6 +7,7 @@ import { moveSchool, setGodPlayerAge } from '../../engine/amateurStats';
 import { FACE_LOOKS } from '../../engine/faces';
 import { rerollPersonFace } from '../../engine/illustratedPortraits';
 import { useEffect, useState } from 'react';
+import { ensureDefense } from '../../engine/defense';
 import { liftCeil, refreshPot } from '../../engine/potential';
 import type { VM } from '../vm';
 import { processImage } from '../upload';
@@ -164,6 +165,7 @@ export function GodPlayerEditor({ vm }: { vm: VM }) {
       her0 = p.her || p.born || p.rep,
       rep0 = p.rep,
       from0 = p.from ? { ...p.from } : null;
+    ensureDefense(p);
     f(p);
     moveSchool(p, from0); // his college stats follow a new school or club
     gm.autoPos(p);

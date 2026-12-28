@@ -21,6 +21,8 @@ const SHORT: Record<string, string> = {
   tp: '3PT',
   oiq: 'OIQ',
   diq: 'DIQ',
+  pdef: 'PerD',
+  idef: 'IntD',
   blk: 'Blk',
   stl: 'Stl',
   drb: 'Drb',

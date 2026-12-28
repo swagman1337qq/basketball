@@ -8,7 +8,7 @@ const FOCUS: Record<string, string[]> = {
   Shooting: ['tp', 'fg', 'ft'],
   Finishing: ['ins', 'dnk', 'lay'],
   Playmaking: ['drb', 'pss', 'oiq'],
-  Defense: ['diq', 'blk', 'stl'],
+  Defense: ['diq', 'pdef', 'idef', 'blk', 'stl'],
   Rebounding: ['reb', 'box', 'stre'],
   Athleticism: ['spd', 'acc', 'jmp', 'stre'],
 };
@@ -23,6 +23,8 @@ const NAME: Record<string, string> = {
   pss: 'Pss',
   oiq: 'OIQ',
   diq: 'DIQ',
+  pdef: 'PerD',
+  idef: 'IntD',
   blk: 'Blk',
   stl: 'Stl',
   acc: 'Acc',
@@ -47,7 +49,7 @@ export function coachFocus(p: any): { focus: string; why: string } {
   const trainableGap = (k: string) => 105 * (W[k] ?? 0) * Math.max(0, Math.min(72, p.ceil?.[k] ?? 99) - p.r[k]);
   Object.entries(FOCUS).forEach(([f, ks]) => {
     const sc =
-      (ks.reduce((a, k) => a + trainableGap(k), 0) / Math.sqrt(ks.length)) *
+      (ks.reduce((a, k) => a + trainableGap(k), 0) / Math.sqrt(f === 'Defense' ? 3 : ks.length)) * // (its two ratings for the job on the ball and in the paint share what Defensive IQ was worth, so they count as one)
       (f === 'Athleticism' ? (p.age >= 27 ? 0.55 : p.age >= 24 ? 0.8 : 1) : 1); // athleticism is hard to add once he's in his mid-20s
     if (sc > score) {
       score = sc;

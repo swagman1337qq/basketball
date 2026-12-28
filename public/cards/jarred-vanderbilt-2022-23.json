@@ -36,7 +36,9 @@
     "drb": 42,
     "pss": 67,
     "reb": 84,
-    "box": 67
+    "box": 67,
+    "pdef": 72,
+    "idef": 44
   },
   "pot": 57,
   "intg": {
@@ -82,7 +84,7 @@
     "dunk": 36.1
   },
   "label": "Jarred Vanderbilt – 2022–23",
-  "ovr": 55,
+  "ovr": 56,
   "historical": {
     "season": "2022–23",
     "league": "NBA",

@@ -17,6 +17,8 @@ const bronny = JSON.parse(fs.readFileSync(new URL('../docs/BRONNY_JAMES_CARD_202
 const fouls = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_FOULS_2026-12-25.json', import.meta.url), 'utf8'));
 // 2026-12-26: a card's dunk share is its player's real one (dunks per restricted-area shot), and the card says so (format 2).
 const dunks = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_DUNKS_2026-12-26.json', import.meta.url), 'utf8'));
+// 2026-12-28: Perimeter and Interior Defense, made by hand; nothing else about a card changed (`ovr` follows the ratings).
+const defense = JSON.parse(fs.readFileSync(new URL('../docs/PLAYER_CARD_DEFENSE_2026-12-28.json', import.meta.url), 'utf8'));
 const reviewed = (card: any, label: string) => {
   if (label === bronny.label) return clone(bronny.finalCard);
   const refit = steals.cards.find((x: any) => x.label === label);
@@ -25,11 +27,14 @@ const reviewed = (card: any, label: string) => {
 const shipped = (card: any, label: string) => {
   const build = clone(reviewed(card, label)),
     refit = fouls.cards.find((x: any) => x.label === label),
-    dunk = dunks.cards.find((x: any) => x.label === label);
+    dunk = dunks.cards.find((x: any) => x.label === label),
+    two = defense.cards.find((x: any) => x.label === label);
   build.card = 2;
   if (refit) build.ten.fouls = refit.after;
   if (dunk) build.ten.dunk = dunk.after;
   if (dunk?.college) build.am.habits.dunk = dunk.college.after;
+  Object.assign(build.r, { pdef: two.pdef, idef: two.idef });
+  build.ovr = two.shows;
   return build;
 };
 assert.equal(audit.cards.length, 37);
@@ -64,7 +69,7 @@ for (const record of audit.cards) {
     const { min: oldMin, minutesApproximate: oldApprox, ...expected } = record.revised.historical.totals;
     assert.deepEqual(actual, expected, 'All other Bronny historical season totals are retained');
   }
-  assert.equal(Object.keys(card.r).length, 20, record.label + ' all ratings');
+  assert.equal(Object.keys(card.r).length, 22, record.label + ' all ratings');
   assert.ok(Object.values(card.r).every(v => Number.isInteger(v) && Number(v) >= 1 && Number(v) <= 99));
   assert.ok(
     Object.values(card.ten).every(v => typeof v === 'number' && Number.isFinite(v)),
@@ -114,7 +119,9 @@ for (const record of audit.cards) {
       const actual: any = make(),
         expected: any = make();
       assert.equal(applyCard(actual, card, {}), '');
-      assert.equal(applyCard(expected, source.card, {}), '');
+      // (with the installed build's two defensive ratings: the tested one is from before them)
+      const tested = { ...source.card, r: { ...source.card.r, pdef: card.r.pdef, idef: card.r.idef } };
+      assert.equal(applyCard(expected, tested, {}), '');
       // The installed build says how often he dunks in college (am.habits.dunk); the tested build reads it from the dunk rules of
       // its day, so the comparison uses the installed one.
       if (card.am?.habits?.dunk != null) expected.ten.dunk = card.am.habits.dunk;
@@ -171,6 +178,9 @@ for (const record of audit.cards) {
     const custom = { id: 'preset' + record.index, card: clone(old) };
     edit(custom.card);
     const expected = modernCard(clone(custom.card));
+    // The two defensive ratings come along when his other ratings are today's: they're new, not something you edited.
+    const { pdef, idef, ...before } = card.r;
+    if (JSON.stringify(expected.r) === JSON.stringify(before)) Object.assign(expected.r, { pdef, idef });
     assert.equal(expected.card, 2);
     assert.deepEqual({ ...expected.ten, dunk: 0 }, { ...custom.card.ten, dunk: 0 });
     assert.equal(upgradePresetCard(custom), true, record.label + ' older format is read once');

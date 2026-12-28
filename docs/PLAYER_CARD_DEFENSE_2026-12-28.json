@@ -1,0 +1,514 @@
+{
+ "date": "2026-12-28",
+ "change": "Perimeter Defense and Interior Defense (engine/defense.ts) on every ready-made card. No other rating, potential or style changed; `ovr`, what the library lists, follows the ratings.",
+ "method": "By hand, on the scale of the real players in the opening rosters (usual: a guard 45 and 31, a wing 50 and 44, a big man 36 and 54), from what the player did that season and the honors he won. `overall` is exact, by the formula without and with the two.",
+ "cards": [
+  {
+   "preset": 0,
+   "label": "Luka Dončić – Rookie year (2018–19)",
+   "file": "luka-doncic-2018-19.json",
+   "pdef": 38,
+   "idef": 42,
+   "overall": {
+    "before": 58.1,
+    "after": 58.2
+   },
+   "shows": 58,
+   "why": "slow feet on the ball, big for a guard"
+  },
+  {
+   "preset": 1,
+   "label": "Dalton Knecht – Rookie year (2024–25)",
+   "file": "dalton-knecht-2024-25.json",
+   "pdef": 34,
+   "idef": 30,
+   "overall": {
+    "before": 49.8,
+    "after": 50.5
+   },
+   "shows": 50,
+   "why": "a shooter; guarding was the work ahead"
+  },
+  {
+   "preset": 2,
+   "label": "Ben Simmons – Rookie year (2017–18)",
+   "file": "ben-simmons-2017-18.json",
+   "pdef": 70,
+   "idef": 54,
+   "overall": {
+    "before": 58.6,
+    "after": 59
+   },
+   "shows": 59,
+   "why": "quick at 6′10″ and guarded several positions; two All-Defensive First Teams followed (2020, 2021)"
+  },
+  {
+   "preset": 3,
+   "label": "Al Horford – Rookie year (2007–08)",
+   "file": "al-horford-2007-08.json",
+   "pdef": 40,
+   "idef": 60,
+   "overall": {
+    "before": 52.6,
+    "after": 52.1
+   },
+   "shows": 52,
+   "why": "a mobile young center who held his own inside"
+  },
+  {
+   "preset": 4,
+   "label": "Chris Paul – Rookie year (2005–06)",
+   "file": "chris-paul-2005-06.json",
+   "pdef": 68,
+   "idef": 22,
+   "overall": {
+    "before": 58.6,
+    "after": 58.5
+   },
+   "shows": 59,
+   "why": "quick hands and feet at 6′0″; the first of nine All-Defensive Teams came two years later"
+  },
+  {
+   "preset": 5,
+   "label": "Klay Thompson – Rookie year (2011–12)",
+   "file": "klay-thompson-2011-12.json",
+   "pdef": 48,
+   "idef": 36,
+   "overall": {
+    "before": 56.7,
+    "after": 57.2
+   },
+   "shows": 57,
+   "why": "solid on the ball, not yet the stopper of 2014 on"
+  },
+  {
+   "preset": 6,
+   "label": "Kawhi Leonard – Rookie year (2011–12)",
+   "file": "kawhi-leonard-2011-12.json",
+   "pdef": 72,
+   "idef": 48,
+   "overall": {
+    "before": 57.5,
+    "after": 57.9
+   },
+   "shows": 58,
+   "why": "guarded the other team’s best wing on a 50–16 team as a rookie"
+  },
+  {
+   "preset": 7,
+   "label": "Dwight Howard – Rookie year (2004–05)",
+   "file": "dwight-howard-2004-05.json",
+   "pdef": 38,
+   "idef": 62,
+   "overall": {
+    "before": 53.2,
+    "after": 53.3
+   },
+   "shows": 53,
+   "why": "straight from high school, already 1.7 blocks a game"
+  },
+  {
+   "preset": 8,
+   "label": "John Wall – Rookie year (2010–11)",
+   "file": "john-wall-2010-11.json",
+   "pdef": 48,
+   "idef": 30,
+   "overall": {
+    "before": 56.2,
+    "after": 56.5
+   },
+   "shows": 57,
+   "why": "all speed, still learning to guard"
+  },
+  {
+   "preset": 9,
+   "label": "Yi Jianlian – Rookie year (2007–08)",
+   "file": "yi-jianlian-2007-08.json",
+   "pdef": 36,
+   "idef": 46,
+   "overall": {
+    "before": 47.4,
+    "after": 47.4
+   },
+   "shows": 47,
+   "why": "long and light, moved off his spot inside"
+  },
+  {
+   "preset": 10,
+   "label": "Andrei Kirilenko – Rookie year (2001–02)",
+   "file": "andrei-kirilenko-2001-02.json",
+   "pdef": 68,
+   "idef": 70,
+   "overall": {
+    "before": 60.8,
+    "after": 60.5
+   },
+   "shows": 60,
+   "why": "long arms everywhere; three All-Defensive Teams followed (2004–2006)"
+  },
+  {
+   "preset": 11,
+   "label": "Jeremy Lin – Rookie year (2010–11)",
+   "file": "jeremy-lin-2010-11.json",
+   "pdef": 52,
+   "idef": 28,
+   "overall": {
+    "before": 53.1,
+    "after": 53.2
+   },
+   "shows": 53,
+   "why": "quick, 6′3″, small sample"
+  },
+  {
+   "preset": 12,
+   "label": "Toney Douglas – Rookie year (2009–10)",
+   "file": "toney-douglas-2009-10.json",
+   "pdef": 64,
+   "idef": 26,
+   "overall": {
+    "before": 54,
+    "after": 54
+   },
+   "shows": 54,
+   "why": "the ACC’s Defensive Player of the Year in 2009, in the league for his pressure on the ball"
+  },
+  {
+   "preset": 13,
+   "label": "Jan Veselý – Rookie year (2011–12)",
+   "file": "jan-vesely-2011-12.json",
+   "pdef": 46,
+   "idef": 46,
+   "overall": {
+    "before": 47.2,
+    "after": 47
+   },
+   "shows": 47,
+   "why": "runs like a wing, light for the paint"
+  },
+  {
+   "preset": 14,
+   "label": "Bismack Biyombo – Rookie year (2011–12)",
+   "file": "bismack-biyombo-2011-12.json",
+   "pdef": 38,
+   "idef": 72,
+   "overall": {
+    "before": 51.5,
+    "after": 51.2
+   },
+   "shows": 51,
+   "why": "1.8 blocks in 23 minutes a game at 19"
+  },
+  {
+   "preset": 15,
+   "label": "Bronny James – Rookie year (2024–25)",
+   "file": "bronny-james-2024-25.json",
+   "pdef": 50,
+   "idef": 26,
+   "overall": {
+    "before": 45.7,
+    "after": 45.8
+   },
+   "shows": 46,
+   "why": "his way into the league is defense on the ball; 6′2″"
+  },
+  {
+   "preset": 16,
+   "label": "Jarrett Culver – Rookie year (2019–20)",
+   "file": "jarrett-culver-2019-20.json",
+   "pdef": 60,
+   "idef": 42,
+   "overall": {
+    "before": 52.1,
+    "after": 52.1
+   },
+   "shows": 52,
+   "why": "a long wing who guarded well from the start"
+  },
+  {
+   "preset": 17,
+   "label": "Jarred Vanderbilt – 2022–23",
+   "file": "jarred-vanderbilt-2022-23.json",
+   "pdef": 72,
+   "idef": 44,
+   "overall": {
+    "before": 55.5,
+    "after": 56.2
+   },
+   "shows": 56,
+   "why": "guarded point guards and wings at 6′8″; light for a power forward"
+  },
+  {
+   "preset": 18,
+   "label": "Maxi Kleber – Prime (2019–20)",
+   "file": "maxi-kleber-2019-20.json",
+   "pdef": 54,
+   "idef": 64,
+   "overall": {
+    "before": 54.8,
+    "after": 54.6
+   },
+   "shows": 55,
+   "why": "a big man who switched onto wings and protected the basket"
+  },
+  {
+   "preset": 19,
+   "label": "Joel Embiid – Draft night (2014, Kansas)",
+   "file": "joel-embiid-2014-draft.json",
+   "pdef": 38,
+   "idef": 74,
+   "overall": {
+    "before": 61.6,
+    "after": 61.8
+   },
+   "shows": 62,
+   "why": "the Big 12’s Defensive Player of the Year"
+  },
+  {
+   "preset": 20,
+   "label": "Joel Embiid – Rookie year (2016–17)",
+   "file": "joel-embiid-2016-17.json",
+   "pdef": 40,
+   "idef": 86,
+   "overall": {
+    "before": 63.1,
+    "after": 63.7
+   },
+   "shows": 64,
+   "why": "2.5 blocks in 25 minutes a game"
+  },
+  {
+   "preset": 21,
+   "label": "Joel Embiid – MVP season (2022–23)",
+   "file": "joel-embiid-2022-23.json",
+   "pdef": 40,
+   "idef": 84,
+   "overall": {
+    "before": 66.6,
+    "after": 66.4
+   },
+   "shows": 66,
+   "why": "three All-Defensive Teams (2018, 2019, 2021); 1.7 blocks a game"
+  },
+  {
+   "preset": 22,
+   "label": "Anthony Bennett – Draft night (2013, UNLV)",
+   "file": "anthony-bennett-2013-draft.json",
+   "pdef": 38,
+   "idef": 40,
+   "overall": {
+    "before": 44.7,
+    "after": 44
+   },
+   "shows": 44,
+   "why": "between positions: too slow for wings, too small inside"
+  },
+  {
+   "preset": 23,
+   "label": "Tyler Hansbrough – Draft night (2009, North Carolina)",
+   "file": "tyler-hansbrough-2009-draft.json",
+   "pdef": 36,
+   "idef": 40,
+   "overall": {
+    "before": 48.5,
+    "after": 48.6
+   },
+   "shows": 49,
+   "why": "effort without the length or the feet"
+  },
+  {
+   "preset": 24,
+   "label": "Blake Griffin – Rookie year (2010–11)",
+   "file": "blake-griffin-2010-11.json",
+   "pdef": 42,
+   "idef": 48,
+   "overall": {
+    "before": 60.3,
+    "after": 59.3
+   },
+   "shows": 59,
+   "why": "strong and quick, no shot-blocker"
+  },
+  {
+   "preset": 25,
+   "label": "Jeremy Lin – Linsanity season (2011–12 Knicks)",
+   "file": "jeremy-lin-2011-12.json",
+   "pdef": 50,
+   "idef": 26,
+   "overall": {
+    "before": 56.5,
+    "after": 56.6
+   },
+   "shows": 57,
+   "why": "quick, 6′3″"
+  },
+  {
+   "preset": 26,
+   "label": "Robert Sacre – Prime (2013–14)",
+   "file": "robert-sacre-2013-14.json",
+   "pdef": 26,
+   "idef": 62,
+   "overall": {
+    "before": 50.9,
+    "after": 50.1
+   },
+   "shows": 50,
+   "why": "a 7-footer who stayed near the basket"
+  },
+  {
+   "preset": 27,
+   "label": "Matt Ryan – 2023–24",
+   "file": "matt-ryan-2023-24.json",
+   "pdef": 30,
+   "idef": 26,
+   "overall": {
+    "before": 48.4,
+    "after": 48.5
+   },
+   "shows": 48,
+   "why": "a shooter, without quick feet"
+  },
+  {
+   "preset": 28,
+   "label": "Monte Morris – 2018–19",
+   "file": "monte-morris-2018-19.json",
+   "pdef": 48,
+   "idef": 22,
+   "overall": {
+    "before": 58,
+    "after": 57.8
+   },
+   "shows": 58,
+   "why": "in position, without size or quickness"
+  },
+  {
+   "preset": 29,
+   "label": "Jalen Green – Rookie year (2021–22)",
+   "file": "jalen-green-2021-22.json",
+   "pdef": 30,
+   "idef": 20,
+   "overall": {
+    "before": 50.4,
+    "after": 50.5
+   },
+   "shows": 51,
+   "why": "19 years old and light, still learning to guard"
+  },
+  {
+   "preset": 30,
+   "label": "Emmanuel Mudiay – 2021–22",
+   "file": "emmanuel-mudiay-2021-22.json",
+   "pdef": 38,
+   "idef": 28,
+   "overall": {
+    "before": 50.9,
+    "after": 51.3
+   },
+   "shows": 51,
+   "why": "a big guard, not quick on the ball"
+  },
+  {
+   "preset": 31,
+   "label": "KJ Simpson – Draft night (2024, Colorado)",
+   "file": "kj-simpson-2024-draft.json",
+   "pdef": 38,
+   "idef": 22,
+   "overall": {
+    "before": 43.7,
+    "after": 44.2
+   },
+   "shows": 44,
+   "why": "quick hands, 6′2″ and light"
+  },
+  {
+   "preset": 32,
+   "label": "Henry Ellenson – Worst season (2016–17 rookie)",
+   "file": "henry-ellenson-2016-17.json",
+   "pdef": 20,
+   "idef": 34,
+   "overall": {
+    "before": 40.9,
+    "after": 40.8
+   },
+   "shows": 41,
+   "why": "slow feet and no shot-blocking"
+  },
+  {
+   "preset": 33,
+   "label": "Michael Kidd-Gilchrist – Rookie (2012–13 Charlotte Bobcats)",
+   "file": "michael-kidd-gilchrist-2012-13.json",
+   "pdef": 70,
+   "idef": 50,
+   "overall": {
+    "before": 53.9,
+    "after": 54.1
+   },
+   "shows": 54,
+   "why": "drafted second, with his defense as his best skill"
+  },
+  {
+   "preset": 34,
+   "label": "Kawhi Leonard – Prime (2016–17)",
+   "file": "kawhi-leonard-2016-17.json",
+   "pdef": 90,
+   "idef": 62,
+   "overall": {
+    "before": 69.7,
+    "after": 70
+   },
+   "shows": 70,
+   "why": "All-Defensive First Team, Defensive Player of the Year in 2015 and 2016"
+  },
+  {
+   "preset": 35,
+   "label": "Andrew Wiggins – Rookie year (2014–15)",
+   "file": "andrew-wiggins-2014-15.json",
+   "pdef": 54,
+   "idef": 38,
+   "overall": {
+    "before": 51,
+    "after": 51.6
+   },
+   "shows": 52,
+   "why": "long and quick, often on the other team’s best wing at 19"
+  },
+  {
+   "preset": null,
+   "label": "Charles Barkley – Rookie (1984-85 Philadelphia 76ers)",
+   "file": "charles-barkley-1984-85.json",
+   "pdef": 42,
+   "idef": 48,
+   "overall": {
+    "before": 58.7,
+    "after": 58.5
+   },
+   "shows": 58,
+   "why": "strong and quick for 250 pounds, 6′6″"
+  },
+  {
+   "preset": null,
+   "label": "Charles Barkley – Statistical peak (1989-90 Philadelphia 76ers)",
+   "file": "charles-barkley-1989-90.json",
+   "pdef": 42,
+   "idef": 48,
+   "overall": {
+    "before": 65.9,
+    "after": 65.2
+   },
+   "shows": 65,
+   "why": "strong and quick, 6′6″"
+  },
+  {
+   "preset": null,
+   "label": "Charles Barkley – MVP (1992-93 Phoenix Suns)",
+   "file": "charles-barkley-1992-93.json",
+   "pdef": 38,
+   "idef": 46,
+   "overall": {
+    "before": 70.7,
+    "after": 69.9
+   },
+   "shows": 70,
+   "why": "strong, 6′6″"
+  }
+ ]
+}

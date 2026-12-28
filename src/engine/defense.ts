@@ -10,7 +10,7 @@
 // run well ahead of his Defensive IQ gambles: he racks up the numbers but leaves his spot, so the shots he doesn't get to are
 // easier (the Hassan Whiteside effect).
 import { mulberry32 } from './rng';
-import { overallBeforeDefense, ovrExact, ownWeights } from './ratings';
+import { inchesOf, overallBeforeDefense, ovrExact, ownWeights, softTop } from './ratings';
 
 export const DEFENSE_KEYS = ['pdef', 'idef'] as const;
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -70,20 +70,68 @@ function ownLean(p: any): [number, number] {
 }
 // `keep`: the overall he has to come out at (left out: what his other ratings say in the formula from before the two).
 // `lean` false: exactly what's usual (a card is a build, the same on everybody who carries it).
-export const DEFENSE_SPAN = 9; // no more than this from his first numbers
-export function giveDefense(p: any, keep: number = overallBeforeDefense(p), lean = true) {
+// `exact`: a player in a save. His Defensive IQ stood for his whole defense until now, so the two may go as far from what's usual
+// as they must, and the decimals go into his hidden progress: his overall is the same to the last digit.
+export const DEFENSE_SPAN = 9; // otherwise no more than this from his first numbers
+export function giveDefense(p: any, keep: number = overallBeforeDefense(p), { lean = true, exact = false } = {}) {
   const u = usualDefense(p.r),
     [a, b] = lean ? ownLean(p) : [0, 0],
     first = { pdef: cl(u.pdef + a, 4, 97), idef: cl(u.idef + b, 4, 97) },
-    room = { pdef: 36, idef: p.grp === 'B' ? 36 : 16 };
+    room = { pdef: 36, idef: p.grp === 'B' ? 36 : 16 },
+    span = exact ? 40 : DEFENSE_SPAN;
   Object.assign(p.r, first);
-  for (let i = 0; i < 6; i++) {
+  if (p.rx) DEFENSE_KEYS.forEach(k => delete p.rx[k]);
+  for (let i = 0; i < 12; i++) {
     const d = keep - ovrExact(p);
-    if (Math.abs(d) < 0.02) break;
+    if (Math.abs(d) < (exact ? 1e-6 : 0.02)) break;
     const { W } = ownWeights(p),
       t = W.pdef * W.pdef * room.pdef + W.idef * W.idef * room.idef;
     for (const k of DEFENSE_KEYS)
-      p.r[k] = cl(p.r[k] + (d * W[k] * room[k]) / t, Math.max(4, first[k] - DEFENSE_SPAN), Math.min(97, first[k] + DEFENSE_SPAN));
+      p.r[k] = cl(p.r[k] + (d * W[k] * room[k]) / t, Math.max(4, first[k] - span), Math.min(97, first[k] + span));
   }
-  for (const k of DEFENSE_KEYS) p.r[k] = Math.round(p.r[k]);
+  for (const k of DEFENSE_KEYS) {
+    const v = p.r[k];
+    p.r[k] = Math.round(v);
+    if (exact) p.rx = { ...p.rx, [k]: +(v - p.r[k]).toFixed(5) };
+    else if (p.rx) p.rx[k] = 0;
+  }
 }
+
+// ── Growing ──
+// Within defense, his body says where his work pays off (2026-12-28): outside for the quick and the long, inside for the big and
+// the strong. It shapes how fast Perimeter and Interior Defense grow and how high they can go (potential.ts), so a slow 7-footer
+// doesn't become a stopper and a small guard no rim protector. 1 for a wing with an average body; other skills: 1.
+export function bodyFit(p: any, k: string): number {
+  if (k !== 'pdef' && k !== 'idef') return 1;
+  const r = p.r,
+    h = (r.hgt - 50) / 20,
+    arms = p.wing ? (p.wing - inchesOf(p.hgt) - 4) / 10 : 0;
+  return k === 'pdef'
+    ? cl(1 + ((r.spd + (r.acc ?? r.spd)) / 2 - 55) / 60 - 0.25 * Math.max(0, h) + 0.5 * arms, 0.35, 1.5)
+    : cl(0.9 + 0.35 * h + (r.stre - 50) / 100 + 0.5 * arms, 0.35, 1.5);
+}
+
+// ── Older saves ──
+// A player in a save from before the two (Game.load): he gets both, and nothing else about him changes, his overall not even in
+// the last digit. As much room to grow as his Defensive IQ has, as far as his body allows (without a ceiling he couldn't improve),
+// and the ▲▼ start from here: last season's and this season's snapshots get the same numbers, older ones stay without ("–").
+// A retired player stays as he was. Returns true if he got them.
+export function fillDefense(p: any, Y: number): boolean {
+  if (!p?.r || p.gone || p.retired || DEFENSE_KEYS.every(k => p.r[k] != null)) return false;
+  giveDefense(p, undefined, { exact: true });
+  const at = (k: string) => p.r[k] + (p.rx?.[k] || 0);
+  if (p.ceil) {
+    const room = Math.max(0, (p.ceil.diq ?? 0) - at('diq'));
+    DEFENSE_KEYS.forEach(k => (p.ceil[k] = +Math.max(at(k), softTop(at(k) + room * bodyFit(p, k))).toFixed(1)));
+  }
+  [p.rh?.[Y]?.o, p.rh?.[Y]?.e, p.rh?.[Y - 1]?.o, p.rh?.[Y - 1]?.e].forEach(
+    x => x?.r && DEFENSE_KEYS.forEach(k => (x.r[k] ??= +at(k).toFixed(2))),
+  );
+  return true;
+}
+// Before God Mode changes a player who has gone without them (retired before 2026-12-28): both, his overall as it was.
+export const ensureDefense = (p: any) => {
+  if (p?.r && DEFENSE_KEYS.some(k => p.r[k] == null)) giveDefense(p, undefined, { exact: true });
+};
+// The same player without them, for a formula from before they existed (Game.migrateOverallWeights).
+export const withoutDefense = (p: any) => ({ ...p, r: { ...p.r, pdef: undefined, idef: undefined } });

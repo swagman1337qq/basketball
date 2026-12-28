@@ -81,6 +81,7 @@ import { groupFilter, groupTitle, searchAll } from './search';
 import { ensureIntg } from '../engine/intangibles';
 import { DEFAULT_BRIEF, runBriefs } from '../engine/scoutBrief';
 import { kindOf, scoutRead } from '../engine/scoutReport';
+import { ensureDefense } from '../engine/defense';
 import { keepRoom, liftCeil, potView, refreshPot, scoutSd, setTruePot } from '../engine/potential';
 import { woPot, worked } from '../engine/workouts';
 import { rampLine } from '../engine/injuryReturn';
@@ -926,16 +927,23 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       ],
     ],
     [
-      'Skill',
+      'Playmaking and boards',
       [
         ['oiq', 'Offensive IQ'],
-        ['diq', 'Defensive IQ'],
-        ['blk', 'Blocks'],
-        ['stl', 'Steals'],
         ['drb', 'Dribbling'],
         ['pss', 'Passing'],
         ['reb', 'Rebounding'],
         ['box', 'Boxing out'],
+      ],
+    ],
+    [
+      'Defense',
+      [
+        ['pdef', 'Perimeter defense'],
+        ['idef', 'Interior defense'],
+        ['diq', 'Defensive IQ'],
+        ['blk', 'Blocks'],
+        ['stl', 'Steals'],
       ],
     ],
   ];
@@ -1002,6 +1010,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     groups: RG.map(([label, ks]) => ({
       label,
       items: ks.flatMap(([k, n]) => {
+        if (pp.r[k] == null) return []; // retired before the rating existed
         const row: any = {
           k,
           name: n,
@@ -2638,6 +2647,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     pl.nativeSep = pp.native ? '| ' + pp.native : '';
     {
       const mut = fn => {
+        ensureDefense(pp);
         fn(pp);
         gm.autoPos(pp);
         liftCeil(pp);
@@ -2787,6 +2797,7 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
           }),
         ratings: (RG.flatMap(([, ks]) => ks) as any[])
           .flatMap<any>(([k, label]) => {
+            if (pp.r[k] == null) return []; // (he gets both with your first change)
             const r = {
               label,
               min: 1,
@@ -3352,6 +3363,8 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
       fg: 'mid-range',
       tp: 'three-point shooting',
       oiq: 'feel for the game',
+      pdef: 'on-ball defense',
+      idef: 'interior defense',
       diq: 'defensive instincts',
       drb: 'handle',
       pss: 'passing',

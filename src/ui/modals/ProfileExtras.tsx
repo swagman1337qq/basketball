@@ -18,6 +18,7 @@ import { slGmSc, slLine } from '../../engine/summerLeague';
 import { liftRamp, rampLine } from '../../engine/injuryReturn';
 import { CombineGrid, WorkoutBlock } from '../screens/DraftWorkout';
 import { midSentence } from '../../engine/words';
+import { defender } from '../../engine/defense';
 
 const LB: Record<string, string> = {
   hgt: 'Height',
@@ -33,16 +34,20 @@ const LB: Record<string, string> = {
   fg: 'Mid-range',
   tp: 'Three-pointers',
   oiq: 'Offensive IQ',
-  diq: 'Defensive IQ',
-  blk: 'Blocks',
-  stl: 'Steals',
   drb: 'Dribbling',
   pss: 'Passing',
   reb: 'Rebounding',
   box: 'Boxing out',
+  pdef: 'Perimeter defense',
+  idef: 'Interior defense',
+  diq: 'Defensive IQ',
+  blk: 'Blocks',
+  stl: 'Steals',
   feel: 'Feel',
   poise: 'Poise',
 };
+// His ratings in the profile's order (a player who retired before a rating existed goes without it; `q`: the ones both have).
+const ratingsOf = (p: any, q: any = p) => Object.keys(LB).filter(k => p.r[k] != null && q.r[k] != null);
 // Attribute thresholds that unlock each on-court role (mirrors roleDefs in data/world).
 const ROLE_REQ: [string, Record<string, number>, string?][] = [
   ['Primary creator', { drb: 62, pss: 60 }],
@@ -819,7 +824,7 @@ export function DevelopmentTab({ vm }: { vm: VM }) {
             })()}
           <h4 style={{ ...ruleH4, marginTop: '18px' }}>Hidden decimals</h4>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: '2px 16px', fontSize: '12px' }}>
-            {Object.keys(p.r).map(k => {
+            {ratingsOf(p).map(k => {
               const x = (p.rx || {})[k] || 0;
               return (
                 <div
@@ -1025,13 +1030,14 @@ function HistoryMore({ p }: { p: any }) {
 }
 
 // ── Comparison ───────────────────────────────────────────────────────────────────
+// (the Defense corner is his whole defense: engine/defense.ts defender)
 const AX: [string, string[]][] = [
   ['Inside', ['ins', 'dnk']],
   ['Mid-range', ['fg']],
   ['Three', ['tp']],
   ['Playmaking', ['drb', 'pss']],
   ['IQ', ['oiq']],
-  ['Defense', ['diq']],
+  ['Defense', []],
   ['Rebounding', ['reb']],
   ['Athleticism', ['spd', 'jmp', 'stre']],
 ];
@@ -1044,9 +1050,10 @@ function Radar({ a, b }: { a: any; b: any }) {
         r = (v / 100) * R;
       return [c + Math.cos(ang) * r, c + Math.sin(ang) * r];
     };
-  const poly = p => AX.map(([, ks], i) => pt(ks.reduce((x, k) => x + p.r[k], 0) / ks.length, i).join(',')).join(' ');
+  const poly = p =>
+    AX.map(([, ks], i) => pt(ks.length ? ks.reduce((x, k) => x + p.r[k], 0) / ks.length : defender(p.r), i).join(',')).join(' ');
   return (
-    <svg viewBox="0 0 280 280" width="100%" style={{ maxWidth: 320 }} role="img" aria-label="Radar chart">
+    <svg viewBox="-20 0 320 280" width="100%" style={{ maxWidth: 366 }} role="img" aria-label="Radar chart">
       {[25, 50, 75, 100].map(v => (
         <polygon key={v} points={AX.map((_, i) => pt(v, i).join(',')).join(' ')} fill="none" stroke="var(--color-divider)" />
       ))}
@@ -1160,7 +1167,7 @@ export function CompareTab({ vm }: { vm: VM }) {
             );
           })}
           <h4 style={{ ...ruleH4, marginTop: '14px' }}>Attributes</h4>
-          {Object.keys(p.r).map(k => (
+          {ratingsOf(p, other).map(k => (
             <div
               key={k}
               style={{

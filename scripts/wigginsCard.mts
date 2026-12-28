@@ -11,7 +11,7 @@ import { evaluateCard } from './cardAccuracyHarness.mts';
 const card = JSON.parse(readFileSync(new URL('../public/cards/andrew-wiggins-2014-15.json', import.meta.url), 'utf8'));
 assert.deepEqual(PRESET_CARDS[35], { label: card.label, card }, 'Rookie Wiggins keeps its preset ID and exact downloadable build');
 assert.equal(card.card, 2);
-assert.equal(Object.keys(card.r).length, 20);
+assert.equal(Object.keys(card.r).length, 22);
 assert.ok(Object.values(card.r).every(value => Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 99));
 for (const keys of [ZONE_TEN, CRE_TEN]) assert.ok(Math.abs(keys.reduce((sum, key) => sum + card.ten[key], 0) - 100) < 0.02);
 

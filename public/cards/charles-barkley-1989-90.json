@@ -37,7 +37,9 @@
     "drb": 79,
     "pss": 42,
     "reb": 86,
-    "box": 95
+    "box": 95,
+    "pdef": 42,
+    "idef": 48
   },
   "pot": 68,
   "intg": {
@@ -195,7 +197,7 @@
     "https://www.basketball-reference.com/leagues/NBA_1990_per_poss.html",
     "https://forums.realgm.com/boards/viewtopic.php?t=1244886"
   ],
-  "ovr": 66,
+  "ovr": 65,
   "validation": {
     "reviewed": "2026-11-27",
     "engineRevision": "40e50bff07898e5724c512f58c6e9dd54b2dcfea",

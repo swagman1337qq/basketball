@@ -36,7 +36,9 @@
     "drb": 55,
     "pss": 60,
     "reb": 21,
-    "box": 33
+    "box": 33,
+    "pdef": 64,
+    "idef": 26
   },
   "pot": 58,
   "intg": {
@@ -82,7 +84,7 @@
     "dunk": 1.7
   },
   "label": "Toney Douglas – Rookie year (2009–10)",
-  "ovr": 55,
+  "ovr": 54,
   "historical": {
     "season": "2009–10",
     "league": "NBA",

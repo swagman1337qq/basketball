@@ -63,7 +63,7 @@ function snapshot(p: any, yearsBack: number) {
   for (let k = 0; k < yearsBack; k++) {
     age--;
     const d = age < 20 ? 3 : age < 22 ? 2.2 : 1.2;
-    SKILLS.forEach(s => (r[s] = Math.max(4, r[s] - d)));
+    SKILLS.forEach(s => r[s] != null && (r[s] = Math.max(4, r[s] - d))); // (a college build from before a rating existed is without it)
     ['spd', 'acc', 'jmp', 'stre'].forEach(s => (r[s] = Math.max(4, r[s] - d * 0.4)));
   }
   return { r, age, displayAge: (p.dAge ?? p.age) - yearsBack };

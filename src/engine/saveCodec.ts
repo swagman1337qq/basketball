@@ -63,15 +63,18 @@ export function decTable(x: any): any {
   });
 }
 
-// A ratings snapshot ({ ovr, ovrI, pot, r: {...} }): its ratings as an array in RK order.
+// A ratings snapshot ({ ovr, ovrI, pot, r: {...} }): its ratings as an array in RK order. One from before a rating existed
+// (Perimeter and Interior Defense, 2026-12-28) has null in its place and comes back without it.
 function encSnap(sn: any, RK: string[]) {
   if (!plain(sn) || !plain(sn.r)) return sn;
   const ks = Object.keys(sn.r);
-  if (ks.length !== RK.length || !RK.every(k => typeof sn.r[k] === 'number')) return sn;
-  return { ...sn, r: RK.map(k => sn.r[k]) };
+  if (!ks.length || !ks.every(k => RK.includes(k) && typeof sn.r[k] === 'number')) return sn;
+  return { ...sn, r: RK.map(k => sn.r[k] ?? null) };
 }
 function decSnap(sn: any, RK: string[]) {
-  return plain(sn) && Array.isArray(sn.r) ? { ...sn, r: Object.fromEntries(RK.map((k, i) => [k, sn.r[i]])) } : sn;
+  return plain(sn) && Array.isArray(sn.r)
+    ? { ...sn, r: Object.fromEntries(RK.map((k, i) => [k, sn.r[i]]).filter(([, v]) => v != null)) }
+    : sn;
 }
 function mapRh(rh: any, f: (sn: any) => any) {
   if (!plain(rh)) return rh;

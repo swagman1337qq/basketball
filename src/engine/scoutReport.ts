@@ -148,6 +148,14 @@ const GOOD: Record<string, string[]> = {
     'High basketball IQ: makes the right read, cuts at the right time and rarely forces anything.',
     'Reads defenses quickly; knows when to pass out of a double team and when to shoot.',
   ],
+  pdef: [
+    'Stays in front of his man and fights over screens; makes every dribble work.',
+    'Takes the toughest assignment on the perimeter and doesn’t give up the middle.',
+  ],
+  idef: [
+    'Protects the basket: drivers finish less, or pull up, when he’s there.',
+    'Holds his ground in the post and stays vertical at the rim.',
+  ],
   diq: [
     'Smart team defender: always in position, rotates on time and talks.',
     'Reads the play a step early; rarely caught out of position.',
@@ -157,7 +165,7 @@ const GOOD: Record<string, string[]> = {
   reb: ['Excellent rebounder who pursues the ball out of his area.', 'Crashes the offensive glass and creates extra possessions.'],
 };
 const BAD: Record<string, string[]> = {
-  spd: ['Lacks foot speed; struggles to stay in front of quicker guards.', 'Slow getting back in transition.'],
+  spd: ['Lacks foot speed; quicker players run past him in the open floor.', 'Slow getting back in transition.'],
   jmp: ['Below-the-rim athlete; finishing over length is a question.', 'Not much lift; blocks and putbacks are rare.'],
   endu: ['Conditioning needs work; production drops as minutes pile up.'],
   stre: ['Thin frame; gets pushed off his spots and needs to add strength.', 'Struggles to finish through contact.'],
@@ -176,6 +184,8 @@ const BAD: Record<string, string[]> = {
     'Decision-making lags behind his tools: forces shots and misses his cuts.',
     'Still learning to read defenses; holds the ball too long or passes up open shots.',
   ],
+  pdef: ['Gets beaten off the dribble; needs help behind him on the ball.', 'Gets caught on screens and is late closing out.'],
+  idef: ['Offers little resistance at the rim.', 'Gets moved off his spot in the post; bigger players score over him.'],
   diq: ['Out of position too often: late on rotations, loses his man off the ball.', 'Camps in the lane and struggles to read the play.'],
   blk: ['Rarely blocks a shot; contests late.'],
   stl: ['Not much of a disruptor; rarely forces turnovers.'],
@@ -347,9 +357,9 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
   // Strengths and weaknesses from the observed profile (relative to his position).
   const posAdj: Record<string, number> =
     grp === 'G'
-      ? { hgt: 14, reb: 10, ins: 8, stre: 6, drb: -6, pss: -6 }
+      ? { hgt: 14, reb: 10, ins: 8, stre: 6, drb: -6, pss: -6, idef: 14 }
       : grp === 'B'
-        ? { spd: 8, drb: 10, pss: 6, tp: 6, hgt: -10, reb: -8, ins: -8 }
+        ? { spd: 8, drb: 10, pss: 6, tp: 6, hgt: -10, reb: -8, ins: -8, pdef: 10, idef: -8 }
         : {};
   // Size is judged from his real height and wingspan for his position (not the height rating),
   // and it's never something he can "develop"; skills are ranked relative to his position.
@@ -436,6 +446,8 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
     drb: 'ball handling',
     pss: 'playmaking',
     oiq: 'feel for the game',
+    pdef: 'on-ball defense',
+    idef: 'rim protection',
     diq: 'defensive positioning',
     blk: 'shot-blocking',
     stl: 'hands on defense',
@@ -462,6 +474,8 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
     ins: 'scoring punch',
     dnk: 'scoring punch',
     lay: 'scoring punch',
+    pdef: 'on-ball defense',
+    idef: 'rim protection',
     diq: 'defensive impact',
     blk: 'rim protection',
     stl: 'defensive playmaking',
@@ -475,7 +489,7 @@ export function scoutReport(g: Game, s: any, pid: number): Report {
     cats = [...new Set([...(sizeG >= 7.5 ? ['the size'] : []), ...topK.map(k => CAT[k])])].slice(0, 3);
   const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1]);
   const twoWay =
-    (topK.includes('diq') || topK.includes('blk') || topK.includes('stl')) &&
+    ['pdef', 'idef', 'diq', 'blk', 'stl'].some(k => topK.includes(k)) &&
     topK.some(k => ['tp', 'fg', 'ins', 'dnk', 'lay', 'pss', 'drb'].includes(k));
   const posWord = p.pos === 'PG' ? 'point guard' : p.pos === 'C' ? 'center' : grp === 'G' ? 'guard' : grp === 'B' ? 'big' : 'wing';
   // Several ways to say each part, picked per player so reports don't all read alike.

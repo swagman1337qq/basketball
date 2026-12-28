@@ -47,11 +47,18 @@ function migrates(label: string, w: OvrWeights, recorded: boolean) {
   const h: any = Game.load(d),
     ps = live(h);
   ok(
-    ps.every(p => p.ovr === Math.max(1, Math.min(100, Math.round(ovrExact(p))))),
+    // (a retired player worth the same by both formulas keeps the overall he retired with)
+    ps.every(
+      p =>
+        p.ovr === Math.max(1, Math.min(100, Math.round(ovrExact(p)))) || (p.retired && Math.abs(ovrExact(p) - overallWith(p, w)) < 0.002),
+    ),
     label + ": every overall is today's formula after loading",
   );
   ok(sameOvrWeights(h.db.ovrW, ovrWeights()), label + ": the save now records today's weights");
-  const kept = ps.filter(p => room.has(p.id) && p.tpot != null && p.tpot - p.ovr === Math.max(0, room.get(p.id)!)).length; // a declining veteran past his true potential is held at it (refreshPot)
+  // (a declining veteran past his true potential is held at it, refreshPot; one worth the same by both formulas is left alone)
+  const kept = ps.filter(
+    p => room.has(p.id) && p.tpot != null && [room.get(p.id)!, Math.max(0, room.get(p.id)!)].includes(p.tpot - p.ovr),
+  ).length;
   ok(kept === room.size, label + ': true potential moves with the overall (growth room kept): ' + kept + ' of ' + room.size);
   return ps;
 }

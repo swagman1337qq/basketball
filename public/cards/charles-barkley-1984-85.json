@@ -37,7 +37,9 @@
     "drb": 55,
     "pss": 48,
     "reb": 85,
-    "box": 86
+    "box": 86,
+    "pdef": 42,
+    "idef": 48
   },
   "pot": 68,
   "intg": {
@@ -193,7 +195,7 @@
     "https://www.nba.com/news/history-nba-legend-charles-barkley",
     "https://www.basketball-reference.com/leagues/NBA_1985_per_poss.html"
   ],
-  "ovr": 59,
+  "ovr": 58,
   "validation": {
     "reviewed": "2026-11-27",
     "engineRevision": "40e50bff07898e5724c512f58c6e9dd54b2dcfea",

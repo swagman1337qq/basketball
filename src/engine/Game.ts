@@ -130,7 +130,7 @@ import {
   WNG_W_V1,
   wngRating,
 } from './ratings';
-import { giveDefense } from './defense';
+import { fillDefense, giveDefense, withoutDefense } from './defense';
 import { confidenceTick, ensureIntg, gemTick, rollGem } from './intangibles';
 import { runBriefs } from './scoutBrief';
 import { mulberry32 as seeded } from './rng';
@@ -751,6 +751,9 @@ export class Game {
     if (g.state.gm && g.state.gm.y0 == null) g.state.gm = { ...g.state.gm, y0: g.Y - ((g.state.career?.seasons || []).length || 0) }; // older saves: your age counts from your first season (gmCareer.gmAge)
     g.mailNotices(); // pop-ups from older saves go to the Mailbox
     if ((g.db.v || 1) < 2) g.migrateV1();
+    // 2026-12-28: Perimeter and Interior Defense (defense.ts), before any other step reads or changes a rating. Nothing else
+    // about anybody changes; the overalls move to the formula with the two in migrateOverallWeights below.
+    (Object.values(g.db.P) as any[]).forEach(p => fillDefense(p, g.Y));
     // 2026-12-25: a season that hasn't begun gets a schedule like the NBA's (schedule.ts); one that has keeps its own.
     if (g.db.calendarV === 1 && /^(preseason|regular)$/.test(g.state.phase) && !g.state.day && !g.gamesPlayed(g.state)) {
       g.db.days = seasonSchedule(g.state.teams, g.Y, mulberry32(g.Y), g.lastChamp(g.state, g.Y));
@@ -2707,7 +2710,7 @@ export class Game {
           add('stre', 3);
           add('reb', 4);
           add('blk', 3);
-          add('diq', 3);
+          ['diq', 'pdef', 'idef'].forEach(x => add(x, 3));
           add('drb', -3);
           add('pss', -3);
           add('tp', -2);
@@ -2715,7 +2718,7 @@ export class Game {
           add('fg', 4);
           add('tp', 3);
           add('ft', 3);
-          add('diq', -2);
+          ['diq', 'pdef', 'idef'].forEach(x => add(x, -2));
         }
         syncOvr(p);
       }
@@ -6690,7 +6693,7 @@ export class Game {
     Shooting: ['tp', 'fg', 'ft'],
     Finishing: ['ins', 'dnk', 'lay'],
     Playmaking: ['drb', 'pss', 'oiq'],
-    Defense: ['diq', 'blk', 'stl'],
+    Defense: ['diq', 'pdef', 'idef', 'blk', 'stl'],
     Rebounding: ['reb', 'box', 'stre'],
     Athleticism: ['spd', 'acc', 'jmp', 'stre'],
     Conditioning: ['endu'],
@@ -6837,6 +6840,8 @@ export class Game {
       tp: '3PT',
       oiq: 'OIQ',
       diq: 'DIQ',
+      pdef: 'PerD',
+      idef: 'IntD',
       blk: 'Blk',
       stl: 'Stl',
       drb: 'Drb',
@@ -7050,9 +7055,11 @@ export class Game {
     for (const p of Object.values(this.db.P) as any[]) {
       if (!p?.r || p.gone) continue;
       if (!was.J && p.real && !p.rl && p.posLock) p.home ??= p.pos; // a past class: listed where he really played (historical.ts)
-      const old = overallWith(p, was),
+      const old = overallWith(was.W.G.pdef == null ? withoutDefense(p) : p, was),
         next = ovrExact(p),
-        delta = Math.round(next) - Math.round(old);
+        same = Math.abs(next - old) < 0.002, // worth the same by both: nothing about him changes (rounding moves nobody's potential)
+        delta = same ? 0 : Math.round(next) - Math.round(old);
+      if (same && (p.retired || p.ovr === Math.round(next))) continue;
       if (p.tpot != null) p.tpot = Math.max(1, Math.min(99, p.tpot + delta));
       if (p.godPot != null) p.godPot = Math.max(1, Math.min(100, p.godPot + delta));
       if (p.dv0?.o != null) p.dv0.o = +(p.dv0.o + next - old).toFixed(2);

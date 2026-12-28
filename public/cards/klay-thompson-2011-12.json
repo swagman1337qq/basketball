@@ -36,7 +36,9 @@
     "drb": 42,
     "pss": 55,
     "reb": 39,
-    "box": 40
+    "box": 40,
+    "pdef": 48,
+    "idef": 36
   },
   "pot": 71,
   "intg": {
@@ -82,7 +84,7 @@
     "dunk": 10.5
   },
   "label": "Klay Thompson – Rookie year (2011–12)",
-  "ovr": 55,
+  "ovr": 57,
   "historical": {
     "season": "2011–12",
     "league": "NBA",

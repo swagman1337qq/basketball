@@ -12,7 +12,16 @@ import { getSave, newSaveId, putSave, summarize, exportSave, type SaveRow } from
 import { adoptLeagueCards, loadCards } from './db/cards';
 import type { TeamSpec } from './data/world';
 import { Game } from './engine/Game';
-import { loadRealRoster, syncContracts, syncHabits, syncPassing, syncPhotos, syncPositions, syncPulls } from './engine/realRoster';
+import {
+  loadRealRoster,
+  syncContracts,
+  syncDefense,
+  syncHabits,
+  syncPassing,
+  syncPhotos,
+  syncPositions,
+  syncPulls,
+} from './engine/realRoster';
 import { syncHonors } from './engine/honors';
 import { syncStaffPhotos } from './engine/realStaff';
 import { GMView } from './ui/GMView';
@@ -90,9 +99,10 @@ export function App() {
             passing = syncPassing(game, R),
             pulls = syncPulls(game, R),
             habits = syncHabits(game.db, R),
+            defense = syncDefense(game, R),
             pay = syncContracts(game, R),
             won = syncHonors(game.db, R);
-          if (syncPhotos(game.db, R) || staff || moved || passing || pulls || habits || pay || won) game.setState({});
+          if (syncPhotos(game.db, R) || staff || moved || passing || pulls || habits || defense || pay || won) game.setState({});
         },
         () => {},
       ); // no photos offline: the ones it has

@@ -116,6 +116,23 @@ export function restoreCardUndo(p: any, card: any, C: Record<string, any>): stri
 
 const GRP: Record<string, string> = { PG: 'G', SG: 'G', G: 'G', GF: 'W', SF: 'W', F: 'W', PF: 'B', FC: 'B', C: 'B' };
 
+// The ratings of a card without Perimeter or Interior Defense, or without both: what's usual with his other ratings, and his
+// overall as it was without them. One the card does have stays.
+function cardDefense(p: any) {
+  if (DEFENSE_KEYS.every(k => p.r[k] != null)) return;
+  const own = Object.fromEntries(DEFENSE_KEYS.filter(k => p.r[k] != null).map(k => [k, p.r[k]]));
+  DEFENSE_KEYS.forEach(k => delete p.r[k]);
+  giveDefense(p, undefined, { lean: false });
+  Object.assign(p.r, own);
+}
+// The same for a card open in the editor, so it shows what a player would get.
+export function withDefense(card: any) {
+  const p = { ...card, r: { ...card?.r }, grp: GRP[card?.pos] || 'W', intg: { feel: 50, ...card?.intg } };
+  if (!['hgt', 'diq', 'spd', 'stre'].every(k => Number.isFinite(p.r[k]))) return card; // hardly a build yet
+  cardDefense(p);
+  return { ...card, r: p.r };
+}
+
 // Load a card onto a player. Returns an error message, or '' when it worked.
 export function applyCard(p: any, card: any, C: Record<string, any>): string {
   if (!card || typeof card !== 'object' || !card.r || typeof card.r !== 'object')
@@ -157,12 +174,7 @@ export function applyCard(p: any, card: any, C: Record<string, any>): string {
   else delete p.gem; // a fresh build: no leftover hidden growth (undo restores it)
   // A card from before Perimeter and Interior Defense (2026-12-28) gets what's usual with his other ratings, and his overall
   // stays what it was.
-  if (DEFENSE_KEYS.some(k => p.r[k] == null)) {
-    const own = Object.fromEntries(DEFENSE_KEYS.filter(k => p.r[k] != null).map(k => [k, p.r[k]]));
-    DEFENSE_KEYS.forEach(k => delete p.r[k]);
-    giveDefense(p, undefined, false);
-    Object.assign(p.r, own);
-  }
+  cardDefense(p);
   syncOvr(p);
   delete p.ceil;
   delete p.ph;
@@ -259,6 +271,8 @@ export const BLANK_CARD = {
     pss: 50,
     reb: 50,
     box: 50,
+    pdef: 50,
+    idef: 50,
   },
   pot: 60,
   intg: { feel: 50, poise: 50 },
@@ -338,13 +352,26 @@ const OLD_PRESET_TEN3 = [
 export function upgradePresetCard(row: { id: string; card: any }): boolean {
   const old = !!row.card && isOldCard(row.card),
     rebuilt = upgradeBuild(row),
+    defense = addDefense(row), // (after the builds: an earlier one can have today's ratings and an older potential)
     refit = refitStyle(row);
   if (old && isOldCard(row.card)) {
     const now = PRESET_CARDS[+(/^preset(\d+)$/.exec(row.id || '')?.[1] ?? -1)]?.card,
       today = !!now && row.card.name === now.name && JSON.stringify(row.card.ten) === JSON.stringify(now.ten); // his style is already today's
     row.card = today ? { ...row.card, card: CARD_FORMAT } : modernCard(row.card);
   }
-  return rebuilt || refit || old;
+  return defense || rebuilt || refit || old;
+}
+// 2026-12-28: Perimeter and Interior Defense. A copy with today's ratings but for the two (whatever else you changed on it)
+// takes the ones made by hand; on any other card the game works them out when you use it (applyCard).
+function addDefense(row: { id: string; card: any }): boolean {
+  const now = PRESET_CARDS[+(/^preset(\d+)$/.exec(row.id || '')?.[1] ?? -1)]?.card,
+    c = row.card;
+  if (!now || !c?.r || c.name !== now.name || DEFENSE_KEYS.some(k => c.r[k] != null)) return false;
+  const before = { ...now.r };
+  DEFENSE_KEYS.forEach(k => delete before[k]);
+  if (JSON.stringify(c.r) !== JSON.stringify(before)) return false;
+  c.r = { ...now.r };
+  return true;
 }
 // 2026-12-25: a good defender no longer fouls less for that alone (sim.ts foulWeight), so 22 cards' foul habits were fitted to
 // their real rates again (docs/PLAYER_CARD_FOULS_2026-12-25.json). What each had before: a copy that is otherwise today's card
@@ -549,9 +576,10 @@ export function retuneCarriers(P: Record<number, any>): number {
         p.wt !== c.wt
       )
         return;
-      const old = (OLD_CARD_BUILDS[c.name] || []).filter(o => o.preset == null || o.preset === index);
+      const old = (OLD_CARD_BUILDS[c.name] || []).filter(o => o.preset == null || o.preset === index),
+        { pdef: _p, idef: _i, ...before } = c.r; // the two are worked out for a player in an older save (defense.ts fillDefense): they don't tell builds apart
       [...old.map(o => ({ ...o, current: false })), { r: c.r, pot: c.pot, current: true }].forEach(o => {
-        const ks = Object.keys(c.r).filter(k => o.r[k] != null && p.r[k] != null),
+        const ks = Object.keys(before).filter(k => o.r[k] != null && p.r[k] != null),
           d = ks.map(k => p.r[k] - o.r[k]),
           sh = d.reduce((a, x) => a + x, 0) / Math.max(1, d.length);
         const sp = d.reduce((a, x) => a + Math.abs(x - sh), 0) / Math.max(1, d.length);
@@ -662,6 +690,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 61,
         reb: 75,
         box: 65,
+        pdef: 38,
+        idef: 42,
       },
       pot: 77,
       intg: {
@@ -1287,6 +1317,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 33,
         reb: 58,
         box: 60,
+        pdef: 34,
+        idef: 30,
       },
       pot: 51,
       intg: {
@@ -1333,7 +1365,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 47.7,
       },
       label: 'Dalton Knecht – Rookie year (2024–25)',
-      ovr: 48,
+      ovr: 50,
       historical: {
         season: '2024–25',
         league: 'NBA',
@@ -1889,6 +1921,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 82,
         reb: 63,
         box: 78,
+        pdef: 70,
+        idef: 54,
       },
       pot: 69,
       intg: {
@@ -1934,7 +1968,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 30.5,
       },
       label: 'Ben Simmons – Rookie year (2017–18)',
-      ovr: 57,
+      ovr: 59,
       historical: {
         season: '2017–18',
         league: 'NBA',
@@ -2556,6 +2590,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 37,
         reb: 81,
         box: 71,
+        pdef: 40,
+        idef: 60,
       },
       pot: 68,
       intg: {
@@ -3144,6 +3180,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 64,
         reb: 58,
         box: 47,
+        pdef: 68,
+        idef: 22,
       },
       pot: 78,
       intg: {
@@ -3642,6 +3680,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 55,
         reb: 39,
         box: 40,
+        pdef: 48,
+        idef: 36,
       },
       pot: 71,
       intg: {
@@ -3687,7 +3727,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 10.5,
       },
       label: 'Klay Thompson – Rookie year (2011–12)',
-      ovr: 55,
+      ovr: 57,
       historical: {
         season: '2011–12',
         league: 'NBA',
@@ -4216,6 +4256,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 34,
         reb: 62,
         box: 67,
+        pdef: 72,
+        idef: 48,
       },
       pot: 76,
       intg: {
@@ -4260,7 +4302,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         crash: 73.903722558279,
       },
       label: 'Kawhi Leonard – Rookie year (2011–12)',
-      ovr: 57,
+      ovr: 58,
       historical: {
         season: '2011–12',
         league: 'NBA',
@@ -4799,6 +4841,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 11,
         reb: 76,
         box: 94,
+        pdef: 38,
+        idef: 62,
       },
       pot: 77,
       intg: {
@@ -5354,6 +5398,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 74,
         reb: 42,
         box: 44,
+        pdef: 48,
+        idef: 30,
       },
       pot: 74,
       intg: {
@@ -5400,7 +5446,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 6.9,
       },
       label: 'John Wall – Rookie year (2010–11)',
-      ovr: 56,
+      ovr: 57,
       historical: {
         season: '2010–11',
         league: 'NBA',
@@ -5956,6 +6002,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 1,
         reb: 56,
         box: 46,
+        pdef: 36,
+        idef: 46,
       },
       pot: 62,
       intg: {
@@ -6002,7 +6050,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 30.3,
       },
       label: 'Yi Jianlian – Rookie year (2007–08)',
-      ovr: 50,
+      ovr: 47,
       historical: {
         season: '2007–08',
         league: 'NBA',
@@ -6476,6 +6524,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 50,
         reb: 42,
         box: 52,
+        pdef: 68,
+        idef: 70,
       },
       pot: 75,
       intg: {
@@ -6521,7 +6571,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 41,
       },
       label: 'Andrei Kirilenko – Rookie year (2001–02)',
-      ovr: 58,
+      ovr: 60,
       historical: {
         season: '2001–02',
         league: 'NBA',
@@ -6802,6 +6852,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 70,
         reb: 36,
         box: 28,
+        pdef: 52,
+        idef: 28,
       },
       pot: 60,
       intg: {
@@ -6847,7 +6899,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 0,
       },
       label: 'Jeremy Lin – Rookie year (2010–11)',
-      ovr: 52,
+      ovr: 53,
       historical: {
         season: '2010–11',
         league: 'NBA',
@@ -7306,6 +7358,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 60,
         reb: 21,
         box: 33,
+        pdef: 64,
+        idef: 26,
       },
       pot: 58,
       intg: {
@@ -7351,7 +7405,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 1.7,
       },
       label: 'Toney Douglas – Rookie year (2009–10)',
-      ovr: 55,
+      ovr: 54,
       historical: {
         season: '2009–10',
         league: 'NBA',
@@ -7823,6 +7877,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 31,
         reb: 49,
         box: 53,
+        pdef: 46,
+        idef: 46,
       },
       pot: 52,
       intg: {
@@ -7867,7 +7923,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         crash: 62.16,
       },
       label: 'Jan Veselý – Rookie year (2011–12)',
-      ovr: 49,
+      ovr: 47,
       historical: {
         season: '2011–12',
         league: 'NBA',
@@ -8382,6 +8438,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 1,
         reb: 56,
         box: 37,
+        pdef: 38,
+        idef: 72,
       },
       pot: 60,
       intg: {
@@ -8428,7 +8486,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 27.6,
       },
       label: 'Bismack Biyombo – Rookie year (2011–12)',
-      ovr: 50,
+      ovr: 51,
       historical: {
         season: '2011–12',
         league: 'NBA',
@@ -8913,6 +8971,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 66,
         reb: 39,
         box: 31,
+        pdef: 50,
+        idef: 26,
       },
       pot: 52,
       intg: {
@@ -9489,6 +9549,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 50,
         reb: 52,
         box: 50,
+        pdef: 60,
+        idef: 42,
       },
       pot: 54,
       intg: {
@@ -9533,7 +9595,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         crash: 75.6,
       },
       label: 'Jarrett Culver – Rookie year (2019–20)',
-      ovr: 53,
+      ovr: 52,
       historical: {
         season: '2019–20',
         league: 'NBA',
@@ -10100,6 +10162,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 67,
         reb: 84,
         box: 67,
+        pdef: 72,
+        idef: 44,
       },
       pot: 57,
       intg: {
@@ -10145,7 +10209,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 36.1,
       },
       label: 'Jarred Vanderbilt – 2022–23',
-      ovr: 55,
+      ovr: 56,
       historical: {
         season: '2022–23',
         league: 'NBA',
@@ -10729,6 +10793,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 42,
         reb: 59,
         box: 61,
+        pdef: 54,
+        idef: 64,
       },
       pot: 59,
       intg: {
@@ -11315,6 +11381,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 58,
         reb: 74,
         box: 88,
+        pdef: 38,
+        idef: 74,
       },
       pot: 69,
       intg: {
@@ -11524,6 +11592,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 57,
         reb: 75,
         box: 64,
+        pdef: 40,
+        idef: 86,
       },
       pot: 69,
       intg: {
@@ -12135,6 +12205,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 63,
         reb: 86,
         box: 68,
+        pdef: 40,
+        idef: 84,
       },
       pot: 69,
       intg: {
@@ -12800,6 +12872,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 2,
         reb: 47,
         box: 81,
+        pdef: 38,
+        idef: 40,
       },
       pot: 50,
       intg: {
@@ -12845,7 +12919,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 15.5,
       },
       label: 'Anthony Bennett – Draft night (2013, UNLV)',
-      ovr: 46,
+      ovr: 44,
       historical: {
         season: '2012–13 NCAA',
         league: 'NCAA',
@@ -13007,6 +13081,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 1,
         reb: 42,
         box: 40,
+        pdef: 36,
+        idef: 40,
       },
       pot: 52,
       intg: {
@@ -13051,7 +13127,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         crash: 64.69,
       },
       label: 'Tyler Hansbrough – Draft night (2009, North Carolina)',
-      ovr: 47,
+      ovr: 49,
       historical: {
         season: '2008–09 NCAA',
         league: 'NCAA',
@@ -13215,6 +13291,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 52,
         reb: 90,
         box: 72,
+        pdef: 42,
+        idef: 48,
       },
       pot: 67,
       intg: {
@@ -13983,6 +14061,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 74,
         reb: 42,
         box: 28,
+        pdef: 50,
+        idef: 26,
       },
       pot: 60,
       intg: {
@@ -14627,6 +14707,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 55,
         reb: 64,
         box: 66,
+        pdef: 26,
+        idef: 62,
       },
       pot: 50,
       intg: {
@@ -15159,6 +15241,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 46,
         reb: 58,
         box: 52,
+        pdef: 30,
+        idef: 26,
       },
       pot: 43,
       intg: {
@@ -15212,7 +15296,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         'https://github.com/DomSamangy/NBA_Shots_04_25/blob/main/NBA_2024_Shots.csv.zip',
       ],
       label: 'Matt Ryan – 2023–24',
-      ovr: 42,
+      ovr: 48,
       historical: {
         season: '2023–24',
         league: 'NBA',
@@ -15642,6 +15726,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 61,
         reb: 45,
         box: 40,
+        pdef: 48,
+        idef: 22,
       },
       pot: 62,
       intg: {
@@ -16318,6 +16404,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 51,
         reb: 34,
         box: 30,
+        pdef: 30,
+        idef: 20,
       },
       pot: 64,
       intg: {
@@ -16963,6 +17051,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 69,
         reb: 47,
         box: 34,
+        pdef: 38,
+        idef: 28,
       },
       pot: 51,
       intg: {
@@ -17014,7 +17104,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         'https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/3892818/stats',
       ],
       label: 'Emmanuel Mudiay – 2021–22',
-      ovr: 50,
+      ovr: 51,
       historical: {
         season: '2018–19 + 2019–20 reference for estimated 2021–22 level',
         league: 'NBA',
@@ -17291,6 +17381,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 62,
         reb: 46,
         box: 32,
+        pdef: 38,
+        idef: 22,
       },
       pot: 50,
       intg: {
@@ -17387,7 +17479,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         'https://site.web.api.espn.com/apis/common/v3/sports/basketball/mens-college-basketball/athletes/4683834/stats',
       ],
       label: 'KJ Simpson – Draft night (2024, Colorado)',
-      ovr: 42,
+      ovr: 44,
       historical: {
         season: '2024–25',
         league: 'NBA',
@@ -18054,6 +18146,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 53,
         reb: 92,
         box: 40,
+        pdef: 20,
+        idef: 34,
       },
       pot: 45,
       intg: {
@@ -18106,7 +18200,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         'https://github.com/DomSamangy/NBA_Shots_04_25/blob/main/NBA_2017_Shots.csv.zip',
       ],
       label: 'Henry Ellenson – Worst season (2016–17 rookie)',
-      ovr: 39,
+      ovr: 41,
       historical: {
         season: '2016–17',
         league: 'NBA',
@@ -18539,6 +18633,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 49,
         reb: 60,
         box: 62,
+        pdef: 70,
+        idef: 50,
       },
       pot: 62,
       intg: {
@@ -19061,7 +19157,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
       ],
       notes:
         'Michael Kidd-Gilchrist – Rookie (2012–13 Charlotte Bobcats). Reviewed 2026-11-27 against the named regular-season reference. The previous build was retained because the proposed retune did not improve the independent comparison. Ratings and tendencies generate the results naturally; teammates, role, opposition, development and game variance change them. Minutes follow the cited rounded total-minutes record. Shot locations use regular-season NBA shot records and reconcile to the season FG/FGA/3PA totals. The authored inputs may differ because the simulator redirects some attempts. Named stepback/fadeaway records inform the move mix. Generic jump-shot labels do not identify the complete catch-and-shoot versus pull-up split. Three-point ability is uncertain in this small attempt sample; exact low-volume percentages are reference data, not guaranteed outcomes. Non-restricted-area paint conversion remains above the historical 16-for-67 rate; the current engine cannot reproduce every finishing detail with card controls.',
-      ovr: 52,
+      ovr: 54,
       validation: {
         reviewed: '2026-11-27',
         engineRevision: '40e50bff07898e5724c512f58c6e9dd54b2dcfea',
@@ -19284,6 +19380,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 52,
         reb: 60,
         box: 60,
+        pdef: 90,
+        idef: 62,
       },
       pot: 71,
       intg: {
@@ -19504,6 +19602,8 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         pss: 49,
         reb: 40,
         box: 37,
+        pdef: 54,
+        idef: 38,
       },
       pot: 64,
       intg: { feel: 46, poise: 52 },
@@ -19547,7 +19647,7 @@ export const PRESET_CARDS: { label: string; card: any }[] = [
         dunk: 22.2,
       },
       label: 'Andrew Wiggins – Rookie year (2014–15)',
-      ovr: 51,
+      ovr: 52,
       historical: {
         season: '2014–15',
         league: 'NBA',

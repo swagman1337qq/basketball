@@ -4,7 +4,7 @@ import { skillTop, ratingGrowthGain } from './ratings';
 
 export const PHYSICAL = ['spd', 'acc', 'jmp', 'stre', 'endu'];
 export const MENTAL = ['feel', 'poise'];
-export const BASKETBALL = ['tp', 'fg', 'ft', 'ins', 'lay', 'dnk', 'pss', 'drb', 'oiq', 'diq', 'stl', 'blk', 'reb', 'box'];
+export const BASKETBALL = ['tp', 'fg', 'ft', 'ins', 'lay', 'dnk', 'pss', 'drb', 'oiq', 'diq', 'pdef', 'idef', 'stl', 'blk', 'reb', 'box'];
 export const TRAINABLE = [...BASKETBALL, ...PHYSICAL, ...MENTAL];
 const ixKey = (k: string) => (k === 'feel' ? 'f' : 'p');
 export const ratingValue = (p: any, k: string): number =>

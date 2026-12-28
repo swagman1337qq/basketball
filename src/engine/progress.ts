@@ -146,6 +146,8 @@ export const RNAME: Record<string, string> = {
   tp: 'Three-pointers',
   oiq: 'Offensive IQ',
   diq: 'Defensive IQ',
+  pdef: 'Perimeter defense',
+  idef: 'Interior defense',
   blk: 'Blocks',
   stl: 'Steals',
   drb: 'Dribbling',

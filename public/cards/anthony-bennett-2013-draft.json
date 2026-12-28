@@ -35,7 +35,9 @@
     "drb": 63,
     "pss": 2,
     "reb": 47,
-    "box": 81
+    "box": 81,
+    "pdef": 38,
+    "idef": 40
   },
   "pot": 50,
   "intg": {
@@ -81,7 +83,7 @@
     "dunk": 15.5
   },
   "label": "Anthony Bennett – Draft night (2013, UNLV)",
-  "ovr": 46,
+  "ovr": 44,
   "historical": {
     "season": "2012–13 NCAA",
     "league": "NCAA",

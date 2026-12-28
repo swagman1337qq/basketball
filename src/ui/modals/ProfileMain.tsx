@@ -801,6 +801,13 @@ export function ProfileOverview({ vm }: { vm: VM }) {
               <div style={{ ...muted, fontSize: '10.5px', letterSpacing: '.1em', textTransform: 'uppercase', margin: '6px 0 2px' }}>
                 {g.label}
               </div>
+              {g.label === 'Defense' && p.grp && !p.retired && (
+                <div style={{ ...muted, fontSize: '11.5px', margin: '0 0 2px' }}>
+                  {/* (what the two jobs ask differs by size: a 40 inside is good for a guard and poor for a center) */}
+                  Usual for {{ G: 'a guard', W: 'a wing', B: 'a big man' }[p.grp as 'G' | 'W' | 'B']}: perimeter{' '}
+                  {ratingMedian(gm, s, 'pdef', p.grp)}, interior {ratingMedian(gm, s, 'idef', p.grp)}
+                </div>
+              )}
               {(g.items || []).map((r: any, i: number) => {
                 const rk = r.k || (r.name === 'Feel' ? 'feel' : r.name === 'Poise' ? 'poise' : null),
                   pc = rk ? ratingPct(gm, s, rk, r.v) : null,

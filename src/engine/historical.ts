@@ -7,7 +7,8 @@
 import type { Game } from './Game';
 import type { HistProspect } from '../data/historicalClasses';
 import { deletePlayer } from './godPlayer';
-import { inchesOf, shiftOvr, syncOvr } from './ratings';
+import { giveDefense } from './defense';
+import { inchesOf, ovrExact, shiftOvr, syncOvr } from './ratings';
 import { refreshPot, setTruePot } from './potential';
 import { ensureTen, initTendencies } from './tendencies';
 
@@ -192,6 +193,8 @@ export function loadDraftClass(g: Game, H: { label: string; players: HistProspec
     // His level, ceiling and the scouts' read, from his real career and draft slot; no hidden draft-camp swing (his real
     // first seasons are already in his level).
     shiftOvr(p, h.ovr);
+    giveDefense(p, ovrExact(p)); // what goes with the ratings he has now
+    syncOvr(p);
     delete p.ceil;
     delete p.ph;
     setTruePot(p, Math.max(h.tpot, p.ovr), false);

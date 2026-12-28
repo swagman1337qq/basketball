@@ -35,7 +35,9 @@
     "drb": 63,
     "pss": 82,
     "reb": 63,
-    "box": 78
+    "box": 78,
+    "pdef": 70,
+    "idef": 54
   },
   "pot": 69,
   "intg": {
@@ -81,7 +83,7 @@
     "dunk": 30.5
   },
   "label": "Ben Simmons – Rookie year (2017–18)",
-  "ovr": 57,
+  "ovr": 59,
   "historical": {
     "season": "2017–18",
     "league": "NBA",

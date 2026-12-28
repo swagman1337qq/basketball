@@ -36,7 +36,9 @@
     "drb": 65,
     "pss": 50,
     "reb": 52,
-    "box": 50
+    "box": 50,
+    "pdef": 60,
+    "idef": 42
   },
   "pot": 54,
   "intg": {
@@ -81,7 +83,7 @@
     "crash": 75.6
   },
   "label": "Jarrett Culver – Rookie year (2019–20)",
-  "ovr": 53,
+  "ovr": 52,
   "historical": {
     "season": "2019–20",
     "league": "NBA",

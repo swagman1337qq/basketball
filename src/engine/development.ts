@@ -16,12 +16,17 @@
 // same way: athleticism goes first, feel for the game and the shot hold on.)
 import { mulberry32 } from './rng';
 import { ovrExact, ownWeights, RMAX, softTop as softBodyTop, ratingGrowthFactor, ratingGrowthGain } from './ratings';
+import { bodyFit, DEFENSE_KEYS } from './defense';
 import { GROUPS } from './translation';
 import { repAffinity } from './tactics';
 import { PHYSICAL, limitGrowth, ratingLimit } from './ratingCeilings';
 
 export const BODY = PHYSICAL;
-export const SKILLS = Object.values(GROUPS).flatMap(g => g.keys); // the 14 basketball skills, in five groups
+// The 16 basketball skills, in five groups. Perimeter and Interior Defense come last, so what's drawn at random for the others
+// (ceilings, summer luck) is what it was before those two existed.
+export const SKILLS = Object.values(GROUPS)
+  .flatMap(g => g.keys)
+  .sort((a, b) => +DEFENSE_KEYS.includes(a as any) - +DEFENSE_KEYS.includes(b as any));
 const GROUP_OF: Record<string, string> = Object.fromEntries(Object.entries(GROUPS).flatMap(([g, x]) => x.keys.map(k => [k, g])));
 export const groupOf = (k: string) => GROUP_OF[k];
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -132,8 +137,8 @@ export interface Weights {
   w: Record<string, number>;
   lazy: Record<string, number>;
 }
-const LATE: Record<string, 1> = { oiq: 1, diq: 1, box: 1 }; // feel for the game comes with years
-const EARLY: Record<string, 1> = { dnk: 1, blk: 1 }; // the skills that ride on young legs
+const LATE: Record<string, 1> = { oiq: 1, diq: 1, idef: 1, box: 1 }; // feel for the game and for the paint comes with years
+const EARLY: Record<string, 1> = { dnk: 1, blk: 1, pdef: 1 }; // the skills that ride on young legs
 // How a year's growth is shared among his skills. A skill grows toward its own ceiling (p.ceil,
 // potential.ts) and stops there.
 export function skillWeights(p: any, o: WeightOpts): Weights {
@@ -147,7 +152,7 @@ export function skillWeights(p: any, o: WeightOpts): Weights {
     it: Record<string, number> = {};
   SKILLS.forEach(k => {
     const g = GROUP_OF[k];
-    let i = d.aff[g] * e[g] * (o.role?.[g] ?? 1); // what he works on, and what his role in games asks of him
+    let i = d.aff[g] * e[g] * (o.role?.[g] ?? 1) * bodyFit(p, k); // what he works on, and what his role in games asks of him
     if (LATE[k]) i *= cl(0.65 + (a - 19) * 0.08, 0.65, 1.4);
     if (EARLY[k]) i *= cl(1.25 - (a - 21) * 0.08, 0.5, 1.25);
     if (focus.length) i *= focus.includes(k) ? 2.2 : 0.45; // the training focus decides where growth goes, not how much
@@ -167,6 +172,7 @@ export function skillWeights(p: any, o: WeightOpts): Weights {
 const SLIP: Record<string, number> = {
   oiq: 0.35,
   diq: 0.5,
+  idef: 0.6,
   pss: 0.45,
   box: 0.6,
   ft: 0.55,
@@ -177,6 +183,7 @@ const SLIP: Record<string, number> = {
   ins: 0.9,
   reb: 1,
   stl: 1.2,
+  pdef: 1.1,
   blk: 1.5,
   dnk: 1.8,
 };
@@ -354,8 +361,9 @@ export function applyChange(p: any, dl: Record<string, number>) {
 // spread across his skills. Body growth never pulls his skills down; body decline is part of the target.
 // Aging, skill by skill (2026-10-28), per year (frac: part of one). Like the body, each kind of skill has its own clock:
 //  • dunks and blocks ride on his legs: they start to fall at his athletic peak (27–29);
-//  • finishing inside, rebounding and steals half a year after it;
+//  • finishing inside, rebounding, steals and defending the perimeter half a year after it;
 //  • passing, the handle, the mid-range game and boxing out slip a little from then on, because he gets by his man less;
+//  • defending the paint holds until a year before the shot goes: size and strength stay;
 //  • the shot (threes and free throws) holds until 31–33 (his own age, `hold`), and then all of these fall gently;
 //  • feel for the game (offensive and defensive IQ) inches up from 28 until then, never past his true potential, and goes last.
 // So an old shooter stays useful and an old athlete falls off. `slow`: work ethic, professionalism and coaching.
@@ -385,7 +393,8 @@ export function skillAging(p: any, frac: number, slow = 1, seen?: { pk: number; 
     ath = athF(p), // the more of an athlete he is, the more he has to lose
     lose = (keys: string[], x: number) => keys.forEach(k => (out[k] = -x * slow * frac));
   lose(['dnk', 'blk'], pace('air', a - peak) * ath);
-  lose(['ins', 'lay', 'stl', 'reb'], pace('legs', a - peak - 0.5) * Math.sqrt(ath));
+  lose(['ins', 'lay', 'stl', 'pdef', 'reb'], pace('legs', a - peak - 0.5) * Math.sqrt(ath));
+  lose(['idef'], pace('touch', a - hold + 1));
   lose(['tp', 'ft'], pace('touch', a - hold));
   lose(['fg', 'pss', 'drb', 'box'], a >= hold ? pace('touch', a - hold) : pace('craft', a - peak));
   if (a >= 28 && a < hold) out.oiq = out.diq = AGING.iqUp[0] * (0.6 + (p.pers?.work ?? 50) / 125) * frac;

@@ -15,6 +15,7 @@
 //  • Switching God Mode on does not alter limits. A direct rating edit may exceed one without
 //    changing it; subsequent growth still stops there. An explicit potential/card edit can set a new
 //    skill plan; a veteran with no plan years left gets three seasons (dv0.n). Ratings still stop at 99.
+import { bodyFit } from './defense';
 import { BODY, bodyLeft, devProfile, groupOf, SKILLS } from './development';
 import { ovrExact, overallAt, ownWeights, softTop, syncOvr, TOP } from './ratings';
 import { mulberry32 } from './rng';
@@ -149,12 +150,13 @@ export function ceilFor(p: any, k: string, v: number, cap = 99) {
 // The most a ceiling can be moved to by events (a training camp, a breakout): below 98, or 99.5 for his generational skill.
 export const ceilMax = (p: any, k: string) => (genOf(p) === k ? 99.4 : TOP - 0.5);
 
-// The shape of his ceilings: by his development profile, plus a little per skill (fixed for him).
+// The shape of his ceilings: by his development profile, plus a little per skill (fixed for him), and for Perimeter and Interior
+// Defense his body (bodyFit).
 function gapShape(p: any) {
   const d = devProfile(p),
     r = mulberry32(((p.id * 2654435761) ^ 0x7e11) >>> 0),
     w: Record<string, number> = {};
-  SKILLS.forEach(k => (w[k] = d.aff[groupOf(k)] * (0.6 + 0.8 * r())));
+  SKILLS.forEach(k => (w[k] = d.aff[groupOf(k)] * (0.6 + 0.8 * r()) * bodyFit(p, k)));
   return w;
 }
 // Move his skill ceilings from `base` along his shape until his full ceiling is F (skills stop at `cap`).

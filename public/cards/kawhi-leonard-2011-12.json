@@ -36,7 +36,9 @@
     "drb": 42,
     "pss": 34,
     "reb": 62,
-    "box": 67
+    "box": 67,
+    "pdef": 72,
+    "idef": 48
   },
   "pot": 76,
   "intg": {
@@ -81,7 +83,7 @@
     "crash": 73.903722558279
   },
   "label": "Kawhi Leonard – Rookie year (2011–12)",
-  "ovr": 57,
+  "ovr": 58,
   "historical": {
     "season": "2011–12",
     "league": "NBA",

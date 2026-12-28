@@ -41,13 +41,13 @@ export const GROUPS: Record<string, { label: string; keys: string[]; up: string;
   },
   def: {
     label: 'defense',
-    keys: ['diq', 'stl', 'blk'],
+    keys: ['diq', 'stl', 'blk', 'pdef', 'idef'],
     up: 'his defensive instincts are real',
     down: 'he gets lost on defense against NBA speed',
   },
   reb: { label: 'rebounding', keys: ['reb', 'box'], up: 'he rebounds well above his size', down: 'he gets pushed around on the glass' },
 };
-const SKILLS = ['ins', 'dnk', 'lay', 'ft', 'fg', 'tp', 'oiq', 'diq', 'blk', 'stl', 'drb', 'pss', 'reb', 'box']; // the body (height, strength, speed, leap, stamina) is measured at the combine
+const SKILLS = ['ins', 'dnk', 'lay', 'ft', 'fg', 'tp', 'oiq', 'diq', 'pdef', 'idef', 'blk', 'stl', 'drb', 'pss', 'reb', 'box']; // the body (height, strength, speed, leap, stamina) is measured at the combine
 export const TIER_LABEL: Record<string, string> = {
   same: 'about what the scouts saw',
   worse: 'not quite what the scouts saw',

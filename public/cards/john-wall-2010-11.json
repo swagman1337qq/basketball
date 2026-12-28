@@ -36,7 +36,9 @@
     "drb": 87,
     "pss": 74,
     "reb": 42,
-    "box": 44
+    "box": 44,
+    "pdef": 48,
+    "idef": 30
   },
   "pot": 74,
   "intg": {
@@ -83,7 +85,7 @@
     "dunk": 6.9
   },
   "label": "John Wall – Rookie year (2010–11)",
-  "ovr": 56,
+  "ovr": 57,
   "historical": {
     "season": "2010–11",
     "league": "NBA",
