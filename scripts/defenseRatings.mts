@@ -30,11 +30,16 @@ for (const p of active(g)) {
     if (p.ceil)
       assert(p.ceil[k] >= exact(p, k) - 0.06, `${p.name}: his ceiling for ${k} (${p.ceil[k]}) is under what he has (${exact(p, k)})`);
   }
-  // The two came last: his other twenty ratings were drawn as ever, and give the overall they always gave.
-  assert(
-    Math.abs(ovrExact(p) - overallBeforeDefense(p)) < 1.6,
-    `${p.name}: ${overallBeforeDefense(p).toFixed(1)} → ${ovrExact(p).toFixed(1)}`,
-  );
+}
+{
+  // The two came last: the other twenty ratings were drawn as ever, and the league is as good as they always made it. A single
+  // player may differ by about two points, because his two stay within reach of what's usual for him (DEFENSE_SPAN).
+  const d = active(g).map(p => ({ p, x: ovrExact(p) - overallBeforeDefense(p) })),
+    far = d.reduce((a, b) => (Math.abs(b.x) > Math.abs(a.x) ? b : a)),
+    typical = Math.sqrt(mean(d.map(y => y.x * y.x)));
+  assert(Math.abs(mean(d.map(y => y.x))) < 0.25, 'the league is as good as before: ' + mean(d.map(y => y.x)).toFixed(2));
+  assert(typical < 0.5, 'hardly anybody comes out at another overall: ' + typical.toFixed(2));
+  assert(Math.abs(far.x) < 2.5, `${far.p.name}: ${overallBeforeDefense(far.p).toFixed(1)} → ${ovrExact(far.p).toFixed(1)}`);
 }
 {
   const by = (grp: string, k: string) =>

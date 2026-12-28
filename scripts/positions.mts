@@ -169,10 +169,10 @@ try {
     pickFive = (want: string[]) => want.map(w => all.filter((p: any) => p.pos === w).sort((a: any, b: any) => b.ovr - a.ovr)[0]);
   const natural = m.lineupJobs(pickFive(['PG', 'SG', 'SF', 'PF', 'C']));
   assert.deepEqual([natural.at, natural.oSum, natural.dSum], [[0, 1, 2, 3, 4], 0, 0], 'everybody at his own job');
-  const bigs = all
-      .filter((p: any) => p.pos === 'C')
-      .sort((a: any, b: any) => b.ovr - a.ovr)
-      .slice(3, 8),
+  // (centers who play inside: Jokić, Şengün and the like can bring the ball up)
+  const bigs = ['Donovan Clingan', 'Rudy Gobert', 'Walker Kessler', 'Jalen Duren', 'Joel Embiid'].map(n =>
+      all.find((p: any) => p.id === by(n).id),
+    ),
     allBigs = m.lineupJobs(bigs);
   assert.ok(new Set(allBigs.at).size === 5 && allBigs.oSum + allBigs.dSum > 25, 'five centers have nobody to bring the ball up');
   const listed = assignJobs(['C', 'PG', 'PF', 'SG', 'SF'].map(pos => ({ pos })));

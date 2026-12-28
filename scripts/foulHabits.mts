@@ -121,6 +121,7 @@ for (const p of own.slice(0, 80))
     grown = kids.find(p => p.name === 'Paolo Banchero'),
     view = (p: any) => ({
       ovr: Math.round(ovrExact(p) * 10) / 10,
+      shown: p.ovr,
       pot: p.pot,
       gained: Object.keys(p.r).map(k => +(p.r[k] - p.rh[2027].o.r[k]).toFixed(1)),
       room: Object.keys(p.ceil).map(k => +(p.ceil[k] - (p.r[k] ?? 0)).toFixed(1)),
@@ -137,11 +138,15 @@ for (const p of own.slice(0, 80))
     fresh = new Map(own.map(p => [p.name, p]));
   let off = 0,
     lost = 0,
+    edge = 0,
     n = 0;
   kids.forEach((p, i) => {
     const now = view(p);
     assert.ok(Math.abs(now.ovr - before[i].ovr) < 0.15, p.name + ': the same overall');
-    assert.deepEqual([now.pot, now.gained, now.room], [before[i].pot, before[i].gained, before[i].room], p.name);
+    assert.deepEqual([now.gained, now.room], [before[i].gained, before[i].room], p.name);
+    // (a hundredth of a point can carry an overall over the line between two whole numbers, and a veteran's potential with it)
+    if (now.shown !== before[i].shown) edge++;
+    assert.ok(Math.abs(now.pot - before[i].pot) <= Math.abs(now.shown - before[i].shown), p.name + ': the same potential');
     assert.equal(p.rh[2027].o.r.pss, file.get(p.name), p.name + ': opened with today’s passing');
     const f = fresh.get(p.name);
     if (!f) return;
@@ -149,6 +154,7 @@ for (const p of own.slice(0, 80))
     off += Math.abs(Math.log(p.tenBase.pass / f.tenBase.pass));
     lost += Math.abs(p.ten.turnovers - f.ten.turnovers);
   });
+  assert.ok(edge <= 0.02 * kids.length, edge + ' of ' + kids.length + ' shown a point off');
   assert.equal(grown.r.pss, file.get(grown.name) + 2);
   assert.ok(n === shares && off / n < 0.05 && lost / n < 2.5, `as in a new league: ${off / n}, turnovers ${lost / n}`);
   Object.values(late.db.P).forEach((p: any) => p.rh?.[2027]?.o && delete p.rh[2027].o.r);
