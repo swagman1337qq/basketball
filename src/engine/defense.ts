@@ -99,17 +99,19 @@ export function giveDefense(p: any, keep: number = overallBeforeDefense(p), { le
 
 // ── Growing ──
 // How fast each of the two grows next to his other skills, and how high it can go (potential.ts), by his body: outside for the
-// quick and the long, inside for the big and the strong, so a slow 7-footer doesn't become a stopper and a small guard no rim
-// protector. Measured over the whole careers of 48 draft classes (2026-12-28), so that in the long run the players of each
-// position have both as they're usual with their other ratings (usualDefense). Inside, size does much of the job by itself, so
-// that rating moves least. Other skills: 1.
+// quick, the long and above all the small (it's where a guard's defense is), inside for the strong and the big, so a slow
+// 7-footer doesn't become a stopper and a small guard no rim protector. Measured over the whole careers of 48 draft classes
+// (2026-12-28), so that in the long run the players of each position have both as they're usual with their other ratings
+// (usualDefense), like the opening league: within a point. Inside, size does much of the job by itself, so that rating moves
+// least. Other skills: 1.
 export function bodyFit(p: any, k: string): number {
   if (k !== 'pdef' && k !== 'idef') return 1;
   const r = p.r,
+    h = (r.hgt - 50) / 20,
     arms = p.wing ? (p.wing - inchesOf(p.hgt) - 4) / 10 : 0;
   return k === 'pdef'
-    ? cl(0.86 + ((r.spd + (r.acc ?? r.spd)) / 2 - 55) / 90 + 0.5 * arms, 0.35, 1.5)
-    : cl(0.43 + (r.hgt - 50) / 250 + (r.stre - 50) / 150 + 0.3 * arms, 0.2, 1);
+    ? cl(0.7 + ((r.spd + (r.acc ?? r.spd)) / 2 - 55) / 90 - (h < 0 ? 0.25 : 0.05) * h + 0.5 * arms, 0.35, 1.5)
+    : cl(0.35 + 0.025 * h + (r.stre - 50) / 150 + 0.3 * arms, 0.2, 1);
 }
 
 // ── Older saves ──

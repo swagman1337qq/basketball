@@ -361,10 +361,11 @@ export function applyChange(p: any, dl: Record<string, number>) {
 // spread across his skills. Body growth never pulls his skills down; body decline is part of the target.
 // Aging, skill by skill (2026-10-28), per year (frac: part of one). Like the body, each kind of skill has its own clock:
 //  • dunks and blocks ride on his legs: they start to fall at his athletic peak (27–29);
-//  • finishing inside, rebounding and steals half a year after it, and defending the perimeter, at three quarters of that pace (what
-//    he loses in speed counts in games by itself);
+//  • finishing inside, rebounding and steals half a year after it;
+//  • defending the perimeter slips a little from then on, and goes fast from the age the shot goes: real players keep theirs until
+//    about 33, and from 34 on it's about 6 points under what's usual with the rest of their game;
 //  • passing, the handle, the mid-range game and boxing out slip a little from then on, because he gets by his man less;
-//  • defending the paint holds as long as the shot, then fades a little slower: size and strength stay;
+//  • defending the paint holds as long as the shot, then fades at little more than half its pace: size and strength stay;
 //  • the shot (threes and free throws) holds until 31–33 (his own age, `hold`), and then all of these fall gently;
 //  • feel for the game (offensive IQ, and Defensive IQ twice as fast) inches up from 28 until then, never past his true potential,
 //    and goes last, reading the play on defense slowest of all: that's how old defenders get by.
@@ -396,8 +397,8 @@ export function skillAging(p: any, frac: number, slow = 1, seen?: { pk: number; 
     lose = (keys: string[], x: number) => keys.forEach(k => (out[k] = -x * slow * frac));
   lose(['dnk', 'blk'], pace('air', a - peak) * ath);
   lose(['ins', 'lay', 'stl', 'reb'], pace('legs', a - peak - 0.5) * Math.sqrt(ath));
-  lose(['pdef'], 0.75 * pace('legs', a - peak - 0.5) * Math.sqrt(ath));
-  lose(['idef'], 0.85 * pace('touch', a - hold));
+  lose(['pdef'], (a < hold ? 0.4 : 1.1) * pace('legs', a - peak - 0.5) * Math.sqrt(ath));
+  lose(['idef'], 0.6 * pace('touch', a - hold));
   lose(['tp', 'ft'], pace('touch', a - hold));
   lose(['fg', 'pss', 'drb', 'box'], a >= hold ? pace('touch', a - hold) : pace('craft', a - peak));
   if (a >= 28 && a < hold) {
@@ -405,7 +406,7 @@ export function skillAging(p: any, frac: number, slow = 1, seen?: { pk: number; 
     out.diq = 2 * out.oiq;
   } else {
     lose(['oiq'], pace('iq', a - hold));
-    lose(['diq'], 0.5 * pace('iq', a - hold)); // what age takes from his defense shows in Perimeter and Interior Defense, blocks and steals
+    lose(['diq'], 0.4 * pace('iq', a - hold)); // what age takes from his defense shows in Perimeter and Interior Defense, blocks and steals
   }
   ['oiq', 'diq'].forEach(k => {
     if (out[k] > 0) out[k] = ratingGrowthGain(p.r[k] + (p.rx?.[k] || 0), out[k], p.gen === k);
