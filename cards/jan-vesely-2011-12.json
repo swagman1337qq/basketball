@@ -35,7 +35,9 @@
     "drb": 15,
     "pss": 31,
     "reb": 49,
-    "box": 53
+    "box": 53,
+    "pdef": 46,
+    "idef": 46
   },
   "pot": 52,
   "intg": {
@@ -80,7 +82,7 @@
     "crash": 62.16
   },
   "label": "Jan Veselý – Rookie year (2011–12)",
-  "ovr": 49,
+  "ovr": 47,
   "historical": {
     "season": "2011–12",
     "league": "NBA",

@@ -39,7 +39,9 @@
     "drb": 50,
     "pss": 1,
     "reb": 56,
-    "box": 46
+    "box": 46,
+    "pdef": 36,
+    "idef": 46
   },
   "pot": 62,
   "intg": {
@@ -86,7 +88,7 @@
     "dunk": 30.3
   },
   "label": "Yi Jianlian – Rookie year (2007–08)",
-  "ovr": 50,
+  "ovr": 48,
   "historical": {
     "season": "2007–08",
     "league": "NBA",

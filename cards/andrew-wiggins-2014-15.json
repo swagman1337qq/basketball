@@ -35,7 +35,9 @@
     "drb": 47,
     "pss": 49,
     "reb": 40,
-    "box": 37
+    "box": 37,
+    "pdef": 54,
+    "idef": 38
   },
   "pot": 64,
   "intg": {
@@ -68,7 +70,7 @@
     "dom": 50,
     "ftr": 73,
     "ra": 35.2,
-    "paint": 16.0,
+    "paint": 16,
     "mid": 37.4,
     "c3": 2.8,
     "atb": 8.6,
@@ -82,7 +84,7 @@
     "dunk": 22.2
   },
   "label": "Andrew Wiggins – Rookie year (2014–15)",
-  "ovr": 51,
+  "ovr": 52,
   "historical": {
     "season": "2014–15",
     "league": "NBA",
@@ -177,7 +179,7 @@
         "fga": 1,
         "fgm": 0,
         "share": 0.0009,
-        "pct": 0.0
+        "pct": 0
       }
     },
     "shotTechniques": {
@@ -229,7 +231,7 @@
         "fga": 4,
         "fgm": 4,
         "share": 0.0035,
-        "pct": 1.0
+        "pct": 1
       },
       "Driving Dunk Shot": {
         "fga": 17,
@@ -247,7 +249,7 @@
         "fga": 1,
         "fgm": 0,
         "share": 0.0009,
-        "pct": 0.0
+        "pct": 0
       },
       "Driving Jump shot": {
         "fga": 14,
@@ -265,7 +267,7 @@
         "fga": 10,
         "fgm": 10,
         "share": 0.0088,
-        "pct": 1.0
+        "pct": 1
       },
       "Dunk Shot": {
         "fga": 28,
@@ -307,7 +309,7 @@
         "fga": 1,
         "fgm": 1,
         "share": 0.0009,
-        "pct": 1.0
+        "pct": 1
       },
       "Jump Shot": {
         "fga": 538,
@@ -343,19 +345,19 @@
         "fga": 1,
         "fgm": 0,
         "share": 0.0009,
-        "pct": 0.0
+        "pct": 0
       },
       "Reverse Layup Shot": {
         "fga": 2,
         "fgm": 0,
         "share": 0.0018,
-        "pct": 0.0
+        "pct": 0
       },
       "Running Bank shot": {
         "fga": 1,
         "fgm": 1,
         "share": 0.0009,
-        "pct": 1.0
+        "pct": 1
       },
       "Running Hook Shot": {
         "fga": 2,
@@ -379,13 +381,13 @@
         "fga": 4,
         "fgm": 4,
         "share": 0.0035,
-        "pct": 1.0
+        "pct": 1
       },
       "Slam Dunk Shot": {
         "fga": 18,
         "fgm": 18,
         "share": 0.0158,
-        "pct": 1.0
+        "pct": 1
       },
       "Step Back Jump shot": {
         "fga": 37,
@@ -415,7 +417,7 @@
         "fga": 2,
         "fgm": 0,
         "share": 0.0018,
-        "pct": 0.0
+        "pct": 0
       },
       "Turnaround Jump Shot": {
         "fga": 79,

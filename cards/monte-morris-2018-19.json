@@ -36,7 +36,9 @@
     "drb": 66,
     "pss": 61,
     "reb": 45,
-    "box": 40
+    "box": 40,
+    "pdef": 48,
+    "idef": 22
   },
   "pot": 62,
   "intg": {
@@ -89,7 +91,7 @@
     "https://github.com/DomSamangy/NBA_Shots_04_25/blob/main/NBA_2019_Shots.csv.zip"
   ],
   "label": "Monte Morris – 2018–19",
-  "ovr": 58,
+  "ovr": 57,
   "historical": {
     "season": "2018–19",
     "league": "NBA",

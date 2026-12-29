@@ -69,3 +69,10 @@ rating comes from his place among the NBA's wings of 2014-15, his body and the
 scouting of the time. In 48 whole seasons on teams it wasn't set up on he scored
 17.4 points on 14.0 shots a game (really 16.9 on 13.9). The reason for each rating
 is in docs/ANDREW_WIGGINS_CARD.md.
+
+Added December 28, 2026 (not in the zip pack): Perimeter Defense (pdef) and Interior
+Defense (idef), two new ratings, on every card here. They were set by hand from what
+each player did on defense that season: who he guarded, what he did at the rim, and
+his size. Nothing else on a card changed, and its overall moved by a point at most.
+A card without the two still works: the game gives it the ones that usually go with
+its other ratings. The list is in docs/PLAYER_CARD_DEFENSE_2026-12-28.json.

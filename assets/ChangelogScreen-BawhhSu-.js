@@ -1,6 +1,22 @@
-import{Qa as e}from"./coachCareer-gyuNG8jC.js";import{k as t,u as n}from"./kit-Cj2S9emD.js";var r=`# Changelog
+import{Qa as e}from"./coachCareer-Cr6ANWax.js";import{k as t,u as n}from"./kit-sRDUGzde.js";var r=`# Changelog
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
+
+## 2026-12-28
+
+### Added
+- **Two new ratings: Perimeter Defense and Interior Defense.** Defensive IQ used to stand for everything a player does on defense. Now three ratings share that job. **Perimeter Defense** is guarding the man with the ball: he gets to the basket less and loses the ball more. **Interior Defense** is guarding the basket and the post: the other team shoots there less and misses more. **Defensive IQ** is the help behind them: being in the right place on time. As in the NBA, a defender changes little about how many threes go in. All three are on a player’s page, with what’s usual for a guard, a wing or a big man, and in training, scouting, comparisons, the God Mode editor and player cards.
+- **Every real player’s defense, rated by hand.** That’s 624 players and the 105 prospects of the 2027 draft class. It comes from how often opponents drive, miss, score and lose the ball when a player is on the floor, and from his size, age and All-Defensive honors. Luguentz Dort gets 83 for Perimeter Defense and goes from 50 to 52 overall. LeBron James is slow at 41 but reads the game like few others: his Defensive IQ goes from 44 to 72, his overall from 60 to 62. Ausar Thompson gets 90 for Perimeter Defense and stays at 64, because his old Defensive IQ already counted that. More than half of all overalls stay the same, most others move by one point, and 29 by two or three. No other rating was changed to fix an overall.
+
+### Changed
+- **Defense counts a little more in the overall.** 542 different players took the same spot on the same teams, for 867,200 games. By what they were worth there, the three ratings together are now 14% of a guard’s or wing’s overall and 21% of a big man’s. Defensive IQ alone was 11% and 19%.
+- **Switching takes the right big men.** When a team switches everything, its big men end up on guards. Bam Adebayo can do that, Donovan Clingan gets beaten, and then nobody is at the rim. Coaches choose their defense by that now.
+- **Old players keep their head.** Perimeter Defense goes with a player’s legs, fastest from about 32 on. Defensive IQ lasts longest.
+- **Leagues you already started** get the two ratings too. That changes nobody’s overall or potential, and nothing you’ve edited. Only leagues with real players in their first or second season also get the ratings made by hand, once, and a mail lists whose overall changed on your team.
+
+### Fixed
+- **In a new league, overalls are right from the first day.** With generated players, about four in ten were a point off on opening night, a few by two, and jumped in the second week. The game had left out Feel, how well a player sees the game. A new league now shows about 30 All-Stars from the start instead of 25. Nobody’s potential starts below his overall any more either. Real players’ numbers were right, and leagues you already started don’t change.
+- **Scouting reports know who’s an All-Star.** Joel Embiid’s report said “Currently a starter” while his profile said All-Star.
 
 ## 2026-12-27
 

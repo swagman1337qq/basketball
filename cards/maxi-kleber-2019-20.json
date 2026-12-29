@@ -35,7 +35,9 @@
     "drb": 30,
     "pss": 42,
     "reb": 59,
-    "box": 61
+    "box": 61,
+    "pdef": 54,
+    "idef": 64
   },
   "pot": 59,
   "intg": {
@@ -80,7 +82,7 @@
     "crash": 42.18
   },
   "label": "Maxi Kleber – Prime (2019–20)",
-  "ovr": 55,
+  "ovr": 54,
   "historical": {
     "season": "2019–20",
     "league": "NBA",

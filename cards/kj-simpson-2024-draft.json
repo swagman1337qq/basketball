@@ -36,7 +36,9 @@
     "drb": 48,
     "pss": 62,
     "reb": 46,
-    "box": 32
+    "box": 32,
+    "pdef": 38,
+    "idef": 22
   },
   "pot": 50,
   "intg": {
@@ -132,7 +134,7 @@
     "https://site.web.api.espn.com/apis/common/v3/sports/basketball/mens-college-basketball/athletes/4683834/stats"
   ],
   "label": "KJ Simpson – Draft night (2024, Colorado)",
-  "ovr": 42,
+  "ovr": 44,
   "historical": {
     "season": "2024–25",
     "league": "NBA",
