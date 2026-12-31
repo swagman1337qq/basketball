@@ -2,6 +2,11 @@ import{Qa as e}from"./coachCareer-Cr6ANWax.js";import{k as t,u as n}from"./kit-s
 
 Every change to Basketball Manager, newest first. The game shows this page under **What's new**.
 
+## 2026-12-31
+
+### Fixed
+- **The search bar works again in leagues with real players.** The game crashed when what you typed matched one of 29 real coaches whose country isn't known. They show up without a flag now.
+
 ## 2026-12-28
 
 ### Added
