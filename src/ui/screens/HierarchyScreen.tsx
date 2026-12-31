@@ -7,7 +7,7 @@ import type { VM } from '../vm';
 import { h4Style, Link, muted, td, th } from '../kit';
 import { BAD_SPREAD, hierarchy, isMentee, mentorOf } from '../../engine/lockerRoom';
 import { LockerRoomChip } from '../LockerRoom';
-import { TRAIT } from '../../engine/traits';
+import { TRAIT, traitDesc } from '../../engine/traits';
 import { yosOf } from '../../engine/cba';
 
 const SHOWN = ['pro', 'team', 'alpha', 'padder', 'touches', 'volatile'];
@@ -30,10 +30,10 @@ export function HierarchyScreen({ vm }: { vm: VM }) {
       pulls.get(bad.id)?.bad.push(x.id);
   });
   const lead = H[0] && H[0].role === 'Team leader' ? H[0] : null;
-  const chip = (k: string) => (
+  const chip = (k: string, p: any) => (
     <span
       key={k}
-      title={TRAIT[k]?.desc}
+      title={TRAIT[k] && traitDesc(TRAIT[k], p)}
       style={{
         fontSize: '11px',
         padding: '0 6px',
@@ -162,7 +162,7 @@ export function HierarchyScreen({ vm }: { vm: VM }) {
                 </td>
                 <td style={td()}>
                   <span style={{ display: 'inline-flex', gap: 4, flexWrap: 'wrap' }}>
-                    {tr.length ? tr.map(chip) : <span style={muted}>—</span>}
+                    {tr.length ? tr.map(k => chip(k, p)) : <span style={muted}>—</span>}
                   </span>
                 </td>
                 <td style={td('left', { fontSize: '12px' })}>

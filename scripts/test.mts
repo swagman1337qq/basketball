@@ -109,6 +109,7 @@ const SCRIPTS = [
   'realTrades',
   'realStaff',
   'realHonors',
+  'realPersonality',
   'playerLevels',
   'playerEdits',
   'realDraft',
@@ -143,6 +144,7 @@ const SCRIPTS = [
   'playoffConditions',
 ];
 const SLOW = new Set([
+  'realPersonality',
   'defenseRatings',
   'pickAndRoll',
   'positions',

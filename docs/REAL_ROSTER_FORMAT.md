@@ -157,6 +157,88 @@ Read on December 27, 2026 from:
 
 Coaches' real titles and Coach of the Year awards come with the staff file (`docs/REAL_STAFF.md`).
 
+## Personalities
+
+`src/data/nba-personalities.json` has what drives a real player, his traits and his work ethic, each with the fact behind it, one
+entry per player. 624 players were checked: 466 have something of their own, 158 are neutral. `src/engine/realPersonality.ts` puts
+them on the players, in new leagues and once in older ones. Test: `scripts/realPersonality.mts`.
+
+```json
+"Example Player": { "mot": "Winning", "why": "Signed for ...", "work": 71, "works": "Went undrafted and ...", "traits": { "pro": "No technical fouls in ..." } }
+```
+
+**The rule:** only what is on record. Without a fact he stays neutral (`A bit of everything`, work ethic 50, no traits). The facts are
+facts; which motive or trait fits them is a judgment. At most four traits, the most telling ones. The 2027 draft class stays neutral.
+
+| Trait | Given for |
+| --- | --- |
+| `volatile` | Far more technical fouls and ejections than usual over six seasons, and no sportsmanship or teammate award |
+| `pro` | Finalist or winner of the Sportsmanship Award, at most 1.5 technical fouls per 82 games and no ejection in 200 games or more, president of the players' union, the league's social justice award |
+| `team` | Teammate of the Year (finalist or winner), the Hustle Award, or many times the usual number of charges taken |
+| `touches` | Finishes or sets up the most plays per 36 minutes in the league |
+| `heat` | Takes more of the next shots after two makes in a row than after two misses, clearly beyond luck |
+| `fearless` | A clearly bigger share of his team's plays in the last two minutes of close games than in other fourth quarters |
+| `clutch` | Top three for Clutch Player of the Year, or series and games decided at the end in the playoffs |
+| `flashy` | Dunk contest winner, or a share of lob passes among the highest in the league |
+| `prone` | On average 27 games or more missed a season. Suspensions don’t count |
+| `legacy` | On the NBA's 75th Anniversary Team and still playing |
+| `villain` | Dillon Brooks and Trae Young, for how they took on that part in public |
+
+Motives: `Winning` (signed for less, or for the minimum at 30 or older with a good team; asked for a trade to a contender; ten seasons or
+more without a title), `Loyalty` (seven seasons or more with one team and signed there again), `Money` (left or held out for a better
+contract), `Playing time` (two-way and minimum contracts, few minutes, second-round and undrafted rookies, no team). Work ethic goes
+by how far a player came from where he was drafted and how much his free throws and threes improved. It never goes under 50: who
+faded may have been hurt.
+
+**Never given:** Egotistic and Selfish (no number shows a man's character), Streaky and Crowd-fed (measured: neither a player's streaks
+nor his shooting at home against away repeat from one season to the next), and the motive Fame.
+
+**Looked at and left out,** because the reports don't bear it out: Caleb Martin (turned down $65 million in 2024 and signed for less),
+Dennis Schröder (disputes the 2021 Lakers offer) and Bradley Beal (gave back what a buyout under the rules needed, no more).
+
+Read on December 31, 2026 from:
+
+- Play-by-play and box scores, 2020-21 to 2025-26: technical fouls, ejections, charges, last-minute plays, hot hands, lobs, games.
+  Honors: `src/data/nba-honors.json`. Contracts and years with a team: the roster file.
+- Teammate and sportsmanship awards: [winners](https://www.nba.com/news/history-teammate-of-the-year-winners) and the finalists of
+  [2022](https://www.nba.com/news/nba-names-12-finalists-twyman-stokes-2022),
+  [2023](https://www.nba.com/news/nba-finalists-twyman-stokes-teammate-of-the-year-2023),
+  [2024](https://www.nba.com/news/finalists-for-2023-24-twyman-stokes-teammate-of-the-year-award),
+  [2025](https://www.nba.com/news/finalists-for-2024-25-twyman-stokes-teammate-of-the-year-award) and
+  [2026](https://www.hoopsrumors.com/2026/03/nba-announces-finalists-for-sportsmanship-teammate-of-the-year-awards-3.html); sportsmanship
+  [2023](https://www.nba.com/news/finalists-announced-2022-23-nba-sportsmanship-award),
+  [2025](https://www.nba.com/news/finalists-2024-25-nba-sportsmanship-award) and
+  [2026](https://www.nba.com/news/finalists-2025-26-nba-sportsmanship-award).
+- For less money: [James](https://www.espn.com/nba/story/_/id/49440164),
+  [DeRozan](https://wtop.com/nba/2026/08/demar-derozan-agrees-with-nuggets-on-1-year-deal-for-veteran-minimum-ap-source-says/),
+  [Curry](https://nbcsports.com/nba/news/stephen-curry-staying-in-bay-area-he-warriors-agree-to-two-year-116-million-extension),
+  [Leonard](https://www.thebiglead.com/nba-reacts-kawhi-leonard-raptors-contract/),
+  [Durant](https://abc13.com/post/kevin-durant-getting-120m-rockets-extension-30m-max/18038121/),
+  [Brunson](https://www.espn.com/nba/story/_/id/40547744/knicks-jalen-brunson-accepts-1565m-113m-less-25-deal),
+  [Bridges](https://www.espn.com/nba/story/_/id/48377855/2026-nba-buzz-latest-live-updates-news-intel-nba-draft-offseason),
+  [Harden](https://www.bostonglobe.com/2022/06/29/sports/james-harden-declines-47-million-option-allow-76ers-flexibility-sign-other-players/),
+  [Wembanyama](https://au.sports.yahoo.com/the-6-best-contracts-in-nba-free-agency-including-victor-wembanyamas-bargain-deal-165618166.html),
+  [Portis](https://www.foxsports.com/articles/nba/bobby-portis-agrees-to-3year-44-million-deal-to-remain-with-milwaukee-bucks),
+  [Clarkson](https://www.cbssports.com/nba/news/knicks-free-agency-jordan-clarkson-intends-to-sign-with-new-york-after-jazz-buyout-per-reports).
+- To win: [Antetokounmpo](https://www.nbcmiami.com/nba/heat-acquire-giannis-antetokounmpo-in-blockbuster-trade-with-bucks/3755910/),
+  [Davis](https://www.nba.com/news/report-anthony-davis-requesting-trade-pelicans),
+  [Fox](https://nbcsportsbayarea.com/nba/sacramento-kings/deaaron-fox-nba-contract-extension/1795044/),
+  [Horford](https://www.cbssports.com/nba/news/al-horford-explains-why-he-left-celtics-for-warriors-role-jayson-tatums-injury-played-in-the-decision).
+- For a better contract: [George](https://global.espn.com/nba/story/_/id/40521069/paul-george-wanted-la-clippers-felt-offer-was-disrespectful),
+  [Butler](https://www.nbcsports.com/nba/news/jimmy-butler-trade-rumors-latest-news-top-destinations-contract-after-butler-requests-trade-from-miami),
+  [Brown](https://hoopsrumors.com/2023/06/pacers-to-sign-bruce-brown-to-two-year-contract.html),
+  [VanVleet](https://www.nba.com/news/fred-vanvleet-2023-free-agency),
+  [Thomas](https://www.yardbarker.com/nba/articles/cam_thomas_rejected_two_contract_offers_from_nets_before_accepting_6_million_deal_with_no_trade_clause/s1_16751_42686153),
+  [Grimes](https://www.hoopsrumors.com/2025/10/sixers-quentin-grimes-signing-qualifying-offer.html),
+  [Giddey](https://frontofficesports.com/article/kuminga-grimes-remain-unsigned-as-giddey-agrees-to-100m-deal/),
+  [Eason](https://www.hoopsrumors.com/2025/10/2025-nba-rookie-scale-extension-recap.html). For minutes:
+  [Kuminga](https://www.hoopsrumors.com/2026/01/warriors-jonathan-kuminga-demands-trade.html).
+- Others: [Haliburton's shots](https://www.cbssports.com/nba/news/tyrese-haliburton-ranks-his-four-playoff-buzzer-beaters-amid-incredible-run-for-pacers),
+  [Young's bow](https://www.cbssports.com/nba/news/hawks-knicks-trae-young-eliminates-new-york-with-a-bow-joins-michael-jordan-in-madison-square-garden-lore),
+  [Brooks](https://cronkitenews.azpbs.org/2026/04/27/dillon-brooks-persona/),
+  [McCollum and VanVleet](https://nbpa.com/news/fred-vanvleet-elected-president-of-the-nbpa),
+  [Towns](https://www.nba.com/news/karl-anthony-towns-2023-24-nba-social-justice-champion).
+
 ## Photos
 
 A real player has **Add portrait** under his picture and no face editor. Generated players, future draft classes among them, have both: **Shuffle face**, **Edit face** and **Add portrait**. Each upload is cropped to 240 × 320 and saved with that player in the league. **Remove upload** restores the default. Coaches have **Add portrait** at the top of their page.

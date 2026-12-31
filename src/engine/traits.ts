@@ -11,6 +11,7 @@ export interface Trait {
   k: string;
   label: string;
   desc: string;
+  real?: string; // the same about a real player: what he does on the floor, nothing about his character
 }
 export const TRAITS: Trait[] = [
   { k: 'alpha', label: 'Egotistic', desc: 'Wants to be the first option and the face of the team. Unhappy as anyone’s sidekick.' },
@@ -19,13 +20,19 @@ export const TRAITS: Trait[] = [
     label: 'Legacy-driven',
     desc: 'Cares about his place in history: rings, awards, records, the Hall of Fame. Wants to win, as a star.',
   },
-  { k: 'touches', label: 'Ball-dominant', desc: 'Wants the ball in his hands and more shots. Grumbles when he isn’t scoring.' },
+  {
+    k: 'touches',
+    label: 'Ball-dominant',
+    desc: 'Wants the ball in his hands and more shots. Grumbles when he isn’t scoring.',
+    real: 'The offense runs through him, and he’s at his best with the ball in his hands.',
+  },
   { k: 'team', label: 'Team player', desc: 'Gives up shots and stats for the team. Happy in any role as long as you win.' },
   { k: 'pro', label: 'Professional', desc: 'Keeps his feelings in check and rarely complains. Good for the locker room.' },
   {
     k: 'volatile',
     label: 'Volatile',
     desc: 'His mood swings hard: great when happy, a problem when he isn’t. On the floor, after a few misses or when his team is getting blown out, he forces bad shots out of frustration.',
+    real: 'Picks up technical fouls. After a few misses, or when his team is getting blown out, he can force bad shots.',
   },
   { k: 'crowd', label: 'Crowd-fed', desc: 'Feeds off the home crowd: better at home, worse on the road.' },
   {
@@ -62,6 +69,7 @@ export const TRAITS: Trait[] = [
   },
 ];
 export const TRAIT = Object.fromEntries(TRAITS.map(t => [t.k, t])) as Record<string, Trait>;
+export const traitDesc = (t: Trait, p: any) => (p?.rl && t.real) || t.desc;
 export const EVEN = { k: 'even', label: 'Even-keeled', desc: 'No strong quirks either way.' };
 
 export interface TraitRead {
@@ -81,7 +89,8 @@ export function traitRead(g: Game, s: any, p: any): TraitRead {
       break;
     }
   const mine = tid >= 0 && g.isUser(s, tid);
-  if (s.god || mine) return { keys: truth, exact: true, none: false, note: '' };
+  // A real player's are facts everybody can look up (realPersonality.ts): no scout misses one or makes one up.
+  if (s.god || mine || p.rl) return { keys: truth, exact: true, none: false, note: '' };
   const r = scoutRead(g, s, p),
     q = Math.max(0, Math.min(1, 1 - r.margin / 10));
   if (q >= 0.97) return { keys: truth, exact: true, none: false, note: '' };

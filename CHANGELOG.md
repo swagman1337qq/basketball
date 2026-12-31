@@ -4,7 +4,12 @@ Every change to Basketball Manager, newest first. The game shows this page under
 
 ## 2026-12-31
 
+### Added
+- **Real players have real personalities.** All 624 were checked one by one, and 466 got something of their own: what drives them, traits like Clutch, Professional or Injury-prone, or a strong work ethic. **Each one comes with the fact behind it, on his profile.** Draymond Green is Volatile because he had 94 technical fouls and 13 ejections in his last 419 games. Jalen Brunson is driven by winning: he signed for about $113 million less than he could have had. It’s all from play-by-play, awards and contracts. The other 158, most of them rookies and young players, stay neutral, and so does the 2027 draft class, because it’s too early to say. Nobody is called Selfish, Egotistic, Streaky or Crowd-fed, since no fact shows that. Everybody’s overall stays the same, and so do his shots.
+- **Leagues you already started** get them too, once. Traits you changed yourself stay, and a mail lists your team.
+
 ### Fixed
+- **Scouts don’t make up traits for real players any more.** A scouting report could call a real player on another team Selfish or Volatile by mistake.
 - **The search bar works again in leagues with real players.** The game crashed when what you typed matched one of 29 real coaches whose country isn't known. They show up without a flag now.
 
 ## 2026-12-28

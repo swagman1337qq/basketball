@@ -1,11 +1,13 @@
 import roster from './nba-2026-27.json';
 import honors from './nba-honors.json';
+import personalities from './nba-personalities.json';
 import staff from './nba-staff-2026-27.json';
 import draft from './nba-draft-2027.json';
 import type { RealRoster } from '../engine/realRoster';
 import type { RealProspect } from '../engine/realDraft';
 import type { RealStaff } from '../engine/realStaff';
 import type { RealHonors } from '../engine/honors';
+import type { RealPersonalities } from '../engine/realPersonality';
 
 // NBA 11:45 PM ET reports, first game per team, Out for injury or illness only.
 // See docs/REAL_ROSTER_FORMAT.md for links and unmatched names. Days are estimates
@@ -89,6 +91,7 @@ export default {
   champ: 'NYK', // beat San Antonio 4–1 in the 2026 Finals
   openingInjuries,
   honors: honors as unknown as RealHonors,
+  personalities: personalities as RealPersonalities,
   staff: staff as unknown as RealStaff,
   prospects: draft.players as unknown as RealProspect[],
 };

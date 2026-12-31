@@ -350,6 +350,33 @@ export function usageRaw(p: { ovr: number; r: any; alpha?: boolean; touches?: bo
   return u;
 }
 export const mental = (r: any) => (r.oiq + r.diq) / 2;
+// A real player's heat checks and frustrated shots are in his real numbers already (SimPlayer.own). What those moods add, he takes a
+// little less and hits a little better all night, so that a season comes out as his own (fitted over 17,000 games with the moods on and off, 2026-12-31;
+// checked in scripts/realPersonality.mts).
+interface Calm {
+  use: number;
+  rim: number;
+  mid: number;
+  c3: number;
+  atb: number;
+  fg: number;
+}
+export const CALM: Record<string, Calm> = {
+  heat: { use: 0.965, rim: 1.015, mid: 1.015, c3: 1.06, atb: 0.915, fg: 0.0087 },
+  volatile: { use: 0.95, rim: 1.07, mid: 0.935, c3: 1.04, atb: 0.95, fg: 0.0105 },
+};
+function calmOf(p: SimPlayer): Calm | null {
+  const own = p.own?.filter(k => CALM[k] && (p as any)[k]);
+  if (!own?.length) return null;
+  const c = { ...CALM[own[0]] };
+  own.slice(1).forEach(k => {
+    for (const z of ['use', 'rim', 'mid', 'c3', 'atb'] as const) c[z] *= CALM[k][z];
+    c.fg += CALM[k].fg;
+  });
+  return c;
+}
+// A flashy passer sets up a few more baskets and throws a lot more away.
+export const FLASHY = { pass: 1.12, tov: 1.3 };
 // Turnovers include catches, screens and short touches as well as on-ball creation.
 // Raising usage to 1.7 all but exempted low-usage bigs from turning the ball over.
 // These are credit weights only: the lineup still determines the team turnover rate.
@@ -360,7 +387,7 @@ export function turnoverWeight(p: { r: any; tend?: Tend; flashy?: boolean }, use
     (1.25 - p.r.drb / 220) *
     (1.35 - p.r.oiq / 150) *
     (p.tend?.tov ?? 1) *
-    (p.flashy ? 1.3 : 1)
+    (p.flashy ? FLASHY.tov : 1)
   );
 }
 // Who commits the foul. Fitted to 403 real players' seasons 2023–26 (2026-12-25): a big man fouls about a quarter more often
@@ -752,6 +779,7 @@ export interface SimPlayer {
   flashy?: boolean;
   heat?: boolean;
   volatile?: boolean;
+  own?: string[]; // a real player's traits that are in his real shots already (CALM)
   villain?: boolean;
   fearless?: boolean; // villain: hostile road crowds fire him up; fearless: wants the ball when it matters, pressure doesn't touch him
   // playing style: showtime passes; heat checks when hot; forced shots when frustrated
@@ -1097,6 +1125,7 @@ interface PlayerCache {
   use: number;
   usageHeadroom: number;
   scoringThreat: number;
+  calm: Calm | null;
   prof: Record<Zone, number>;
   skill: Record<Zone, number>;
   role: boolean;
@@ -1361,6 +1390,7 @@ export class GameSim {
           star: rel >= 1.25 || mental(p.r) >= 65,
           q,
           scoringThreat: Math.max(0.1, scoringThreat),
+          calm: calmOf(p),
           cre: creSkill(p.r),
           workload: { load: 0, samples: 0 },
           defense: this.defensiveExecution(p),
@@ -1708,7 +1738,12 @@ export class GameSim {
       };
     const useMood = (p: SimPlayer) => {
       const m = mood(p);
-      return (m === 'heat' ? 1.45 : m === 'tilt' ? 1.3 : 1) * (awayOff && p.villain ? 1.08 : 1) * (clutch && p.fearless ? 1.6 : 1);
+      return (
+        (C(p).calm?.use ?? 1) *
+        (m === 'heat' ? 1.45 : m === 'tilt' ? 1.3 : 1) *
+        (awayOff && p.villain ? 1.08 : 1) *
+        (clutch && p.fearless ? 1.6 : 1)
+      );
     };
     const uw = onO.map(p => useBase(p) * useMood(p)),
       others = (i: number) => onO.filter((_, j) => j !== i).reduce((a, p) => a + p.ovr, 0) / Math.max(1, onO.length - 1);
@@ -2000,7 +2035,9 @@ export class GameSim {
                 Math.exp((pressD - C(manOf(p)).defense.perim + (n.guard?.[p.grp ?? 'W']?.off ?? 0)) / HUNT_K) *
                 (eg.need3 ? Math.exp((p.r.tp - 50) / 14) : 1),
             ); // needing a three, it goes to a shooter
-      const prof0 = this.profile(sh, tO, fx, fb),
+      const prof1 = this.profile(sh, tO, fx, fb),
+        calm = C(sh).calm,
+        prof0 = calm ? { rim: prof1.rim * calm.rim, mid: prof1.mid * calm.mid, c3: prof1.c3 * calm.c3, atb: prof1.atb * calm.atb } : prof1,
         md = mood(sh);
       // A heat check is a deep pull-up; a frustrated shot is a contested jumper, rarely a drive.
       const prof =
@@ -2252,7 +2289,7 @@ export class GameSim {
       const usgPen =
         shShare > USG_KNEE ? (shShare - USG_KNEE) * USG_K * (sh.alpha || md === 'heat' ? 1.1 : cl(1 - oiqSh / 100, 0.6, 1.3)) : 0;
       const readD = oiqSh >= 0 ? 0.00015 * oiqSh : 0.00025 * oiqSh; // reading the defense on the shot he took (2026-11-27: halved; which shots he takes is now his shot sense, tendencies.ts)
-      const moodD = md === 'heat' ? -0.02 : md === 'tilt' ? -0.04 : 0;
+      const moodD = (md === 'heat' ? -0.02 : md === 'tilt' ? -0.04 : 0) + (calm?.fg ?? 0);
       const hotD = sh.hot ? sh.hot * (z === 'rim' ? 0.025 : 0.09) : 0; // a streaky shooter's hot or cold stretch
       const lineQ =
           onO.reduce((a, p) => a + C(p).q * C(p).use, 0) /
@@ -2299,7 +2336,7 @@ export class GameSim {
       // Vision (Feel) and decision-making (Offensive IQ) sharpen his passing a little; the best passer gets about 40% of
       // his team's assists while he's on the floor, like an NBA lead guard (Chris Paul's rookie AST% was 36.7).
       const cands = onO.filter(p => p.id !== sh.id),
-        ws = cands.map(p => passPull(p) * (p === bp ? tkPass : 1) * (p.selfish ? 0.85 : 1) * (p.flashy ? 1.12 : 1)),
+        ws = cands.map(p => passPull(p) * (p === bp ? tkPass : 1) * (p.selfish ? 0.85 : 1) * (p.flashy ? FLASHY.pass : 1)),
         wt = ws.reduce((x, y) => x + y, 0),
         wi = ws.indexOf(Math.max(...ws)),
         top = wt > 0 ? ws[wi] / wt : 0;

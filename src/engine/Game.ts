@@ -3278,6 +3278,7 @@ export class Game {
           flashy: !!p.pers.flashy,
           heat: !!p.pers.heat,
           volatile: !!p.pers.volatile,
+          own: p.tenBase?.has,
           hot: p.pers.streaky ? p.hot || 0 : 0,
           villain: !!p.pers.villain,
           fearless: !!p.pers.fearless,

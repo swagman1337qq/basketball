@@ -174,6 +174,13 @@ export interface TenCtx {
 }
 const ctxOf = (c?: number | null | TenCtx): TenCtx => (typeof c === 'number' ? { rank: c } : c || { rank: null });
 
+// The traits that count for his style here. A real player's own (tenBase.has, realPersonality.ts) don't: they are in his real
+// shots already.
+function styleTraits(p: any): any {
+  const has: string[] | undefined = p.tenBase?.has;
+  return has ? { ...p.pers, ...Object.fromEntries(has.map(k => [k, false])) } : p.pers || {};
+}
+
 // Where his game points today. Each style is read against his own offensive level (what he does
 // best compared with the rest of his game), plus a little for level itself, since better players
 // create a bit more of everything.
@@ -194,7 +201,7 @@ export const OIQ_MID = 52, // the league's typical offensive IQ (sim.ts n.oiq)
   SHARP_K = 0.35;
 export function shotSense(p: any): { s: number; sharp: number; bad: number; b3: number } {
   const r = p.r || {},
-    f = p.pers || {},
+    f = styleTraits(p),
     s = cl(((r.oiq ?? OIQ_MID) - OIQ_MID) / 25, -1, 1),
     gunner = !!(f.alpha || f.heat || f.flashy || f.padder);
   const bad = -s * (s < 0 ? (gunner ? 1.3 : 1) * (f.team ? 0.6 : 1) : 1),
@@ -239,7 +246,7 @@ const ZS = 28; // score points per step of e in a zone's weight: how personality
 // Zones are scores too (50 = the league's typical share), without the 2–98 limits: ZS turns them into shares.
 export function tenTargets(p: any, ctx?: number | null | TenCtx): Record<TenKey, number> {
   const r = p.r || {},
-    f = p.pers || {},
+    f = styleTraits(p),
     g = p.grp,
     big = g === 'B',
     guard = g === 'G',
@@ -712,6 +719,7 @@ const ex = (v: number, k: number) => Math.exp((v - 50) / k),
   FTR_K = 28,
   DOM_PASS_K = 150,
   DOM_TOV_K = 160; // shot volume: +20 on the tendency is about 40% more of the offense
+export const HABIT_K = 35; // turnovers, fouls, crashing: 35 points are e times as often
 export function effTend(p: any): Tend | undefined {
   const t = ensureTen(p);
   if (!t) return undefined;
@@ -727,9 +735,9 @@ export function effTend(p: any): Tend | undefined {
     // the best player on the floor and takes over, how much of it goes to his own shots (sf) and how big the takeover is (inv).
     pass: ex(t.dom ?? 50, DOM_PASS_K),
     own: p.tenBase?.pass ?? 1, // what a real player's games say about his share of the passes beyond his ratings (realRoster.ts syncPassing)
-    tov: ex(t.turnovers ?? 50, 35) * ex(t.dom ?? 50, DOM_TOV_K),
-    foul: ex(t.fouls ?? 50, 35),
-    orb: ex(t.crash ?? 50, 35),
+    tov: ex(t.turnovers ?? 50, HABIT_K) * ex(t.dom ?? 50, DOM_TOV_K),
+    foul: ex(t.fouls ?? 50, HABIT_K),
+    orb: ex(t.crash ?? 50, HABIT_K),
     sf: cl(0.5 + (t.usage - (t.dom ?? 50)) / 60, 0.2, 1),
     inv: cl((Math.max(t.usage, t.dom ?? 50) - 35) / 30, 0, 1),
   };

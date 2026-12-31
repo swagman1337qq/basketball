@@ -23,6 +23,7 @@ import {
   syncPulls,
 } from './engine/realRoster';
 import { syncHonors } from './engine/honors';
+import { syncPersonalities } from './engine/realPersonality';
 import { syncStaffPhotos } from './engine/realStaff';
 import { GMView } from './ui/GMView';
 import { TitleScreen } from './ui/TitleScreen';
@@ -101,8 +102,9 @@ export function App() {
             habits = syncHabits(game.db, R),
             defense = syncDefense(game, R),
             pay = syncContracts(game, R),
-            won = syncHonors(game.db, R);
-          if (syncPhotos(game.db, R) || staff || moved || passing || pulls || habits || defense || pay || won) game.setState({});
+            won = syncHonors(game.db, R),
+            pers = syncPersonalities(game, R); // after the passing and the habits: a flashy passer's are his real ones already
+          if (syncPhotos(game.db, R) || staff || moved || passing || pulls || habits || defense || pay || won || pers) game.setState({});
         },
         () => {},
       ); // no photos offline: the ones it has

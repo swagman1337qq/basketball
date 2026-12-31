@@ -18,6 +18,7 @@ import { glLabel } from '../engine/gleague';
 import { natDefault, regions, roleDefs } from '../data/world';
 import { hometownOf } from '../data/hometown';
 import { BALANCED } from '../engine/realRoster';
+import { personalityFacts } from '../engine/realPersonality';
 import { gmLabel, ownerTag, ownerType, realOwner } from '../engine/realStaff';
 import { Game } from '../engine/Game';
 import { baseline, deltas, potChange } from '../engine/progress';
@@ -72,7 +73,7 @@ import { applyNav, loadNav, moveNav, navCustom, resetNav, stepNav } from './navL
 import { applyAutoBudget, autoBudget, financesOf, ownerReview, reputation, seasonReview, aiTicketPrice } from '../engine/frontOffice';
 import { firstRoundOrder } from '../engine/lottery';
 import { heritageLabel, randomName } from '../data/heritage';
-import { EVEN, TRAIT, TRAITS, traitRead } from '../engine/traits';
+import { EVEN, TRAIT, traitDesc, TRAITS, traitRead } from '../engine/traits';
 import { TeamLogo } from './TeamLogo';
 import { hasAmateur, setGodPlayerAge } from '../engine/amateurStats';
 import { draftClassRecords, draftYearOf } from '../engine/draftRecords';
@@ -91,7 +92,7 @@ import { cardLib } from '../db/cards';
 import { pickHorizon } from '../engine/tradeLogic';
 import { facEffect, teamBudget } from '../engine/environment';
 import { isPlainHS } from '../data/leagues';
-import { coachMult } from '../engine/development';
+import { coachMult, workLabel } from '../engine/development';
 import { hasStaff, staffCost, staffFxRead } from '../engine/staff';
 import { contractValue, deptView, hasDept, tradeView } from '../engine/analytics';
 import { staffSearchRows } from './staffSearch';
@@ -2481,12 +2482,18 @@ export function buildView(gm: Game, rootRef: RefObject<HTMLDivElement | null>, e
     pl.mot = m;
     pl.motDesc = MOTD[m];
     {
-      const tr = traitRead(gm, s, pp);
-      pl.traits = (tr.keys.length ? tr.keys.map(k => TRAIT[k]) : tr.none ? [] : [EVEN]).map(t => ({
+      const tr = traitRead(gm, s, pp),
+        fact = personalityFacts(pp); // a real player's come with the fact behind each (realPersonality.ts)
+      pl.traits = (tr.keys.length ? tr.keys.map(k => TRAIT[k]) : tr.none || pp.rl ? [] : [EVEN]).map(t => ({
         ...t,
+        desc: traitDesc(t, pp),
+        why: fact?.traits?.[t.k],
         open: t.k === 'even' ? null : () => gm.setState({ listModal: { type: 'trait', k: t.k } }),
       }));
       pl.traitNote = tr.note;
+      pl.motWhy = fact?.why;
+      pl.work = pp.rl && (pp.pers.work ?? 50) >= 60 ? { label: workLabel(pp.pers.work), why: fact?.works } : null;
+      pl.plain = pp.rl && m === BALANCED && !tr.keys.length && !pl.work; // nothing about him is on record, so nothing is made up
       pl.traitNone = tr.none;
       pl.traitExact = tr.exact;
       pl.mal = s.god ? (pp.pers.mal ?? 50) : null;

@@ -675,7 +675,15 @@ export function ProfileOverview({ vm }: { vm: VM }) {
           <Row k="Motivated by">
             <b>{pl.mot}</b>
           </Row>
-          <p style={{ margin: '6px 0', ...muted, fontSize: '12px' }}>{pl.motDesc}</p>
+          <p style={{ margin: '6px 0', ...muted, fontSize: '12px' }}>{pl.motWhy ? pl.motWhy + ' ' + pl.motDesc : pl.motDesc}</p>
+          {pl.work && (
+            <>
+              <Row k="Work ethic">
+                <b>{pl.work.label}</b>
+              </Row>
+              {pl.work.why && <p style={{ margin: '6px 0', ...muted, fontSize: '12px' }}>{pl.work.why}</p>}
+            </>
+          )}
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             {(pl.traits || []).map((t: any) => (
               <HoverCard
@@ -704,6 +712,18 @@ export function ProfileOverview({ vm }: { vm: VM }) {
               </HoverCard>
             ))}
           </div>
+          {(pl.traits || [])
+            .filter((t: any) => t.why)
+            .map((t: any) => (
+              <p key={t.k} style={{ margin: '6px 0 0', ...muted, fontSize: '12px' }}>
+                <b style={{ color: 'var(--color-text)' }}>{t.label}:</b> {t.why}
+              </p>
+            ))}
+          {pl.plain && (
+            <p style={{ margin: '6px 0 0', ...muted, fontSize: '12px' }}>
+              Nothing on record stands out yet, and nothing is made up about real players.
+            </p>
+          )}
           {s.god && p?.dx && (
             <div
               style={{ ...muted, fontSize: '11.5px', marginTop: 4 }}

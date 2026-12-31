@@ -3,7 +3,7 @@
 // these players instead of making rosters. Coaches, general managers and owners come with them (realStaff.ts), and so does the
 // 2027 draft class (realDraft.ts); later classes and the teams (data/realTeams.ts) are the game's own. Each real player carries
 // p.rl: he gets a photo when available (engine/PlainPortrait.tsx), no invented hometown, college, relatives or past seasons, and
-// a neutral personality.
+// a personality only as far as facts go (realPersonality.ts).
 import type { Game } from './Game';
 import { fmtMoney as money } from './capModel';
 import { apronSalary, capRules, freshExceptions, nums } from './cba';
@@ -17,6 +17,7 @@ import { SEAT } from '../data/realTeams';
 import { syncHonors, type RealHonors } from './honors';
 import type { RealStaff } from './realStaff';
 import type { RealProspect } from './realDraft';
+import { givePersonality, learnPersonalities, type RealPersonalities } from './realPersonality';
 
 type RealOption = { kind: 'player' | 'team'; season: number }; // the season (the year it ends) the option is for
 // Dollars, one amount per season from 2026-27 on. Bonuses are apart from his pay: likely ones count on the cap, unlikely
@@ -75,6 +76,7 @@ export interface RealRoster {
   caps?: RealCaps[];
   openingInjuries?: Record<string, [condition: string, daysRemaining: number]>;
   honors?: RealHonors; // what each player had won before the season (honors.ts)
+  personalities?: RealPersonalities; // what drives him, his traits and work ethic, with the facts behind them (realPersonality.ts)
 }
 
 // Every player's ratings come from play-by-play, box scores (this season's first weeks included), age and injuries, never from
@@ -96,12 +98,16 @@ const realRatings = (h: RealPlayer) => {
   REAL_RATINGS.forEach((k, i) => k !== 'feel' && h.r[i] != null && (r[k] = h.r[i]));
   return { r, feel: h.r[REAL_RATINGS.indexOf('feel')] };
 };
-// The motive of a real player: nothing counts double for him (Game.moodOf), and no motive is made up for him.
+// The motive of a real player whose own isn't on record: nothing counts double for him (Game.moodOf), and none is made up.
 export const BALANCED = 'A bit of everything';
 const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 // The rosters ship with the game (data/nba-2026-27.json) as a file of their own, fetched only when a new league wants them.
-export const loadRealRoster = (): Promise<RealRoster> => import('../data/openingRoster2026').then(m => m.default);
+export const loadRealRoster = (): Promise<RealRoster> =>
+  import('../data/openingRoster2026').then(m => {
+    learnPersonalities(m.default);
+    return m.default;
+  });
 
 // Apply once, after challenge starts have moved players and the schedule and managed teams are known.
 // Use the normal injury calendar without reapplying attribute losses to the opening ratings.
@@ -413,7 +419,7 @@ export function syncDefense(g: Game, R: RealRoster): boolean {
 }
 
 // A made-up player becomes a real one: his name, size and number, and only what the file says about him. No hometown, college
-// or ethnic background is made up, and he has a neutral personality.
+// or ethnic background is made up, and his personality is neutral until facts say something else (realPersonality.ts).
 export function takeIdentity(g: Game, p: any, h: Pick<RealPlayer, 'first' | 'last' | 'pos' | 'hgt' | 'wt' | 'num' | 'country' | 'wing'>) {
   const c = g.db.C[h.country] ? h.country : 'US';
   ['native', 'nativeFirst', 'nativeLast', 'familyFirst', 'nOrder', 'nSep', 'state', 'gem', 'mix', 'tribe2', 'nat', 'race'].forEach(
@@ -491,7 +497,8 @@ export function seatReal(g: Game, R: RealRoster, teams: any[], rosters: Record<n
   syncHonors(db, R);
   syncPassing(g, R, true);
   syncHabits(db, R);
-  db.pullV = db.defV = 1;
+  (Object.values(db.P) as any[]).forEach(p => p.rl && givePersonality(p, R.personalities?.[p.name])); // on top of the way he really plays
+  db.pullV = db.defV = db.persV = 1;
   teams.forEach(t => rosters[t.tid].sort((a, b) => db.P[b].ovr - db.P[a].ovr));
   const avg = teams.reduce((a, t) => a + teamRating(db.P, rosters[t.tid]), 0) / teams.length;
   teams.forEach(t => (t.str = 50 + (teamRating(db.P, rosters[t.tid]) - avg)));

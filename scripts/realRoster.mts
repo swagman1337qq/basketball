@@ -144,7 +144,10 @@ function check(R: RealRoster) {
   });
   for (const p of real) {
     assert(!p.heritage && !p.city && !p.from.team && !p.family && !p.native && !p.gem, p.name + ': nothing invented');
-    assert(!p.pers.volatile && !p.pers.villain && p.pers.mot === BALANCED && !p.race, p.name + ': a neutral personality');
+    assert(
+      !p.race && (R.personalities?.[p.name] || (p.pers.mot === BALANCED && p.pers.work === 50)),
+      p.name + ': no personality without facts',
+    );
     assert(p.tpot >= p.ovr, p.name + ': ceiling');
   }
   for (const h of R.players) {
