@@ -1,0 +1,525 @@
+{
+  "card": 2,
+  "name": "Lonzo Ball",
+  "first": "Lonzo",
+  "last": "Ball",
+  "pos": "PG",
+  "age": 20,
+  "dob": "1997-10-27",
+  "hgt": "6′6″",
+  "wt": 190,
+  "wing": 81,
+  "rep": "US",
+  "born": "US",
+  "raised": "US",
+  "city": "Anaheim",
+  "her": "US",
+  "race": "black",
+  "r": {
+    "hgt": 46,
+    "stre": 38,
+    "spd": 66,
+    "acc": 52,
+    "jmp": 64,
+    "endu": 74,
+    "ins": 31,
+    "dnk": 50,
+    "lay": 30,
+    "ft": 4,
+    "fg": 30,
+    "tp": 46,
+    "oiq": 54,
+    "diq": 64,
+    "blk": 69,
+    "stl": 70,
+    "drb": 60,
+    "pss": 76,
+    "reb": 62,
+    "box": 46,
+    "pdef": 58,
+    "idef": 42
+  },
+  "pot": 62,
+  "intg": {
+    "feel": 80,
+    "poise": 50
+  },
+  "pers": {
+    "mot": "A bit of everything",
+    "alpha": false,
+    "touches": false,
+    "pro": false,
+    "volatile": false,
+    "flashy": false,
+    "heat": false,
+    "crowd": false,
+    "villain": false,
+    "fearless": false,
+    "clutch": false,
+    "prone": true,
+    "padder": false,
+    "team": false,
+    "legacy": false,
+    "streaky": false,
+    "work": 50,
+    "loyalty": 50,
+    "ambition": 50
+  },
+  "ten": {
+    "usage": 58.5,
+    "dom": 42,
+    "ftr": 8,
+    "ra": 28.6,
+    "paint": 9.9,
+    "mid": 7.2,
+    "c3": 6.5,
+    "atb": 47.8,
+    "cns": 57,
+    "pullup": 33,
+    "step": 8.5,
+    "fade": 1.5,
+    "turnovers": 62,
+    "fouls": 44,
+    "crash": 54,
+    "dunk": 10.2
+  },
+  "label": "Lonzo Ball – Rookie year (2017–18)",
+  "ovr": 55,
+  "historical": {
+    "season": "2017–18",
+    "league": "NBA",
+    "team": "Los Angeles Lakers",
+    "totals": {
+      "gp": 52,
+      "gs": 50,
+      "min": 1780,
+      "fgm": 203,
+      "fga": 564,
+      "tpm": 90,
+      "tpa": 295,
+      "ftm": 32,
+      "fta": 71,
+      "orb": 69,
+      "drb": 291,
+      "ast": 376,
+      "stl": 88,
+      "blk": 43,
+      "tov": 136,
+      "pf": 117,
+      "pts": 528,
+      "reb": 360
+    },
+    "perGame": {
+      "min": 34.23076923076923,
+      "fgm": 3.9038461538461537,
+      "fga": 10.846153846153847,
+      "tpm": 1.7307692307692308,
+      "tpa": 5.673076923076923,
+      "ftm": 0.6153846153846154,
+      "fta": 1.3653846153846154,
+      "orb": 1.3269230769230769,
+      "drb": 5.596153846153846,
+      "ast": 7.230769230769231,
+      "stl": 1.6923076923076923,
+      "blk": 0.8269230769230769,
+      "tov": 2.6153846153846154,
+      "pf": 2.25,
+      "pts": 10.153846153846153,
+      "reb": 6.923076923076923,
+      "fg": 0.3599290780141844,
+      "two": 0.4200743494423792,
+      "tp": 0.3050847457627119,
+      "ft": 0.4507042253521127,
+      "ts": 0.4435185807405416,
+      "efg": 0.4397163120567376,
+      "ftr": 0.12588652482269502
+    },
+    "referenceSources": [
+      "https://www.basketball-reference.com/players/b/balllo01.html",
+      "https://github.com/DomSamangy/NBA_Shots_04_25/blob/main/NBA_2018_Shots.csv.zip"
+    ],
+    "dataNotes": [
+      "All averages are computed from exact regular-season totals (52 games, 1,780 minutes).",
+      "Shot locations use the regular-season NBA shot records and add up to the season’s 203 of 564. Three threes are heaves from the backcourt.",
+      "Named step-back and pull-up records inform the move mix. Generic jump-shot labels do not identify the complete catch-and-shoot versus pull-up split.",
+      "He took 71 free throws and 37 corner threes: percentages from so few shots are an uncertain measure of his shooting."
+    ],
+    "nbaShotZones": {
+      "rim": {
+        "fga": 167,
+        "fgm": 80,
+        "share": 0.2961,
+        "pct": 0.479
+      },
+      "paint": {
+        "fga": 60,
+        "fgm": 20,
+        "share": 0.1064,
+        "pct": 0.3333
+      },
+      "mid": {
+        "fga": 43,
+        "fgm": 14,
+        "share": 0.0762,
+        "pct": 0.3256
+      },
+      "corner": {
+        "fga": 37,
+        "fgm": 9,
+        "share": 0.0656,
+        "pct": 0.2432
+      },
+      "aboveBreak": {
+        "fga": 254,
+        "fgm": 80,
+        "share": 0.4504,
+        "pct": 0.315
+      },
+      "backcourt": {
+        "fga": 3,
+        "fgm": 0,
+        "share": 0.0053,
+        "pct": 0.0
+      }
+    },
+    "shotTechniques": {
+      "dunk": {
+        "fga": 17,
+        "fgm": 15,
+        "share": 0.0301,
+        "pct": 0.8824
+      },
+      "layup": {
+        "fga": 133,
+        "fgm": 56,
+        "share": 0.2358,
+        "pct": 0.4211
+      },
+      "floater": {
+        "fga": 37,
+        "fgm": 11,
+        "share": 0.0656,
+        "pct": 0.2973
+      },
+      "tip": {
+        "fga": 22,
+        "fgm": 10,
+        "share": 0.039,
+        "pct": 0.4545
+      }
+    },
+    "recordedActionTypes": {
+      "Alley Oop Dunk Shot": {
+        "fga": 3,
+        "fgm": 3,
+        "share": 0.0053,
+        "pct": 1.0
+      },
+      "Alley Oop Layup shot": {
+        "fga": 1,
+        "fgm": 1,
+        "share": 0.0018,
+        "pct": 1.0
+      },
+      "Cutting Dunk Shot": {
+        "fga": 4,
+        "fgm": 4,
+        "share": 0.0071,
+        "pct": 1.0
+      },
+      "Cutting Layup Shot": {
+        "fga": 2,
+        "fgm": 2,
+        "share": 0.0035,
+        "pct": 1.0
+      },
+      "Driving Finger Roll Layup Shot": {
+        "fga": 6,
+        "fgm": 4,
+        "share": 0.0106,
+        "pct": 0.6667
+      },
+      "Driving Floating Bank Jump Shot": {
+        "fga": 4,
+        "fgm": 1,
+        "share": 0.0071,
+        "pct": 0.25
+      },
+      "Driving Floating Jump Shot": {
+        "fga": 13,
+        "fgm": 5,
+        "share": 0.023,
+        "pct": 0.3846
+      },
+      "Driving Layup Shot": {
+        "fga": 49,
+        "fgm": 23,
+        "share": 0.0869,
+        "pct": 0.4694
+      },
+      "Driving Reverse Layup Shot": {
+        "fga": 6,
+        "fgm": 4,
+        "share": 0.0106,
+        "pct": 0.6667
+      },
+      "Dunk Shot": {
+        "fga": 1,
+        "fgm": 1,
+        "share": 0.0018,
+        "pct": 1.0
+      },
+      "Fadeaway Jump Shot": {
+        "fga": 2,
+        "fgm": 0,
+        "share": 0.0035,
+        "pct": 0.0
+      },
+      "Finger Roll Layup Shot": {
+        "fga": 1,
+        "fgm": 1,
+        "share": 0.0018,
+        "pct": 1.0
+      },
+      "Floating Jump shot": {
+        "fga": 20,
+        "fgm": 5,
+        "share": 0.0355,
+        "pct": 0.25
+      },
+      "Jump Bank Shot": {
+        "fga": 1,
+        "fgm": 1,
+        "share": 0.0018,
+        "pct": 1.0
+      },
+      "Jump Shot": {
+        "fga": 270,
+        "fgm": 74,
+        "share": 0.4787,
+        "pct": 0.2741
+      },
+      "Layup Shot": {
+        "fga": 31,
+        "fgm": 3,
+        "share": 0.055,
+        "pct": 0.0968
+      },
+      "Pullup Jump shot": {
+        "fga": 40,
+        "fgm": 15,
+        "share": 0.0709,
+        "pct": 0.375
+      },
+      "Putback Dunk Shot": {
+        "fga": 1,
+        "fgm": 0,
+        "share": 0.0018,
+        "pct": 0.0
+      },
+      "Putback Layup Shot": {
+        "fga": 3,
+        "fgm": 2,
+        "share": 0.0053,
+        "pct": 0.6667
+      },
+      "Reverse Layup Shot": {
+        "fga": 5,
+        "fgm": 2,
+        "share": 0.0089,
+        "pct": 0.4
+      },
+      "Running Dunk Shot": {
+        "fga": 8,
+        "fgm": 7,
+        "share": 0.0142,
+        "pct": 0.875
+      },
+      "Running Jump Shot": {
+        "fga": 2,
+        "fgm": 1,
+        "share": 0.0035,
+        "pct": 0.5
+      },
+      "Running Layup Shot": {
+        "fga": 28,
+        "fgm": 14,
+        "share": 0.0496,
+        "pct": 0.5
+      },
+      "Running Pull-Up Jump Shot": {
+        "fga": 3,
+        "fgm": 1,
+        "share": 0.0053,
+        "pct": 0.3333
+      },
+      "Running Reverse Layup Shot": {
+        "fga": 1,
+        "fgm": 0,
+        "share": 0.0018,
+        "pct": 0.0
+      },
+      "Step Back Jump shot": {
+        "fga": 29,
+        "fgm": 17,
+        "share": 0.0514,
+        "pct": 0.5862
+      },
+      "Tip Layup Shot": {
+        "fga": 22,
+        "fgm": 10,
+        "share": 0.039,
+        "pct": 0.4545
+      },
+      "Turnaround Fadeaway Bank Jump Shot": {
+        "fga": 1,
+        "fgm": 0,
+        "share": 0.0018,
+        "pct": 0.0
+      },
+      "Turnaround Jump Shot": {
+        "fga": 7,
+        "fgm": 2,
+        "share": 0.0124,
+        "pct": 0.2857
+      }
+    },
+    "recordedJumperCreation": {
+      "jumpAttempts": 337,
+      "stepAttempts": 28,
+      "fadeAttempts": 5,
+      "explicitPullupAttempts": 34,
+      "stepShare": 8.3086,
+      "fadeShare": 1.4837,
+      "explicitPullupMinimum": 10.089,
+      "unknownRemainder": 270,
+      "note": "Named action labels among non-paint jump shots. The generic Jump Shot remainder does not establish a complete catch-and-shoot/pull-up split."
+    }
+  },
+  "sources": [
+    "https://www.basketball-reference.com/players/b/balllo01.html",
+    "https://github.com/DomSamangy/NBA_Shots_04_25/blob/main/NBA_2018_Shots.csv.zip",
+    "https://www.nba.com/lakers/news/180501-player-capsule-lonzo-ball",
+    "https://www.si.com/nba/2017/06/22/lonzo-ball-nba-draft-2017-scouting-report-analysis",
+    "https://bleacherreport.com/articles/2711658-breaking-down-strengths-weaknesses-of-top-point-guards-in-2017-nba-draft",
+    "https://www.nba.com/suns/draft/lonzo-ball-draft-profile-and-stats"
+  ],
+  "notes": "Lonzo Ball – Rookie year (2017–18 Los Angeles Lakers, All-Rookie Second Team). A tall point guard who sees everything, rebounds like a forward and plays the passing lanes, with one of the worst shots in the league: last of all guards at the line, second to last at finishing layups. Every rating was set by his place among the NBA’s guards of 2017–18, his body and the scouting of the time; the playing style carries how often he shoots and from where. Teammates, role and development still move his numbers. The reasons are in docs/LONZO_BALL_CARD.md.",
+  "validation": {
+    "reviewed": "2026-12-31",
+    "method": "Two tests on teams the card was not tuned on, counting rates normalized to his 34.2 minutes. Bench: twelve generated teams, 80 games per team and style (authored and AI-refreshed), as the fourth option. Seasons: 48 whole 82-game seasons as the game plays them, in two generated leagues and two with real players.",
+    "options": {
+      "minutes": 34.23,
+      "rank": 3,
+      "games": 80,
+      "seeds": [
+        22000,
+        22047,
+        22097,
+        22149,
+        22211,
+        22258,
+        22308,
+        22360,
+        22422,
+        22469,
+        22519,
+        22571
+      ],
+      "offset": 154000,
+      "modes": [
+        "authored",
+        "ai"
+      ]
+    },
+    "authored": {
+      "pts": 10.219,
+      "fga": 10.3945,
+      "tpa": 5.3464,
+      "fta": 1.5011,
+      "orb": 1.1836,
+      "drb": 5.2526,
+      "reb": 6.4362,
+      "ast": 7.2059,
+      "stl": 1.6039,
+      "blk": 0.7058,
+      "tov": 2.634,
+      "pf": 2.3181,
+      "fg": 0.3752,
+      "tp": 0.3231,
+      "ft": 0.4567,
+      "ts": 0.4619
+    },
+    "aiRefreshed": {
+      "pts": 9.8833,
+      "fga": 10.1705,
+      "tpa": 5.1986,
+      "fta": 1.3653,
+      "orb": 1.1747,
+      "drb": 5.3862,
+      "reb": 6.5608,
+      "ast": 7.3919,
+      "stl": 1.655,
+      "blk": 0.7058,
+      "tov": 2.5617,
+      "pf": 2.3291,
+      "fg": 0.3748,
+      "tp": 0.3174,
+      "ft": 0.4458,
+      "ts": 0.4588
+    },
+    "seasons": {
+      "generated": {
+        "seeds": [
+          101,
+          102
+        ],
+        "seasons": 24,
+        "pts": 10.309,
+        "fga": 10.5439,
+        "tpa": 5.6843,
+        "fta": 1.4263,
+        "orb": 1.3931,
+        "drb": 5.9999,
+        "reb": 7.3929,
+        "ast": 7.0191,
+        "stl": 1.6831,
+        "blk": 0.7836,
+        "tov": 2.5921,
+        "pf": 2.1927,
+        "fg": 0.3727,
+        "tp": 0.3183,
+        "ft": 0.4493,
+        "ts": 0.4614
+      },
+      "real": {
+        "seeds": [
+          103,
+          104
+        ],
+        "seasons": 24,
+        "pts": 10.5168,
+        "fga": 11.4859,
+        "tpa": 5.9569,
+        "fta": 1.4917,
+        "orb": 1.3883,
+        "drb": 5.3876,
+        "reb": 6.7758,
+        "ast": 7.3245,
+        "stl": 1.8034,
+        "blk": 0.825,
+        "tov": 2.7425,
+        "pf": 2.3047,
+        "fg": 0.3524,
+        "tp": 0.2943,
+        "ft": 0.4474,
+        "ts": 0.4331
+      }
+    },
+    "limitations": [
+      "His corner threes go in more often than they did (9 of 37 that year): one rating covers all threes.",
+      "Catch-and-shoot and pull-up shares are estimates. His 17 of 29 on step-backs is not in the card: the game has no rating for it alone.",
+      "How many shots he gets depends on his teammates."
+    ]
+  }
+}
