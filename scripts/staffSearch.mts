@@ -3,12 +3,30 @@
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { newLeague } from './lib/headless.mts';
+import { loadRealRoster } from '../src/engine/realRoster';
 import { searchAll } from '../src/ui/search';
 import { staffSearchRows } from '../src/ui/staffSearch';
 import { onStaffList, staffList, toggleStaffList } from '../src/engine/staffShortlist';
 import { textOfItem } from '../src/ui/screens/MailboxScreen';
 import { anDb } from '../src/engine/analytics';
 
+// Every search box result with the game's own flags: `lg` is the league, `staff` its coaches and analytics people.
+const searchIn = (lg: any, q: string, staff: any[]) =>
+  searchAll({
+    q,
+    P: lg.db.P,
+    C: lg.db.C,
+    T: lg.state.teams,
+    tidOf: {},
+    nav: [],
+    flag: (c: string) => lg.flag(c),
+    open: () => () => {},
+    openTeam: () => () => {},
+    openList: () => () => {},
+    teamLogo: () => null,
+    Y: lg.Y,
+    staff,
+  });
 const g: any = newLeague(12),
   s = g.state,
   T = s.teams;
@@ -16,22 +34,7 @@ const coaches = Object.values(g.db.coaches || {}) as any[],
   analysts = Object.values(anDb(g)) as any[];
 const rows = staffSearchRows(g, T);
 assert.equal(rows.length, coaches.length + analysts.length);
-const find = (q: string) =>
-  searchAll({
-    q,
-    P: g.db.P,
-    C: g.db.C,
-    T,
-    tidOf: {},
-    nav: [],
-    flag: () => '',
-    open: () => () => {},
-    openTeam: () => () => {},
-    openList: () => () => {},
-    teamLogo: () => null,
-    Y: g.Y,
-    staff: rows,
-  });
+const find = (q: string) => searchIn(g, q, rows);
 // A coach on a team, by part of his last name in lower case, opens his profile.
 const hc = coaches.find(c => c.tid != null && !c.ret && c.name.split(' ').pop().length >= 5)!,
   part = hc.name.split(' ').pop().slice(1, 5).toLowerCase();
@@ -48,23 +51,7 @@ ah.open();
 assert.equal(g.state.anPid, an.id);
 // Accents don't matter.
 const rowsX = [{ sec: 'Coaches' as const, name: 'Andrés Núñez', nat: 'ES', meta: 'Coach · available', active: true, open: () => {} }];
-assert.ok(
-  searchAll({
-    q: 'nunez',
-    P: {},
-    C: g.db.C,
-    T,
-    tidOf: {},
-    nav: [],
-    flag: () => '',
-    open: () => () => {},
-    openTeam: () => () => {},
-    openList: () => () => {},
-    teamLogo: () => null,
-    Y: g.Y,
-    staff: rowsX,
-  }).some((x: any) => x.name === 'Andrés Núñez'),
-);
+assert.ok(searchIn(g, 'nunez', rowsX).some((x: any) => x.name === 'Andrés Núñez'));
 
 // The staff shortlist: star and unstar, coaches and analysts kept apart.
 toggleStaffList(g, 'c', hc.id);
@@ -85,4 +72,22 @@ const item = {
 };
 const txt = textOfItem(item, P);
 for (const w of ['Update', 'Whitfield', 'the Lakers', 'replacement', 'Zoltán Varga', '2028']) assert.ok(txt.includes(w), w);
-console.log('staff search ok');
+
+// Real coaches whose country isn't known have none (2026-12-31): the search crashed the game when a name matched one of them.
+// Every last name in a league with real players, players and staff, by its first three letters.
+const real: any = newLeague(12, await loadRealRoster()),
+  people = Object.values(real.db.coaches) as any[],
+  unknown = people.filter(c => !real.db.C[c.nat]),
+  realRows = staffSearchRows(real, real.state.teams);
+assert.ok(unknown.length > 20, 'coaches without a known country: ' + unknown.length);
+const typed = new Set<string>(
+  [...people, ...(Object.values(real.db.P) as any[])].map(x => x.name.split(' ').pop().slice(0, 3).toLowerCase()),
+);
+for (const q of typed) searchIn(real, q, realRows);
+for (const c of unknown) {
+  const x: any = searchIn(real, c.name, realRows).find((r: any) => r.sec === 'Coaches' && r.name === c.name);
+  assert.ok(x, c.name + ' is found');
+  assert.equal(x.flag, '', 'no flag without a country');
+}
+assert.match(real.flag('US'), /^flags\/\w+\.svg$/);
+console.log('staff search ok: ' + typed.size + ' searches, ' + unknown.length + ' coaches without a known country');

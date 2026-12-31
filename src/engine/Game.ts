@@ -6108,8 +6108,10 @@ export class Game {
   logEntry(st, text) {
     return [{ date: this.fmtS(st.day), day: st.day, text }, ...st.log];
   }
+  // '' when the country isn't known (some real coaches: realStaff.ts), and then there's no flag to show.
   flag(code) {
-    return 'flags/' + this.db.C[code].iso + '.svg';
+    const iso = this.db.C[code]?.iso;
+    return iso ? 'flags/' + iso + '.svg' : '';
   }
   pct(t) {
     return t.w + t.l ? t.w / (t.w + t.l) : 0;
