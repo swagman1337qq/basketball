@@ -11,8 +11,18 @@ import { initCeil, keepRoom, refreshPot, setTruePot, unsqueezeTop } from './pote
 import { addNotice } from './preFA';
 import { hgtFromInches, ovrExact, syncOvr, teamRating } from './ratings';
 import { giveDefense } from './defense';
-import { foulWeight, passPull, turnoverWeight, usageRaw } from './sim';
-import { anchorCardStyle, cardDom, effTend, ensureTen, initTendencies, round100, tenScore, usageScoreFor } from './tendencies';
+import { FLASHY, foulWeight, passPull, turnoverWeight, usageRaw } from './sim';
+import {
+  anchorCardStyle,
+  cardDom,
+  effTend,
+  ensureTen,
+  HABIT_K as TOV_K,
+  initTendencies,
+  round100,
+  tenScore,
+  usageScoreFor,
+} from './tendencies';
 import { SEAT } from '../data/realTeams';
 import { syncHonors, type RealHonors } from './honors';
 import type { RealStaff } from './realStaff';
@@ -205,6 +215,10 @@ export function syncPulls(g: Game, R: RealRoster): boolean {
   return changed;
 }
 
+// A flashy passer throws a lot more away and sets up a few more baskets in games (sim.ts FLASHY). When that's in his real numbers
+// already, his turnover habit and his share of the passes are that much smaller.
+export const flashyTurnovers = (score: number) => +Math.max(2, score - TOV_K * Math.log(FLASHY.tov)).toFixed(1);
+export const flashyShare = (share: number) => +(share / FLASHY.pass).toFixed(3);
 // The two habits his shots don't show: how often he fouls and turns the ball over, beyond what his position, age, ratings and
 // part in the offense say (tendencies.ts, 50 = as they say). From his real seasons, the latest counting most; with few minutes
 // played he stays closer to 50. Read from the file and the style he started with, so a league under way gets the same.
@@ -253,7 +267,9 @@ export function syncHabits(db: any, R: RealRoster): boolean {
     if (m.p.tenLock || (m.p.ten.fouls ?? 50) !== 50 || (m.p.ten.turnovers ?? 50) !== 50) continue;
     const habit = (real: number, usual: number, k: number) =>
         +cl(50 + (HABIT_K * Math.log((Math.max(1, real) * k) / usual) * m.min) / (m.min + HABIT_MIN), 5, 95).toFixed(1),
-      own = { fouls: habit(m.pf, m.pf0, kF), turnovers: habit(m.tov, tov0(m), kT) };
+      flashy = m.p.tenBase.has?.includes('flashy'), // his showy passes are in his real turnovers already (realPersonality.ts)
+      real = habit(m.tov, tov0(m), kT),
+      own = { fouls: habit(m.pf, m.pf0, kF), turnovers: flashy ? flashyTurnovers(real) : real };
     if (own.fouls === 50 && own.turnovers === 50) continue;
     Object.assign(m.p.ten, own);
     Object.assign(m.p.tenBase.ten, own);
@@ -328,7 +344,10 @@ export function syncPassing(g: Game, R: RealRoster, opening = false): boolean {
   }
   const W = men.reduce((a, m) => a + m.w, 0),
     mid = men.reduce((a, m) => a + m.w * (m.says - m.pull), 0) / (W || 1);
-  for (const m of men) m.p.tenBase.pass = +cl(Math.exp(m.pull - m.says + mid), 0.3, 3).toFixed(3);
+  for (const m of men) {
+    const share = +cl(Math.exp(m.pull - m.says + mid), 0.3, 3).toFixed(3);
+    m.p.tenBase.pass = m.p.tenBase.has?.includes('flashy') ? flashyShare(share) : share;
+  }
   if (!opening) g.refreshNorms(g.state); // the league's typical passer moved with them
   return true;
 }

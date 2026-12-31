@@ -89,7 +89,9 @@ syncHabits(g.db, R); // and his own again
 // ── Who passes ──
 // A real player's own share of the passes: everyone whose real games are known has one, made-up players don't.
 const shares = R.players.filter((h: any) => h.style?.[9]).length,
-  own = P.filter(p => p.tenBase?.pass != null);
+  known = new Set(R.players.filter((h: any) => h.style?.[9]).map((h: any) => h.first + ' ' + h.last)),
+  // (a flashy passer with too few real games has one as well: what his flair adds in games comes off it, realPersonality.ts)
+  own = P.filter(p => p.tenBase?.pass != null && (known.has(p.name) || !p.tenBase.has?.includes('flashy')));
 assert.ok(shares > 350 && own.length === shares && own.every(p => p.rl && p.tenBase.pass >= 0.3 && p.tenBase.pass <= 3), 'own shares');
 assert.equal(syncPassing(g, R), false, 'a new league has them already');
 assert.equal((Game.load(copy(g.toSave())) as any).db.P[own[0].id].tenBase.pass, own[0].tenBase.pass, 'a save keeps them');

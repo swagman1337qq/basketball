@@ -6,9 +6,7 @@
 import { workLabel } from './development';
 import type { Game } from './Game';
 import { addNotice } from './preFA';
-import { BALANCED, type RealRoster } from './realRoster';
-import { FLASHY } from './sim';
-import { HABIT_K } from './tendencies';
+import { BALANCED, flashyShare, flashyTurnovers, type RealRoster } from './realRoster';
 import { TRAIT } from './traits';
 
 export interface RealPersonality {
@@ -58,8 +56,8 @@ export function givePersonality(p: any, f?: RealPersonality): string[] | null {
   const own = Object.keys(add).filter(k => TRAIT[k]);
   if (own.length && p.tenBase) p.tenBase.has = own;
   if (add.flashy && p.tenBase?.ten && !p.tenLock) {
-    p.tenBase.pass = +((p.tenBase.pass ?? 1) / FLASHY.pass).toFixed(3);
-    for (const t of [p.ten, p.tenBase.ten]) t.turnovers = +Math.max(2, (t.turnovers ?? 50) - HABIT_K * Math.log(FLASHY.tov)).toFixed(1);
+    p.tenBase.pass = flashyShare(p.tenBase.pass ?? 1);
+    for (const t of [p.ten, p.tenBase.ten]) t.turnovers = flashyTurnovers(t.turnovers ?? 50);
   }
   return got;
 }
