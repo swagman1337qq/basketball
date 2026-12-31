@@ -76,3 +76,10 @@ each player did on defense that season: who he guarded, what he did at the rim, 
 his size. Nothing else on a card changed, and its overall moved by a point at most.
 A card without the two still works: the game gives it the ones that usually go with
 its other ratings. The list is in docs/PLAYER_CARD_DEFENSE_2026-12-28.json.
+
+Added December 31, 2026 (not in the zip pack): lonzo-ball-2017-18.json, Lonzo Ball's
+rookie year with the Lakers, also in the Player cards menu. Every rating comes from his
+place among the NBA's guards of 2017-18, his body and what was written about him then.
+In 48 whole seasons on teams it wasn't set up on he had 10.4 points, 7.1 rebounds and
+7.2 assists a game on 36.2% shooting (really 10.2, 6.9 and 7.2 on 36.0%). The reason
+for each rating is in docs/LONZO_BALL_CARD.md.
